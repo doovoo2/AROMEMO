@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/i18n_data_en.dart';
+import 'package:fragrance_diary/data/catalog_en.dart';
 import 'package:fragrance_diary/data/day_phrase.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/record_tags.dart';
@@ -63,6 +64,24 @@ void main() {
           expect(kDataEn.containsKey(tag), isTrue, reason: tag);
         }
       }
+    });
+
+    test('카탈로그의 모든 향수에 영어 소개 글이 있고, 영어 화면에서 그 번역을 보여 준다', () {
+      final ids = {for (final p in sampleCatalog) p.id};
+      final missing = ids.where((id) => !kDescriptionEn.containsKey(id)).toList();
+      final unknown = kDescriptionEn.keys.where((id) => !ids.contains(id)).toList();
+      expect(missing, isEmpty, reason: '영어 소개 글이 없는 향수');
+      expect(unknown, isEmpty, reason: '카탈로그에 없는 id');
+      for (final entry in kDescriptionEn.entries) {
+        expect(entry.value.trim(), isNotEmpty, reason: entry.key);
+        expect(_hangul.hasMatch(entry.value), isFalse, reason: entry.key);
+      }
+
+      final perfume = perfumeById('chanel_no5_edp')!;
+      L.current = AppLang.en;
+      expect(perfume.descriptionLocal, kDescriptionEn[perfume.id]);
+      L.current = AppLang.ko;
+      expect(perfume.descriptionLocal, perfume.description); // 한국어 원문은 그대로
     });
 
     test('영어 화면의 그날의 한 줄은 영어 문장이고 노트도 영어다', () {
