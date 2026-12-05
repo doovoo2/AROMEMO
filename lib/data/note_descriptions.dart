@@ -1,0 +1,107 @@
+import '../core/i18n.dart';
+import 'notes.dart';
+
+/// 노트 한 줄 설명(노트 피라미드에서 노트를 누르면 보여 줌).
+/// 자주 나오는 노트는 그 노트만의 설명, 나머지는 향 계열 설명을 씁니다.
+String noteDescription(String note) {
+  final own = _byNote[note.trim()];
+  if (own != null) return tr(own.$1, own.$2);
+  final kind = noteInfo(note).kind;
+  final k = _byKind[kind]!;
+  return tr(k.$1, k.$2);
+}
+
+const Map<NoteKind, (String, String)> _byKind = {
+  NoteKind.citrus: (
+    '껍질을 막 깐 듯 상큼하고 밝게 터지는 첫인상',
+    'A bright, zesty burst like freshly peeled citrus',
+  ),
+  NoteKind.fruity: ('잘 익은 과일처럼 달콤하고 즙이 많은 느낌', 'Sweet and juicy, like ripe fruit'),
+  NoteKind.floral: ('꽃잎처럼 부드럽고 화사하게 퍼지는 향', 'Soft and radiant, like fresh petals'),
+  NoteKind.green: ('풀잎·줄기를 꺾은 듯 싱그럽고 푸른 느낌', 'Crisp and leafy, like snapped stems and grass'),
+  NoteKind.herbal: ('허브를 손으로 비빈 듯 맑고 시원한 향', 'Clean and cool, like herbs rubbed between fingers'),
+  NoteKind.spicy: ('톡 쏘거나 따뜻하게 감싸는 향신료의 기운', 'A tingling or warming spice accent'),
+  NoteKind.woody: ('마른 나무처럼 차분하고 단단하게 받쳐 주는 향', 'Calm, dry wood that anchors the scent'),
+  NoteKind.smoky: ('연기·향을 피운 듯 그윽하고 어두운 느낌', 'Deep and shadowy, like smoke or burning incense'),
+  NoteKind.amber: ('수지처럼 따뜻하고 끈적하게 오래 남는 잔향', 'Warm, resinous and long-lasting'),
+  NoteKind.sweet: ('디저트처럼 포근하고 달콤한 느낌', 'Cozy and sweet, like a dessert'),
+  NoteKind.musk: ('깨끗한 피부·빨래처럼 보송하고 부드러운 잔향', 'Soft and clean, like skin or fresh laundry'),
+  NoteKind.aquatic: ('물기·바닷바람처럼 시원하고 투명한 느낌', 'Cool and transparent, like water or sea air'),
+  NoteKind.leather: ('가죽 제품처럼 스모키하고 고급스러운 질감', 'Smoky, polished leather'),
+  NoteKind.other: ('향의 인상을 더하는 특별한 재료', 'A distinctive accent that shapes the scent'),
+};
+
+const Map<String, (String, String)> _byNote = {
+  '베르가못': (
+    '얼그레이 홍차에 쓰는 시트러스, 쌉쌀하고 우아하게 상큼',
+    'The Earl Grey citrus: zesty with an elegant bitter edge',
+  ),
+  '레몬': ('톡 쏘는 신맛처럼 깨끗하고 경쾌한 시트러스', 'Sharp, clean and lively'),
+  '자몽': ('쌉싸름한 과즙이 터지는 산뜻한 시트러스', 'Juicy with a pleasantly bitter twist'),
+  '만다린': ('귤처럼 달큰하고 둥근 시트러스', 'Sweet and round, like a tangerine'),
+  '만다린 오렌지': ('귤처럼 달큰하고 둥근 시트러스', 'Sweet and round, like a tangerine'),
+  '오렌지': ('달콤한 오렌지 껍질의 밝은 향', 'Bright, sweet orange peel'),
+  '유자': ('상큼함에 꽃 같은 달콤함이 섞인 동양 시트러스', 'Tart Asian citrus with a floral sweetness'),
+  '네롤리': ('오렌지꽃을 증류한 향, 맑고 살짝 쌉싸름한 플로럴', 'Distilled orange blossom: clean, slightly bitter floral'),
+  '페티그레인': ('오렌지 잎·가지의 푸르고 쌉쌀한 향', 'Green, bitter orange leaves and twigs'),
+  '오렌지 블로썸': ('하얀 오렌지꽃의 달콤하고 포근한 향', 'Sweet, sunny white orange flowers'),
+  '장미': ('꽃의 여왕, 풍성하고 로맨틱한 플로럴', 'The classic romantic, full-bodied floral'),
+  '터키쉬 로즈': ('진하고 꿀 같은 달콤함이 있는 장미', 'A rich, honeyed rose'),
+  '불가리안 로즈': ('맑고 과일 향이 감도는 고급 장미', 'A clear, fruity, refined rose'),
+  '다마스크 로즈': ('향기가 깊고 풍성한 전통 장미', 'A deep, lush traditional rose'),
+  '자스민': ('밤에 피는 하얀 꽃처럼 관능적이고 달콤한 향', 'Sensual, sweet white flower of the night'),
+  '자스민 삼박': ('차에 띄우는 자스민, 초록빛이 도는 하얀 꽃향', 'Tea jasmine: white floral with a green edge'),
+  '튜베로즈': ('크림처럼 진하고 매혹적인 하얀 꽃', 'A creamy, heady white flower'),
+  '일랑일랑': ('바나나·커스터드처럼 달콤하고 이국적인 꽃', 'Exotic, sweet flower with a custardy facet'),
+  '아이리스': ('붓꽃 뿌리의 파우더리하고 차분한 고급스러움', 'Powdery, cool and elegant orris'),
+  '오리스': ('붓꽃 뿌리의 파우더리하고 차분한 고급스러움', 'Powdery, cool and elegant orris'),
+  '바이올렛': ('제비꽃의 파우더리하고 사탕 같은 달콤함', 'Powdery, candy-like violet'),
+  '작약': ('장미보다 가볍고 물기 어린 화사한 꽃', 'Lighter than rose, fresh and airy'),
+  '은방울꽃': ('봄 숲의 작은 종 모양 꽃, 맑고 깨끗한 향', 'Clean, dewy spring bells'),
+  '프리지아': ('가볍고 상큼한 봄꽃 향', 'A light, crisp spring flower'),
+  '목련': ('레몬빛이 도는 크리미한 하얀 꽃', 'Creamy white flower with a lemony glow'),
+  '라벤더': ('마음을 가라앉히는 허브와 꽃 사이의 향', 'Calming, between herb and flower'),
+  '로즈마리': ('솔잎처럼 시원하고 허브다운 향', 'Cool, piney herb'),
+  '세이지': ('따뜻하고 살짝 짭짤한 허브 향', 'Warm, slightly salty herb'),
+  '민트': ('코끝이 시원한 청량한 허브', 'Cool, refreshing herb'),
+  '바질': ('달콤하면서도 초록빛 도는 허브', 'Sweet, green herb'),
+  '핑크 페퍼': ('후추처럼 톡 쏘지만 맵지 않고 장밋빛으로 상큼', 'Peppery sparkle that is rosy, not hot'),
+  '블랙 페퍼': ('건조하고 따끔한 후추의 기운', 'Dry, prickly pepper'),
+  '카다멈': ('시원하고 달콤한 향신료, 커피·차에 넣는 그 향', 'Cool, sweet spice from coffee and chai'),
+  '시나몬': ('따뜻하고 달콤한 계피 향', 'Warm, sweet cinnamon'),
+  '사프란': ('가죽 같은 금빛 향신료, 고급스럽고 이국적', 'Golden, leathery, exotic spice'),
+  '생강': ('톡 쏘면서 따뜻한 생강의 활기', 'Zingy, warming ginger'),
+  '넛맥': ('따뜻하고 살짝 나무 같은 향신료', 'Warm, slightly woody spice'),
+  '샌달우드': ('크리미하고 부드러운 백단향, 피부에 오래 남음', 'Creamy, soft sandalwood that lingers on skin'),
+  '시더우드': ('연필 깎은 듯 건조하고 깔끔한 나무 향', 'Dry, clean wood like pencil shavings'),
+  '베티버': ('흙 묻은 뿌리처럼 스모키하고 쌉쌀한 풀 향', 'Earthy, smoky, bitter roots'),
+  '패출리': ('젖은 흙처럼 깊고 진한 향', 'Deep, dark and earthy'),
+  '오드': ('침향나무의 진하고 스모키한 동양적 나무 향', 'Rich, smoky resinous agarwood'),
+  '가이악우드': ('훈연한 나무처럼 부드럽게 스모키한 향', 'Softly smoky wood'),
+  '앰버': ('따뜻하고 달콤한 수지 향, 포근하게 감싸는 잔향', 'Warm, sweet resinous glow'),
+  '앰버그리스': ('바다에서 온 짭짤하고 은은한 피부 같은 잔향', 'Salty, subtle, skin-like warmth'),
+  '암브록산': ('앰버그리스를 닮은 깨끗하고 오래가는 나무·피부 향', 'Clean, long-lasting woody-skin glow'),
+  '인센스': ('성당에 피운 향처럼 차분하고 신비로운 연기', 'Calm, mystical church smoke'),
+  '프랑킨센스': ('유향 수지, 레몬빛이 도는 맑은 연기', 'Frankincense: clear smoke with a lemony lift'),
+  '올리바넘': ('유향 수지, 레몬빛이 도는 맑은 연기', 'Frankincense: clear smoke with a lemony lift'),
+  '바닐라': ('달콤하고 포근한 디저트 같은 잔향', 'Sweet, cozy dessert warmth'),
+  '통카빈': ('바닐라·아몬드·건초가 섞인 듯 달콤 고소한 향', 'Sweet and nutty, between vanilla, almond and hay'),
+  '벤조인': ('바닐라 같은 달콤한 수지 향', 'Vanilla-like sweet resin'),
+  '라브다넘': ('가죽과 꿀 같은 진한 수지 향', 'Dark resin with leathery, honeyed depth'),
+  '머스크': ('피부 냄새처럼 부드럽고 깨끗한 잔향', 'Soft, clean, skin-like'),
+  '화이트 머스크': ('갓 빤 빨래처럼 보송하고 깨끗한 잔향', 'Fluffy and clean, like fresh laundry'),
+  '앰브레트': ('식물성 머스크, 배·과일빛이 도는 부드러운 피부 향', 'Plant musk with a soft pear-like glow'),
+  '캐시메란': ('캐시미어처럼 부드럽고 포근한 나무·머스크 향', 'Soft, cashmere-like woody musk'),
+  '알데하이드': ('비누 거품처럼 반짝이고 깨끗한 느낌', 'Sparkling, soapy brightness'),
+  '가죽': ('부드러운 가죽 제품의 스모키하고 고급스러운 향', 'Smoky, luxurious leather'),
+  '스웨이드': ('보들보들한 스웨이드처럼 부드러운 가죽 향', 'Soft, velvety suede'),
+  '블랙커런트': ('까치밥나무 열매의 새콤하고 초록빛 도는 과일 향', 'Tart, green-edged blackcurrant'),
+  '서양배': ('물기 많고 산뜻한 배', 'Juicy, crisp pear'),
+  '복숭아': ('솜털 같은 달콤한 복숭아', 'Velvety, sweet peach'),
+  '리치': ('장미빛이 도는 달콤한 열대 과일', 'Sweet tropical fruit with a rosy edge'),
+  '라즈베리': ('새콤달콤한 붉은 열매', 'Sweet-tart red berry'),
+  '무화과': ('우유 같은 달콤함과 초록 잎의 향', 'Milky sweetness with green leaves'),
+  '코코넛': ('크리미하고 따뜻한 열대의 달콤함', 'Creamy, sunny tropical sweetness'),
+  '오크모스': ('숲 바닥의 이끼처럼 축축하고 깊은 향', 'Damp, deep forest-floor moss'),
+  '씨 솔트': ('바닷바람의 짭짤하고 시원한 느낌', 'Salty, breezy sea air'),
+};

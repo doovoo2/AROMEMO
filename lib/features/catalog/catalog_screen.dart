@@ -34,6 +34,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   bool _ascending = true;
   String? _categoryFilter;
 
+  static const viewModeKey = 'catalog_list_view_v1';
+  late bool _listView = ref.read(sharedPreferencesProvider).getBool(viewModeKey) ?? false;
+
+  void _toggleView() {
+    HapticFeedback.selectionClick();
+    setState(() => _listView = !_listView);
+    ref.read(sharedPreferencesProvider).setBool(viewModeKey, _listView);
+  }
+
   void _setSort(CatalogSort next) {
     HapticFeedback.selectionClick();
     setState(() {
@@ -126,15 +135,31 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           '${catalog.length - customCount} in catalog · $customCount added by me',
                         )),
             topPadding: MediaQuery.paddingOf(context).top,
-            trailing: GlassButton(
-              icon: const Icon(Icons.add_rounded),
-              onTap: () => Navigator.of(context).push(AddPerfumeScreen.route()),
-              width: 44,
-              height: 44,
-              iconSize: 24,
-              label: tr('향수 추가', 'Add perfume'),
-              useOwnLayer: true,
-              quality: quality,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassButton(
+                  icon: Icon(_listView ? Icons.grid_view_rounded : Icons.view_list_rounded),
+                  onTap: _toggleView,
+                  width: 44,
+                  height: 44,
+                  iconSize: 22,
+                  label: _listView ? tr('카드로 보기', 'Card view') : tr('목록으로 보기', 'List view'),
+                  useOwnLayer: true,
+                  quality: quality,
+                ),
+                const SizedBox(width: 8),
+                GlassButton(
+                  icon: const Icon(Icons.add_rounded),
+                  onTap: () => Navigator.of(context).push(AddPerfumeScreen.route()),
+                  width: 44,
+                  height: 44,
+                  iconSize: 24,
+                  label: tr('향수 추가', 'Add perfume'),
+                  useOwnLayer: true,
+                  quality: quality,
+                ),
+              ],
             ),
           ),
         ),
@@ -318,24 +343,36 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.xs, AppSpace.screen, 0),
-              sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 220,
-                  mainAxisSpacing: AppSpace.md,
-                  crossAxisSpacing: AppSpace.md,
-                  childAspectRatio: 0.66,
-                ),
-                itemCount: groups[gIdx].items.length,
-                itemBuilder: (context, i) {
-                  final perfume = groups[gIdx].items[i];
-                  final card = _PerfumeCard(
-                    perfume: perfume,
-                    owned: collection.contains(perfume.id),
-                  );
-                  // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
-                  return gIdx == 0 && i < 8 ? StaggerIn(index: i, child: card) : card;
-                },
-              ),
+              sliver: _listView
+                  ? SliverList.separated(
+                      itemCount: groups[gIdx].items.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
+                      itemBuilder: (context, i) {
+                        final perfume = groups[gIdx].items[i];
+                        return _PerfumeRow(
+                          perfume: perfume,
+                          owned: collection.contains(perfume.id),
+                        );
+                      },
+                    )
+                  : SliverGrid.builder(
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 220,
+                        mainAxisSpacing: AppSpace.md,
+                        crossAxisSpacing: AppSpace.md,
+                        childAspectRatio: 0.66,
+                      ),
+                      itemCount: groups[gIdx].items.length,
+                      itemBuilder: (context, i) {
+                        final perfume = groups[gIdx].items[i];
+                        final card = _PerfumeCard(
+                          perfume: perfume,
+                          owned: collection.contains(perfume.id),
+                        );
+                        // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
+                        return gIdx == 0 && i < 8 ? StaggerIn(index: i, child: card) : card;
+                      },
+                    ),
             ),
           ],
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
@@ -976,6 +1013,72 @@ class _PerfumeCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 목록 보기 한 줄: 병 · 브랜드 · 이름 · 농도·계열 · 보유 표시.
+class _PerfumeRow extends StatelessWidget {
+  const _PerfumeRow({required this.perfume, required this.owned});
+
+  final Perfume perfume;
+  final bool owned;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final tag = 'bottle-${perfume.id}-catalog';
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+      onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume, heroTag: tag)),
+      child: Row(
+        children: [
+          Hero(
+            tag: tag,
+            child: PerfumeImage(perfume: perfume, size: 56),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  perfume.brandLocal.isEmpty ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  perfume.nameLocal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${perfume.concentration.short} · ${perfume.familyLocal}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+              ],
+            ),
+          ),
+          if (owned) ...[const SizedBox(width: 8), _Badge(tr('보유', 'Owned'))],
+          if (perfume.isCustom) ...[
+            const SizedBox(width: 6),
+            _Badge(tr('직접', 'Mine'), subtle: true),
+          ],
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, color: muted),
         ],
       ),
     );

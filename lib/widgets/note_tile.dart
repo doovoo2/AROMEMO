@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../core/i18n.dart';
+import '../data/note_descriptions.dart';
 import '../data/notes.dart';
 
 /// 노트 그림(3D) 한 장. 그림 파일이 없으면 계열 아이콘으로 대신합니다.
@@ -102,41 +105,130 @@ class NoteTile extends StatelessWidget {
     // 한 단어가 칸보다 길 때만 글자를 줄여, 단어가 쪼개지지 않게 합니다.
     final scale = widest > tileWidth ? (tileWidth / widest).clamp(0.6, 1.0) : 1.0;
     final fontSize = style?.fontSize;
-    return SizedBox(
-      width: tileWidth,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: size + 12,
-            height: size + 12,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: (dark ? Colors.black : Colors.white).withValues(alpha: dark ? 0.28 : 0.78),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showNoteGlassPopup(context, note),
+        child: SizedBox(
+          width: tileWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: size + 12,
+                height: size + 12,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (dark ? Colors.black : Colors.white).withValues(alpha: dark ? 0.28 : 0.78),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: NoteImage(note, size: size),
+                child: NoteImage(note, size: size),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                lines.join('\n'),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: scale < 1 && fontSize != null
+                    ? style?.copyWith(fontSize: fontSize * scale)
+                    : style,
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            lines.join('\n'),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: scale < 1 && fontSize != null
-                ? style?.copyWith(fontSize: fontSize * scale)
-                : style,
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// 노트를 누르면 뜨는 리퀴드 글래스 팝업: 그림 · 이름 · 계열 · 한 줄 설명. 아무 데나 누르면 닫힘.
+Future<void> showNoteGlassPopup(BuildContext context, String note) {
+  HapticFeedback.selectionClick();
+  final info = noteInfo(note);
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: tr('닫기', 'Close'),
+    barrierColor: Colors.black.withValues(alpha: 0.12),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, _, _) {
+      final theme = Theme.of(context);
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: GlassContainer.card(
+                useOwnLayer: true,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                shape: const LiquidRoundedSuperellipse(borderRadius: 26),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                      child: NoteImage(note, size: 48),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      trData(note),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: info.kind.color.withValues(alpha: 0.28),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        info.kind.label,
+                        style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      noteDescription(note),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, _, child) => FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(
+        scale: Tween(
+          begin: 0.92,
+          end: 1.0,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)),
+        child: child,
+      ),
+    ),
+  );
 }

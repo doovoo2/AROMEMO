@@ -78,7 +78,8 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final rating = _RatingPanel(perfume: perfume);
     final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
 
-    final narrowSections = <Widget>[rating, accords, pyramid, ?supply, guideCard, ?customActions];
+    // 순서: 메인 어코드 → 노트 피라미드 → 분사 가이드 → 남은 양 → 평점·리뷰 링크.
+    final narrowSections = <Widget>[accords, pyramid, guideCard, ?supply, rating, ?customActions];
     final wideLeft = <Widget>[accords, pyramid, ?customActions];
     final wideRight = <Widget>[guideCard, ?supply, rating];
 
@@ -575,21 +576,6 @@ class _RatingPanel extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             for (final link in ratingLinksFor(perfume)) _LinkRow(link: link),
-            const Divider(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    tr('Fragrance Diary 사용자 평점', 'Fragrance Diary user ratings'),
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Text(
-                  tr('2차 예정', 'Coming in Phase 2'),
-                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
-                ),
-              ],
-            ),
           ],
         ),
       ),

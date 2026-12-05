@@ -59,16 +59,17 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     return fallback;
   }
 
-  Future<void> refresh() async {
+  /// 날씨를 다시 받습니다. 성공하면 true(버튼이 결과를 알려 줄 수 있게).
+  Future<bool> refresh() async {
     try {
       final city = ref.read(weatherCityProvider);
-      final next = await fetcher.fetchCurrentLocationWeather(
-        manualCity: city,
-        isEnglish: L.isEn,
-      );
+      final next = await fetcher.fetchCurrentLocationWeather(manualCity: city, isEnglish: L.isEn);
       latest = next;
       state = next;
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

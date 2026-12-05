@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ import '../../data/weather_service.dart';
 import '../../pixel/diary_scene.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_placeholder.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/large_title_header.dart';
@@ -563,7 +565,7 @@ class _WeatherTop3Card extends StatelessWidget {
   final WeatherSnapshot weather;
   final List<WeatherPerfumePick> picks;
   final bool isOwnedPool;
-  final VoidCallback onRefresh;
+  final Future<bool> Function() onRefresh;
   final VoidCallback onPickLocation;
   final ValueChanged<Perfume> onTapPerfume;
 
@@ -648,20 +650,10 @@ class _WeatherTop3Card extends StatelessWidget {
                   ],
                 ),
               ),
-              Tooltip(
-                message: tr('위치 변경 · 날씨 새로고침', 'Change location · Refresh weather'),
-                child: InkWell(
-                  onTap: onRefresh,
-                  borderRadius: BorderRadius.circular(99),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(
-                      weather.isLiveLocation ? Icons.my_location_rounded : Icons.refresh_rounded,
-                      size: 18,
-                      color: accent,
-                    ),
-                  ),
-                ),
+              _WeatherRefreshButton(
+                live: weather.isLiveLocation,
+                accent: accent,
+                onRefresh: onRefresh,
               ),
             ],
           ),
@@ -1039,6 +1031,75 @@ class _EmptyToday extends StatelessWidget {
           ),
           if (!hasAnyLogs) TextButton(onPressed: onDemo, child: Text(tr('샘플', 'Sample'))),
         ],
+      ),
+    );
+  }
+}
+
+/// 날씨 Top3의 위치·새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돌고,
+/// 끝나면 어느 위치로 바뀌었는지(또는 실패) 토스트로 알려 줍니다.
+class _WeatherRefreshButton extends ConsumerStatefulWidget {
+  const _WeatherRefreshButton({required this.live, required this.accent, required this.onRefresh});
+
+  final bool live;
+  final Color accent;
+  final Future<bool> Function() onRefresh;
+
+  @override
+  ConsumerState<_WeatherRefreshButton> createState() => _WeatherRefreshButtonState();
+}
+
+class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
+  bool _busy = false;
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _busy = true);
+    final ok = await widget.onRefresh();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final w = ref.read(weatherProvider);
+    showAppToast(
+      context,
+      ok
+          ? tr('${w.locationName} 날씨로 새로 고쳤어요', 'Weather updated for ${w.locationName}')
+          : tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon"),
+      icon: ok ? Icons.my_location_rounded : Icons.cloud_off_rounded,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = widget.accent;
+    return Tooltip(
+      message: tr('위치 변경 · 날씨 새로고침', 'Change location · Refresh weather'),
+      child: Material(
+        color: accent.withValues(alpha: _busy ? 0.18 : 0.1),
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: _tap,
+          customBorder: const CircleBorder(),
+          splashColor: accent.withValues(alpha: 0.3),
+          highlightColor: accent.withValues(alpha: 0.18),
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Center(
+              child: _busy
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                    )
+                  : Icon(
+                      widget.live ? Icons.my_location_rounded : Icons.refresh_rounded,
+                      size: 18,
+                      color: accent,
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }
