@@ -1,17 +1,20 @@
+import '../core/i18n.dart';
 import 'models.dart';
 
 /// 날씨 상태(Open-Meteo WMO weather_code 기반).
 enum WeatherKind {
-  clear('맑음', '☀️'),
-  partlyCloudy('구름 조금', '⛅'),
-  cloudy('흐림', '☁️'),
-  fog('안개', '🌫️'),
-  rain('비', '🌧️'),
-  snow('눈', '❄️'),
-  storm('소나기', '⛈️');
+  clear('맑음', 'Clear', '☀️'),
+  partlyCloudy('구름 조금', 'Partly cloudy', '⛅'),
+  cloudy('흐림', 'Cloudy', '☁️'),
+  fog('안개', 'Fog', '🌫️'),
+  rain('비', 'Rain', '🌧️'),
+  snow('눈', 'Snow', '❄️'),
+  storm('소나기', 'Showers', '⛈️');
 
-  const WeatherKind(this.label, this.emoji);
-  final String label;
+  const WeatherKind(this.labelKo, this.labelEn, this.emoji);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final String emoji;
 
   static WeatherKind fromWmoCode(int code) {
@@ -87,7 +90,10 @@ class WeatherSnapshot {
   bool get isHumid => humidity >= 70 || kind == WeatherKind.rain || kind == WeatherKind.storm;
   bool get isDry => humidity <= 45;
 
-  String get summaryBadge => '${tempC.round()}° · ${kind.label} · 습도 $humidity%';
+  String get summaryBadge => tr(
+    '${tempC.round()}° · ${kind.label} · 습도 $humidity%',
+    '${tempC.round()}° · ${kind.label} · humidity $humidity%',
+  );
 }
 
 /// 날씨 기반 보유 향수 추천 결과 1건.
@@ -116,8 +122,8 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
     final text =
         '${p.family} ${p.top.join(' ')} ${p.middle.join(' ')} ${p.base.join(' ')} ${p.description}';
     var score = 50.0;
-    var tag = '오늘의 무드';
-    var reason = '오늘 날씨와 밸런스가 좋아요';
+    var tag = tr('오늘의 무드', "Today's mood");
+    var reason = tr('오늘 날씨와 밸런스가 좋아요', "A good balance with today's weather");
 
     bool hasAny(List<String> kws) => kws.any(text.contains);
 
@@ -141,8 +147,11 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
     if (weather.isCold) {
       if (isWarmDeep) {
         score += 24;
-        tag = '포근한 잔향';
-        reason = '쌀쌀한 ${weather.tempC.round()}°에 따뜻한 우디·앰버가 오래 남아요';
+        tag = tr('포근한 잔향', 'Cozy dry-down');
+        reason = tr(
+          '쌀쌀한 ${weather.tempC.round()}°에 따뜻한 우디·앰버가 오래 남아요',
+          'Warm woods and amber linger in the chilly ${weather.tempC.round()}°',
+        );
       }
       if (p.concentration == Concentration.extrait || p.concentration == Concentration.parfum) {
         score += 14;
@@ -153,25 +162,28 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       }
       if (isFloral && !isWarmDeep) {
         score += 8;
-        tag = '우아한 온기';
-        reason = '찬 공기 속에서 플로럴 잔향이 깔끔하게 피어나요';
+        tag = tr('우아한 온기', 'Graceful warmth');
+        reason = tr('찬 공기 속에서 플로럴 잔향이 깔끔하게 피어나요', 'Floral trails bloom cleanly in the cold air');
       }
       if (isCleanMusk && !isWarmDeep) {
         score += 12;
-        tag = '포근 머스크';
-        reason = '차가운 겨울 공기에 포근한 살냄새처럼 감겨요';
+        tag = tr('포근 머스크', 'Cozy musk');
+        reason = tr('차가운 겨울 공기에 포근한 살냄새처럼 감겨요', 'Wraps you like soft skin in the cold winter air');
       }
     } else if (weather.isHot) {
       if (isFreshCitrus) {
         score += 26;
-        tag = '청량 상쾌';
-        reason = '더운 ${weather.tempC.round()}°에 맑은 시트러스·그린이 산뜻해요';
+        tag = tr('청량 상쾌', 'Cool and fresh');
+        reason = tr(
+          '더운 ${weather.tempC.round()}°에 맑은 시트러스·그린이 산뜻해요',
+          'Clear citrus and greens feel fresh in the hot ${weather.tempC.round()}°',
+        );
       }
       if (isCleanMusk) {
         score += 18;
         if (!isFreshCitrus) {
-          tag = '깨끗한 비누';
-          reason = '무더운 날에도 답답함 없이 깔끔하게 유지돼요';
+          tag = tr('깨끗한 비누', 'Clean soap');
+          reason = tr('무더운 날에도 답답함 없이 깔끔하게 유지돼요', 'Stays clean, never stuffy, even on a muggy day');
         }
       }
       if (p.concentration == Concentration.edc || p.concentration == Concentration.edt) {
@@ -184,21 +196,27 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       // 선선한 11~22°C
       if (isFloral) {
         score += 20;
-        tag = '산들 플로럴';
-        reason = '선선한 ${weather.tempC.round()}° 바람에 꽃향이 기분 좋게 퍼져요';
+        tag = tr('산들 플로럴', 'Breezy floral');
+        reason = tr(
+          '선선한 ${weather.tempC.round()}° 바람에 꽃향이 기분 좋게 퍼져요',
+          'Flowers spread nicely on a cool ${weather.tempC.round()}° breeze',
+        );
       }
       if (isFreshCitrus) {
         score += 15;
         if (!isFloral) {
-          tag = '산뜻 데일리';
-          reason = '쾌적한 기온에 상쾌한 첫향이 부담 없이 어울려요';
+          tag = tr('산뜻 데일리', 'Fresh daily');
+          reason = tr(
+            '쾌적한 기온에 상쾌한 첫향이 부담 없이 어울려요',
+            'A fresh opening that suits the pleasant temperature',
+          );
         }
       }
       if (isWarmDeep) {
         score += 12;
         if (!isFloral && !isFreshCitrus) {
-          tag = '차분한 무드';
-          reason = '적당한 기온에 깊이 있는 우디 노트가 은은해요';
+          tag = tr('차분한 무드', 'Calm mood');
+          reason = tr('적당한 기온에 깊이 있는 우디 노트가 은은해요', 'Deep woody notes stay subtle in mild weather');
         }
       }
       if (p.concentration == Concentration.edp || p.concentration == Concentration.edt) {
@@ -210,18 +228,27 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
     if (weather.kind == WeatherKind.rain || weather.kind == WeatherKind.storm) {
       if (isFreshCitrus || isCleanMusk) {
         score += 12;
-        tag = '비 오는 날 딱';
-        reason = '습한 비 오는 날, 눅눅함을 덜어 주는 깔끔한 향이에요';
+        tag = tr('비 오는 날 딱', 'Made for rain');
+        reason = tr(
+          '습한 비 오는 날, 눅눅함을 덜어 주는 깔끔한 향이에요',
+          'A clean scent that lifts the damp on a humid, rainy day',
+        );
       } else if (hasAny(['우디', '샌달우드', '오드', '자작나무'])) {
         score += 10;
-        tag = '비 오는 우디';
-        reason = '빗소리와 차분한 우디 노트가 완벽하게 어우러져요';
+        tag = tr('비 오는 우디', 'Rainy woods');
+        reason = tr(
+          '빗소리와 차분한 우디 노트가 완벽하게 어우러져요',
+          'Calm woody notes go perfectly with the sound of rain',
+        );
       }
     } else if (weather.kind == WeatherKind.snow) {
       if (isWarmDeep || isCleanMusk) {
         score += 14;
-        tag = '눈 오는 포근함';
-        reason = '눈 내리는 날 포근하게 감싸 주는 겨울 시그니처예요';
+        tag = tr('눈 오는 포근함', 'Snowy coziness');
+        reason = tr(
+          '눈 내리는 날 포근하게 감싸 주는 겨울 시그니처예요',
+          'A winter signature that wraps you up on a snowy day',
+        );
       }
     } else if (weather.isHumid) {
       if (isCleanMusk || isFreshCitrus) score += 8;

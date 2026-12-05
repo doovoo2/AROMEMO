@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
+
 /// 앱 컬러 프리셋. 이름은 향조(香調)에서 따왔습니다.
 enum AppPreset {
-  floral('플로럴', 'Floral', '파스텔 핑크 · 포근하고 사랑스러운'),
-  citrus('시트러스', 'Citrus', '블루 · 시원하고 산뜻한'),
-  woody('우디', 'Woody', '가을 · 차분하고 따뜻한'),
-  musk('머스크', 'Musk', '겨울 · 하얗고 깨끗한');
+  floral('플로럴', 'Floral', '파스텔 핑크 · 포근하고 사랑스러운', 'Pastel pink · cozy and sweet'),
+  citrus('시트러스', 'Citrus', '블루 · 시원하고 산뜻한', 'Blue · cool and fresh'),
+  woody('우디', 'Woody', '가을 · 차분하고 따뜻한', 'Autumn · calm and warm'),
+  musk('머스크', 'Musk', '겨울 · 하얗고 깨끗한', 'Winter · white and clean');
 
-  const AppPreset(this.label, this.english, this.mood);
+  const AppPreset(this.labelKo, this.english, this.moodKo, this.moodEn);
 
-  final String label;
+  final String labelKo;
+  String get label => tr(labelKo, english);
   final String english;
-  final String mood;
+  final String moodKo;
+  final String moodEn;
+  String get mood => tr(moodKo, moodEn);
 
   static AppPreset fromName(String? name) => AppPreset.values.asNameMap()[name] ?? AppPreset.floral;
 

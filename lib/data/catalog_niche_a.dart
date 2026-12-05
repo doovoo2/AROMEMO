@@ -1316,11 +1316,11 @@ const catalogNicheA = <Perfume>[
     family: '우디 스모키 히노끼',
     top: ['타임', '엘레미', '핑크 페퍼'],
     middle: ['사이프러스', '스웨이드', '제라늄'],
-    base: ['베티버', '프랑킨센스', '오크모스'],
+    base: ['베티버', '프랑킨센스', '시더우드'],
     description: '이끼 낀 일본 고목 히노끼 숲과 은은한 인센스 연기가 고요한 사색으로 이끄는 스모키 우디.',
     color: Color(0xFF5D6A52),
     shape: BottleShape.round,
-    signature: ['히노끼', '인센스', '오크모스'],
+    signature: ['히노끼', '인센스', '베티버'],
     bottleKey: 'b1_aesop_amber',
   ),
   Perfume(

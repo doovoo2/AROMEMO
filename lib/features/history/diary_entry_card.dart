@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
@@ -52,7 +53,7 @@ class DiaryEntryCard extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                p?.displayName ?? '알 수 없는 향수',
+                p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -76,7 +77,7 @@ class DiaryEntryCard extends ConsumerWidget {
     final memoWidget = memo.isNotEmpty
         ? HandwrittenText(memo, fontSize: 19, maxLines: 3, color: palette.ink)
         : Text(
-            '${p?.nameKo ?? '향수'} 뿌린 날',
+            tr('${p?.nameKo ?? '향수'} 뿌린 날', "The day I wore ${p?.nameLocal ?? 'perfume'}"),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: hand.copyWith(fontSize: 19, color: palette.inkSoft),
@@ -140,7 +141,7 @@ class DiaryEntryCard extends ConsumerWidget {
                         angle: -0.032,
                         child: Semantics(
                           button: true,
-                          label: '첨부 사진 크게 보기',
+                          label: tr('첨부 사진 크게 보기', 'View attached photo larger'),
                           child: GestureDetector(
                             onTap: () => showSprayPhotoDialog(
                               context,
@@ -348,7 +349,7 @@ class _CountStamp extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.85), width: 1.8),
         ),
         child: Text(
-          '$total회',
+          tr('$total회', '×$total'),
           style: TextStyle(
             fontFamily: 'NanumPen',
             fontSize: 19,

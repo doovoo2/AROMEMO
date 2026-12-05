@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
 import '../catalog/catalog_screen.dart';
@@ -45,21 +46,21 @@ class _AppShellState extends ConsumerState<AppShell> {
         ],
       ),
       bottomBar: GlassTabBar.bottom(
-        tabs: const [
+        tabs: [
           GlassTab(
             icon: Icon(Icons.wb_sunny_outlined),
             activeIcon: Icon(Icons.wb_sunny_rounded),
-            label: '오늘',
+            label: tr('오늘', 'Today'),
           ),
           GlassTab(
             icon: Icon(Icons.local_florist_outlined),
             activeIcon: Icon(Icons.local_florist_rounded),
-            label: '향수',
+            label: tr('향수', 'Perfumes'),
           ),
           GlassTab(
             icon: Icon(Icons.calendar_month_outlined),
             activeIcon: Icon(Icons.calendar_month_rounded),
-            label: '기록',
+            label: tr('기록', 'Diary'),
           ),
         ],
         selectedIndex: _tab,
@@ -71,7 +72,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         extraButton: GlassTabBarExtraButton(
           icon: const Icon(Icons.water_drop_rounded),
           iconColor: accent,
-          label: '뿌리기',
+          label: tr('뿌리기', 'Spray'),
           onTap: () => showRecordSheet(context),
         ),
         selectedIconColor: accent,

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/open_link.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme/tokens.dart';
@@ -166,7 +167,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
               iconSize: 18,
               width: 44,
               height: 44,
-              label: '뒤로',
+              label: tr('뒤로', 'Back'),
               useOwnLayer: true,
               quality: quality,
               onTap: () => Navigator.of(context).maybePop(),
@@ -181,7 +182,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 iconSize: 20,
                 width: 44,
                 height: 44,
-                label: '컬렉션',
+                label: tr('컬렉션', 'Collection'),
                 useOwnLayer: true,
                 quality: quality,
                 onTap: () {
@@ -189,7 +190,9 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
                   showAppToast(
                     context,
-                    added ? '내 컬렉션에 담았어요' : '컬렉션에서 뺐어요',
+                    added
+                        ? tr('내 컬렉션에 담았어요', 'Added to my collection')
+                        : tr('컬렉션에서 뺐어요', 'Removed from collection'),
                     icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
                   );
                 },
@@ -207,7 +210,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   height: 58,
                   useOwnLayer: true,
                   quality: quality,
-                  label: '이 향수 뿌리기',
+                  label: tr('이 향수 뿌리기', 'Spray this perfume'),
                   shape: const LiquidRoundedSuperellipse(borderRadius: 29),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -215,7 +218,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                       Icon(Icons.water_drop_rounded, color: theme.colorScheme.primary),
                       const SizedBox(width: 8),
                       Text(
-                        '이 향수 뿌리기',
+                        tr('이 향수 뿌리기', 'Spray this perfume'),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -247,9 +250,9 @@ class _TitleBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (perfume.brandKo.isNotEmpty) ...[
+          if (perfume.brandLocal.isNotEmpty) ...[
             Text(
-              perfume.brandKo,
+              perfume.brandLocal,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.primary,
                 fontWeight: FontWeight.w700,
@@ -258,7 +261,7 @@ class _TitleBlock extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          Text(perfume.nameKo, style: theme.textTheme.headlineMedium),
+          Text(perfume.nameLocal, style: theme.textTheme.headlineMedium),
           if (!perfume.isCustom) ...[
             const SizedBox(height: 2),
             Text(
@@ -272,13 +275,18 @@ class _TitleBlock extends StatelessWidget {
             runSpacing: 6,
             children: [
               _Tag(perfume.concentration.label),
-              if (perfume.year > 0) _Tag('${perfume.year}년'),
-              if (perfume.family.isNotEmpty) _Tag(perfume.family),
-              _Tag(perfume.isCustom ? '직접 등록' : '샘플 데이터 · 검수 전', subtle: true),
+              if (perfume.year > 0) _Tag(tr('${perfume.year}년', '${perfume.year}')),
+              if (perfume.family.isNotEmpty) _Tag(perfume.familyLocal),
+              _Tag(
+                perfume.isCustom
+                    ? tr('직접 등록', 'Added by me')
+                    : tr('샘플 데이터 · 검수 전', 'Sample data · not yet reviewed'),
+                subtle: true,
+              ),
             ],
           ),
           const SizedBox(height: 14),
-          Text(perfume.description, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
+          Text(perfume.descriptionLocal, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
         ],
       ),
     );
@@ -333,14 +341,17 @@ class _RatingPanel extends StatelessWidget {
                 Icon(Icons.star_rounded, color: theme.colorScheme.primary, size: 20),
                 const SizedBox(width: 6),
                 Text(
-                  '평점·리뷰',
+                  tr('평점·리뷰', 'Ratings · Reviews'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              '외부 평점은 라이선스 확보 전이라 원문 페이지로 연결해요.',
+              tr(
+                '외부 평점은 라이선스 확보 전이라 원문 페이지로 연결해요.',
+                'Outside ratings link to the original pages until licensing is sorted.',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
             const SizedBox(height: 6),
@@ -350,11 +361,14 @@ class _RatingPanel extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Fragrance Diary 사용자 평점',
+                    tr('Fragrance Diary 사용자 평점', 'Fragrance Diary user ratings'),
                     style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-                Text('2차 예정', style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+                Text(
+                  tr('2차 예정', 'Coming in Phase 2'),
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                ),
               ],
             ),
           ],
@@ -413,18 +427,21 @@ class _NotesPyramid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tiers = [
-      ('TOP', '첫 향 · 처음 30분', perfume.top, 0.84),
-      ('MIDDLE', '중간 향 · 30분~3시간', perfume.middle, 0.92),
-      ('BASE', '잔향 · 3시간 이후', perfume.base, 1.0),
+      ('TOP', tr('첫 향 · 처음 30분', 'First scent · first 30 min'), perfume.top, 0.84),
+      ('MIDDLE', tr('중간 향 · 30분~3시간', 'Heart · 30 min to 3 hours'), perfume.middle, 0.92),
+      ('BASE', tr('잔향 · 3시간 이후', 'Dry-down · after 3 hours'), perfume.base, 1.0),
     ];
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('노트 피라미드', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            tr('노트 피라미드', 'Note pyramid'),
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 2),
           Text(
-            '그림은 노트의 느낌을 보여 주는 예시예요.',
+            tr('그림은 노트의 느낌을 보여 주는 예시예요.', 'Pictures are examples of how each note feels.'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
             ),
@@ -495,7 +512,7 @@ class _Tier extends StatelessWidget {
           const SizedBox(height: 10),
           if (notes.isEmpty)
             Text(
-              '적은 노트가 없어요',
+              tr('적은 노트가 없어요', 'No notes listed'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
               ),
@@ -524,16 +541,29 @@ class _CustomActions extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('직접 등록한 향수를 지울까요?'),
+        title: Text(tr('직접 등록한 향수를 지울까요?', 'Delete this perfume you added?')),
         content: Text(
           logCount == 0
-              ? '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라지고 되돌릴 수 없어요.'
-              : '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
-                    '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
+              ? tr(
+                  '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라지고 되돌릴 수 없어요.',
+                  "'${perfume.nameLocal}' will be removed from the perfume list and your collection. This can't be undone.",
+                )
+              : tr(
+                  '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
+                      '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
+                  "'${perfume.nameLocal}' will be removed from the perfume list and your collection. "
+                      'Your $logCount logs with this perfume stay, along with its name.',
+                ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('지우기')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(tr('취소', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(tr('지우기', 'Delete')),
+          ),
         ],
       ),
     );
@@ -541,7 +571,9 @@ class _CustomActions extends ConsumerWidget {
     final archived = deleteCustomPerfume(ref.read, perfume);
     showAppToast(
       context,
-      archived ? '목록에서 지웠어요 · 기록은 남겨 뒀어요' : '직접 등록한 향수를 지웠어요',
+      archived
+          ? tr('목록에서 지웠어요 · 기록은 남겨 뒀어요', 'Removed from the list · logs kept')
+          : tr('직접 등록한 향수를 지웠어요', 'Deleted the perfume you added'),
       icon: Icons.delete_outline_rounded,
     );
     Navigator.of(context).pop();
@@ -551,7 +583,7 @@ class _CustomActions extends ConsumerWidget {
     ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
     ref.read(customPerfumesProvider.notifier).add(perfume);
     ref.read(collectionProvider.notifier).add(perfume.id);
-    showAppToast(context, '향수 목록에 다시 넣었어요');
+    showAppToast(context, tr('향수 목록에 다시 넣었어요', 'Put back in the perfume list'));
   }
 
   @override
@@ -570,7 +602,9 @@ class _CustomActions extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                listed ? '내가 직접 등록한 향수예요' : '목록에서 지운 향수예요 · 기록용으로 보관 중',
+                listed
+                    ? tr('내가 직접 등록한 향수예요', 'A perfume you added yourself')
+                    : tr('목록에서 지운 향수예요 · 기록용으로 보관 중', 'Removed from the list · kept for your logs'),
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
@@ -579,10 +613,13 @@ class _CustomActions extends ConsumerWidget {
                 onPressed: () => _delete(context, ref),
                 style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text('삭제'),
+                label: Text(tr('삭제', 'Delete')),
               )
             else
-              TextButton(onPressed: () => _restore(context, ref), child: const Text('되살리기')),
+              TextButton(
+                onPressed: () => _restore(context, ref),
+                child: Text(tr('되살리기', 'Restore')),
+              ),
           ],
         ),
       ),
@@ -624,11 +661,17 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
             Row(
               children: [
                 Text(
-                  '분사 가이드',
+                  tr('분사 가이드', 'Spray guide'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const Spacer(),
-                _Tag('${widget.perfume.concentration.short} 권장', subtle: true),
+                _Tag(
+                  tr(
+                    '${widget.perfume.concentration.short} 권장',
+                    '${widget.perfume.concentration.short} guide',
+                  ),
+                  subtle: true,
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -653,7 +696,7 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                         children: [
                           for (var i = 0; i < guide.spots.length; i++)
                             _GuideSpotChip(
-                              label: guide.spots[i].label,
+                              label: trData(guide.spots[i].label),
                               selected: _focusedSpot == i,
                               accent: accent,
                               onTap: () {
@@ -687,7 +730,7 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
             ),
             const SizedBox(height: 6),
             Text(
-              '부위 태그를 누르면 신체 그림에서 해당 위치가 강조돼요.',
+              tr('부위 태그를 누르면 신체 그림에서 해당 위치가 강조돼요.', 'Tap a spot tag to highlight it on the body.'),
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),
             if (stat.count > 0) ...[
@@ -698,8 +741,12 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '내 기록 ${stat.count}번 · 평균 ${stat.avgTotal.toStringAsFixed(1)}회'
-                      '${top == null ? '' : ' · 주로 ${top.label}'}',
+                      tr(
+                        '내 기록 ${stat.count}번 · 평균 ${stat.avgTotal.toStringAsFixed(1)}회'
+                            '${top == null ? '' : ' · 주로 ${top.label}'}',
+                        'My logs: ${stat.count} · avg ${stat.avgTotal.toStringAsFixed(1)} sprays'
+                            "${top == null ? '' : ' · mostly ${top.label}'}",
+                      ),
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -783,7 +830,7 @@ class _ShopCard extends StatelessWidget {
                 Icon(Icons.storefront_outlined, size: 20, color: theme.colorScheme.primary),
                 const SizedBox(width: 6),
                 Text(
-                  '구매처',
+                  tr('구매처', 'Where to buy'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
@@ -792,7 +839,10 @@ class _ShopCard extends StatelessWidget {
             for (final link in shopLinksFor(perfume)) _LinkRow(link: link),
             const SizedBox(height: 6),
             Text(
-              '구매처 링크로 구매하면 운영자가 제휴 수수료를 받을 수 있어요(제휴 연결 후 적용).',
+              tr(
+                '구매처 링크로 구매하면 운영자가 제휴 수수료를 받을 수 있어요(제휴 연결 후 적용).',
+                'If you buy through these links, the app may earn an affiliate fee (once affiliate links are set up).',
+              ),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
               ),
@@ -834,18 +884,31 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     final perDay = supply.perDay;
     final runOut = supply.runOutAt;
     final levelLabel = bottleStartLevels
-        .firstWhere((l) => l.$1 == setting.startLevel, orElse: () => (1.0, '새 병'))
+        .firstWhere((l) => l.$1 == setting.startLevel, orElse: () => (1.0, tr('새 병', 'New bottle')))
         .$2;
+    final levelText = trData(levelLabel);
 
     final String forecast;
     if (supply.empty) {
-      forecast = '기록상으로는 다 썼어요! 새 병을 열었다면 아래에서 바꿔 주세요.';
+      forecast = tr(
+        '기록상으로는 다 썼어요! 새 병을 열었다면 아래에서 바꿔 주세요.',
+        'By your logs it is used up! If you opened a new bottle, change it below.',
+      );
     } else if (runOut != null) {
-      forecast = '이 속도면 ${runOutDateLabel(runOut, now)} 다 써요 · ${runOutAfterLabel(runOut, now)}';
+      forecast = tr(
+        '이 속도면 ${runOutDateLabel(runOut, now)} 다 써요 · ${runOutAfterLabel(runOut, now)}',
+        'At this pace it runs out ${runOutDateLabel(runOut, now)} · ${runOutAfterLabel(runOut, now)}',
+      );
     } else if (supply.logCount == 0) {
-      forecast = '뿌리고 기록하면 남은 횟수와 다 쓰는 때를 알려 드려요.';
+      forecast = tr(
+        '뿌리고 기록하면 남은 횟수와 다 쓰는 때를 알려 드려요.',
+        "Spray and log, and we'll tell you how many sprays are left and when it runs out.",
+      );
     } else {
-      forecast = '최근 60일 기록이 없어 다 쓰는 때는 아직 셀 수 없어요.';
+      forecast = tr(
+        '최근 60일 기록이 없어 다 쓰는 때는 아직 셀 수 없어요.',
+        "No logs in the last 60 days, so we can't estimate when it runs out yet.",
+      );
     }
 
     Widget stat(String label, String value) => Expanded(
@@ -869,22 +932,28 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                 Icon(Icons.water_drop_outlined, size: 20, color: accent),
                 const SizedBox(width: 6),
                 Text(
-                  '남은 양 예상',
+                  tr('남은 양 예상', 'Estimated amount left'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const Spacer(),
-                _Tag('${setting.ml}ml · $levelLabel', subtle: true),
+                _Tag('${setting.ml}ml · $levelText', subtle: true),
               ],
             ),
             const SizedBox(height: 12),
             Semantics(
-              label: '남은 분사 약 ${supply.remaining}회, 전체 ${supply.total}회 중',
+              label: tr(
+                '남은 분사 약 ${supply.remaining}회, 전체 ${supply.total}회 중',
+                'About ${supply.remaining} of ${supply.total} sprays left',
+              ),
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '약 ${groupDigits(supply.remaining)}회',
+                    tr(
+                      '약 ${groupDigits(supply.remaining)}회',
+                      'About ${groupDigits(supply.remaining)} sprays',
+                    ),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: accent,
                       fontWeight: FontWeight.w800,
@@ -894,7 +963,10 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
-                      '남음 · ${_times(supply.remainingMl)}ml',
+                      tr(
+                        '남음 · ${_times(supply.remainingMl)}ml',
+                        'left · ${_times(supply.remainingMl)}ml',
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                     ),
                   ),
@@ -906,15 +978,21 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
             const SizedBox(height: 14),
             Row(
               children: [
-                stat('총 분사', '${groupDigits(supply.total)}회'),
-                stat('기록한 분사', '${groupDigits(supply.used)}회'),
                 stat(
-                  '최근 사용',
+                  tr('총 분사', 'Total sprays'),
+                  tr('${groupDigits(supply.total)}회', groupDigits(supply.total)),
+                ),
+                stat(
+                  tr('기록한 분사', 'Logged sprays'),
+                  tr('${groupDigits(supply.used)}회', groupDigits(supply.used)),
+                ),
+                stat(
+                  tr('최근 사용', 'Recent use'),
                   perDay == null
                       ? '–'
                       : perDay >= 1
-                      ? '하루 ${_times(perDay)}회'
-                      : '주 ${_times(perDay * 7)}회',
+                      ? tr('하루 ${_times(perDay)}회', '${_times(perDay)} a day')
+                      : tr('주 ${_times(perDay * 7)}회', '${_times(perDay * 7)} a week'),
                 ),
               ],
             ),
@@ -929,7 +1007,10 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
             ),
             const SizedBox(height: 6),
             Text(
-              '1회 ${mlPerSpray}ml 기준이에요. 분사구에 따라 조금씩 달라요.',
+              tr(
+                '1회 ${mlPerSpray}ml 기준이에요. 분사구에 따라 조금씩 달라요.',
+                'Based on ${mlPerSpray}ml per spray. It varies a little by nozzle.',
+              ),
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),
             Align(
@@ -941,7 +1022,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   duration: const Duration(milliseconds: 200),
                   child: const Icon(Icons.expand_more_rounded, size: 18),
                 ),
-                label: const Text('병 용량 · 남은 양 바꾸기'),
+                label: Text(tr('병 용량 · 남은 양 바꾸기', 'Change bottle size · amount left')),
               ),
             ),
             AnimatedSize(
@@ -953,7 +1034,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('병 용량', style: theme.textTheme.labelLarge),
+                        Text(tr('병 용량', 'Bottle size'), style: theme.textTheme.labelLarge),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
@@ -974,7 +1055,10 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Text('기록을 시작할 때 남아 있던 양', style: theme.textTheme.labelLarge),
+                        Text(
+                          tr('기록을 시작할 때 남아 있던 양', 'Amount left when you started logging'),
+                          style: theme.textTheme.labelLarge,
+                        ),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
@@ -982,7 +1066,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                           children: [
                             for (final (level, label) in bottleStartLevels)
                               ChoiceChip(
-                                label: Text(label),
+                                label: Text(trData(label)),
                                 selected: setting.startLevel == level,
                                 showCheckmark: false,
                                 onSelected: (_) {
@@ -1066,7 +1150,9 @@ class _MyPhotoButton extends ConsumerWidget {
     return TextButton.icon(
       onPressed: () => _open(context, ref, has),
       icon: Icon(has ? Icons.photo_library_outlined : Icons.add_a_photo_outlined, size: 18),
-      label: Text(has ? '내 병 사진 바꾸기' : '내 병 사진 넣기'),
+      label: Text(
+        has ? tr('내 병 사진 바꾸기', 'Change my bottle photo') : tr('내 병 사진 넣기', 'Add my bottle photo'),
+      ),
     );
   }
 
@@ -1082,25 +1168,28 @@ class _MyPhotoButton extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                '내가 가진 병을 찍어 두면 컬렉션·기록·다이어리에서 그 사진으로 보여요.',
+                tr(
+                  '내가 가진 병을 찍어 두면 컬렉션·기록·다이어리에서 그 사진으로 보여요.',
+                  'Take a photo of your own bottle and it shows in your collection, logs and diary.',
+                ),
                 style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('사진 찍기'),
+              title: Text(tr('사진 찍기', 'Take photo')),
               onTap: () => Navigator.pop(context, 'camera'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('앨범에서 고르기'),
+              title: Text(tr('앨범에서 고르기', 'Choose from album')),
               onTap: () => Navigator.pop(context, 'gallery'),
             ),
             if (has)
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
-                title: const Text('사진 지우고 병 일러스트로'),
+                title: Text(tr('사진 지우고 병 일러스트로', 'Remove photo, use bottle illustration')),
                 onTap: () => Navigator.pop(context, 'remove'),
               ),
             const SizedBox(height: 8),
@@ -1112,7 +1201,11 @@ class _MyPhotoButton extends ConsumerWidget {
     final photos = ref.read(perfumePhotosProvider.notifier);
     if (choice == 'remove') {
       photos.set(perfume.id, null);
-      showAppToast(context, '병 일러스트로 되돌렸어요', icon: Icons.local_drink_outlined);
+      showAppToast(
+        context,
+        tr('병 일러스트로 되돌렸어요', 'Back to the bottle illustration'),
+        icon: Icons.local_drink_outlined,
+      );
       return;
     }
     final source = choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
@@ -1120,6 +1213,6 @@ class _MyPhotoButton extends ConsumerWidget {
     if (encoded == null || !context.mounted) return;
     photos.set(perfume.id, encoded);
     HapticFeedback.lightImpact();
-    showAppToast(context, '내 병 사진을 넣었어요', icon: Icons.photo_outlined);
+    showAppToast(context, tr('내 병 사진을 넣었어요', 'Added my bottle photo'), icon: Icons.photo_outlined);
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/i18n.dart';
 import '../core/photo_picker.dart';
 import '../core/theme/app_palette.dart';
 import '../data/avatar.dart';
@@ -663,6 +664,23 @@ class AppPresetController extends Notifier<AppPreset> {
 }
 
 final appPresetProvider = NotifierProvider<AppPresetController, AppPreset>(AppPresetController.new);
+
+/// 앱 표시 언어(한국어/English). 고른 적이 없으면 기기 언어를 따릅니다.
+class AppLangController extends Notifier<AppLang> {
+  static const storageKey = 'app_lang_v1';
+
+  @override
+  AppLang build() =>
+      AppLang.fromName(ref.watch(sharedPreferencesProvider).getString(storageKey)) ??
+      AppLang.deviceDefault;
+
+  void select(AppLang lang) {
+    state = lang;
+    ref.read(sharedPreferencesProvider).setString(storageKey, lang.name);
+  }
+}
+
+final appLangProvider = NotifierProvider<AppLangController, AppLang>(AppLangController.new);
 
 /// 향수마다 사용자가 직접 찍거나 고른 '내 병 사진'(향수 id → base64).
 /// 브랜드 제품 사진은 저작권이 있어 앱에 넣지 않고, 내가 가진 병을 찍어 붙이게 합니다.

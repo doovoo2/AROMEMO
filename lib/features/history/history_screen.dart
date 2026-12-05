@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/day_phrase.dart';
@@ -46,21 +47,29 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('이 기록을 지울까요?'),
-        content: Text('${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} 기록이 사라져요.'),
+        title: Text(tr('이 기록을 지울까요?', 'Delete this log?')),
+        content: Text(
+          tr(
+            '${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} 기록이 사라져요.',
+            'The log from ${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} will be removed.',
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('취소', 'Cancel')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('지우기'),
+            child: Text(tr('지우기', 'Delete')),
           ),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     ref.read(logsProvider.notifier).remove(log.id);
-    showAppToast(context, '기록을 지웠어요', icon: Icons.delete_outline_rounded);
+    showAppToast(context, tr('기록을 지웠어요', 'Log deleted'), icon: Icons.delete_outline_rounded);
   }
 
   void _shiftWeek(int deltaWeeks, DateTime currentMonday, List<SprayLog> pages) {
@@ -189,7 +198,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  '기록',
+                  tr('기록', 'Diary'),
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontSize: 25,
                     fontWeight: FontWeight.w800,
@@ -207,7 +216,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    pages.isEmpty ? '빈 다이어리' : '$weekRecordedCount일 · 총 ${pages.length}장',
+                    pages.isEmpty
+                        ? tr('빈 다이어리', 'Empty diary')
+                        : tr(
+                            '$weekRecordedCount일 · 총 ${pages.length}장',
+                            '$weekRecordedCount days · ${pages.length} pages',
+                          ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
@@ -325,7 +339,7 @@ class _MonthPill extends StatelessWidget {
         children: [
           _TinyArrowButton(
             icon: Icons.chevron_left_rounded,
-            tooltip: '이전 달',
+            tooltip: tr('이전 달', 'Previous month'),
             color: accent,
             onTap: onPrev,
           ),
@@ -341,7 +355,7 @@ class _MonthPill extends StatelessWidget {
           ),
           _TinyArrowButton(
             icon: Icons.chevron_right_rounded,
-            tooltip: '다음 달',
+            tooltip: tr('다음 달', 'Next month'),
             color: canNext ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.24),
             onTap: canNext ? onNext : null,
           ),
@@ -407,7 +421,9 @@ class _PhraseCard extends StatelessWidget {
     final phrase = phrases[day];
     final week = [for (var i = 0; i < 7; i++) DateTime(monday.year, monday.month, monday.day + i)];
     final hasDay = phrases.containsKey(day);
-    final label = hasDay ? '${formatDayHeader(day, now)}의 한 줄' : '오늘의 한 줄';
+    final label = hasDay
+        ? tr('${formatDayHeader(day, now)}의 한 줄', "${formatDayHeader(day, now)}'s line")
+        : tr('오늘의 한 줄', "Today's line");
     final weekMid = DateTime(monday.year, monday.month, monday.day + 3);
     final weekOfMonth = ((weekMid.day - 1) ~/ 7) + 1;
 
@@ -420,7 +436,10 @@ class _PhraseCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Semantics(
               liveRegion: true,
-              label: '$label: ${phrase?.text ?? '아직 기록이 없어요'}',
+              label: tr(
+                '$label: ${phrase?.text ?? '아직 기록이 없어요'}',
+                "$label: ${phrase?.text ?? 'No logs yet'}",
+              ),
               excludeSemantics: true,
               child: Row(
                 children: [
@@ -440,7 +459,10 @@ class _PhraseCard extends StatelessWidget {
                             ),
                             const Spacer(),
                             Text(
-                              '${weekMid.month}월 $weekOfMonth주차',
+                              tr(
+                                '${weekMid.month}월 $weekOfMonth주차',
+                                '${monthShortEn(weekMid.month)}, week $weekOfMonth',
+                              ),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontSize: 10.5,
                                 color: accent.withValues(alpha: 0.85),
@@ -456,7 +478,13 @@ class _PhraseCard extends StatelessWidget {
                             children: [...previous, ?current],
                           ),
                           child: Text(
-                            keepWords(phrase?.text ?? '뿌리고 기록하면 그날의 한 줄이 생겨요'),
+                            keepWords(
+                              phrase?.text ??
+                                  tr(
+                                    '뿌리고 기록하면 그날의 한 줄이 생겨요',
+                                    "Spray and log to get the day's line",
+                                  ),
+                            ),
                             key: ValueKey(phrase?.text),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -481,7 +509,7 @@ class _PhraseCard extends StatelessWidget {
             children: [
               _WeekNavButton(
                 icon: Icons.chevron_left_rounded,
-                tooltip: '이전 주',
+                tooltip: tr('이전 주', 'Previous week'),
                 color: accent,
                 onTap: onPrevWeek,
               ),
@@ -505,7 +533,7 @@ class _PhraseCard extends StatelessWidget {
               ),
               _WeekNavButton(
                 icon: Icons.chevron_right_rounded,
-                tooltip: '다음 주',
+                tooltip: tr('다음 주', 'Next week'),
                 color: canNextWeek ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.22),
                 onTap: canNextWeek ? onNextWeek : null,
               ),
@@ -578,9 +606,12 @@ class _DayDot extends StatelessWidget {
     return Semantics(
       button: recorded,
       selected: selected,
-      label:
-          '${day.month}월 ${day.day}일 ${weekdayShort(day)}요일, '
-          '${recorded ? phrase?.text ?? '기록 있음' : '기록 없음'}',
+      label: tr(
+        '${day.month}월 ${day.day}일 ${weekdayShort(day)}요일, '
+            '${recorded ? phrase?.text ?? '기록 있음' : '기록 없음'}',
+        '${weekdayShort(day)}, ${formatMonthDay(day)}, '
+            "${recorded ? phrase?.text ?? 'Logged' : 'No log'}",
+      ),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: recorded ? onTap : null,
@@ -734,7 +765,7 @@ class _DiaryPage extends StatelessWidget {
                 const Spacer(),
               IconButton(
                 onPressed: onDelete,
-                tooltip: '이 기록 지우기',
+                tooltip: tr('이 기록 지우기', 'Delete this log'),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -764,7 +795,7 @@ class _DiaryPage extends StatelessWidget {
             children: [
               _TinyArrowButton(
                 icon: Icons.chevron_left_rounded,
-                tooltip: '이전 장',
+                tooltip: tr('이전 장', 'Previous page'),
                 color: onPrevPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
                 onTap: onPrevPage,
               ),
@@ -773,7 +804,7 @@ class _DiaryPage extends StatelessWidget {
               const SizedBox(width: 10),
               _TinyArrowButton(
                 icon: Icons.chevron_right_rounded,
-                tooltip: '다음 장',
+                tooltip: tr('다음 장', 'Next page'),
                 color: onNextPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
                 onTap: onNextPage,
               ),
@@ -799,14 +830,14 @@ class _EmptyBook extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '아직 기록이 없어요',
+              tr('아직 기록이 없어요', 'No logs yet'),
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: () => ref.read(logsProvider.notifier).addDemoData(),
               icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-              label: const Text('샘플 기록 넣어 보기'),
+              label: Text(tr('샘플 기록 넣어 보기', 'Try adding sample logs')),
             ),
           ],
         ),

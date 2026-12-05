@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/i18n.dart';
 import 'core/theme/app_theme.dart';
 import 'features/shell/app_shell.dart';
 import 'state/providers.dart';
@@ -11,6 +12,12 @@ class FragranceDiaryApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preset = ref.watch(appPresetProvider);
+    L.current = ref.watch(appLangProvider);
+    // 언어를 바꾸면 열려 있는 시트·화면까지 모두 새 언어로 다시 그립니다(상태는 그대로).
+    ref.listen(appLangProvider, (_, next) {
+      L.current = next;
+      if (context.mounted) _rebuildAll(context as Element);
+    });
     return MaterialApp(
       title: 'Fragrance Diary',
       debugShowCheckedModeBanner: false,
@@ -26,4 +33,9 @@ class FragranceDiaryApp extends ConsumerWidget {
       home: const AppShell(),
     );
   }
+}
+
+void _rebuildAll(Element element) {
+  element.markNeedsBuild();
+  element.visitChildren(_rebuildAll);
 }

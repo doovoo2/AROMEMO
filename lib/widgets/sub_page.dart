@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../state/providers.dart';
 import 'app_background.dart';
 
@@ -45,7 +46,7 @@ class SubPage extends ConsumerWidget {
                       iconSize: 18,
                       width: 44,
                       height: 44,
-                      label: '뒤로',
+                      label: tr('뒤로', 'Back'),
                       useOwnLayer: true,
                       quality: quality,
                       onTap: () => Navigator.of(context).maybePop(),

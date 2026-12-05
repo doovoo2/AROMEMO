@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/models.dart';
 
@@ -17,8 +18,9 @@ enum WcStyleCategory {
   maleSporty('스포티', '🏃', isMale: true),
   maleDandy('댄디', '🧥', isMale: true);
 
-  const WcStyleCategory(this.label, this.emoji, {this.isMale = false});
-  final String label;
+  const WcStyleCategory(this._label, this.emoji, {this.isMale = false});
+  final String _label;
+  String get label => trData(_label);
   final String emoji;
   final bool isMale;
 
@@ -43,8 +45,8 @@ enum WcStyleCategory {
 class SignatureWatercolorLayerSet {
   const SignatureWatercolorLayerSet({
     required this.id,
-    required this.label,
-    required this.caption,
+    required this._label,
+    required this._caption,
     required this.category,
     required this.silhouette,
     required this.outfitKey,
@@ -64,8 +66,10 @@ class SignatureWatercolorLayerSet {
   });
 
   final String id;
-  final String label;
-  final String caption;
+  final String _label;
+  String get label => trData(_label);
+  final String _caption;
+  String get caption => trData(_caption);
   final WcStyleCategory category;
   final AvatarSilhouette silhouette;
   final AvatarOutfit outfitKey;
@@ -90,10 +94,9 @@ class SignatureWatercolorLayerSet {
   bool get isSlickOnly => defaultHairId != null;
 
   String baseFor(BodyView view) => view == BodyView.back ? baseBack : baseFront;
-  String slickFor(BodyView view) =>
-      view == BodyView.back
-          ? 'assets/avatars/wc/${id}_slick_back.png'
-          : 'assets/avatars/wc/${id}_slick_front.png';
+  String slickFor(BodyView view) => view == BodyView.back
+      ? 'assets/avatars/wc/${id}_slick_back.png'
+      : 'assets/avatars/wc/${id}_slick_front.png';
   String topFor(BodyView view) => view == BodyView.back ? topBack : topFront;
   String bottomFor(BodyView view) => view == BodyView.back ? bottomBack : bottomFront;
   String hairFor(BodyView view) => view == BodyView.back ? hairBack : hairFront;
@@ -101,8 +104,8 @@ class SignatureWatercolorLayerSet {
   /// 신규 20종 슬릭 전용 실루엣을 간결하게 선언하기 위한 헬퍼 생성자.
   const SignatureWatercolorLayerSet.slick({
     required this.id,
-    required this.label,
-    required this.caption,
+    required this._label,
+    required this._caption,
     required this.category,
     required this.silhouette,
     required this.outfitKey,
@@ -998,8 +1001,8 @@ class SignatureWatercolorLayerSet {
 class WcStylePreset {
   const WcStylePreset({
     required this.id,
-    required this.label,
-    required this.caption,
+    required this._label,
+    required this._caption,
     required this.category,
     required this.layerSet,
     required this.topColor,
@@ -1009,8 +1012,10 @@ class WcStylePreset {
   });
 
   final String id;
-  final String label;
-  final String caption;
+  final String _label;
+  String get label => trData(_label);
+  final String _caption;
+  String get caption => trData(_caption);
   final WcStyleCategory category;
   final SignatureWatercolorLayerSet layerSet;
   final int topColor;
@@ -1040,7 +1045,9 @@ class WcStylePreset {
       caption: '오리지널 로즈 · 긴 웨이브',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.rose,
-      topColor: 2, bottomColor: 0, hairColor: 1,
+      topColor: 2,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_mini_tweed',
@@ -1048,7 +1055,9 @@ class WcStylePreset {
       caption: '크롭 재킷 · A라인 미니스커트',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.femMiniTweed,
-      topColor: 1, bottomColor: 1, hairColor: 1,
+      topColor: 1,
+      bottomColor: 1,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_ribbon_mini',
@@ -1056,7 +1065,9 @@ class WcStylePreset {
       caption: '퍼프 블라우스 · 로즈 미니스커트',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.femRibbonMini,
-      topColor: 0, bottomColor: 2, hairColor: 1,
+      topColor: 0,
+      bottomColor: 2,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_knee_pleats',
@@ -1064,7 +1075,9 @@ class WcStylePreset {
       caption: '크롭 가디건 · 무릎 기장 플리츠',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.femKneePleats,
-      topColor: 6, bottomColor: 0, hairColor: 1,
+      topColor: 6,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_shirt_dress',
@@ -1072,7 +1085,9 @@ class WcStylePreset {
       caption: '벨티드 셔츠 · 무릎 위 원피스',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.femShirtDress,
-      topColor: 4, bottomColor: 4, hairColor: 1,
+      topColor: 4,
+      bottomColor: 4,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_lav_orig',
@@ -1080,7 +1095,9 @@ class WcStylePreset {
       caption: '크림 블라우스 · 라벤더 플리츠',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.lavender,
-      topColor: 0, bottomColor: 3, hairColor: 2,
+      topColor: 0,
+      bottomColor: 3,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'fem_knit_orig',
@@ -1088,7 +1105,9 @@ class WcStylePreset {
       caption: 'C컬 단발 · 로즈 플리츠',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.knit,
-      topColor: 0, bottomColor: 2, hairColor: 2,
+      topColor: 0,
+      bottomColor: 2,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'fem_ballet_orig',
@@ -1096,7 +1115,9 @@ class WcStylePreset {
       caption: '올림 번 · 로즈 리본 롱',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.ballet,
-      topColor: 1, bottomColor: 0, hairColor: 1,
+      topColor: 1,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'fem_floral_orig',
@@ -1104,7 +1125,9 @@ class WcStylePreset {
       caption: '잔꽃 쉬폰 · 리본 랩원피스',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.femFloral,
-      topColor: 1, bottomColor: 1, hairColor: 2,
+      topColor: 1,
+      bottomColor: 1,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'fem_rose_sky',
@@ -1112,7 +1135,9 @@ class WcStylePreset {
       caption: '파스텔 블루 · 흑발 웨이브',
       category: WcStyleCategory.feminine,
       layerSet: SignatureWatercolorLayerSet.rose,
-      topColor: 4, bottomColor: 0, hairColor: 0,
+      topColor: 4,
+      bottomColor: 0,
+      hairColor: 0,
       pairedHairId: 'long_scurl',
     ),
 
@@ -1123,7 +1148,9 @@ class WcStylePreset {
       caption: '포니테일 · 아이보리 슬랙스',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.blazer,
-      topColor: 7, bottomColor: 0, hairColor: 1,
+      topColor: 7,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_knee_pencil',
@@ -1131,7 +1158,9 @@ class WcStylePreset {
       caption: '크림 실크 · 무릎 H라인 스커트',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offKneePencil,
-      topColor: 0, bottomColor: 8, hairColor: 1,
+      topColor: 0,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_mini_set',
@@ -1139,7 +1168,9 @@ class WcStylePreset {
       caption: '크롭 블레이저 · 미니스커트',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offMiniSet,
-      topColor: 7, bottomColor: 7, hairColor: 1,
+      topColor: 7,
+      bottomColor: 7,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_cardigan_knee',
@@ -1147,7 +1178,9 @@ class WcStylePreset {
       caption: '네이비 니트 · 크림 무릎 스커트',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offCardiganKnee,
-      topColor: 8, bottomColor: 0, hairColor: 1,
+      topColor: 8,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_shirt_wrap',
@@ -1155,7 +1188,9 @@ class WcStylePreset {
       caption: '오피스 셔츠 · 카멜 랩 스커트',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offShirtWrap,
-      topColor: 4, bottomColor: 7, hairColor: 1,
+      topColor: 4,
+      bottomColor: 7,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_trench_orig',
@@ -1163,7 +1198,9 @@ class WcStylePreset {
       caption: '단발 · 차콜 슬랙스',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offTrench,
-      topColor: 7, bottomColor: 9, hairColor: 1,
+      topColor: 7,
+      bottomColor: 9,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_tweed_orig',
@@ -1171,7 +1208,9 @@ class WcStylePreset {
       caption: '반묶음 · 모브 펜슬 스커트',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offTweed,
-      topColor: 0, bottomColor: 2, hairColor: 1,
+      topColor: 0,
+      bottomColor: 2,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_silk_orig',
@@ -1179,7 +1218,9 @@ class WcStylePreset {
       caption: '실크 리본 · 크림 와이드팬츠',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offSilk,
-      topColor: 4, bottomColor: 0, hairColor: 1,
+      topColor: 4,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_vest_orig',
@@ -1187,7 +1228,9 @@ class WcStylePreset {
       caption: '로우 포니테일 · 네이비 팬츠',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.offVest,
-      topColor: 7, bottomColor: 8, hairColor: 1,
+      topColor: 7,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'off_blazer_navy',
@@ -1195,7 +1238,9 @@ class WcStylePreset {
       caption: '다크 네이비 · 모던 오피스',
       category: WcStyleCategory.office,
       layerSet: SignatureWatercolorLayerSet.blazer,
-      topColor: 8, bottomColor: 9, hairColor: 0,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 0,
       pairedHairId: 'high_ponytail',
     ),
 
@@ -1206,7 +1251,9 @@ class WcStylePreset {
       caption: '화이트 집업 · 핑크 테니스 미니',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athTennisPink,
-      topColor: 0, bottomColor: 1, hairColor: 1,
+      topColor: 0,
+      bottomColor: 1,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_golf_mini',
@@ -1214,7 +1261,9 @@ class WcStylePreset {
       caption: '카라 반팔 니트 · 화이트 미니',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athGolfMini,
-      topColor: 5, bottomColor: 0, hairColor: 1,
+      topColor: 5,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_ballet_mini',
@@ -1222,7 +1271,9 @@ class WcStylePreset {
       caption: '볼레로 · 쉬폰 랩 · 레그워머',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athBalletMini,
-      topColor: 4, bottomColor: 0, hairColor: 1,
+      topColor: 4,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_sweat_mini',
@@ -1230,7 +1281,9 @@ class WcStylePreset {
       caption: '크림 스웻셔츠 · 네이비 플리츠',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athSweatMini,
-      topColor: 0, bottomColor: 8, hairColor: 1,
+      topColor: 0,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_tennis_orig',
@@ -1238,7 +1291,9 @@ class WcStylePreset {
       caption: '헤어밴드 · 화이트 플리츠',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athTennis,
-      topColor: 6, bottomColor: 0, hairColor: 1,
+      topColor: 6,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_zipup_orig',
@@ -1246,7 +1301,9 @@ class WcStylePreset {
       caption: '크롭 집업 · 차콜 레깅스',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athZipup,
-      topColor: 5, bottomColor: 9, hairColor: 1,
+      topColor: 5,
+      bottomColor: 9,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_pilates_orig',
@@ -1254,7 +1311,9 @@ class WcStylePreset {
       caption: '올림 번 · 모카 플레어팬츠',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athPilates,
-      topColor: 2, bottomColor: 7, hairColor: 1,
+      topColor: 2,
+      bottomColor: 7,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'ath_hoodie_orig',
@@ -1262,7 +1321,9 @@ class WcStylePreset {
       caption: '오버 후디 · 바이커 쇼츠',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athHoodie,
-      topColor: 3, bottomColor: 9, hairColor: 2,
+      topColor: 3,
+      bottomColor: 9,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'ath_jogger_orig',
@@ -1270,7 +1331,9 @@ class WcStylePreset {
       caption: '크롭 바람막이 · 크림 조거',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athJogger,
-      topColor: 4, bottomColor: 0, hairColor: 2,
+      topColor: 4,
+      bottomColor: 0,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'ath_zipup_lav',
@@ -1278,7 +1341,9 @@ class WcStylePreset {
       caption: '파스텔 라벤더 · 블랙 레깅스',
       category: WcStyleCategory.athleisure,
       layerSet: SignatureWatercolorLayerSet.athZipup,
-      topColor: 3, bottomColor: 8, hairColor: 0,
+      topColor: 3,
+      bottomColor: 8,
+      hairColor: 0,
       pairedHairId: 'high_ponytail',
     ),
 
@@ -1289,7 +1354,9 @@ class WcStylePreset {
       caption: '오버 블레이저 · 체크 미니스커트',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyPreppyMini,
-      topColor: 8, bottomColor: 9, hairColor: 1,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_cargo_mini',
@@ -1297,7 +1364,9 @@ class WcStylePreset {
       caption: '크롭 점퍼 · 카키 카고 미니',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyCargoMini,
-      topColor: 9, bottomColor: 5, hairColor: 1,
+      topColor: 9,
+      bottomColor: 5,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_denim_knee',
@@ -1305,7 +1374,9 @@ class WcStylePreset {
       caption: '스트라이프 티 · 생지 데님',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyDenimKnee,
-      topColor: 0, bottomColor: 8, hairColor: 1,
+      topColor: 0,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_hoodie_mini',
@@ -1313,7 +1384,9 @@ class WcStylePreset {
       caption: '오버 집업 후디 · 연청 미니',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyHoodieMini,
-      topColor: 9, bottomColor: 4, hairColor: 1,
+      topColor: 9,
+      bottomColor: 4,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_varsity_orig',
@@ -1321,7 +1394,9 @@ class WcStylePreset {
       caption: '숏 울프컷 · 스타디움 점퍼',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyVarsity,
-      topColor: 5, bottomColor: 4, hairColor: 2,
+      topColor: 5,
+      bottomColor: 4,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'boy_cargo_orig',
@@ -1329,7 +1404,9 @@ class WcStylePreset {
       caption: '오버 셔츠 · 카키 카고팬츠',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyCargo,
-      topColor: 0, bottomColor: 5, hairColor: 1,
+      topColor: 0,
+      bottomColor: 5,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_denim_orig',
@@ -1337,7 +1414,9 @@ class WcStylePreset {
       caption: '크롭 데님 · 네이비 미니스커트',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.denim,
-      topColor: 4, bottomColor: 8, hairColor: 1,
+      topColor: 4,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'boy_varsity_navy',
@@ -1345,7 +1424,9 @@ class WcStylePreset {
       caption: '네이비 스타디움 · 와이드 데님',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyVarsity,
-      topColor: 8, bottomColor: 4, hairColor: 1,
+      topColor: 8,
+      bottomColor: 4,
+      hairColor: 1,
       pairedHairId: 'leaf_short',
     ),
     WcStylePreset(
@@ -1354,7 +1435,9 @@ class WcStylePreset {
       caption: '오버 스카이 셔츠 · 차콜 카고',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.boyCargo,
-      topColor: 4, bottomColor: 9, hairColor: 1,
+      topColor: 4,
+      bottomColor: 9,
+      hairColor: 1,
       pairedHairId: 'short_straight',
     ),
     WcStylePreset(
@@ -1363,7 +1446,9 @@ class WcStylePreset {
       caption: '차콜 데님 · 시크 스트릿',
       category: WcStyleCategory.boyish,
       layerSet: SignatureWatercolorLayerSet.denim,
-      topColor: 9, bottomColor: 9, hairColor: 0,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
       pairedHairId: 'short_straight',
     ),
 
@@ -1374,7 +1459,9 @@ class WcStylePreset {
       caption: '반팔 트위드 · 무릎 위 플레어',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstKneeFlare,
-      topColor: 0, bottomColor: 0, hairColor: 1,
+      topColor: 0,
+      bottomColor: 0,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_mini_pearl',
@@ -1382,7 +1469,9 @@ class WcStylePreset {
       caption: '진주 버튼 · 무릎 위 원피스',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstMiniPearl,
-      topColor: 9, bottomColor: 9, hairColor: 0,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
     ),
     WcStylePreset(
       id: 'gst_knee_wrap',
@@ -1390,7 +1479,9 @@ class WcStylePreset {
       caption: '플러터 소매 · 무릎 기장 랩',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstKneeWrap,
-      topColor: 3, bottomColor: 3, hairColor: 1,
+      topColor: 3,
+      bottomColor: 3,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_tweed_mini',
@@ -1398,7 +1489,9 @@ class WcStylePreset {
       caption: '진주 트위드 · A라인 미니셋업',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstTweedMini,
-      topColor: 4, bottomColor: 4, hairColor: 1,
+      topColor: 4,
+      bottomColor: 4,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_tweed_orig',
@@ -1406,7 +1499,9 @@ class WcStylePreset {
       caption: '우아한 웨이브 · 진주 버튼',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstTweed,
-      topColor: 1, bottomColor: 1, hairColor: 1,
+      topColor: 1,
+      bottomColor: 1,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_satin_orig',
@@ -1414,7 +1509,9 @@ class WcStylePreset {
       caption: '로우 업번 · 카울넥 실크',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstSatin,
-      topColor: 6, bottomColor: 6, hairColor: 1,
+      topColor: 6,
+      bottomColor: 6,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_cape_orig',
@@ -1422,7 +1519,9 @@ class WcStylePreset {
       caption: '볼륨 단발 · 쉬폰 케이프',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstCape,
-      topColor: 0, bottomColor: 4, hairColor: 1,
+      topColor: 0,
+      bottomColor: 4,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_navy_orig',
@@ -1430,7 +1529,9 @@ class WcStylePreset {
       caption: '리본 반묶음 · 스퀘어넥 미디',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstNavy,
-      topColor: 8, bottomColor: 8, hairColor: 1,
+      topColor: 8,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'gst_lace_orig',
@@ -1438,7 +1539,9 @@ class WcStylePreset {
       caption: '시스루 퍼프 · 리본 미디',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstLace,
-      topColor: 3, bottomColor: 3, hairColor: 2,
+      topColor: 3,
+      bottomColor: 3,
+      hairColor: 2,
     ),
     WcStylePreset(
       id: 'gst_tweed_lav',
@@ -1446,7 +1549,9 @@ class WcStylePreset {
       caption: '라일락 트위드 · 흑발 웨이브',
       category: WcStyleCategory.guest,
       layerSet: SignatureWatercolorLayerSet.gstTweed,
-      topColor: 3, bottomColor: 3, hairColor: 0,
+      topColor: 3,
+      bottomColor: 3,
+      hairColor: 0,
       pairedHairId: 'long_scurl',
     ),
 
@@ -1457,7 +1562,9 @@ class WcStylePreset {
       caption: '옥스포드 셔츠 · 차콜 슬랙스',
       category: WcStyleCategory.maleBizCasual,
       layerSet: SignatureWatercolorLayerSet.mascShirt,
-      topColor: 4, bottomColor: 9, hairColor: 0,
+      topColor: 4,
+      bottomColor: 9,
+      hairColor: 0,
     ),
     WcStylePreset(
       id: 'male_biz_ivory',
@@ -1465,7 +1572,9 @@ class WcStylePreset {
       caption: '화이트 셔츠 · 네이비 슬랙스',
       category: WcStyleCategory.maleBizCasual,
       layerSet: SignatureWatercolorLayerSet.mascShirt,
-      topColor: 0, bottomColor: 8, hairColor: 1,
+      topColor: 0,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'male_biz_charcoal',
@@ -1473,7 +1582,9 @@ class WcStylePreset {
       caption: '다크 차콜 셔츠 · 블랙 슬랙스',
       category: WcStyleCategory.maleBizCasual,
       layerSet: SignatureWatercolorLayerSet.mascShirt,
-      topColor: 9, bottomColor: 9, hairColor: 0,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
     ),
 
     // ── 7. 남성 · 캐쥬얼 (3종) ──
@@ -1483,7 +1594,9 @@ class WcStylePreset {
       caption: '올리브 니트 가디건 · 베이지 치노',
       category: WcStyleCategory.maleCasual,
       layerSet: SignatureWatercolorLayerSet.mascCargo,
-      topColor: 5, bottomColor: 7, hairColor: 1,
+      topColor: 5,
+      bottomColor: 7,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'male_cas_sky',
@@ -1491,7 +1604,9 @@ class WcStylePreset {
       caption: '파스텔 블루 가디건 · 네이비 치노',
       category: WcStyleCategory.maleCasual,
       layerSet: SignatureWatercolorLayerSet.mascCargo,
-      topColor: 4, bottomColor: 8, hairColor: 1,
+      topColor: 4,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'male_cas_camel',
@@ -1499,7 +1614,9 @@ class WcStylePreset {
       caption: '카멜 니트 가디건 · 차콜 팬츠',
       category: WcStyleCategory.maleCasual,
       layerSet: SignatureWatercolorLayerSet.mascCargo,
-      topColor: 7, bottomColor: 9, hairColor: 0,
+      topColor: 7,
+      bottomColor: 9,
+      hairColor: 0,
     ),
 
     // ── 8. 남성 · 스포티 (3종) ──
@@ -1509,7 +1626,9 @@ class WcStylePreset {
       caption: '슬레이트 트랙 집업 · 차콜 조거',
       category: WcStyleCategory.maleSporty,
       layerSet: SignatureWatercolorLayerSet.mascVarsity,
-      topColor: 8, bottomColor: 9, hairColor: 1,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'male_spt_green',
@@ -1517,7 +1636,9 @@ class WcStylePreset {
       caption: '세이지 그린 집업 · 네이비 조거',
       category: WcStyleCategory.maleSporty,
       layerSet: SignatureWatercolorLayerSet.mascVarsity,
-      topColor: 5, bottomColor: 8, hairColor: 0,
+      topColor: 5,
+      bottomColor: 8,
+      hairColor: 0,
     ),
     WcStylePreset(
       id: 'male_spt_charcoal',
@@ -1525,7 +1646,9 @@ class WcStylePreset {
       caption: '차콜 집업 · 올블랙 조거',
       category: WcStyleCategory.maleSporty,
       layerSet: SignatureWatercolorLayerSet.mascVarsity,
-      topColor: 9, bottomColor: 9, hairColor: 0,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
     ),
 
     // ── 9. 남성 · 댄디 (3종) ──
@@ -1535,7 +1658,9 @@ class WcStylePreset {
       caption: '클래식 카멜 · 데님 트렌치',
       category: WcStyleCategory.maleDandy,
       layerSet: SignatureWatercolorLayerSet.mascTrench,
-      topColor: 7, bottomColor: 8, hairColor: 1,
+      topColor: 7,
+      bottomColor: 8,
+      hairColor: 1,
     ),
     WcStylePreset(
       id: 'male_dan_navy',
@@ -1543,7 +1668,9 @@ class WcStylePreset {
       caption: '네이비 코트 · 블랙 슬림진',
       category: WcStyleCategory.maleDandy,
       layerSet: SignatureWatercolorLayerSet.mascTrench,
-      topColor: 8, bottomColor: 9, hairColor: 0,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 0,
     ),
     WcStylePreset(
       id: 'male_dan_charcoal',
@@ -1551,7 +1678,9 @@ class WcStylePreset {
       caption: '모던 차콜 코트 · 다크 슬랙스',
       category: WcStyleCategory.maleDandy,
       layerSet: SignatureWatercolorLayerSet.mascTrench,
-      topColor: 9, bottomColor: 9, hairColor: 0,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
     ),
   ];
 
@@ -1579,15 +1708,13 @@ class WcStylePreset {
 
 /// 나노바나나로 제작한 20~30대 인기 헤어스타일 10종 (50종 스타일 × 10종+ 헤어 = 500+ 조합!).
 class WcHairstyle {
-  const WcHairstyle({
-    required this.id,
-    required this.label,
-    required this.caption,
-  });
+  const WcHairstyle({required this.id, required this._label, required this._caption});
 
   final String id;
-  final String label;
-  final String caption;
+  final String _label;
+  String get label => trData(_label);
+  final String _caption;
+  String get caption => trData(_caption);
 
   /// 기본 체스트넛 브라운 원화 인덱스 (`avatarHairColors[1]`).
   static const int defaultColorIndex = 1;
@@ -1599,16 +1726,8 @@ class WcHairstyle {
   String get back => 'assets/avatars/hairs/${id}_back.png';
   String get backMask => 'assets/avatars/hairs/${id}_back_mask.png';
 
-  static const longStraight = WcHairstyle(
-    id: 'long_straight',
-    label: '긴 생머리',
-    caption: '청순 실키 롱',
-  );
-  static const longScurl = WcHairstyle(
-    id: 'long_scurl',
-    label: '긴 S컬',
-    caption: '여신 볼륨 웨이브',
-  );
+  static const longStraight = WcHairstyle(id: 'long_straight', label: '긴 생머리', caption: '청순 실키 롱');
+  static const longScurl = WcHairstyle(id: 'long_scurl', label: '긴 S컬', caption: '여신 볼륨 웨이브');
   static const layeredCcurl = WcHairstyle(
     id: 'layered_ccurl',
     label: '레이어드 C컬',
@@ -1619,36 +1738,16 @@ class WcHairstyle {
     label: '태슬컷',
     caption: '짧은 생머리 칼단발',
   );
-  static const ccurlBob = WcHairstyle(
-    id: 'ccurl_bob',
-    label: 'C컬 단발',
-    caption: '사랑스러운 볼륨 보브',
-  );
-  static const hippiePerm = WcHairstyle(
-    id: 'hippie_perm',
-    label: '히피펌',
-    caption: '젤리·물결 웨이브',
-  );
-  static const halfUp = WcHairstyle(
-    id: 'half_up',
-    label: '반묶음',
-    caption: '리본 하프업 웨이브',
-  );
+  static const ccurlBob = WcHairstyle(id: 'ccurl_bob', label: 'C컬 단발', caption: '사랑스러운 볼륨 보브');
+  static const hippiePerm = WcHairstyle(id: 'hippie_perm', label: '히피펌', caption: '젤리·물결 웨이브');
+  static const halfUp = WcHairstyle(id: 'half_up', label: '반묶음', caption: '리본 하프업 웨이브');
   static const highPonytail = WcHairstyle(
     id: 'high_ponytail',
     label: '포니테일',
     caption: '상큼 하이 포니테일',
   );
-  static const lowBun = WcHairstyle(
-    id: 'low_bun',
-    label: '로우번',
-    caption: '단아한 업스타일',
-  );
-  static const leafShort = WcHairstyle(
-    id: 'leaf_short',
-    label: '리프 숏컷',
-    caption: '세련된 보이쉬 숏컷',
-  );
+  static const lowBun = WcHairstyle(id: 'low_bun', label: '로우번', caption: '단아한 업스타일');
+  static const leafShort = WcHairstyle(id: 'leaf_short', label: '리프 숏컷', caption: '세련된 보이쉬 숏컷');
 
   static const List<WcHairstyle> all = [
     longStraight,

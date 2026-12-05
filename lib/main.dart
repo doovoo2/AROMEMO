@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/i18n.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
@@ -13,11 +14,20 @@ Future<void> main() async {
   // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/licenses/fluentui_emoji_LICENSE.txt');
-    yield LicenseEntryWithLineBreaks(const ['Fluent Emoji (Microsoft) · 노트 그림'], text);
+    yield LicenseEntryWithLineBreaks([
+      tr('Fluent Emoji (Microsoft) · 노트 그림', 'Fluent Emoji (Microsoft) · note pictures'),
+    ], text);
     final ofl = await rootBundle.loadString('assets/licenses/NanumPenScript_OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Nanum Pen Script · 다이어리 손글씨'], ofl);
+    yield LicenseEntryWithLineBreaks([
+      tr('Nanum Pen Script · 다이어리 손글씨', 'Nanum Pen Script · diary handwriting'),
+    ], ofl);
     final photos = await rootBundle.loadString('assets/licenses/sample_photos_CREDITS.txt');
-    yield LicenseEntryWithLineBreaks(const ['예시 사진 (CC0 · Unsplash/Wikimedia Commons)'], photos);
+    yield LicenseEntryWithLineBreaks([
+      tr(
+        '예시 사진 (CC0 · Unsplash/Wikimedia Commons)',
+        'Sample photos (CC0 · Unsplash/Wikimedia Commons)',
+      ),
+    ], photos);
   });
   // 글래스 셰이더를 미리 데워 첫 화면에서 깜빡이지 않게 합니다.
   // 저장된 기록 읽기와는 서로 기다릴 필요가 없어 함께 진행합니다(앱 시작이 그만큼 빨라짐).

@@ -183,10 +183,10 @@ flutter install
 
 ## 5. Phase 0 게이트까지 남은 일
 
-- [ ] 보급형 갤럭시 A 시리즈에서 60fps 확인 — 설정에서 글래스 품질을 바꿔 가며 비교(실기기 필요)
-- [ ] 향수 20종 AI 수집 샘플과 정확도 90% 확인 — Anthropic API 키 필요
-- [ ] 앱 ID 확정 — 지금은 `com.fragrancediary.fragrance_diary`, 스토어에 올린 뒤에는 바꿀 수 없음
-- [ ] Git 저장소로 관리 시작 — 아직 `git init`을 하지 않았습니다
+- [x] 보급형 갤럭시 A 시리즈에서 60fps 확인 — **PASS** (2026-12-05, 사용자가 실기기에서 확인)
+- [x] 카탈로그 정확도 90% 확인 — **PASS, 94% (47/50)** (2026-12-05, 50종을 공식·판매처 정보와 대조, 오류 3건 수정). `docs/CATALOG_ACCURACY_50.md`
+- [ ] 앱 ID 확정 — 지금은 `com.fragrancediary.fragrance_diary`, 스토어에 올린 뒤에는 바꿀 수 없음. 이름 후보 점검: `docs/APP_NAME_CHECK.md`
+- [x] Git 저장소로 관리 시작 — 2026-12-05 `git init`, 첫 커밋 `17db135` (브랜치 `main`)
 
 ## 6. 알려진 제한
 

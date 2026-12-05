@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'models.dart';
 import 'notes.dart';
 import 'record_tags.dart';
@@ -49,6 +50,37 @@ const _moodTemplates = <String, String>{
   '피곤함': '{n}처럼 나른하지만 {adj} 하루',
 };
 
+/// 영어 화면용: 노트 계열마다 형용사 두 가지.
+const _kindWordsEn = <NoteKind, List<String>>{
+  NoteKind.citrus: ['zesty', 'sparkling'],
+  NoteKind.fruity: ['juicy', 'sweet'],
+  NoteKind.floral: ['blooming', 'graceful'],
+  NoteKind.green: ['fresh', 'dewy'],
+  NoteKind.herbal: ['crisp', 'clean'],
+  NoteKind.spicy: ['tingly', 'bold'],
+  NoteKind.woody: ['calm', 'steady'],
+  NoteKind.smoky: ['deep', 'mellow'],
+  NoteKind.amber: ['warm', 'cozy'],
+  NoteKind.sweet: ['sweet', 'melting'],
+  NoteKind.musk: ['cozy', 'soft'],
+  NoteKind.aquatic: ['cool', 'clear'],
+  NoteKind.leather: ['stylish', 'sturdy'],
+  NoteKind.other: ['subtle', 'gentle'],
+};
+
+/// 영어 화면용 기분 태그 → 문장 틀. {n}=노트, {adj}=형용사.
+const _moodTemplatesEn = <String, String>{
+  '설레임': 'A fluttery day, {adj} like {n}',
+  '행복함': 'A happy day, {adj} like {n}',
+  '차분함': 'A calm day, {adj} like {n}',
+  '상쾌함': 'A refreshing day, {adj} like {n}',
+  '자신감': 'A confident day, {adj} like {n}',
+  '힐링': 'A restful day, {adj} like {n}',
+  '우울함': 'A day {n} gently comforted me',
+  '외로움': 'A day {n} kept me company',
+  '피곤함': 'A tired but {adj} day, like {n}',
+};
+
 /// 하루치 기록 [logs]로 한 줄을 만듭니다. 향수를 찾을 수 없거나 기록이 없으면 null.
 DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfumeOf) {
   if (logs.isEmpty) return null;
@@ -81,6 +113,15 @@ DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfum
       }
     }
     if (mood != null) break;
+  }
+
+  if (L.isEn) {
+    final word = _kindWordsEn[kind]![(seed ~/ 2) % 2];
+    final n = trData(note);
+    final text = (_moodTemplatesEn[mood] ?? 'A {adj} day, like {n}')
+        .replaceAll('{n}', n)
+        .replaceAll('{adj}', word);
+    return DayPhrase(text: text, note: note, kind: kind, mood: mood);
   }
 
   final template = _moodTemplates[mood];

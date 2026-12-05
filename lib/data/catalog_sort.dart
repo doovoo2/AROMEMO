@@ -1,27 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import 'models.dart';
 
 /// 향수 목록·내 컬렉션 정렬 기준.
 enum CatalogSort {
-  defaultOrder('기본순', Icons.grid_view_rounded),
-  concentration('부향률', Icons.opacity_rounded),
-  brand('브랜드', Icons.storefront_outlined),
-  family('향조', Icons.spa_outlined),
-  name('이름순', Icons.sort_by_alpha_rounded);
+  defaultOrder('기본순', 'Default', Icons.grid_view_rounded),
+  concentration('부향률', 'Concentration', Icons.opacity_rounded),
+  brand('브랜드', 'Brand', Icons.storefront_outlined),
+  family('향조', 'Scent family', Icons.spa_outlined),
+  name('이름순', 'Name', Icons.sort_by_alpha_rounded);
 
-  const CatalogSort(this.label, this.icon);
+  const CatalogSort(this.labelKo, this.labelEn, this.icon);
 
-  final String label;
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final IconData icon;
 
   bool get isGrouped =>
       this == CatalogSort.concentration || this == CatalogSort.brand || this == CatalogSort.family;
 
   String directionLabel(bool ascending) => switch (this) {
-    CatalogSort.concentration => ascending ? '진한 순' : '가벼운 순',
-    CatalogSort.brand || CatalogSort.family || CatalogSort.name => ascending ? '가나다순' : '역순',
-    CatalogSort.defaultOrder => '기본',
+    CatalogSort.concentration =>
+      ascending ? tr('진한 순', 'Strongest first') : tr('가벼운 순', 'Lightest first'),
+    CatalogSort.brand ||
+    CatalogSort.family ||
+    CatalogSort.name => ascending ? tr('가나다순', 'A–Z') : tr('역순', 'Z–A'),
+    CatalogSort.defaultOrder => tr('기본', 'Default'),
   };
 }
 
@@ -44,7 +50,9 @@ class CategoryFilterOption {
   final int count;
 }
 
-String _brandKey(Perfume p) => p.brandKo.trim().isEmpty ? '직접 등록' : p.brandKo.trim();
+/// 브랜드 묶음 이름(지금 언어). 브랜드가 없는 직접 등록 향수는 한데 모읍니다.
+String get _customBrand => tr('직접 등록', 'Added by me');
+String _brandKey(Perfume p) => p.brandLocal.trim().isEmpty ? _customBrand : p.brandLocal.trim();
 
 /// 현재 목록에서 선택한 정렬 기준에 맞는 빠른 필터 칩 목록을 뽑습니다.
 List<CategoryFilterOption> categoryFiltersFor(
@@ -70,8 +78,11 @@ List<CategoryFilterOption> categoryFiltersFor(
         final k = _brandKey(p);
         counts[k] = (counts[k] ?? 0) + 1;
       }
-      final keys = counts.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '직접 등록', ascending));
-      return [for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!)];
+      final keys = counts.keys.toList()
+        ..sort((a, b) => _compareGroupKey(a, b, _customBrand, ascending));
+      return [
+        for (final k in keys) CategoryFilterOption(key: k, label: trFamily(k), count: counts[k]!),
+      ];
     case CatalogSort.family:
       final counts = <String, int>{};
       for (final p in items) {
@@ -79,7 +90,9 @@ List<CategoryFilterOption> categoryFiltersFor(
         counts[k] = (counts[k] ?? 0) + 1;
       }
       final keys = counts.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '기타', ascending));
-      return [for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!)];
+      return [
+        for (final k in keys) CategoryFilterOption(key: k, label: trFamily(k), count: counts[k]!),
+      ];
     case CatalogSort.defaultOrder || CatalogSort.name:
       return const [];
   }
@@ -95,8 +108,8 @@ List<PerfumeGroup> organizeCatalog(
   if (items.isEmpty) return const [];
 
   int byName(Perfume a, Perfume b) {
-    final cmp = a.nameKo.compareTo(b.nameKo);
-    return cmp != 0 ? cmp : a.brandKo.compareTo(b.brandKo);
+    final cmp = a.nameLocal.compareTo(b.nameLocal);
+    return cmp != 0 ? cmp : a.brandLocal.compareTo(b.brandLocal);
   }
 
   switch (sort) {
@@ -129,8 +142,12 @@ List<PerfumeGroup> organizeCatalog(
         if (categoryFilter != null && categoryFilter != k) continue;
         (map[k] ??= []).add(p);
       }
-      final keys = map.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '직접 등록', ascending));
-      return [for (final k in keys) PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName))];
+      final keys = map.keys.toList()
+        ..sort((a, b) => _compareGroupKey(a, b, _customBrand, ascending));
+      return [
+        for (final k in keys)
+          PerfumeGroup(key: k, title: trFamily(k), items: map[k]!..sort(byName)),
+      ];
 
     case CatalogSort.family:
       final map = <String, List<Perfume>>{};
@@ -140,12 +157,18 @@ List<PerfumeGroup> organizeCatalog(
         (map[k] ??= []).add(p);
       }
       final keys = map.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '기타', ascending));
-      return [for (final k in keys) PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName))];
+      return [
+        for (final k in keys)
+          PerfumeGroup(key: k, title: trFamily(k), items: map[k]!..sort(byName)),
+      ];
   }
 }
 
 int _compareGroupKey(String a, String b, String lastLabel, bool ascending) {
   if (a == lastLabel && b != lastLabel) return 1;
   if (b == lastLabel && a != lastLabel) return -1;
-  return ascending ? a.compareTo(b) : b.compareTo(a);
+  // 향조 키는 한국어로 저장되므로 화면 언어 이름으로 견줍니다(브랜드 키는 이미 화면 언어).
+  final x = trFamily(a);
+  final y = trFamily(b);
+  return ascending ? x.compareTo(y) : y.compareTo(x);
 }

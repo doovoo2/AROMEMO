@@ -1,15 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
+import '../core/i18n_data_en.dart';
+import 'catalog_en.dart';
+
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
 enum Concentration {
-  extrait('엑스트레 드 퍼퓸', 'Extrait'),
-  parfum('퍼퓸', 'Parfum'),
-  edp('오 드 퍼퓸', 'EDP'),
-  edt('오 드 뚜왈렛', 'EDT'),
-  edc('오 드 코롱', 'EDC');
+  extrait('엑스트레 드 퍼퓸', 'Extrait de Parfum', 'Extrait'),
+  parfum('퍼퓸', 'Parfum', 'Parfum'),
+  edp('오 드 퍼퓸', 'Eau de Parfum', 'EDP'),
+  edt('오 드 뚜왈렛', 'Eau de Toilette', 'EDT'),
+  edc('오 드 코롱', 'Eau de Cologne', 'EDC');
 
-  const Concentration(this.label, this.short);
-  final String label;
+  const Concentration(this.labelKo, this.labelEn, this.short);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final String short;
 }
 
@@ -18,12 +24,14 @@ enum BottleShape { classic, tall, round, square }
 
 /// 브랜드 구분 (국내 인기 35개 브랜드: 니치 20 · 디자이너 10 · 중동·아시아 5).
 enum BrandTier {
-  niche('니치'),
-  designer('디자이너'),
-  middleEastAsia('중동·아시아');
+  niche('니치', 'Niche'),
+  designer('디자이너', 'Designer'),
+  middleEastAsia('중동·아시아', 'Middle East · Asia');
 
-  const BrandTier(this.label);
-  final String label;
+  const BrandTier(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 class Perfume {
@@ -77,7 +85,28 @@ class Perfume {
   /// 보틀 에셋 키(null이면 id 자체를 사용). 동일 하우스·라인 보틀을 일관되게 매핑합니다.
   final String? bottleKey;
 
-  String get displayName => brandKo.isEmpty ? nameKo : '$brandKo $nameKo';
+  String get displayName => L.isEn
+      ? (brand.isEmpty ? name : '$brand $name')
+      : (brandKo.isEmpty ? nameKo : '$brandKo $nameKo');
+
+  /// 지금 언어의 향수 이름·브랜드(영어 화면은 원어 표기). 직접 등록한 향수는 영어 칸이 비어
+  /// 있을 수 있어 그때는 입력한 이름을 씁니다.
+  String get nameLocal => L.isEn && name.isNotEmpty ? name : nameKo;
+  String get brandLocal => L.isEn && brand.isNotEmpty ? brand : brandKo;
+
+  /// 지금 언어의 향 계열 이름(저장값은 한국어 그대로).
+  String get familyLocal => trFamily(family);
+
+  /// 지금 언어의 소개 글. 영어 번역이 없으면 계열·대표 노트로 짧게 소개합니다.
+  String get descriptionLocal {
+    if (!L.isEn) return description;
+    final en = kDescriptionEn[id];
+    if (en != null) return en;
+    final notes = signatureNotes.map(trData).join(', ');
+    final fam = familyLocal.trim();
+    if (fam.isEmpty) return notes.isEmpty ? description : 'Key notes: $notes.';
+    return notes.isEmpty ? 'A $fam fragrance.' : 'A $fam fragrance with $notes.';
+  }
 
   /// 국내 쇼핑몰 검색어(한글)와 해외 사이트 검색어(영문).
   String get koQuery => '$brandKo $nameKo'.trim();
@@ -127,6 +156,10 @@ class Perfume {
       ...top,
       ...middle,
       ...base,
+      // 영어 이름으로도 찾을 수 있게(장미 → rose).
+      for (final n in [...top, ...middle, ...base]) ?kDataEn[n],
+      ?kDataEn[family],
+      ...family.split(' ').map((w) => kDataEn[w] ?? ''),
     ].join(' ').toLowerCase();
     return q.split(RegExp(r'\s+')).every(hay.contains);
   }
@@ -181,17 +214,19 @@ class Perfume {
 
 /// 분사 시점.
 enum Occasion {
-  beforeWork('before_work', '출근 전', Icons.work_outline_rounded),
-  goingOut('going_out', '외출 전', Icons.directions_walk_rounded),
-  afterShower('after_shower', '샤워 후', Icons.shower_outlined),
-  afterWorkout('after_workout', '운동 후', Icons.fitness_center_rounded),
-  beforeDate('before_date', '약속 전', Icons.favorite_border_rounded),
-  bedtime('bedtime', '잠들기 전', Icons.bedtime_outlined),
-  custom('custom', '기타', Icons.more_horiz_rounded);
+  beforeWork('before_work', '출근 전', 'Before work', Icons.work_outline_rounded),
+  goingOut('going_out', '외출 전', 'Before going out', Icons.directions_walk_rounded),
+  afterShower('after_shower', '샤워 후', 'After a shower', Icons.shower_outlined),
+  afterWorkout('after_workout', '운동 후', 'After a workout', Icons.fitness_center_rounded),
+  beforeDate('before_date', '약속 전', 'Before plans', Icons.favorite_border_rounded),
+  bedtime('bedtime', '잠들기 전', 'Before bed', Icons.bedtime_outlined),
+  custom('custom', '기타', 'Other', Icons.more_horiz_rounded);
 
-  const Occasion(this.code, this.label, this.icon);
+  const Occasion(this.code, this.labelKo, this.labelEn, this.icon);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final String code;
-  final String label;
   final IconData icon;
 
   static Occasion fromCode(String? code) =>
@@ -213,31 +248,33 @@ enum BodyView { front, back, extra }
 /// 분사 부위. 아바타 위 좌표는 AvatarGeometry.anchorOf가 계산합니다.
 /// 앞모습은 '거울에 비친 나' 기준이라 내 왼쪽이 화면 왼쪽에 옵니다.
 enum BodyPart {
-  earL('ear_l', '왼쪽 귀 뒤', BodyView.front),
-  earR('ear_r', '오른쪽 귀 뒤', BodyView.front),
-  neckL('neck_l', '왼쪽 목', BodyView.front),
-  neckR('neck_r', '오른쪽 목', BodyView.front),
-  collarboneL('collarbone_l', '왼쪽 쇄골', BodyView.front),
-  collarboneR('collarbone_r', '오른쪽 쇄골', BodyView.front),
-  chest('chest', '가슴', BodyView.front),
-  abdomen('abdomen', '복부', BodyView.front),
-  elbowL('elbow_l', '왼쪽 팔 안쪽', BodyView.front),
-  elbowR('elbow_r', '오른쪽 팔 안쪽', BodyView.front),
-  wristL('wrist_l', '왼쪽 손목', BodyView.front),
-  wristR('wrist_r', '오른쪽 손목', BodyView.front),
-  hair('hair', '머리카락', BodyView.back),
-  nape('nape', '목 뒤', BodyView.back),
-  lowerBack('lower_back', '허리 뒤', BodyView.back),
-  kneeBackL('knee_back_l', '왼쪽 무릎 뒤', BodyView.back),
-  kneeBackR('knee_back_r', '오른쪽 무릎 뒤', BodyView.back),
-  ankleL('ankle_l', '왼쪽 발목', BodyView.back),
-  ankleR('ankle_r', '오른쪽 발목', BodyView.back),
-  clothes('clothes', '옷', BodyView.extra),
-  mist('mist', '공중 분사', BodyView.extra);
+  earL('ear_l', '왼쪽 귀 뒤', 'Behind left ear', BodyView.front),
+  earR('ear_r', '오른쪽 귀 뒤', 'Behind right ear', BodyView.front),
+  neckL('neck_l', '왼쪽 목', 'Left neck', BodyView.front),
+  neckR('neck_r', '오른쪽 목', 'Right neck', BodyView.front),
+  collarboneL('collarbone_l', '왼쪽 쇄골', 'Left collarbone', BodyView.front),
+  collarboneR('collarbone_r', '오른쪽 쇄골', 'Right collarbone', BodyView.front),
+  chest('chest', '가슴', 'Chest', BodyView.front),
+  abdomen('abdomen', '복부', 'Stomach', BodyView.front),
+  elbowL('elbow_l', '왼쪽 팔 안쪽', 'Left inner elbow', BodyView.front),
+  elbowR('elbow_r', '오른쪽 팔 안쪽', 'Right inner elbow', BodyView.front),
+  wristL('wrist_l', '왼쪽 손목', 'Left wrist', BodyView.front),
+  wristR('wrist_r', '오른쪽 손목', 'Right wrist', BodyView.front),
+  hair('hair', '머리카락', 'Hair', BodyView.back),
+  nape('nape', '목 뒤', 'Back of neck', BodyView.back),
+  lowerBack('lower_back', '허리 뒤', 'Lower back', BodyView.back),
+  kneeBackL('knee_back_l', '왼쪽 무릎 뒤', 'Behind left knee', BodyView.back),
+  kneeBackR('knee_back_r', '오른쪽 무릎 뒤', 'Behind right knee', BodyView.back),
+  ankleL('ankle_l', '왼쪽 발목', 'Left ankle', BodyView.back),
+  ankleR('ankle_r', '오른쪽 발목', 'Right ankle', BodyView.back),
+  clothes('clothes', '옷', 'Clothes', BodyView.extra),
+  mist('mist', '공중 분사', 'Mist in the air', BodyView.extra);
 
-  const BodyPart(this.code, this.label, this.view);
+  const BodyPart(this.code, this.labelKo, this.labelEn, this.view);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final String code;
-  final String label;
   final BodyView view;
 
   static BodyPart? fromCode(String code) {

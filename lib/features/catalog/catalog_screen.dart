@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/catalog_sort.dart';
 import '../../data/models.dart';
@@ -96,12 +97,18 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         SliverPersistentHeader(
           pinned: true,
           delegate: LargeTitleHeaderDelegate(
-            title: '향수',
+            title: tr('향수', 'Perfumes'),
             subtitle: _filter == 1
-                ? '내 컬렉션 ${scopedItems.length}종'
+                ? tr('내 컬렉션 ${scopedItems.length}종', '${scopedItems.length} in my collection')
                 : (customCount == 0
-                      ? '국내 인기 $brandCount개 브랜드 · ${catalog.length}종'
-                      : '카탈로그 ${catalog.length - customCount}종 · 직접 등록 $customCount종'),
+                      ? tr(
+                          '국내 인기 $brandCount개 브랜드 · ${catalog.length}종',
+                          '$brandCount popular brands · ${catalog.length} perfumes',
+                        )
+                      : tr(
+                          '카탈로그 ${catalog.length - customCount}종 · 직접 등록 $customCount종',
+                          '${catalog.length - customCount} in catalog · $customCount added by me',
+                        )),
             topPadding: MediaQuery.paddingOf(context).top,
             trailing: GlassButton(
               icon: const Icon(Icons.add_rounded),
@@ -109,7 +116,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               width: 44,
               height: 44,
               iconSize: 24,
-              label: '향수 추가',
+              label: tr('향수 추가', 'Add perfume'),
               useOwnLayer: true,
               quality: quality,
             ),
@@ -128,9 +135,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     SizedBox(
                       width: 216,
                       child: GlassSegmentedControl(
-                        segments: const [
-                          GlassSegment(label: '전체'),
-                          GlassSegment(label: '내 컬렉션'),
+                        segments: [
+                          GlassSegment(label: tr('전체', 'All')),
+                          GlassSegment(label: tr('내 컬렉션', 'My collection')),
                         ],
                         selectedIndex: _filter,
                         onSegmentSelected: _setFilterTab,
@@ -149,7 +156,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       )
                     else
                       Text(
-                        '$shownCount종',
+                        tr('$shownCount종', '$shownCount perfumes'),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                           fontWeight: FontWeight.w600,
@@ -166,7 +173,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     physics: const BouncingScrollPhysics(),
                     children: [
                       _SubFilterPill(
-                        label: '전체',
+                        label: tr('전체', 'All'),
                         count: scopedItems.length,
                         selected: _tierFilter == null,
                         onTap: () {
@@ -179,7 +186,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                       const SizedBox(width: 6),
                       _SubFilterPill(
-                        label: '니치',
+                        label: tr('니치', 'Niche'),
                         count: nicheCount,
                         selected: _tierFilter == BrandTier.niche,
                         onTap: () {
@@ -192,7 +199,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                       const SizedBox(width: 6),
                       _SubFilterPill(
-                        label: '디자이너',
+                        label: tr('디자이너', 'Designer'),
                         count: designerCount,
                         selected: _tierFilter == BrandTier.designer,
                         onTap: () {
@@ -207,7 +214,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                       const SizedBox(width: 6),
                       _SubFilterPill(
-                        label: '중동·아시아',
+                        label: tr('중동·아시아', 'Middle East · Asia'),
                         count: meAsiaCount,
                         selected: _tierFilter == BrandTier.middleEastAsia,
                         onTap: () {
@@ -252,7 +259,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       physics: const BouncingScrollPhysics(),
                       children: [
                         _SubFilterPill(
-                          label: '전체',
+                          label: tr('전체', 'All'),
                           count: baseItems.length,
                           selected: activeCategory == null,
                           onTap: () {
@@ -292,7 +299,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               child: Column(
                 children: [
                   Text(
-                    _filter == 1 && _query.trim().isEmpty ? '컬렉션이 비어 있어요' : '찾는 향수가 없어요',
+                    _filter == 1 && _query.trim().isEmpty
+                        ? tr('컬렉션이 비어 있어요', 'Your collection is empty')
+                        : tr('찾는 향수가 없어요', 'No perfumes found'),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
@@ -305,7 +314,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           : CustomPerfumeScreen.route(initialName: _query.trim()),
                     ),
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(_query.trim().isEmpty ? '향수 추가하기' : '‘${_query.trim()}’ 직접 등록하기'),
+                    label: Text(
+                      _query.trim().isEmpty
+                          ? tr('향수 추가하기', 'Add a perfume')
+                          : tr('‘${_query.trim()}’ 직접 등록하기', "Add '${_query.trim()}' myself"),
+                    ),
                   ),
                 ],
               ),
@@ -559,7 +572,7 @@ class _GroupHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.chip),
             ),
             child: Text(
-              '$count종',
+              tr('$count종', '$count'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: accent,
                 fontWeight: FontWeight.w700,
@@ -584,7 +597,7 @@ class _SearchField extends StatelessWidget {
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: '브랜드, 향수, 노트로 찾기',
+        hintText: tr('브랜드, 향수, 노트로 찾기', 'Search brands, perfumes, notes'),
         prefixIcon: const Icon(Icons.search_rounded),
         filled: true,
         fillColor: dark
@@ -626,15 +639,15 @@ class _PerfumeCard extends StatelessWidget {
                     child: PerfumeImage(perfume: perfume, size: 112),
                   ),
                 ),
-                if (owned) const Positioned(top: 0, right: 0, child: _Badge('보유')),
+                if (owned) Positioned(top: 0, right: 0, child: _Badge(tr('보유', 'Owned'))),
                 if (perfume.isCustom)
-                  const Positioned(top: 0, left: 0, child: _Badge('직접', subtle: true)),
+                  Positioned(top: 0, left: 0, child: _Badge(tr('직접', 'Mine'), subtle: true)),
               ],
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            perfume.brandKo.isEmpty ? '직접 등록' : perfume.brandKo,
+            perfume.brandLocal.isEmpty ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -645,14 +658,14 @@ class _PerfumeCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            perfume.nameKo,
+            perfume.nameLocal,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
           ),
           const SizedBox(height: 4),
           Text(
-            '${perfume.concentration.short} · ${perfume.family}',
+            '${perfume.concentration.short} · ${perfume.familyLocal}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(color: muted),

@@ -8,6 +8,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
@@ -162,7 +163,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       _counts.clear();
       _selected = null;
     });
-    showAppToast(context, '모두 지웠어요 · 되돌리기로 복구할 수 있어요', icon: Icons.restart_alt_rounded);
+    showAppToast(
+      context,
+      tr('모두 지웠어요 · 되돌리기로 복구할 수 있어요', 'All cleared · use Undo to bring them back'),
+      icon: Icons.restart_alt_rounded,
+    );
   }
 
   void _toggleTag(String raw) {
@@ -207,7 +212,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     });
     if (encoded != null) {
       HapticFeedback.lightImpact();
-      showAppToast(context, '사진을 첨부했어요', icon: Icons.photo_outlined);
+      showAppToast(context, tr('사진을 첨부했어요', 'Photo attached'), icon: Icons.photo_outlined);
     }
   }
 
@@ -240,8 +245,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     );
     ref.read(logsProvider.notifier).add(log);
     HapticFeedback.mediumImpact();
-    final name = ref.read(catalogByIdProvider)[id]?.nameKo ?? '';
-    showAppToast(context, '기록했어요 · $name ${log.total}회');
+    final name = ref.read(catalogByIdProvider)[id]?.nameLocal ?? '';
+    showAppToast(context, tr('기록했어요 · $name ${log.total}회', 'Logged · $name ×${log.total}'));
     Navigator.of(context).pop();
   }
 
@@ -295,7 +300,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('뿌리기 기록', style: theme.textTheme.titleLarge),
+              Text(tr('뿌리기 기록', 'Log a spray'), style: theme.textTheme.titleLarge),
               Text(
                 '${formatDateLong(_openedAt)} · ${formatTime(_openedAt)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -306,7 +311,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         IconButton(
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.close_rounded),
-          tooltip: '닫기',
+          tooltip: tr('닫기', 'Close'),
         ),
       ],
     );
@@ -316,19 +321,23 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       children: [
         _StepLabel(
           number: 1,
-          text: '어떤 향수?',
+          text: tr('어떤 향수?', 'Which perfume?'),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               _CompactTextButton(
                 icon: _searching ? Icons.close_rounded : Icons.search_rounded,
-                label: _searching ? '닫기' : '찾기',
+                label: _searching ? tr('닫기', 'Close') : tr('찾기', 'Search'),
                 onTap: () => setState(() {
                   _searching = !_searching;
                   _query = '';
                 }),
               ),
-              _CompactTextButton(icon: Icons.add_rounded, label: '추가', onTap: _openAddPerfume),
+              _CompactTextButton(
+                icon: Icons.add_rounded,
+                label: tr('추가', 'Add'),
+                onTap: _openAddPerfume,
+              ),
             ],
           ),
         ),
@@ -340,7 +349,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: '브랜드·향수 이름·노트',
+                hintText: tr('브랜드·향수 이름·노트', 'Brand · perfume name · note'),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 filled: true,
                 fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
@@ -378,7 +387,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final occasionStep = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepLabel(number: 2, text: '언제?'),
+        _StepLabel(number: 2, text: tr('언제?', 'When?')),
         SizedBox(
           height: 38,
           child: ListView(
@@ -410,14 +419,14 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       children: [
         _StepLabel(
           number: 3,
-          text: '어디에, 몇 번?',
+          text: tr('어디에, 몇 번?', 'Where, and how many?'),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               _AvatarChip(avatar: avatar, onTap: _openAvatarEditor),
               const SizedBox(width: 8),
               PillToggle(
-                labels: const ['앞모습', '뒷모습'],
+                labels: [tr('앞모습', 'Front'), tr('뒷모습', 'Back')],
                 index: _view == BodyView.front ? 0 : 1,
                 width: 140,
                 height: 32,
@@ -542,8 +551,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final saveButton = _SaveButton(
       enabled: _perfumeId != null && _total > 0,
       label: _perfumeId == null
-          ? '향수를 먼저 골라 주세요'
-          : (_total == 0 ? '부위를 탭해 횟수를 더하세요' : '저장 · 총 $_total회'),
+          ? tr('향수를 먼저 골라 주세요', 'Pick a perfume first')
+          : (_total == 0
+                ? tr('부위를 탭해 횟수를 더하세요', 'Tap a spot to add sprays')
+                : tr('저장 · 총 $_total회', 'Save · $_total sprays')),
       onTap: _save,
     );
 
@@ -719,13 +730,15 @@ class _PerfumePick extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              perfume.nameKo,
+              perfume.nameLocal,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             Text(
-              perfume.isCustom ? '직접 등록' : (owned ? '보유' : perfume.brandKo),
+              perfume.isCustom
+                  ? tr('직접 등록', 'Added by me')
+                  : (owned ? tr('보유', 'Owned') : perfume.brandLocal),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
@@ -765,7 +778,7 @@ class _AddPerfumeTile extends StatelessWidget {
             Icon(Icons.add_circle_outline_rounded, color: accent),
             const SizedBox(height: 6),
             Text(
-              '향수 추가',
+              tr('향수 추가', 'Add perfume'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: accent,
                 fontWeight: FontWeight.w700,
@@ -798,7 +811,7 @@ class _SelectedSummary extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              notes.isEmpty ? perfume.displayName : notes.join(' · '),
+              notes.isEmpty ? perfume.displayName : notes.map(trData).join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -807,7 +820,7 @@ class _SelectedSummary extends StatelessWidget {
             ),
           ),
           Text(
-            '권장 ${guide.rangeLabel}',
+            tr('권장 ${guide.rangeLabel}', 'Suggested ${guide.rangeLabel}'),
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.primary,
               fontWeight: FontWeight.w700,
@@ -884,7 +897,9 @@ class _AvatarChip extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     return Tooltip(
-      message: avatar == null ? '나만의 아바타 만들기' : '아바타 편집',
+      message: avatar == null
+          ? tr('나만의 아바타 만들기', 'Make your own avatar')
+          : tr('아바타 편집', 'Edit avatar'),
       child: Pressable(
         onTap: onTap,
         child: Stack(
@@ -957,7 +972,7 @@ class _CountControls extends StatelessWidget {
                   Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
               child: part == null
                   ? Text(
-                      '부위를 탭하면 +1 · 길게 누르면 −1',
+                      tr('부위를 탭하면 +1 · 길게 누르면 −1', 'Tap a spot for +1 · long-press for −1'),
                       key: const ValueKey('hint'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -977,13 +992,13 @@ class _CountControls extends StatelessWidget {
           IconButton(
             onPressed: canUndo ? onUndo : null,
             icon: const Icon(Icons.undo_rounded),
-            tooltip: '되돌리기',
+            tooltip: tr('되돌리기', 'Undo'),
             visualDensity: VisualDensity.compact,
           ),
           TextButton.icon(
             onPressed: canReset ? onReset : null,
             icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: const Text('초기화'),
+            label: Text(tr('초기화', 'Reset')),
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1045,7 +1060,7 @@ class _PartStepper extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 2),
-            step(Icons.remove_rounded, count > 0 ? onMinus : null, '1회 빼기'),
+            step(Icons.remove_rounded, count > 0 ? onMinus : null, tr('1회 빼기', 'One less spray')),
             SizedBox(
               width: 20,
               child: Text(
@@ -1054,7 +1069,7 @@ class _PartStepper extends StatelessWidget {
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
-            step(Icons.add_rounded, onPlus, '1회 더하기'),
+            step(Icons.add_rounded, onPlus, tr('1회 더하기', 'One more spray')),
           ],
         ),
       ),
@@ -1116,7 +1131,7 @@ class _ExtraCounter extends StatelessWidget {
               ),
             ),
             Text(
-              on ? '$count회' : '+',
+              on ? tr('$count회', '×$count') : '+',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: accent,
                 fontWeight: FontWeight.w800,
@@ -1200,8 +1215,11 @@ class _DiaryStep extends StatelessWidget {
       children: [
         _StepLabel(
           number: 4,
-          text: '오늘의 무드 · 메모 · 사진',
-          trailing: Text('선택', style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+          text: tr('오늘의 무드 · 메모 · 사진', "Today's mood · note · photo"),
+          trailing: Text(
+            tr('선택', 'Optional'),
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
+          ),
         ),
         const SizedBox(height: 6),
         // 선택된 해시태그 요약 바
@@ -1252,7 +1270,7 @@ class _DiaryStep extends StatelessWidget {
           decoration: InputDecoration(
             isDense: true,
             counterText: '',
-            hintText: '태그 직접 입력 (예: 성수동, 비오는날)',
+            hintText: tr('태그 직접 입력 (예: 성수동, 비오는날)', 'Type your own tag (e.g. Seongsu, rainy day)'),
             prefixText: '# ',
             prefixStyle: theme.textTheme.bodyMedium?.copyWith(
               color: accent,
@@ -1267,7 +1285,7 @@ class _DiaryStep extends StatelessWidget {
             suffixIcon: IconButton(
               onPressed: () => onSubmitCustomTag(customTagController.text),
               icon: const Icon(Icons.add_rounded, size: 20),
-              tooltip: '해시태그 추가',
+              tooltip: tr('해시태그 추가', 'Add hashtag'),
             ),
           ),
         ),
@@ -1278,7 +1296,7 @@ class _DiaryStep extends StatelessWidget {
             Icon(Icons.edit_note_rounded, size: 18, color: accent),
             const SizedBox(width: 6),
             Text(
-              '한 줄 메모',
+              tr('한 줄 메모', 'One-line note'),
               style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const Spacer(),
@@ -1301,7 +1319,10 @@ class _DiaryStep extends StatelessWidget {
           decoration: InputDecoration(
             isDense: true,
             counterText: '',
-            hintText: '오늘의 향기 느낌을 30자 이내로 남겨 보세요',
+            hintText: tr(
+              '오늘의 향기 느낌을 30자 이내로 남겨 보세요',
+              "How did today's scent feel? Keep it to 30 characters",
+            ),
             filled: true,
             fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
             border: OutlineInputBorder(
@@ -1316,7 +1337,10 @@ class _DiaryStep extends StatelessWidget {
           children: [
             Icon(Icons.photo_camera_outlined, size: 18, color: accent),
             const SizedBox(width: 6),
-            Text('사진 첨부', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              tr('사진 첨부', 'Attach a photo'),
+              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1328,7 +1352,11 @@ class _DiaryStep extends StatelessWidget {
               Expanded(
                 child: _PhotoActionButton(
                   icon: Icons.photo_library_outlined,
-                  label: pickingPhoto ? '불러오는 중…' : (kIsWeb ? '사진 선택하기' : '앨범에서 선택'),
+                  label: pickingPhoto
+                      ? tr('불러오는 중…', 'Loading…')
+                      : (kIsWeb
+                            ? tr('사진 선택하기', 'Choose a photo')
+                            : tr('앨범에서 선택', 'Choose from album')),
                   onTap: pickingPhoto ? null : onPickGallery,
                 ),
               ),
@@ -1337,7 +1365,7 @@ class _DiaryStep extends StatelessWidget {
                 Expanded(
                   child: _PhotoActionButton(
                     icon: Icons.camera_alt_outlined,
-                    label: '카메라 촬영',
+                    label: tr('카메라 촬영', 'Take a photo'),
                     onTap: pickingPhoto ? null : onPickCamera,
                   ),
                 ),
@@ -1370,7 +1398,7 @@ class _SelectedTagPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '#$tag',
+            '#${trData(tag)}',
             style: theme.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
           ),
           const SizedBox(width: 4),
@@ -1413,7 +1441,7 @@ class _PresetTagChip extends StatelessWidget {
           border: Border.all(color: selected ? color : Colors.transparent, width: 1.2),
         ),
         child: Text(
-          '#$label',
+          '#${trData(label)}',
           style: theme.textTheme.labelMedium?.copyWith(
             color: selected ? color : theme.colorScheme.onSurface.withValues(alpha: 0.78),
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -1504,12 +1532,12 @@ class _PhotoPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '사진이 첨부되었어요',
+                  tr('사진이 첨부되었어요', 'Photo attached'),
                   style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '기록 카드에서 함께 볼 수 있어요',
+                  tr('기록 카드에서 함께 볼 수 있어요', 'You can see it on the log card too'),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
               ],
@@ -1518,12 +1546,12 @@ class _PhotoPreviewCard extends StatelessWidget {
           TextButton(
             onPressed: onChange,
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            child: const Text('변경'),
+            child: Text(tr('변경', 'Change')),
           ),
           IconButton(
             onPressed: onRemove,
             icon: const Icon(Icons.close_rounded, size: 18),
-            tooltip: '사진 지우기',
+            tooltip: tr('사진 지우기', 'Remove photo'),
             visualDensity: VisualDensity.compact,
           ),
         ],

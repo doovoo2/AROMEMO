@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/diary_place.dart';
 import '../data/models.dart';
@@ -124,9 +125,7 @@ class DiarySceneView extends StatelessWidget {
           Widget character;
           if (preset != null) {
             final dpr = MediaQuery.devicePixelRatioOf(context);
-            final targetCacheW = charW < 96
-                ? (charW * dpr).ceil().clamp(160, 256)
-                : null;
+            final targetCacheW = charW < 96 ? (charW * dpr).ceil().clamp(160, 256) : null;
             character = Image.asset(
               preset.frontAsset,
               width: charW,
@@ -223,7 +222,10 @@ class DiarySceneView extends StatelessWidget {
 
     final boxed = Semantics(
       image: true,
-      label: '${spec.place.label}에서 향수를 뿌린 ${avatar.nickname}',
+      label: tr(
+        '${spec.place.label}에서 향수를 뿌린 ${trData(avatar.nickname)}',
+        '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
+      ),
       child: RepaintBoundary(child: content),
     );
     if (expand) return SizedBox.expand(child: boxed);
@@ -322,7 +324,7 @@ class SceneBackdrop extends StatelessWidget {
     final wash = Theme.of(context).colorScheme.surface;
     return Semantics(
       image: true,
-      label: '${spec.place.label} 배경',
+      label: tr('${spec.place.label} 배경', '${spec.place.label} background'),
       child: RepaintBoundary(
         child: watercolor
             ? ClipRRect(

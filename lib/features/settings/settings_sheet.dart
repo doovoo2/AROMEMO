@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
@@ -35,13 +36,19 @@ class _SettingsBody extends ConsumerWidget {
     GlassQuality.standard,
     GlassQuality.minimal,
   ];
-  static const _labels = ['자동', '최고', '표준', '최소'];
+  static List<String> get _labels => [
+    tr('자동', 'Auto'),
+    tr('최고', 'Best'),
+    tr('표준', 'Standard'),
+    tr('최소', 'Minimal'),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final quality = ref.watch(glassQualityProvider);
     final avatar = ref.watch(avatarProvider);
+    final lang = ref.watch(appLangProvider);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -49,7 +56,7 @@ class _SettingsBody extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('설정', style: theme.textTheme.titleLarge),
+          Text(tr('설정', 'Settings'), style: theme.textTheme.titleLarge),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -64,11 +71,16 @@ class _SettingsBody extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      avatar == null ? '아바타를 아직 만들지 않았어요' : '${avatar.nickname}의 아바타',
+                      avatar == null
+                          ? tr('아바타를 아직 만들지 않았어요', "You haven't made an avatar yet")
+                          : tr(
+                              '${trData(avatar.nickname)}의 아바타',
+                              "${trData(avatar.nickname)}'s avatar",
+                            ),
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      '뿌리기 기록의 인체 맵에 쓰여요',
+                      tr('뿌리기 기록의 인체 맵에 쓰여요', 'Used on the body map when you log sprays'),
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
                   ],
@@ -80,24 +92,49 @@ class _SettingsBody extends ConsumerWidget {
                   nav.pop();
                   nav.push(AvatarEditorScreen.route());
                 },
-                child: Text(avatar == null ? '만들기' : '편집'),
+                child: Text(avatar == null ? tr('만들기', 'Create') : tr('편집', 'Edit')),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          Text('앱 컬러', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text('향조에서 이름을 딴 4가지 분위기예요.', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          // 잘못 고른 언어에서도 찾을 수 있게 두 언어로 씁니다.
+          Text(
+            tr('언어 · Language', 'Language · 언어'),
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 12),
-          const _PresetPicker(),
+          PillToggle(
+            labels: [for (final l in AppLang.values) l.label],
+            index: AppLang.values.indexOf(lang),
+            width: double.infinity,
+            onChanged: (i) {
+              HapticFeedback.selectionClick();
+              ref.read(appLangProvider.notifier).select(AppLang.values[i]);
+            },
+          ),
           const SizedBox(height: 24),
           Text(
-            '글래스 효과 품질',
+            tr('앱 컬러', 'App color'),
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
-            '보급형 기기에서 끊기면 표준이나 최소로 낮춰 비교해 보세요.',
+            tr('향조에서 이름을 딴 4가지 분위기예요.', 'Four moods named after scent families.'),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+          const SizedBox(height: 12),
+          const _PresetPicker(),
+          const SizedBox(height: 24),
+          Text(
+            tr('글래스 효과 품질', 'Glass effect quality'),
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            tr(
+              '보급형 기기에서 끊기면 표준이나 최소로 낮춰 비교해 보세요.',
+              'If it stutters on a budget phone, try Standard or Minimal.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 12),
@@ -112,13 +149,17 @@ class _SettingsBody extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            '다이어리 백업 · 복원',
+            tr('다이어리 백업 · 복원', 'Diary backup · Restore'),
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
-            '개인정보 보호를 위해 자동 클라우드 백업은 꺼져 있어요. '
-            '기기 변경 시 기록·컬렉션·아바타를 JSON으로 복사해 옮길 수 있어요.',
+            tr(
+              '개인정보 보호를 위해 자동 클라우드 백업은 꺼져 있어요. '
+                  '기기 변경 시 기록·컬렉션·아바타를 JSON으로 복사해 옮길 수 있어요.',
+              'Automatic cloud backup is off to protect your privacy. '
+                  'When you change phones, copy your logs, collection and avatar as JSON and move them over.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 10),
@@ -134,33 +175,45 @@ class _SettingsBody extends ConsumerWidget {
                   if (copied == null) {
                     showAppToast(
                       context,
-                      '백업을 복사하지 못했어요. 잠시 후 다시 시도해 주세요',
+                      tr(
+                        '백업을 복사하지 못했어요. 잠시 후 다시 시도해 주세요',
+                        "Couldn't copy the backup. Please try again in a moment",
+                      ),
                       icon: Icons.error_outline_rounded,
                     );
                     return;
                   }
                   final b = copied.data;
-                  final summary = '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종';
+                  final summary = tr(
+                    '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
+                    '${b.logs.length} logs · ${b.collection.length} perfumes',
+                  );
                   showAppToast(
                     context,
                     copied.photosIncluded
-                        ? '$summary 백업을 복사했어요'
-                        : '사진이 많아 사진을 뺀 백업을 복사했어요 ($summary)',
+                        ? tr('$summary 백업을 복사했어요', 'Copied the backup ($summary)')
+                        : tr(
+                            '사진이 많아 사진을 뺀 백업을 복사했어요 ($summary)',
+                            'Too many photos, so the backup was copied without photos ($summary)',
+                          ),
                     icon: Icons.copy_all_rounded,
                   );
                 },
                 icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: const Text('백업 JSON 복사'),
+                label: Text(tr('백업 JSON 복사', 'Copy backup JSON')),
               ),
               OutlinedButton.icon(
                 onPressed: () => _showRestoreDialog(context, ref),
                 icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text('백업 불러오기'),
+                label: Text(tr('백업 불러오기', 'Load a backup')),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          Text('테스트 데이터', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            tr('테스트 데이터', 'Test data'),
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -169,18 +222,22 @@ class _SettingsBody extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () {
                   ref.read(logsProvider.notifier).addDemoData();
-                  showAppToast(context, '샘플 기록을 넣었어요');
+                  showAppToast(context, tr('샘플 기록을 넣었어요', 'Added sample logs'));
                 },
                 icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: const Text('샘플 기록 넣기'),
+                label: Text(tr('샘플 기록 넣기', 'Add sample logs')),
               ),
               OutlinedButton.icon(
                 onPressed: () {
                   ref.read(logsProvider.notifier).clear();
-                  showAppToast(context, '모든 기록을 지웠어요', icon: Icons.delete_outline_rounded);
+                  showAppToast(
+                    context,
+                    tr('모든 기록을 지웠어요', 'Deleted all logs'),
+                    icon: Icons.delete_outline_rounded,
+                  );
                 },
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text('모든 기록 지우기'),
+                label: Text(tr('모든 기록 지우기', 'Delete all logs')),
               ),
             ],
           ),
@@ -189,16 +246,20 @@ class _SettingsBody extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Fragrance Diary',
-              applicationVersion: 'Phase 0 프로토타입',
+              applicationVersion: tr('Phase 0 프로토타입', 'Phase 0 prototype'),
             ),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
             icon: const Icon(Icons.description_outlined, size: 18),
-            label: const Text('오픈소스 라이선스'),
+            label: Text(tr('오픈소스 라이선스', 'Open-source licenses')),
           ),
           const SizedBox(height: 4),
           Text(
-            'Phase 0 프로토타입 · 향수 정보는 검수 전 샘플입니다. '
-            '노트 그림은 Microsoft Fluent Emoji(MIT)를 씁니다.',
+            tr(
+              'Phase 0 프로토타입 · 향수 정보는 검수 전 샘플입니다. '
+                  '노트 그림은 Microsoft Fluent Emoji(MIT)를 씁니다.',
+              'Phase 0 prototype · Perfume info is unreviewed sample data. '
+                  'Note pictures use Microsoft Fluent Emoji (MIT).',
+            ),
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
         ],
@@ -243,7 +304,7 @@ class _SettingsBody extends ConsumerWidget {
             }
 
             return AlertDialog(
-              title: const Text('백업 데이터 불러오기'),
+              title: Text(tr('백업 데이터 불러오기', 'Load backup data')),
               content: SizedBox(
                 width: 340,
                 child: Column(
@@ -251,8 +312,12 @@ class _SettingsBody extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '복사해 둔 백업 JSON을 붙여넣으면 현재 기기의 기록·컬렉션·아바타가 복원돼요. '
-                      '지금 이 기기에 있는 기록·컬렉션은 백업 내용으로 바뀌어요.',
+                      tr(
+                        '복사해 둔 백업 JSON을 붙여넣으면 현재 기기의 기록·컬렉션·아바타가 복원돼요. '
+                            '지금 이 기기에 있는 기록·컬렉션은 백업 내용으로 바뀌어요.',
+                        "Paste a backup JSON you copied to restore this phone's logs, collection and avatar. "
+                            "The logs and collection on this phone now will be replaced by the backup.",
+                      ),
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
@@ -285,14 +350,17 @@ class _SettingsBody extends ConsumerWidget {
                           validate(text);
                         },
                         icon: const Icon(Icons.content_paste_rounded, size: 16),
-                        label: const Text('클립보드 붙여넣기'),
+                        label: Text(tr('클립보드 붙여넣기', 'Paste from clipboard')),
                       ),
                     ),
                     if (pastedChars > 0)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                          '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
+                          tr(
+                            '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
+                            'Loaded the backup from the clipboard (${(pastedChars / 1024).ceil()}KB).',
+                          ),
                           style: theme.textTheme.labelSmall,
                         ),
                       ),
@@ -305,9 +373,14 @@ class _SettingsBody extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '복원 예정: 기록 ${parsed!.logs.length}건 · '
-                          '컬렉션 ${parsed!.collection.length}종'
-                          '${parsed!.avatar != null ? ' · 아바타 포함' : ''}',
+                          tr(
+                            '복원 예정: 기록 ${parsed!.logs.length}건 · '
+                                '컬렉션 ${parsed!.collection.length}종'
+                                '${parsed!.avatar != null ? ' · 아바타 포함' : ''}',
+                            'Will restore: ${parsed!.logs.length} logs · '
+                                '${parsed!.collection.length} perfumes'
+                                '${parsed!.avatar != null ? ' · avatar included' : ''}',
+                          ),
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,
@@ -320,11 +393,11 @@ class _SettingsBody extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('취소'),
+                  child: Text(tr('취소', 'Cancel')),
                 ),
                 FilledButton(
                   onPressed: parsed == null ? null : () => Navigator.of(dialogContext).pop(parsed),
-                  child: const Text('복원하기'),
+                  child: Text(tr('복원하기', 'Restore')),
                 ),
               ],
             );
@@ -341,7 +414,10 @@ class _SettingsBody extends ConsumerWidget {
     HapticFeedback.mediumImpact();
     showAppToast(
       context,
-      '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
+      tr(
+        '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
+        'Restored ${confirmed.logs.length} logs · ${confirmed.collection.length} perfumes',
+      ),
       icon: Icons.check_circle_rounded,
     );
   }
@@ -395,7 +471,7 @@ class _PresetCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${preset.label} 컬러',
+      label: tr('${preset.label} 컬러', '${preset.label} color'),
       child: Pressable(
         onTap: onTap,
         child: AnimatedContainer(

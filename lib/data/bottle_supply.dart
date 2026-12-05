@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../core/format.dart';
+import '../core/i18n.dart';
 import 'models.dart';
 
 /// 한 번 뿌릴 때 나오는 양(ml). 분사구마다 0.07~0.1ml 정도라 넉넉히 0.1ml로 셉니다.
@@ -133,20 +135,28 @@ BottleSupply bottleSupplyFor(
 String runOutAfterLabel(DateTime runOutAt, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final days = runOutAt.difference(today).inHours / 24;
-  if (days < 1.5) return '오늘내일';
-  if (days < 14) return '약 ${days.round()}일 후';
-  if (days < 60) return '약 ${(days / 7).round()}주 후';
-  if (days < 730) return '약 ${(days / 30.4).round()}개월 후';
-  return '약 ${(days / 365).round()}년 후';
+  if (days < 1.5) return tr('오늘내일', 'within a day or two');
+  if (days < 14) return tr('약 ${days.round()}일 후', 'in about ${days.round()} days');
+  if (days < 60) return tr('약 ${(days / 7).round()}주 후', 'in about ${(days / 7).round()} weeks');
+  if (days < 730) {
+    return tr('약 ${(days / 30.4).round()}개월 후', 'in about ${(days / 30.4).round()} months');
+  }
+  return tr('약 ${(days / 365).round()}년 후', 'in about ${(days / 365).round()} years');
 }
 
 /// '2027년 4월쯤'처럼 다 쓰는 때를 말로(두 달 안이면 날짜까지).
 String runOutDateLabel(DateTime runOutAt, DateTime now) {
   final soon = runOutAt.difference(now).inDays < 60;
-  final year = runOutAt.year == now.year ? '' : '${runOutAt.year}년 ';
+  final year = runOutAt.year == now.year ? '' : tr('${runOutAt.year}년 ', ', ${runOutAt.year}');
   return soon
-      ? '$year${runOutAt.month}월 ${runOutAt.day}일쯤'
-      : '${runOutAt.year}년 ${runOutAt.month}월쯤';
+      ? tr(
+          '$year${runOutAt.month}월 ${runOutAt.day}일쯤',
+          'around ${monthShortEn(runOutAt.month)} ${runOutAt.day}$year',
+        )
+      : tr(
+          '${runOutAt.year}년 ${runOutAt.month}월쯤',
+          'around ${monthShortEn(runOutAt.month)} ${runOutAt.year}',
+        );
 }
 
 /// 1,000처럼 세 자리마다 쉼표.

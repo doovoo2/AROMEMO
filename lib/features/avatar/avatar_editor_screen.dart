@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/models.dart';
@@ -42,13 +43,15 @@ class AvatarEditorScreen extends ConsumerStatefulWidget {
 }
 
 enum _WcTab {
-  outfits('스타일', Icons.checkroom_rounded),
-  hairstyle('헤어', Icons.content_cut_rounded),
-  outfitColor('의상 컬러', Icons.palette_outlined),
-  hairColor('헤어 컬러', Icons.face_retouching_natural_rounded);
+  outfits('스타일', 'Style', Icons.checkroom_rounded),
+  hairstyle('헤어', 'Hair', Icons.content_cut_rounded),
+  outfitColor('의상 컬러', 'Outfit color', Icons.palette_outlined),
+  hairColor('헤어 컬러', 'Hair color', Icons.face_retouching_natural_rounded);
 
-  const _WcTab(this.label, this.icon);
-  final String label;
+  const _WcTab(this.labelKo, this.labelEn, this.icon);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final IconData icon;
 }
 
@@ -212,19 +215,19 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('아바타 이름'),
+        title: Text(tr('아바타 이름', 'Avatar name')),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 12,
-          decoration: const InputDecoration(hintText: '기록에 보일 이름'),
+          decoration: InputDecoration(hintText: tr('기록에 보일 이름', 'Name shown in your logs')),
           onSubmitted: (v) => Navigator.of(context).pop(v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('취소', 'Cancel'))),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('확인'),
+            child: Text(tr('확인', 'OK')),
           ),
         ],
       ),
@@ -232,14 +235,17 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     controller.dispose();
     if (result == null) return;
     final trimmed = result.trim();
-    _update(_draft.copyWith(nickname: trimmed.isEmpty ? '나' : trimmed));
+    _update(_draft.copyWith(nickname: trimmed.isEmpty ? tr('나', 'Me') : trimmed));
   }
 
   void _save() {
     final avatar = _normalizeToWatercolor(_draft);
     ref.read(avatarProvider.notifier).save(avatar);
     HapticFeedback.mediumImpact();
-    showAppToast(context, '${avatar.nickname}의 아바타를 저장했어요');
+    showAppToast(
+      context,
+      tr('${trData(avatar.nickname)}의 아바타를 저장했어요', "Saved ${trData(avatar.nickname)}'s avatar"),
+    );
     Navigator.of(context).pop();
   }
 
@@ -255,12 +261,12 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final categoryPresets = WcStylePreset.forCategory(_category);
 
     return SubPage(
-      title: '나만의 아바타',
+      title: tr('나만의 아바타', 'My own avatar'),
       tint: tint,
       trailing: TextButton.icon(
         onPressed: _randomize,
         icon: const Icon(Icons.casino_outlined, size: 18),
-        label: const Text('랜덤'),
+        label: Text(tr('랜덤', 'Random')),
       ),
       bottom: SizedBox(
         height: 50,
@@ -270,7 +276,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
             shape: const StadiumBorder(),
             textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          child: const Text('이 아바타로 저장'),
+          child: Text(tr('이 아바타로 저장', 'Save this avatar')),
         ),
       ),
       body: Padding(
@@ -335,7 +341,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               children: [
                                 Flexible(
                                   child: Text(
-                                    '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
+                                    tr(
+                                      '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
+                                      '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelLarge?.copyWith(
@@ -345,7 +354,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  '총 50룩 · 앞·뒤',
+                                  tr('총 50룩 · 앞·뒤', '50 looks in all · front and back'),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
                                   ),
@@ -382,8 +391,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 Flexible(
                                   child: Text(
                                     _category.isMale
-                                        ? '남성 댄디 헤어 · 기본컷'
-                                        : '헤어스타일 · ${WcHairstyle.all.length + 1}종',
+                                        ? tr('남성 댄디 헤어 · 기본컷', "Men's dandy hair · basic cut")
+                                        : tr(
+                                            '헤어스타일 · ${WcHairstyle.all.length + 1}종',
+                                            'Hairstyles · ${WcHairstyle.all.length + 1}',
+                                          ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelLarge?.copyWith(
@@ -393,7 +405,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  _category.isMale ? '컬러 탭에서 염색 가능' : '전 의상 조합',
+                                  _category.isMale
+                                      ? tr('컬러 탭에서 염색 가능', 'Dye it in the Color tab')
+                                      : tr('전 의상 조합', 'Works with every outfit'),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
                                   ),
@@ -435,7 +449,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               Row(
                                 children: [
                                   Text(
-                                    '상의 · 원피스 컬러',
+                                    tr('상의 · 원피스 컬러', 'Top · dress color'),
                                     style: theme.textTheme.labelMedium?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -449,7 +463,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                       ),
                                     ),
                                     child: Text(
-                                      '원본 색',
+                                      tr('원본 색', 'Original'),
                                       style: theme.textTheme.labelSmall?.copyWith(
                                         color: uiAccent,
                                         fontWeight: FontWeight.w700,
@@ -466,7 +480,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                '하의 · 포인트 컬러',
+                                tr('하의 · 포인트 컬러', 'Bottom · accent color'),
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -488,7 +502,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               Row(
                                 children: [
                                   Text(
-                                    '헤어 염색 컬러',
+                                    tr('헤어 염색 컬러', 'Hair dye color'),
                                     style: theme.textTheme.labelMedium?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -503,7 +517,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                       ),
                                     ),
                                     child: Text(
-                                      '원본 색',
+                                      tr('원본 색', 'Original'),
                                       style: theme.textTheme.labelSmall?.copyWith(
                                         color: uiAccent,
                                         fontWeight: FontWeight.w700,
@@ -520,7 +534,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                '현재 조합: ${activePreset.label} · ${activeHair?.label ?? '기본 헤어'}',
+                                tr(
+                                  '현재 조합: ${activePreset.label} · ${activeHair?.label ?? '기본 헤어'}',
+                                  "Current look: ${activePreset.label} · ${activeHair?.label ?? 'Basic hair'}",
+                                ),
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                                 ),
@@ -640,7 +657,7 @@ class _LiveStudioStage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _ViewRailButton(
-                            label: '여성',
+                            label: tr('여성', 'Women'),
                             selected: !selectedCategory.isMale,
                             accent: tint,
                             onTap: () {
@@ -653,7 +670,7 @@ class _LiveStudioStage extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: _ViewRailButton(
-                            label: '남성',
+                            label: tr('남성', 'Men'),
                             selected: selectedCategory.isMale,
                             accent: tint,
                             onTap: () {
@@ -722,14 +739,14 @@ class _LiveStudioStage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _ViewRailButton(
-                      label: '앞모습',
+                      label: tr('앞모습', 'Front'),
                       selected: view == BodyView.front,
                       accent: tint,
                       onTap: () => onToggleView(BodyView.front),
                     ),
                     const SizedBox(height: 5),
                     _ViewRailButton(
-                      label: '뒷모습',
+                      label: tr('뒷모습', 'Back'),
                       selected: view == BodyView.back,
                       accent: tint,
                       onTap: () => onToggleView(BodyView.back),
@@ -750,7 +767,7 @@ class _LiveStudioStage extends StatelessWidget {
                             Icon(Icons.auto_awesome_rounded, size: 12, color: tint),
                             const SizedBox(width: 3),
                             Text(
-                              '랜덤',
+                              tr('랜덤', 'Random'),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -785,7 +802,10 @@ class _LiveStudioStage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '✂️ ${activeHair?.label ?? '기본 헤어'}',
+                            tr(
+                              '✂️ ${activeHair?.label ?? '기본 헤어'}',
+                              "✂️ ${activeHair?.label ?? 'Basic hair'}",
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1069,7 +1089,7 @@ class _WcHairCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              hair?.label ?? '기본 헤어',
+              hair?.label ?? tr('기본 헤어', 'Basic hair'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

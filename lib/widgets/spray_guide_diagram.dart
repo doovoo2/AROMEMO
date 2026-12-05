@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/models.dart';
 import '../data/spray_guide.dart';
@@ -154,7 +155,7 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                             avatar: widget.avatar,
                             figure: frontFigure!,
                             view: BodyView.front,
-                            badge: '앞모습',
+                            badge: tr('앞모습', 'Front'),
                             guide: widget.guide,
                             accent: widget.accent,
                             focusedSpotIndex: widget.focusedSpotIndex,
@@ -173,7 +174,7 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                             avatar: widget.avatar,
                             figure: backFigure!,
                             view: BodyView.back,
-                            badge: '뒷모습',
+                            badge: tr('뒷모습', 'Back'),
                             guide: widget.guide,
                             accent: widget.accent,
                             focusedSpotIndex: widget.focusedSpotIndex,
@@ -189,7 +190,7 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                     avatar: widget.avatar,
                     figure: (showFront ? frontFigure : backFigure)!,
                     view: showFront ? BodyView.front : BodyView.back,
-                    badge: showFront ? '앞모습 기준' : '뒷모습 기준',
+                    badge: showFront ? tr('앞모습 기준', 'Front view') : tr('뒷모습 기준', 'Back view'),
                     guide: widget.guide,
                     accent: widget.accent,
                     focusedSpotIndex: widget.focusedSpotIndex,
@@ -210,7 +211,7 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                 children: [
                   for (final e in extraSpots)
                     _ExtraBadge(
-                      label: '${e.spot.label} 위 가볍게',
+                      label: tr('${e.spot.label} 위 가볍게', 'A light mist on ${trData(e.spot.label)}'),
                       accent: widget.accent,
                       emphasized: widget.focusedSpotIndex == e.index,
                     ),
@@ -361,7 +362,7 @@ class _GuideFigurePainter extends CustomPainter {
         final chosen = useRight ? partsInView.last : partsInView.first;
         callouts.add((
           anchor: fit.origin + geometry.anchorOf(chosen) * fit.scale,
-          label: spot.label,
+          label: trData(spot.label),
           left: !useRight,
           emphasized: emphasized || focusedSpotIndex == null,
         ));

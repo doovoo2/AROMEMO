@@ -1,0 +1,113 @@
+import 'dart:ui' show Size;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/app.dart';
+import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/core/i18n_data_en.dart';
+import 'package:fragrance_diary/data/day_phrase.dart';
+import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/record_tags.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
+import 'package:fragrance_diary/data/weather_recommender.dart';
+import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/state/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _hangul = RegExp(r'[가-힣]');
+
+class _StaticWeather extends WeatherController {
+  @override
+  WeatherSnapshot build() => WeatherSnapshot.seasonalFallback(DateTime(2026, 5, 1, 9));
+}
+
+void main() {
+  tearDown(() => L.current = AppLang.ko);
+
+  group('언어 선택(한국어/English)', () {
+    test('tr·trData·trFamily는 고른 언어로 보여 주고, 저장값은 한국어 그대로 둔다', () {
+      L.current = AppLang.ko;
+      expect(tr('오늘', 'Today'), '오늘');
+      expect(trData('장미'), '장미');
+      expect(Occasion.beforeWork.label, '출근 전');
+
+      L.current = AppLang.en;
+      expect(tr('오늘', 'Today'), 'Today');
+      expect(trData('장미'), 'rose');
+      expect(trData('설레임'), 'Excited');
+      expect(trData('직접 입력한 태그'), '직접 입력한 태그'); // 사전에 없으면 원문
+      expect(trFamily('우디 스모키 히노끼'), 'woody smoky hinoki');
+      expect(Occasion.beforeWork.label, 'Before work');
+      expect(BodyPart.wristL.label, 'Left wrist');
+      expect(Concentration.edp.label, 'Eau de Parfum');
+      expect(Occasion.beforeWork.code, 'before_work'); // 저장 코드는 그대로
+    });
+
+    test('카탈로그의 모든 노트·향 계열·기록 태그에 영어 이름이 있다', () {
+      final missingNotes = <String>{};
+      final hangulFamilies = <String>{};
+      L.current = AppLang.en;
+      for (final p in sampleCatalog) {
+        for (final n in [...p.top, ...p.middle, ...p.base, ...p.signature]) {
+          if (!kDataEn.containsKey(n)) missingNotes.add(n);
+        }
+        if (_hangul.hasMatch(p.familyLocal)) hangulFamilies.add(p.family);
+        expect(_hangul.hasMatch(p.nameLocal), isFalse, reason: p.id);
+        expect(_hangul.hasMatch(p.brandLocal), isFalse, reason: p.id);
+        expect(_hangul.hasMatch(p.descriptionLocal), isFalse, reason: p.id);
+      }
+      expect(missingNotes, isEmpty);
+      expect(hangulFamilies, isEmpty);
+      for (final c in RecordTagCategory.values) {
+        for (final tag in c.presets) {
+          expect(kDataEn.containsKey(tag), isTrue, reason: tag);
+        }
+      }
+    });
+
+    test('영어 화면의 그날의 한 줄은 영어 문장이고 노트도 영어다', () {
+      L.current = AppLang.en;
+      final perfume = perfumeById('chanel_no5_edp')!;
+      final phrase = dayPhraseFor([
+        SprayLog(
+          id: 'a',
+          perfumeId: perfume.id,
+          sprayedAt: DateTime(2026, 12, 5, 9),
+          occasion: Occasion.beforeWork,
+          points: const {BodyPart.wristL: 2},
+          tags: const ['설레임'],
+        ),
+      ], perfumeById)!;
+      expect(_hangul.hasMatch(phrase.text), isFalse, reason: phrase.text);
+      expect(phrase.text, startsWith('A fluttery day'));
+      expect(phrase.note, isNotEmpty); // 그림 찾기용 노트 이름은 한국어 그대로
+    });
+
+    testWidgets('설정에서 언어를 바꾸면 열린 화면이 그 자리에서 새 언어로 바뀌고 기기에 저장된다', (tester) async {
+      SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'en'});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          weatherProvider.overrideWith(_StaticWeather.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const FragranceDiaryApp()),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Today'), findsWidgets);
+      expect(find.text('오늘'), findsNothing);
+
+      container.read(appLangProvider.notifier).select(AppLang.ko);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('오늘'), findsWidgets);
+      expect(find.text('Today'), findsNothing);
+      expect(prefs.getString(AppLangController.storageKey), 'ko');
+    });
+  });
+}

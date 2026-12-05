@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../core/i18n.dart';
 import 'models.dart';
 
 /// 분사 가이드의 추천 부위 묶음(신체 모형 위 동그라미 좌표와 라벨을 함께 담습니다).
@@ -30,7 +31,9 @@ class SprayGuide {
   bool get hasBackParts => highlightedParts.any((p) => p.view == BodyView.back);
   bool get hasExtraParts => spots.any((s) => s.isExtra);
 
-  String get rangeLabel => min == max ? '$min회' : '$min~$max회';
+  String get rangeLabel => min == max
+      ? tr('$min회', '$min ${min == 1 ? 'spray' : 'sprays'}')
+      : tr('$min~$max회', '$min–$max sprays');
 
   /// 날씨 Top 3 카드 등 좁은 공간용 짧은 추천 부위(최대 2부위, 예: '손목·귀뒤', '목옆·쇄골').
   String get compactParts {
@@ -100,18 +103,18 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
   if (month >= 6 && month <= 8) {
     min = math.max(1, min - 1);
     max = math.max(1, max - 1);
-    note = '여름엔 향이 크게 퍼져 1회 줄였어요.';
+    note = tr('여름엔 향이 크게 퍼져 1회 줄였어요.', 'Summer spreads scent more, so one spray less.');
   } else if (month == 12 || month <= 2) {
     if (p.concentration == Concentration.extrait) {
       max += 1;
-      note = '겨울엔 향이 덜 퍼져 최대 1회 늘렸어요.';
+      note = tr('겨울엔 향이 덜 퍼져 최대 1회 늘렸어요.', 'Winter spreads scent less, so up to one spray more.');
     } else {
       min += 1;
       max += 1;
-      note = '겨울엔 향이 덜 퍼져 1회 늘렸어요.';
+      note = tr('겨울엔 향이 덜 퍼져 1회 늘렸어요.', 'Winter spreads scent less, so one spray more.');
     }
   } else {
-    note = '봄·가을 기준 권장량이에요.';
+    note = tr('봄·가을 기준 권장량이에요.', 'The usual amount for spring and autumn.');
   }
 
   final citrus = p.family.contains('시트러스');
@@ -125,7 +128,12 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
     min: min,
     max: max,
     spots: finalSpots,
-    note: citrus ? '$note 시트러스 계열은 옷에 1회 더하면 오래가요.' : note,
+    note: citrus
+        ? tr(
+            '$note 시트러스 계열은 옷에 1회 더하면 오래가요.',
+            '$note Citrus scents last longer with one extra spray on clothes.',
+          )
+        : note,
   );
 }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../data/notes.dart';
 
 /// 노트 그림(3D) 한 장. 그림 파일이 없으면 계열 아이콘으로 대신합니다.
@@ -58,7 +59,7 @@ class NoteTile extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            note,
+            trData(note),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

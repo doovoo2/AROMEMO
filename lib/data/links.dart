@@ -1,3 +1,4 @@
+import '../core/i18n.dart';
 import 'models.dart';
 
 class ExternalLink {
@@ -14,29 +15,29 @@ List<ExternalLink> shopLinksFor(Perfume p) {
   final q = p.koQuery;
   return [
     ExternalLink(
-      name: '쿠팡',
+      name: tr('쿠팡', 'Coupang'),
       uri: Uri.https('www.coupang.com', '/np/search', {'q': q}),
-      caption: '제휴(쿠팡 파트너스) 예정',
+      caption: tr('제휴(쿠팡 파트너스) 예정', 'Affiliate (Coupang Partners) planned'),
     ),
     ExternalLink(
-      name: '네이버 쇼핑',
+      name: tr('네이버 쇼핑', 'Naver Shopping'),
       uri: Uri.https('search.shopping.naver.com', '/search/all', {'query': q}),
-      caption: '가격 비교',
+      caption: tr('가격 비교', 'Price comparison'),
     ),
     ExternalLink(
-      name: '롯데ON',
+      name: tr('롯데ON', 'Lotte ON'),
       uri: Uri.https('www.lotteon.com', '/csearch/search/search', {
         'render': 'search',
         'platform': 'pc',
         'q': q,
         'mallId': '1',
       }),
-      caption: '백화점 정품',
+      caption: tr('백화점 정품', 'Department store genuine'),
     ),
     ExternalLink(
-      name: '바이슈코',
+      name: tr('바이슈코', 'Bysuco'),
       uri: Uri.https('www.bysuco.com', '/product', {'keyword': q}),
-      caption: '해외직구',
+      caption: tr('해외직구', 'Overseas direct'),
     ),
   ];
 }
@@ -47,11 +48,11 @@ List<ExternalLink> ratingLinksFor(Perfume p) => [
   ExternalLink(
     name: 'Fragrantica',
     uri: Uri.https('www.google.com', '/search', {'q': 'site:fragrantica.com ${p.enQuery}'}),
-    caption: '평점·리뷰 보러 가기',
+    caption: tr('평점·리뷰 보러 가기', 'See ratings · reviews'),
   ),
   ExternalLink(
     name: 'Parfumo',
     uri: Uri.https('www.google.com', '/search', {'q': 'site:parfumo.com ${p.enQuery}'}),
-    caption: '평점·리뷰 보러 가기',
+    caption: tr('평점·리뷰 보러 가기', 'See ratings · reviews'),
   ),
 ];

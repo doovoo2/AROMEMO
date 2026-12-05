@@ -1,0 +1,52 @@
+# 50-perfume accuracy check: working notes (seed 20261205; tiers 29 niche / 15 designer / 6 ME-Asia)
+# verdict per line: N|PASS/MINOR/FAIL|reason
+1|PASS|rose(Bulgarian/Turkish), violet, oud, vanilla, benzoin, amber; 2015 EDP (Harrods, John Lewis)
+2|PASS|coconut,rum/tobacco,tonka/cedar,oakmoss; 2016 Extrait (Scento)
+3|PASS|cucumber,juniper,(lime)/rose centifolia/sandalwood,musk; 2020 EDP (Kilian site, Parfumo)
+4|MINOR|official: bergamot,mandarin,white peach/orange flower,nympheal,vetiver/akigalawood,ambrofix,musk; 2023 EDP. App adds aldehydes, lily-of-valley(for nympheal), vanilla -> 8/11 match
+6|PASS|official Aesop: yuzu,bergamot,grapefruit/mimosa,green tea,guaiacwood/galbanum,iris,patchouli = exact; year not published by brand
+5|PASS|pear,lily-of-valley,aldehydes/iris,rose,orange flower/white musk,ambrette,patchouli = brand list via Scento; 2013 EDT, Louise Turner
+7|PASS|fruity,sea salt/sicilian lemon,bergamot,iris,mandarin/marine,musk,woody = Scento/Bloomingdale's; 1995
+8|MINOR|Diptyque official key notes: tuberose,orange blossom,jasmine,amberwood. App (orange blossom,rose,iris/tuberose,pink pepper/benzoin,musk) follows the common EDP pyramid; jasmine missing
+9|MINOR|official key notes lime,mint,blackcurrant,mimosa,musk all present; app adds neroli,green notes,rose; 2017 EDT correct
+10|PASS|official: Turkish rose,Bulgarian rose,coffee + ylang,patchouli,cardamom,sandalwood; 2023 = Signature relaunch (orig. Private Blend 2012); frankincense unverified
+11|PASS|almond milk,ambrette/iris,freesia/tuberose,vanilla,tonka,musk = exact; 2019 Narcotics (Kilian, Parfumo)
+12|MINOR|Diptyque official EDP notes: sandalwood,cedar,cypress,coriander (+myrtle in collection copy). App has cypress,myrtle,sandalwood,cedar,spices; adds rose,amber,musk,rosewood; year not on official pages
+13|PASS|mint,lemon,basil,thyme/blackcurrant,rosemary,lavender,jasmine/lemon verbena,musk = exact; 2021 ATP Finals
+14|PASS|juniper,green leaves/patchouli/ambroxan,cade,musk = official; "ozone" is the petrichor theme; Oct 2019
+15|MINOR|Aesop official: thyme,elemi,pink pepper/cypress,suede,geranium/vetiver,frankincense,cedar. App has oakmoss instead of cedar (8/9)
+16|PASS|official UK: apple,bergamot,lavender/jasmine,violet,geranium/vanilla,pepper,guaiac,patchouli; US adds cardamom. App adds mandarin,sandalwood (10/12 ok); 2016
+17|PASS|retailers (Harrods): fig leaf/coconut,green/fig tree,cedar; official EDT: fig leaves,sap,wood,black pepper; 1996
+18|PASS|jasmine/cotton flower/white musk = exact; 2020 per FragranceNet (single source)
+20|PASS|official/Dillard's: orange blossom,lavender/ylang,vanilla/amber woody (+white musk); app adds neroli; 2024 unisex EDP (from 2009 APOM)
+19|MINOR|2018 EDP ok. Harrods/Bloomingdale's: blood orange,bergamot,mandarin/peach,rose,neroli(+cassis,dewberry)/vanilla,cocoa,patchouli,sandalwood,frankincense,amber,musk,maltol. App's blackberry~dewberry, brown sugar~maltol; pink pepper only in EDT, geranium unverified
+21|PASS|jasmine,tuberose/lily/Madagascar vanilla,musk,woods; May 2013, Daphne Bugey
+23|PASS|pear,lily,metallic,incense,sandalwood (FragranceNet; Lutens keeps notes private); 2013
+24|PASS|Aesop official: yuzu,basil grand vert,clove/rosemary,mint,fennel/cedar,vetiver heart,amber; app's 7 notes all present (clove placed in base)
+25|PASS|brand: blood orange,lavender,bergamot/cinnamon,jasmine,rose/caramel,musk,vanilla (+licorice per retailers); 2011
+22|FAIL|name: no Buly product "Eau Triple Verveine des Indes" found; official site has "Eau Triple Verveine des Andes et Basilic d'Ulu" (Mecca: verbena,white musk,cedar,mint). Eau Triple = water-based, not EDP; year unverified
+26|PASS|litsea cubeba,Calabrian lemon/lavender(lavandin),orange blossom,hawthorn/musks,ambroxan = retailers (Harrods, Selfridges); 2016
+28|PASS|mandarin,grapefruit/sambac jasmine,cypress/frankincense,vetiver,Texas cedar = Trudon page; 2019
+29|PASS|prickly pear,bergamot,jasmine,iris = Diptyque UK; app adds white musk; 2021 (60th anniversary summer collection)
+30|PASS|Chanel official keys: mandarin,cedar,tonka,white musk; app follows widely-cited pyramid (orange,sea notes,aldehydes/pepper,neroli,cedar/tonka,vanilla,musk,amber); 2004
+27|MINOR|Diptyque official: cardamom,violet leaves,(Madagascar) vanilla (+galbanum per perfumer); "water lily" is the name concept; ginger not listed; Les Essences collection, year not on official pages
+32|PASS|Harrods: sage,cassis,clove/pepper berry,incense/vetiver,tonka; app's 7 notes all present; 2021 (Scento, FragranceNet)
+33|PASS|grapefruit,lemon,bergamot/pear,orange blossom,osmanthus/moss,white musk,cedar = retailers; Feb 2016
+34|PASS|apple,bergamot,ginger/sage,juniper,geranium/amber wood,tonka,cedar,vetiver = YSL/retailers; 2018
+35|PASS|pink pepper,black pepper,elemi/olibanum,saffron/vanilla,cedar,suede = YSL; 2022 EDP
+31|PASS|2019 confirmed (NST Aug 2019, John Lewis). Macy's/Dillard's: mandarin,bergamot,pink pepper/rose bud,damascena,Taif rose/cedar,patchouli,musk; app's simplified 5 notes all map (spicy rose=pink pepper+rose, woody=cedar)
+36|MINOR|notes: rose,peach/musk/patchouli,amber (retailers, Scento); app adds sandalwood. EDP year disputed: Wikipedia 2004, Parfumo 2005, others 2006
+37|PASS|FragranceNet: cardamom,black pepper,carrot seed,neroli/iris,violet,mate,geranium; others add amber,cedar,patchouli; 2016
+38|PASS|Chanel: vetiver core (+cedar,vanilla); Chanel Q&A: pink pepper,juniper/vetiver,cypress,violet/sandalwood; app's aldehydes,tobacco follow common pyramid; EDP 2016
+39|FAIL|borderline 6/9. Hermes official EDP: rose,mimosa,benzoin (+vetiver,vanilla); 2009 coverage: grapefruit/rose,jasmine,iris,violet/leather,vanilla,benzoin. App's tuberose,lily-of-valley come from the 2007 EDT; narcissus unsupported
+40|PASS|official: blackcurrant,blueberry,raspberry/jasmine,violet/white woods,musk,amber; NST 2018 adds strawberry,blackberry,cherry; app follows common pyramid (10/12)
+41|PASS|red apple,cardamom,bergamot/lavender,bourbon geranium,clary sage/tobacco,patchouli,vetiver = Scento; 2022
+42|MINOR|Loewe: coconut water,galbanum,mandarin/driftwood,sand lily,frangipani/vanilla,patchouli,ambergris; app has narcissus for sand lily (8/9); 2020
+43|PASS|Prada official: bergamot,neroli buds,pear/neroli essence,jasmine,moss/amber,vanilla,white musk; Dillard's: Ambrofix, bourbon vanilla; 2023
+44|PASS|jasmine bud,tuberose,Rangoon creeper,orris = NST/Sephora FR; Aug 2017
+46|PASS|wild rose(wild flowers),guaiac,oriental,vanilla,amber (+bergamot,patchouli); app adds musk; 2019 (Parfumo)
+45|FAIL|confirmed: chamomile,clary sage (official top),blond wood,musk (+moss per official copy). App's water,cypress,amber not found in any source (4/7). Official page did not load (HTTP 203 render error) - recheck
+47|PASS|SHIRO limited EDP, online Oct 2020; osmanthus,bergamot/osmanthus/woody,musk; app's peach unverified ("fruity sweetness")
+48|PASS|EDP confirmed (not extrait): plum,cognac/saffron,leather,coffee/patchouli,vanilla,musk; 2022, Honorine Blanc
+49|PASS|tuberose,gardenia,jasmine/Chantilly cream,vanilla/cedar,sandalwood = Amouage; 2018
+50|PASS|Amouage: blackcurrant,almond,davana/osmanthus,jasmine,vanilla,magnolia/cade(a juniper),patchouli,blond tobacco,papyrus; 2014 EDP

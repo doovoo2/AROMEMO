@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import 'models.dart';
 
 /// 아바타 그림체 모드:
@@ -7,12 +8,14 @@ import 'models.dart';
 /// - [preset]: 나노바나나 고화질 시그니처 캐릭터 4종(FFT 수채화 2종 + HD 픽셀 2종)
 /// - [pixel]: 도트 직접 꾸미기(48×96 꼬마 도트 + 의상 45종)
 enum AvatarStyle {
-  watercolor('FFT 수채화'),
-  preset('시그니처'),
-  pixel('도트 꾸미기');
+  watercolor('FFT 수채화', 'Watercolor'),
+  preset('시그니처', 'Signature'),
+  pixel('도트 꾸미기', 'Pixel dress-up');
 
-  const AvatarStyle(this.label);
-  final String label;
+  const AvatarStyle(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 /// 나노바나나로 제작한 고화질 일러스트·픽셀 아바타 프리셋(앞/뒤 페어).
@@ -76,50 +79,58 @@ enum AvatarPreset {
 }
 
 enum AvatarSilhouette {
-  feminine('여성형'),
-  neutral('중성'),
-  masculine('남성형');
+  feminine('여성형', 'Feminine'),
+  neutral('중성', 'Neutral'),
+  masculine('남성형', 'Masculine');
 
-  const AvatarSilhouette(this.label);
-  final String label;
+  const AvatarSilhouette(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 enum AvatarBuild {
-  slim('슬림'),
-  regular('보통'),
-  sturdy('탄탄');
+  slim('슬림', 'Slim'),
+  regular('보통', 'Regular'),
+  sturdy('탄탄', 'Athletic');
 
-  const AvatarBuild(this.label);
-  final String label;
+  const AvatarBuild(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 /// 액세서리 장착 부위 슬롯(같은 슬롯은 자동 교체, 다른 슬롯끼리는 자유롭게 중복 착용!).
 enum AccessorySlot {
-  audio('오디오'),
-  ear('귀걸이'),
-  neck('목·넥'),
-  hand('손'),
-  headwear('모자'),
-  eyewear('안경');
+  audio('오디오', 'Audio'),
+  ear('귀걸이', 'Earrings'),
+  neck('목·넥', 'Neck'),
+  hand('손', 'Hands'),
+  headwear('모자', 'Hat'),
+  eyewear('안경', 'Glasses');
 
-  const AccessorySlot(this.label);
-  final String label;
+  const AccessorySlot(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 /// FFT 수채화 아바타에 얹을 수 있는 감성 수채화 액세서리 9종.
 enum AvatarAccessory {
-  headphones('헤드폰', '🎧', AccessorySlot.audio),
-  airpods('에어팟', '🤍', AccessorySlot.audio),
-  wiredEarphones('줄이어폰', '🎵', AccessorySlot.audio),
-  earrings('드롭 귀걸이', '✨', AccessorySlot.ear),
-  necklace('진주 목걸이', '🫧', AccessorySlot.neck),
-  scarf('겨울 목도리', '🧣', AccessorySlot.neck),
-  gloves('겨울 장갑', '🧤', AccessorySlot.hand),
-  beret('울 베레모', '🎨', AccessorySlot.headwear),
-  glasses('골드 안경', '👓', AccessorySlot.eyewear);
+  headphones('헤드폰', 'Headphones', '🎧', AccessorySlot.audio),
+  airpods('에어팟', 'AirPods', '🤍', AccessorySlot.audio),
+  wiredEarphones('줄이어폰', 'Wired earphones', '🎵', AccessorySlot.audio),
+  earrings('드롭 귀걸이', 'Drop earrings', '✨', AccessorySlot.ear),
+  necklace('진주 목걸이', 'Pearl necklace', '🫧', AccessorySlot.neck),
+  scarf('겨울 목도리', 'Winter scarf', '🧣', AccessorySlot.neck),
+  gloves('겨울 장갑', 'Winter gloves', '🧤', AccessorySlot.hand),
+  beret('울 베레모', 'Wool beret', '🎨', AccessorySlot.headwear),
+  glasses('골드 안경', 'Gold glasses', '👓', AccessorySlot.eyewear);
 
-  const AvatarAccessory(this.label, this.emoji, this.slot);
-  final String label;
+  const AvatarAccessory(this.labelKo, this.labelEn, this.emoji, this.slot);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final String emoji;
   final AccessorySlot slot;
 }
@@ -127,57 +138,59 @@ enum AvatarAccessory {
 /// 직접 꾸미기(수채화·도트 공용) 의상 45종(여성형 15 · 남성형 15 · 중성 15).
 enum AvatarOutfit {
   // ── 여성형 15 ──
-  officeBlouse('오피스 블라우스', AvatarSilhouette.feminine),
-  knitDress('니트 원피스', AvatarSilhouette.feminine),
-  puffDress('퍼프 원피스', AvatarSilhouette.feminine),
-  trenchJeans('트렌치 데님', AvatarSilhouette.feminine),
-  balletCore('발레코어', AvatarSilhouette.feminine),
-  athleisure('애슬레저', AvatarSilhouette.feminine),
-  preppyVest('프레피 베스트', AvatarSilhouette.feminine),
-  denimMini('데님 미니스커트', AvatarSilhouette.feminine),
-  slipCardigan('슬립 카디건', AvatarSilhouette.feminine),
-  paddingWide('숏패딩 와이드', AvatarSilhouette.feminine),
-  tweedSet('트위드 셋업', AvatarSilhouette.feminine),
-  y2kCargo('Y2K 카고', AvatarSilhouette.feminine),
-  oversizedShirt('오버핏 셔츠', AvatarSilhouette.feminine),
-  sweatPleats('맨투맨 플리츠', AvatarSilhouette.feminine),
-  longCoat('롱코트', AvatarSilhouette.feminine),
+  officeBlouse('오피스 블라우스', 'Office blouse', AvatarSilhouette.feminine),
+  knitDress('니트 원피스', 'Knit dress', AvatarSilhouette.feminine),
+  puffDress('퍼프 원피스', 'Puff dress', AvatarSilhouette.feminine),
+  trenchJeans('트렌치 데님', 'Trench and denim', AvatarSilhouette.feminine),
+  balletCore('발레코어', 'Balletcore', AvatarSilhouette.feminine),
+  athleisure('애슬레저', 'Athleisure', AvatarSilhouette.feminine),
+  preppyVest('프레피 베스트', 'Preppy vest', AvatarSilhouette.feminine),
+  denimMini('데님 미니스커트', 'Denim miniskirt', AvatarSilhouette.feminine),
+  slipCardigan('슬립 카디건', 'Slip and cardigan', AvatarSilhouette.feminine),
+  paddingWide('숏패딩 와이드', 'Short puffer, wide pants', AvatarSilhouette.feminine),
+  tweedSet('트위드 셋업', 'Tweed set', AvatarSilhouette.feminine),
+  y2kCargo('Y2K 카고', 'Y2K cargo', AvatarSilhouette.feminine),
+  oversizedShirt('오버핏 셔츠', 'Oversized shirt', AvatarSilhouette.feminine),
+  sweatPleats('맨투맨 플리츠', 'Sweatshirt and pleats', AvatarSilhouette.feminine),
+  longCoat('롱코트', 'Long coat', AvatarSilhouette.feminine),
   // ── 남성형 15 ──
-  shirtSlacks('셔츠 슬랙스', AvatarSilhouette.masculine),
-  suit('수트', AvatarSilhouette.masculine),
-  hoodieJogger('후드 조거', AvatarSilhouette.masculine),
-  sweatJeans('맨투맨 데님', AvatarSilhouette.masculine),
-  denimJacket('청재킷', AvatarSilhouette.masculine),
-  leatherJacket('레더 재킷', AvatarSilhouette.masculine),
-  cableKnit('케이블 니트', AvatarSilhouette.masculine),
-  trenchCoat('트렌치 코트', AvatarSilhouette.masculine),
-  gorpcore('고프코어', AvatarSilhouette.masculine),
-  runningCrew('러닝 크루', AvatarSilhouette.masculine),
-  teeShorts('티셔츠 쇼츠', AvatarSilhouette.masculine),
-  cityBoy('시티보이', AvatarSilhouette.masculine),
-  varsity('바시티', AvatarSilhouette.masculine),
-  amekaji('아메카지', AvatarSilhouette.masculine),
-  longCoatKnit('롱코트 니트', AvatarSilhouette.masculine),
+  shirtSlacks('셔츠 슬랙스', 'Shirt and slacks', AvatarSilhouette.masculine),
+  suit('수트', 'Suit', AvatarSilhouette.masculine),
+  hoodieJogger('후드 조거', 'Hoodie and joggers', AvatarSilhouette.masculine),
+  sweatJeans('맨투맨 데님', 'Sweatshirt and denim', AvatarSilhouette.masculine),
+  denimJacket('청재킷', 'Denim jacket', AvatarSilhouette.masculine),
+  leatherJacket('레더 재킷', 'Leather jacket', AvatarSilhouette.masculine),
+  cableKnit('케이블 니트', 'Cable knit', AvatarSilhouette.masculine),
+  trenchCoat('트렌치 코트', 'Trench coat', AvatarSilhouette.masculine),
+  gorpcore('고프코어', 'Gorpcore', AvatarSilhouette.masculine),
+  runningCrew('러닝 크루', 'Running crew', AvatarSilhouette.masculine),
+  teeShorts('티셔츠 쇼츠', 'Tee and shorts', AvatarSilhouette.masculine),
+  cityBoy('시티보이', 'City boy', AvatarSilhouette.masculine),
+  varsity('바시티', 'Varsity', AvatarSilhouette.masculine),
+  amekaji('아메카지', 'Amekaji', AvatarSilhouette.masculine),
+  longCoatKnit('롱코트 니트', 'Long coat and knit', AvatarSilhouette.masculine),
   // ── 중성 15 ──
-  hoodieWide('후드 와이드', AvatarSilhouette.neutral),
-  sweatSet('스웨트 셋업', AvatarSilhouette.neutral),
-  denimSet('청청 셋업', AvatarSilhouette.neutral),
-  graphicCargo('그래픽 카고', AvatarSilhouette.neutral),
-  blokecore('블록코어', AvatarSilhouette.neutral),
-  knitVest('니트 베스트', AvatarSilhouette.neutral),
-  coachJacket('코치 재킷', AvatarSilhouette.neutral),
-  fleeceCargo('플리스 카고', AvatarSilhouette.neutral),
-  workJacket('워크 재킷', AvatarSilhouette.neutral),
-  longPadding('롱패딩', AvatarSilhouette.neutral),
-  overalls('오버롤', AvatarSilhouette.neutral),
-  stripeTee('스트라이프 티', AvatarSilhouette.neutral),
-  oversizedBlazer('오버핏 블레이저', AvatarSilhouette.neutral),
-  campShirt('캠프 셔츠', AvatarSilhouette.neutral),
-  shortCoatMuffler('숏코트 머플러', AvatarSilhouette.neutral);
+  hoodieWide('후드 와이드', 'Hoodie, wide pants', AvatarSilhouette.neutral),
+  sweatSet('스웨트 셋업', 'Sweat set', AvatarSilhouette.neutral),
+  denimSet('청청 셋업', 'Double denim', AvatarSilhouette.neutral),
+  graphicCargo('그래픽 카고', 'Graphic cargo', AvatarSilhouette.neutral),
+  blokecore('블록코어', 'Blokecore', AvatarSilhouette.neutral),
+  knitVest('니트 베스트', 'Knit vest', AvatarSilhouette.neutral),
+  coachJacket('코치 재킷', 'Coach jacket', AvatarSilhouette.neutral),
+  fleeceCargo('플리스 카고', 'Fleece and cargo', AvatarSilhouette.neutral),
+  workJacket('워크 재킷', 'Work jacket', AvatarSilhouette.neutral),
+  longPadding('롱패딩', 'Long puffer', AvatarSilhouette.neutral),
+  overalls('오버롤', 'Overalls', AvatarSilhouette.neutral),
+  stripeTee('스트라이프 티', 'Striped tee', AvatarSilhouette.neutral),
+  oversizedBlazer('오버핏 블레이저', 'Oversized blazer', AvatarSilhouette.neutral),
+  campShirt('캠프 셔츠', 'Camp shirt', AvatarSilhouette.neutral),
+  shortCoatMuffler('숏코트 머플러', 'Short coat and muffler', AvatarSilhouette.neutral);
 
-  const AvatarOutfit(this.label, this.silhouette);
+  const AvatarOutfit(this.labelKo, this.labelEn, this.silhouette);
 
-  final String label;
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final AvatarSilhouette silhouette;
 
   static List<AvatarOutfit> of(AvatarSilhouette s) => [
@@ -213,19 +226,21 @@ enum AvatarOutfit {
 }
 
 enum HairStyle {
-  wave('긴 웨이브'),
-  long('긴 생머리'),
-  halfUp('반묶음'),
-  bob('C컬 단발'),
-  ponytail('포니테일'),
-  bun('올림머리'),
-  twinBun('양갈래 번'),
-  short('숏컷'),
-  curly('히피펌'),
-  buzz('버즈컷');
+  wave('긴 웨이브', 'Long waves'),
+  long('긴 생머리', 'Long straight'),
+  halfUp('반묶음', 'Half-up'),
+  bob('C컬 단발', 'C-curl bob'),
+  ponytail('포니테일', 'Ponytail'),
+  bun('올림머리', 'Updo'),
+  twinBun('양갈래 번', 'Space buns'),
+  short('숏컷', 'Short cut'),
+  curly('히피펌', 'Hippie perm'),
+  buzz('버즈컷', 'Buzz cut');
 
-  const HairStyle(this.label);
-  final String label;
+  const HairStyle(this.labelKo, this.labelEn);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
 }
 
 const avatarSkinTones = <Color>[

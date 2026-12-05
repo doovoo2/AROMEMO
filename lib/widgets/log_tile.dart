@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
+import '../core/i18n.dart';
 import '../core/photo_picker.dart';
 import '../core/theme/tokens.dart';
 import '../data/models.dart';
@@ -55,7 +56,7 @@ class LogTile extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      p?.displayName ?? '알 수 없는 향수',
+                      p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -81,7 +82,10 @@ class LogTile extends ConsumerWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text('회', style: theme.textTheme.labelSmall?.copyWith(color: muted)),
+                  Text(
+                    tr('회', 'sprays'),
+                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  ),
                 ],
               ),
             ],
@@ -202,7 +206,7 @@ void showSprayPhotoDialog(
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: '닫기',
+                    tooltip: tr('닫기', 'Close'),
                   ),
                 ],
               ),
@@ -231,7 +235,7 @@ class LogTagChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.chip),
       ),
       child: Text(
-        '#$tag',
+        '#${trData(tag)}',
         style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );

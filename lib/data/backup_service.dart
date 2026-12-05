@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
 import '../state/providers.dart';
 import 'avatar.dart';
@@ -140,23 +141,25 @@ class DiaryBackupData {
   factory DiaryBackupData.parse(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      throw const FormatException('백업 텍스트가 비어 있어요.');
+      throw FormatException(tr('백업 텍스트가 비어 있어요.', 'The backup text is empty.'));
     }
     final Object? decoded;
     try {
       decoded = jsonDecode(trimmed);
     } catch (_) {
-      throw const FormatException('올바른 JSON 형식이 아니에요.');
+      throw FormatException(tr('올바른 JSON 형식이 아니에요.', 'This is not valid JSON.'));
     }
     if (decoded is! Map) {
-      throw const FormatException('백업 데이터 구조가 올바르지 않아요.');
+      throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));
     }
     if (decoded['schema'] != schemaTag) {
-      throw const FormatException('Fragrance Diary 백업 데이터가 아니에요.');
+      throw FormatException(
+        tr('Fragrance Diary 백업 데이터가 아니에요.', 'This is not Fragrance Diary backup data.'),
+      );
     }
     final version = decoded['version'];
     if (version is! int || version < 1 || version > currentVersion) {
-      throw const FormatException('지원하지 않는 백업 버전이에요.');
+      throw FormatException(tr('지원하지 않는 백업 버전이에요.', 'This backup version is not supported.'));
     }
 
     final exportedAt = DateTime.tryParse('${decoded['exported_at'] ?? ''}') ?? DateTime.now();

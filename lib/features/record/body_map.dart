@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../data/avatar.dart';
 import '../../data/models.dart';
 import '../../widgets/avatar_painter.dart';
@@ -124,7 +125,9 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
         }
 
         return Semantics(
-          label: front ? '앞모습 아바타 분사 부위' : '뒷모습 아바타 분사 부위',
+          label: front
+              ? tr('앞모습 아바타 분사 부위', 'Spray spots on the front avatar')
+              : tr('뒷모습 아바타 분사 부위', 'Spray spots on the back avatar'),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) {

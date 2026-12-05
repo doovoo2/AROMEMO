@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
 
 /// 왼쪽 링에 묶인 다이어리: 한 장씩 손가락으로 넘깁니다.
@@ -224,7 +225,7 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
         final width = constraints.maxWidth;
         return Semantics(
           container: true,
-          label: '기록 다이어리 ${_shown + 1}/$count쪽',
+          label: tr('기록 다이어리 ${_shown + 1}/$count쪽', 'Diary page ${_shown + 1}/$count'),
           onIncrease: _canTurn(1) ? () => turn(1) : null,
           onDecrease: _canTurn(-1) ? () => turn(-1) : null,
           child: GestureDetector(

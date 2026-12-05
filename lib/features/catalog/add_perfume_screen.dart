@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
@@ -37,7 +38,10 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     if (widget.pickMode) {
       Navigator.of(context).pop(p.id);
     } else {
-      showAppToast(context, '내 컬렉션에 담았어요 · ${p.nameKo}');
+      showAppToast(
+        context,
+        tr('내 컬렉션에 담았어요 · ${p.nameLocal}', 'Added to my collection · ${p.nameLocal}'),
+      );
     }
   }
 
@@ -61,7 +65,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     final pad = MediaQuery.paddingOf(context);
 
     return SubPage(
-      title: '향수 추가',
+      title: tr('향수 추가', 'Add perfume'),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(20, 12, 20, pad.bottom + 40),
@@ -71,7 +75,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: '브랜드, 향수 이름, 노트로 검색',
+              hintText: tr('브랜드, 향수 이름, 노트로 검색', 'Search brands, perfume names, notes'),
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
@@ -87,7 +91,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8, left: 4),
               child: Text(
-                '검색 결과 ${results.length}개',
+                tr('검색 결과 ${results.length}개', '${results.length} results'),
                 style: theme.textTheme.labelLarge?.copyWith(color: muted),
               ),
             ),
@@ -115,7 +119,9 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        results.isEmpty ? '찾는 향수가 없어요' : '찾는 향수가 없나요?',
+                        results.isEmpty
+                            ? tr('찾는 향수가 없어요', 'No perfumes found')
+                            : tr('찾는 향수가 없나요?', "Can't find your perfume?"),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -123,8 +129,12 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '레어·니치·단종 향수는 이름과 노트를 직접 적어 등록할 수 있어요. '
-                  '등록하면 내 컬렉션에 바로 들어가요.',
+                  tr(
+                    '레어·니치·단종 향수는 이름과 노트를 직접 적어 등록할 수 있어요. '
+                        '등록하면 내 컬렉션에 바로 들어가요.',
+                    'You can add rare, niche or discontinued perfumes yourself with their name and notes. '
+                        'They go straight into your collection.',
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
                 ),
                 const SizedBox(height: 12),
@@ -133,7 +143,11 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                   child: FilledButton.tonalIcon(
                     onPressed: _registerCustom,
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(q.isEmpty ? '직접 등록하기' : '‘$q’ 직접 등록하기'),
+                    label: Text(
+                      q.isEmpty
+                          ? tr('직접 등록하기', 'Add it myself')
+                          : tr('‘$q’ 직접 등록하기', "Add '$q' myself"),
+                    ),
                   ),
                 ),
               ],
@@ -141,7 +155,10 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            '지금은 샘플 DB 안에서 찾아요. 웹 검색으로 DB를 넓히는 기능은 서버 연결(Phase 1) 후 붙습니다.',
+            tr(
+              '지금은 샘플 DB 안에서 찾아요. 웹 검색으로 DB를 넓히는 기능은 서버 연결(Phase 1) 후 붙습니다.',
+              'For now this searches the sample database. Web search to grow it comes after the server is connected (Phase 1).',
+            ),
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
         ],
@@ -180,14 +197,14 @@ class _ResultRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  perfume.isCustom ? '직접 등록' : perfume.brandKo,
+                  perfume.isCustom ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  perfume.nameKo,
+                  perfume.nameLocal,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -203,7 +220,7 @@ class _ResultRow extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        '${perfume.concentration.short} · ${notes.join(' · ')}',
+                        '${perfume.concentration.short} · ${notes.map(trData).join(' · ')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(color: muted),
@@ -221,14 +238,14 @@ class _ResultRow extends StatelessWidget {
               children: [
                 Icon(Icons.check_circle_rounded, size: 18, color: theme.colorScheme.primary),
                 const SizedBox(width: 4),
-                Text('보유', style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+                Text(tr('보유', 'Owned'), style: theme.textTheme.labelMedium?.copyWith(color: muted)),
               ],
             )
           else
             FilledButton.tonal(
               onPressed: onAdd,
               style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-              child: Text(pickMode ? '선택' : '담기'),
+              child: Text(pickMode ? tr('선택', 'Select') : tr('담기', 'Add')),
             ),
         ],
       ),

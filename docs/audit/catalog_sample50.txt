@@ -1,0 +1,50 @@
+1|mfk_oud_satin_mood|Maison Francis Kurkdjian|Oud Satin Mood|EDP|2015|불가리안 로즈,바이올렛/터키쉬 로즈/라오스 오드,바닐라,앰버,벤조인
+2|nishane_fan_your_flames|Nishane|Fan Your Flames|Extrait|2016|코코넛,럼/타바코,통카빈/시더우드,오크모스
+3|kilian_roses_on_ice|Kilian Paris|Roses on Ice|EDP|2020|오이,주니퍼베리,라임/센티폴리아 로즈/머스크,샌달우드
+4|pdm_valaya|Parfums de Marly|Valaya|EDP|2023|화이트 피치,만다린,베르가못,알데하이드/오렌지 블로썸,은방울꽃,베티버/화이트 머스크,암브록산,아키갈라우드,바닐라
+5|mm_lazy_sunday|Maison Margiela|Lazy Sunday Morning|EDT|2013|서양배,은방울꽃,알데하이드/아이리스,장미,오렌지 블로썸/화이트 머스크,앰브레트,패출리
+6|aesop_eremia|Aesop|Erémia|EDP|2021|유자,베르가못,자몽/그린 티,미모사,과이악우드/갈바넘,아이리스,패출리
+7|creed_millesime_imperial|Creed|Millésime Impérial|EDP|1995|프루티 노트,씨 솔트/시칠리안 레몬,베르가못,아이리스,만다린/씨 노트,머스크,우디
+8|diptyque_doson|Diptyque|Do Son|EDP|2013|오렌지 블로썸,장미,아이리스/튜베로즈,핑크 페퍼/벤조인,화이트 머스크
+9|mfk_aqua_celestia|Maison Francis Kurkdjian|Aqua Celestia|EDT|2017|라임,민트,블랙커런트,네롤리/미모사,그린 노트,장미/화이트 머스크
+10|tf_cafe_rose|Tom Ford|Café Rose|EDP|2023|터키쉬 로즈,커피/불가리안 로즈,파출리,카다멈,일랑일랑/프랑킨센스,샌달우드
+11|kilian_rolling_in_love|Kilian Paris|Rolling in Love|EDP|2019|아몬드 밀크,앰브레트/아이리스,프리지아/튜베로즈,바닐라,통카빈,머스크
+12|diptyque_tam_dao|Diptyque|Tam Dao|EDP|2013|사이프러스,머틀,장미/마이소르 샌달우드,시더우드/스파이스,앰버,화이트 머스크,로즈우드
+13|xerjoff_torino21|Xerjoff|Torino21|EDP|2021|민트,레몬,바질,타임/블랙커런트,로즈마리,라벤더,자스민/레몬 버베나,머스크
+14|lelabo_baie19|Le Labo|Baie 19|EDP|2019|주니퍼 베리,오존 노트/그린 잎,파출리/암브록산,케이드 우드,머스크
+15|aesop_hwyl|Aesop|Hwyl|EDP|2017|타임,엘레미,핑크 페퍼/사이프러스,스웨이드,제라늄/베티버,프랑킨센스,오크모스
+16|pdm_layton|Parfums de Marly|Layton|EDP|2016|사과,라벤더,베르가못,만다린/제라늄,바이올렛,자스민/바닐라,카다멈,샌달우드,페퍼,가이악우드
+17|diptyque_philosykos|Diptyque|Philosykos|EDT|1996|무화과 잎/무화과,코코넛/무화과나무,시더우드
+18|jhag_musc_invisible|Juliette Has a Gun|Musc Invisible|EDP|2020|자스민/코튼 플라워/화이트 머스크
+19|penhaligons_empressa|Penhaligon's|Empressa|EDP|2018|블러드 오렌지,복숭아,베르가못,핑크 페퍼/장미,네롤리,제라늄,블랙베리/패출리,브라운 슈가,바닐라,샌달우드,카카오
+20|mfk_apom|Maison Francis Kurkdjian|APOM|EDP|2024|네롤리/오렌지 블로썸,라벤더/바닐라,일랑일랑,화이트 머스크
+21|lelabo_lys41|Le Labo|Lys 41|EDP|2013|자스민,튜베로즈/백합/마다가스카르 바닐라,머스크,우디
+22|buly_verveine|Officine Universelle Buly|Eau Triple Verveine des Indes|EDP|2023|버베나,베르가못,바질/민트,유칼립투스/시더우드,화이트 머스크
+23|sl_la_vierge_de_fer|Serge Lutens|La Vierge de Fer|EDP|2013|서양배/백합,메탈릭 노트/인센스,샌달우드
+24|aesop_tacit|Aesop|Tacit|EDP|2015|유자,시트러스/바질 그랑 베르,로즈마리/베티버,정향,시더우드
+25|xerjoff_lira|Xerjoff|Casamorati Lira|EDP|2011|블러드 오렌지,베르가못,라벤더/시나몬,리코리스,자스민/카라멜,바닐라,머스크
+26|mfk_petit_matin|Maison Francis Kurkdjian|Petit Matin|EDP|2016|리츠아 쿠베바,칼라브리아 레몬/라벤더,오렌지 블로썸,산사나무/머스크,암브록산
+27|diptyque_lilyphea|Diptyque|Lilyphea|EDP|2024|카다멈,바이올렛 잎/생강,수련/마다가스카르 바닐라
+28|trudon_medie|Trudon|Médie|EDP|2019|자몽,만다린/사이프러스,프랑킨센스,자스민 삼박/베티버,시더우드
+29|diptyque_ilio|Diptyque|Ilio|EDT|2021|프리클리 페어,베르가못/아이리스,자스민/화이트 머스크
+30|chanel_allure_sport|Chanel|Allure Homme Sport|EDT|2004|오렌지,씨 노트,알데하이드/페퍼,네롤리,시더우드/통카빈,바닐라,화이트 머스크,앰버
+31|chloe_atelier_rosa_damascena|Chloé|Atelier des Fleurs Rosa Damascena|EDP|2019|스파이시 로즈,베르가못/다마스크 로즈/화이트 머스크,우디
+32|loewe_7_cobalt|Loewe|7 Cobalt|EDP|2021|블랙커런트,핑크 페퍼,세이지/인센스,정향/통카빈,베티버
+33|guerlain_pera_granita|Guerlain|Aqua Allegoria Pera Granita|EDT|2016|자몽,베르가못,레몬/서양배,오렌지 블로썸,오스만투스/화이트 머스크,시더우드,모스
+34|ysl_y_edp|Yves Saint Laurent|Y Eau de Parfum|EDP|2018|사과,생강,베르가못/세이지,주니퍼베리,제라늄/앰버우드,통카빈,시더우드,베티버
+35|ysl_babycat|Yves Saint Laurent|Babycat|EDP|2022|핑크 페퍼,블랙 페퍼,엘레미/올리바넘,사프란/부르봉 바닐라,스웨이드,시더우드
+36|narciso_for_her_edp|Narciso Rodriguez|For Her Eau de Parfum|EDP|2006|장미,복숭아/머스크,앰버/파출리,샌달우드
+37|prada_lhomme|Prada|L'Homme Prada|EDT|2016|네롤리,블랙 페퍼,카다멈/아이리스,바이올렛,제라늄,마테/앰버,시더우드,샌달우드,패출리
+38|chanel_sycomore|Chanel|Sycomore|EDP|2016|사이프러스,주니퍼,핑크 페퍼/바이올렛,알데하이드/아이티 베티버,샌달우드,타바코
+39|hermes_kelly_caleche|Hermès|Kelly Calèche|EDP|2009|자몽,수선화,은방울꽃/장미,미모사,튜베로즈/가죽,아이리스,벤조인
+40|burberry_her_edp|Burberry|Burberry Her|EDP|2018|딸기,라즈베리,블랙베리,사워 체리,블랙커런트/바이올렛,자스민/머스크,바닐라,캐시미란,우디,앰버
+41|valentino_uomo_coral|Valentino|Uomo Born in Roma Coral Fantasy|EDT|2022|레드 애플,카다멈,베르가못/라벤더,버번 제라늄,클라리 세이지/타바코 잎,파출리,베티버
+42|loewe_paulas_ibiza|Loewe|Paula's Ibiza|EDT|2020|코코넛 워터,갈바넘,만다린/프랑지파니,드리프트우드,나르시스/앰버그리스,바닐라,패출리
+43|prada_paradoxe_intense|Prada|Paradoxe Intense|EDP|2023|서양배,네롤리,베르가못/모스,자스민,네롤리 에센스/부르봉 바닐라,앰버,암브로픽스
+44|gucci_bloom|Gucci|Gucci Bloom|EDP|2017|자스민 버드/천연 튜베로즈/랑군 크리퍼,오리스
+45|tamburins_chamo|Tamburins|Chamo|EDP|2022|카모마일,클라리 세이지/워터,사이프러스/앰버,화이트 머스크,블론드 우드
+46|nonfiction_gaiac_flower|Nonfiction|Gaiac Flower|EDP|2019|야생화,오리엔탈 노트/가이악우드,바닐라/앰버,머스크
+47|shiro_kinmokusei|SHIRO|Kinmokusei|EDP|2020|오스만투스,베르가못/금목서,복숭아/머스크,우디
+48|btso_drunk_saffron|BORNTOSTANDOUT|Drunk Saffron|EDP|2022|코냑,자두/사프란,레더,커피/파출리,바닐라,머스크
+49|amouage_love_tuberose|Amouage|Love Tuberose|EDP|2018|튜베로즈,가데니아,자스민/휘핑크림,바닐라/샌달우드,시더우드
+50|amouage_sunshine_woman|Amouage|Sunshine Woman|EDP|2014|아몬드,블랙커런트,다바나/오스만투스,바닐라,매그놀리아,자스민/화이트 토바코,패출리,주니퍼

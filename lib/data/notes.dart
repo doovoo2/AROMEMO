@@ -1,24 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
+
 /// 향 계열. 그림이 없는 노트의 대체 그림과 분사 이펙트의 입자 모양을 정합니다.
 enum NoteKind {
-  citrus('시트러스', Color(0xFFF2C230), 'nb_lemon'),
-  fruity('프루티', Color(0xFFF59A45), 'nb_peach'),
-  floral('플로럴', Color(0xFFEFA0C0), 'nb_rose'),
-  green('그린', Color(0xFF7DC36B), 'nb_patchouli'),
-  herbal('허브', Color(0xFF6DAE8B), 'nb_sage'),
-  spicy('스파이시', Color(0xFFE5622F), 'nb_pink_pepper'),
-  woody('우디', Color(0xFFA0704F), 'nb_sandalwood'),
-  smoky('스모키', Color(0xFF8E9096), 'nb_incense'),
-  amber('앰버·레진', Color(0xFFDDA03C), 'nb_amber_resin'),
-  sweet('스위트', Color(0xFFF0B98C), 'nb_vanilla_pod'),
-  musk('머스크·파우더리', Color(0xFFE4DDF2), 'nb_musk_cotton'),
-  aquatic('아쿠아', Color(0xFF5FB2E3), 'nb_sea_salt'),
-  leather('레더', Color(0xFF7B5236), 'nb_leather'),
-  other('기타', Color(0xFFC9B8E8), 'sparkles');
+  citrus('시트러스', 'Citrus', Color(0xFFF2C230), 'nb_lemon'),
+  fruity('프루티', 'Fruity', Color(0xFFF59A45), 'nb_peach'),
+  floral('플로럴', 'Floral', Color(0xFFEFA0C0), 'nb_rose'),
+  green('그린', 'Green', Color(0xFF7DC36B), 'nb_patchouli'),
+  herbal('허브', 'Herbal', Color(0xFF6DAE8B), 'nb_sage'),
+  spicy('스파이시', 'Spicy', Color(0xFFE5622F), 'nb_pink_pepper'),
+  woody('우디', 'Woody', Color(0xFFA0704F), 'nb_sandalwood'),
+  smoky('스모키', 'Smoky', Color(0xFF8E9096), 'nb_incense'),
+  amber('앰버·레진', 'Amber · Resin', Color(0xFFDDA03C), 'nb_amber_resin'),
+  sweet('스위트', 'Sweet', Color(0xFFF0B98C), 'nb_vanilla_pod'),
+  musk('머스크·파우더리', 'Musk · Powdery', Color(0xFFE4DDF2), 'nb_musk_cotton'),
+  aquatic('아쿠아', 'Aquatic', Color(0xFF5FB2E3), 'nb_sea_salt'),
+  leather('레더', 'Leather', Color(0xFF7B5236), 'nb_leather'),
+  other('기타', 'Other', Color(0xFFC9B8E8), 'sparkles');
 
-  const NoteKind(this.label, this.color, this.fallbackAsset);
-  final String label;
+  const NoteKind(this.labelKo, this.labelEn, this.color, this.fallbackAsset);
+  final String labelKo;
+  final String labelEn;
+  String get label => tr(labelKo, labelEn);
   final Color color;
   final String fallbackAsset;
 }

@@ -5,6 +5,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/diary_place.dart';
@@ -67,7 +68,7 @@ class HomeScreen extends ConsumerWidget {
         SliverPersistentHeader(
           pinned: true,
           delegate: LargeTitleHeaderDelegate(
-            title: '오늘',
+            title: tr('오늘', 'Today'),
             subtitle: formatDateLong(now),
             topPadding: MediaQuery.paddingOf(context).top,
             trailingWidth: 96,
@@ -78,7 +79,9 @@ class HomeScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).push(AvatarEditorScreen.route()),
                   width: 44,
                   height: 44,
-                  label: savedAvatar == null ? '아바타 만들기' : '내 아바타',
+                  label: savedAvatar == null
+                      ? tr('아바타 만들기', 'Create avatar')
+                      : tr('내 아바타', 'My avatar'),
                   shape: const LiquidOval(),
                   useOwnLayer: true,
                   quality: quality,
@@ -97,7 +100,7 @@ class HomeScreen extends ConsumerWidget {
                   width: 44,
                   height: 44,
                   iconSize: 20,
-                  label: '설정',
+                  label: tr('설정', 'Settings'),
                   useOwnLayer: true,
                   quality: quality,
                 ),
@@ -135,9 +138,13 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
-        SliverToBoxAdapter(child: SectionTitle(recentIds.isNotEmpty ? '최근 쓴 향수' : '내 컬렉션')),
+        SliverToBoxAdapter(
+          child: SectionTitle(
+            recentIds.isNotEmpty ? tr('최근 쓴 향수', 'Recently used') : tr('내 컬렉션', 'My collection'),
+          ),
+        ),
         SliverToBoxAdapter(child: _PerfumeCarousel(perfumes: carousel)),
-        const SliverToBoxAdapter(child: SectionTitle('오늘의 기록')),
+        SliverToBoxAdapter(child: SectionTitle(tr('오늘의 기록', "Today's log"))),
         if (today.isEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -351,7 +358,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                   ),
                                   const SizedBox(width: 3.5),
                                   Text(
-                                    '꾸미기',
+                                    tr('꾸미기', 'Customize'),
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
@@ -390,7 +397,10 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${avatar.nickname}의 향기로운 오늘',
+                            tr(
+                              '${trData(avatar.nickname)}의 향기로운 오늘',
+                              "${trData(avatar.nickname)}'s fragrant day",
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(
@@ -409,8 +419,11 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                   children: [
                                     Text(
                                       widget.sessions == 0
-                                          ? '아직 기록이 없어요'
-                                          : '${widget.sessions}번 기록 · 총 ${widget.total}회',
+                                          ? tr('아직 기록이 없어요', 'No logs yet')
+                                          : tr(
+                                              '${widget.sessions}번 기록 · 총 ${widget.total}회',
+                                              '${widget.sessions} logs · ${widget.total} sprays in total',
+                                            ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.titleSmall?.copyWith(
@@ -420,8 +433,8 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                     const SizedBox(height: 3),
                                     Text(
                                       p == null || lastLog == null
-                                          ? '오늘의 첫 향을 뿌려 보세요.'
-                                          : '${p.nameKo} · ${formatTime(lastLog.sprayedAt)}',
+                                          ? tr('오늘의 첫 향을 뿌려 보세요.', "Spray today's first scent.")
+                                          : '${p.nameLocal} · ${formatTime(lastLog.sprayedAt)}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.bodySmall?.copyWith(
@@ -448,7 +461,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                 ),
                               ),
                               icon: const Icon(Icons.water_drop_rounded, size: 16),
-                              label: const Text('지금 향수 뿌리기'),
+                              label: Text(tr('지금 향수 뿌리기', 'Spray perfume now')),
                             ),
                           ),
                         ],
@@ -499,7 +512,7 @@ class _CountRing extends StatelessWidget {
                     height: 1,
                   ),
                 ),
-                Text('회', style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
+                Text(tr('회', 'sprays'), style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
               ],
             ),
           ),
@@ -589,9 +602,17 @@ class _WeatherTop3Card extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          isOwnedPool ? '오늘 날씨 맞춤 Top 3' : '오늘 날씨 추천 Top 3',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                        Flexible(
+                          child: Text(
+                            isOwnedPool
+                                ? tr('오늘 날씨 맞춤 Top 3', 'My weather Top 3')
+                                : tr('오늘 날씨 추천 Top 3', 'Weather Top 3'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -602,7 +623,7 @@ class _WeatherTop3Card extends StatelessWidget {
                               borderRadius: BorderRadius.circular(AppRadii.chip),
                             ),
                             child: Text(
-                              '${weather.locationName} · ${weather.tempC.round()}° ${weather.kind.label}',
+                              '${trData(weather.locationName)} · ${weather.tempC.round()}° ${weather.kind.label}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -617,7 +638,10 @@ class _WeatherTop3Card extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      '습도 ${weather.humidity}% · ${picks.first.reason}',
+                      tr(
+                        '습도 ${weather.humidity}% · ${picks.first.reason}',
+                        'Humidity ${weather.humidity}% · ${picks.first.reason}',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11),
@@ -626,7 +650,7 @@ class _WeatherTop3Card extends StatelessWidget {
                 ),
               ),
               Tooltip(
-                message: '현재 위치 날씨 새로고침',
+                message: tr('현재 위치 날씨 새로고침', 'Refresh weather for your location'),
                 child: InkWell(
                   onTap: onRefresh,
                   borderRadius: BorderRadius.circular(99),
@@ -715,7 +739,7 @@ class _WeatherPickTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadii.chip),
                   ),
                   child: Text(
-                    '${pick.rank}위',
+                    tr('${pick.rank}위', '#${pick.rank}'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
@@ -737,7 +761,7 @@ class _WeatherPickTile extends StatelessWidget {
             PerfumeImage(perfume: pick.perfume, size: 60),
             const SizedBox(height: 6),
             Text(
-              pick.perfume.nameKo,
+              pick.perfume.nameLocal,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -782,7 +806,7 @@ class _WeatherPickTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${guide.rangeLabel} 추천',
+                    tr('${guide.rangeLabel} 추천', '${guide.rangeLabel} recommended'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -840,13 +864,13 @@ class _PerfumeCarousel extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    p.nameKo,
+                    p.nameLocal,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    p.brandKo,
+                    p.brandLocal,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -891,12 +915,15 @@ class _EmptyToday extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '오늘은 아직 뿌린 기록이 없어요',
+                  tr('오늘은 아직 뿌린 기록이 없어요', "You haven't sprayed anything today"),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '위의 ‘지금 향수 뿌리기’나 물방울 버튼으로 기록해 보세요.',
+                  tr(
+                    '위의 ‘지금 향수 뿌리기’나 물방울 버튼으로 기록해 보세요.',
+                    "Log it with 'Spray perfume now' above or the drop button.",
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -904,7 +931,7 @@ class _EmptyToday extends StatelessWidget {
               ],
             ),
           ),
-          if (!hasAnyLogs) TextButton(onPressed: onDemo, child: const Text('샘플')),
+          if (!hasAnyLogs) TextButton(onPressed: onDemo, child: Text(tr('샘플', 'Sample'))),
         ],
       ),
     );

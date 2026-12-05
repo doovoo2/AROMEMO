@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/i18n.dart';
 import '../data/models.dart';
 import '../data/sample_catalog.dart';
 import '../state/providers.dart';
@@ -191,7 +192,7 @@ class PerfumeImage extends ConsumerWidget {
             bytes,
             fit: BoxFit.cover,
             gaplessPlayback: true,
-            semanticLabel: '${perfume.name} 내 병 사진',
+            semanticLabel: tr('${perfume.name} 내 병 사진', 'Photo of my ${perfume.name} bottle'),
             errorBuilder: (_, _, _) => art,
           ),
         ),
@@ -232,7 +233,10 @@ class PerfumeImage extends ConsumerWidget {
                 filterQuality: FilterQuality.high,
                 gaplessPlayback: true,
                 cacheWidth: (width * dpr * 1.25).ceil().clamp(96, 512),
-                semanticLabel: '${perfume.brandKo} ${perfume.nameKo} 향수병',
+                semanticLabel: tr(
+                  '${perfume.brandKo} ${perfume.nameKo} 향수병',
+                  '${perfume.brand} ${perfume.name} perfume bottle',
+                ),
                 errorBuilder: (_, _, _) => art,
               ),
             ),
