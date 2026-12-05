@@ -656,9 +656,7 @@ class _WeatherTop3Card extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(6),
                     child: Icon(
-                      weather.isLiveLocation
-                          ? Icons.my_location_rounded
-                          : Icons.refresh_rounded,
+                      weather.isLiveLocation ? Icons.my_location_rounded : Icons.refresh_rounded,
                       size: 18,
                       color: accent,
                     ),
@@ -712,11 +710,7 @@ Future<void> _showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
 
       Widget cityChip(WeatherCity c) {
         final selected = current?.id == c.id;
-        return ChoiceChip(
-          selected: selected,
-          label: Text(c.label),
-          onSelected: (_) => pick(c),
-        );
+        return ChoiceChip(selected: selected, label: Text(c.label), onSelected: (_) => pick(c));
       }
 
       return SafeArea(
@@ -850,12 +844,21 @@ class _WeatherPickTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  pick.perfume.concentration.short,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 9,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 4),
+                // 좁은 폰·큰 글씨에서도 순위 배지 옆에서 넘치지 않게, 모자라면 줄여서 오른쪽에 붙입니다.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      pick.perfume.concentration.short,
+                      maxLines: 1,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9,
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],

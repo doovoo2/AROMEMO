@@ -225,12 +225,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  tr('기록', 'Diary'),
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
+                // 좁은 폰·큰 글씨에서는 제목도 살짝 줄어들 수 있게(오른쪽 개수 글자가 먼저 줄어듭니다).
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      tr('기록', 'Diary'),
+                      maxLines: 1,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -269,9 +277,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(AppRadii.chip),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.28),
-                      ),
+                      border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.28)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -510,13 +516,17 @@ class _PhraseCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              label,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                            Expanded(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 6),
                             Text(
                               tr(
                                 '${weekMid.month}월 $weekOfMonth주차',

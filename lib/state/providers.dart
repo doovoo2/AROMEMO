@@ -11,6 +11,7 @@ import '../core/photo_picker.dart';
 import '../core/theme/app_palette.dart';
 import '../data/avatar.dart';
 import '../data/bottle_supply.dart';
+import '../data/layering_combo.dart';
 import '../data/models.dart';
 import '../data/sample_catalog.dart';
 
@@ -471,6 +472,72 @@ class CustomPerfumesController extends Notifier<List<Perfume>> {
 
 final customPerfumesProvider = NotifierProvider<CustomPerfumesController, List<Perfume>>(
   CustomPerfumesController.new,
+);
+
+/// 내 레이어링 조합(최근에 저장한 것이 앞). 백업에 함께 담깁니다.
+class LayeringCombosController extends Notifier<List<LayeringCombo>> {
+  static const storageKey = 'layering_combos_v1';
+
+  @override
+  List<LayeringCombo> build() =>
+      decodeStoredList(ref.watch(sharedPreferencesProvider), storageKey, LayeringCombo.fromJson);
+
+  /// 같은 향수 구성이 이미 있으면 그 조합을 새 이름·부위로 바꿔 맨 앞으로 옮깁니다.
+  /// 저장한(또는 바뀐) 조합을 돌려줍니다.
+  LayeringCombo save({
+    required List<String> perfumeIds,
+    required String name,
+    Map<String, Map<BodyPart, int>> points = const {},
+    DateTime? now,
+  }) {
+    final existing = [
+      for (final c in state)
+        if (c.samePerfumes(perfumeIds)) c,
+    ];
+    final trimmed = name.trim();
+    final at = now ?? DateTime.now();
+    // 같은 순간에 두 번 저장해도(시계 해상도가 거친 기기 포함) ID가 겹쳐 앞 조합을 덮지 않게.
+    var stamp = at.microsecondsSinceEpoch;
+    while (state.any((c) => c.id == 'combo-$stamp')) {
+      stamp++;
+    }
+    final combo = existing.isNotEmpty
+        ? existing.first.copyWith(name: trimmed, points: points)
+        : LayeringCombo(
+            id: 'combo-$stamp',
+            name: trimmed,
+            perfumeIds: List.of(perfumeIds),
+            points: points,
+            createdAt: at,
+          );
+    _save(
+      [
+        combo,
+        for (final c in state)
+          if (c.id != combo.id) c,
+      ].take(LayeringCombo.maxCount).toList(),
+    );
+    return combo;
+  }
+
+  void rename(String id, String name) =>
+      _save([for (final c in state) c.id == id ? c.copyWith(name: name.trim()) : c]);
+
+  void remove(String id) => _save([
+    for (final c in state)
+      if (c.id != id) c,
+  ]);
+
+  void _save(List<LayeringCombo> combos) {
+    state = combos;
+    ref
+        .read(sharedPreferencesProvider)
+        .setString(storageKey, jsonEncode([for (final c in combos) c.toJson()]));
+  }
+}
+
+final layeringCombosProvider = NotifierProvider<LayeringCombosController, List<LayeringCombo>>(
+  LayeringCombosController.new,
 );
 
 /// 목록에서 지웠지만 기록이 남아 있는 직접 등록 향수. 기록에 이름·병이 계속 보이도록 보관합니다.

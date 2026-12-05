@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/catalog_sort.dart';
 import '../../data/diary_place.dart';
+import '../../data/layering_combo.dart';
 import '../../data/models.dart';
 import '../../data/record_tags.dart';
 import '../../data/spray_guide.dart';
@@ -189,6 +190,179 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       ),
       icon: Icons.layers_rounded,
     );
+  }
+
+  /// 조합 이름(비어 있으면 향수 이름을 이어서).
+  String _comboLabel(LayeringCombo c) =>
+      c.name.isNotEmpty ? c.name : c.perfumeIds.map(_nameOf).join(' × ');
+
+  /// 지금 레이어링 구성을 '내 조합'으로 저장합니다(같은 구성이 있으면 덮어씀).
+  Future<void> _saveCombo() async {
+    if (!_layering) return;
+    final ids = _sprayIds;
+    final existing = ref.read(layeringCombosProvider).where((c) => c.samePerfumes(ids)).firstOrNull;
+    final result = await showDialog<(String, bool)>(
+      context: context,
+      builder: (_) => _ComboNameDialog(
+        title: existing == null
+            ? tr('내 레이어링 조합 저장', 'Save my layering combo')
+            : tr('저장된 조합 다시 저장', 'Update saved combo'),
+        initialName: existing?.name ?? '',
+        hint: ids.map(_nameOf).join(' × '),
+        sprayTotal: _total,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final (name, withPattern) = result;
+    final saved = ref
+        .read(layeringCombosProvider.notifier)
+        .save(
+          perfumeIds: ids,
+          name: name,
+          points: withPattern
+              ? {
+                  for (final id in ids)
+                    if (_totalOf(id) > 0) id: Map.of(_countsBy[id]!),
+                }
+              : const {},
+        );
+    HapticFeedback.mediumImpact();
+    showAppToast(
+      context,
+      tr('내 조합에 저장했어요 · ${_comboLabel(saved)}', 'Saved to my combos · ${_comboLabel(saved)}'),
+      icon: Icons.bookmark_added_rounded,
+    );
+  }
+
+  /// 저장한 조합을 불러옵니다. 지금까지 누른 횟수는 조합 것으로 바뀌고, 되돌리기로 복구됩니다.
+  void _applyCombo(LayeringCombo c) {
+    final byId = ref.read(catalogByIdProvider);
+    final ids = [
+      for (final id in c.perfumeIds)
+        if (byId.containsKey(id)) id,
+    ];
+    if (ids.isEmpty || ids.first != c.mainId) {
+      showAppToast(
+        context,
+        tr('이 조합의 메인 향수를 찾을 수 없어요', "Can't find this combo's main perfume"),
+        icon: Icons.info_outline_rounded,
+      );
+      return;
+    }
+    HapticFeedback.selectionClick();
+    final owned = ref.read(collectionProvider).contains(ids.first);
+    setState(() {
+      if (_perfumeId != null || _total > 0) _snapshot();
+      _perfumeId = ids.first;
+      if (!owned) _pinnedId = ids.first;
+      _layeredIds
+        ..clear()
+        ..addAll(ids.skip(1));
+      _countsBy.clear();
+      for (final id in ids) {
+        final parts = c.points[id];
+        if (parts != null && parts.isNotEmpty) _countsBy[id] = Map.of(parts);
+      }
+      _activeId = ids.first;
+      _selected = null;
+    });
+    _precacheSelected();
+    showAppToast(
+      context,
+      c.hasPattern
+          ? tr(
+              '‘${_comboLabel(c)}’ 조합을 불러왔어요 · 부위·횟수도 채웠어요',
+              'Loaded ‘${_comboLabel(c)}’ with its spray spots',
+            )
+          : tr('‘${_comboLabel(c)}’ 조합을 불러왔어요', 'Loaded ‘${_comboLabel(c)}’'),
+      icon: Icons.layers_rounded,
+    );
+  }
+
+  /// 조합을 길게 누르면: 불러오기 · 이름 바꾸기 · 삭제.
+  Future<void> _manageCombo(LayeringCombo c) async {
+    HapticFeedback.mediumImpact();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _comboLabel(c),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        for (final (i, id) in c.perfumeIds.indexed)
+                          '${'①②③'[i]} ${_nameOf(id)}'
+                              '${c.points[id] == null ? '' : ' · ${SprayLog.summaryOf(c.points[id]!)}'}',
+                      ].join('\n'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.layers_rounded),
+                title: Text(tr('불러오기', 'Load')),
+                onTap: () => Navigator.of(ctx).pop('load'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(tr('이름 바꾸기', 'Rename')),
+                onTap: () => Navigator.of(ctx).pop('rename'),
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+                title: Text(
+                  tr('조합 삭제', 'Delete combo'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                onTap: () => Navigator.of(ctx).pop('delete'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 'load':
+        _applyCombo(c);
+      case 'rename':
+        final result = await showDialog<(String, bool)>(
+          context: context,
+          builder: (_) => _ComboNameDialog(
+            title: tr('조합 이름 바꾸기', 'Rename combo'),
+            initialName: c.name,
+            hint: c.perfumeIds.map(_nameOf).join(' × '),
+            sprayTotal: 0,
+          ),
+        );
+        if (result != null && mounted) {
+          ref.read(layeringCombosProvider.notifier).rename(c.id, result.$1);
+        }
+      case 'delete':
+        ref.read(layeringCombosProvider.notifier).remove(c.id);
+        showAppToast(
+          context,
+          tr('‘${_comboLabel(c)}’ 조합을 지웠어요', 'Deleted ‘${_comboLabel(c)}’'),
+          icon: Icons.delete_outline_rounded,
+        );
+    }
   }
 
   void _removeLayered(String id) {
@@ -535,6 +709,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final byId = ref.watch(catalogByIdProvider);
     final collection = ref.watch(collectionProvider);
     final avatar = ref.watch(avatarProvider);
+    final combos = ref.watch(layeringCombosProvider);
+    final savedCombo = _layering
+        ? combos.where((c) => c.samePerfumes(_sprayIds)).firstOrNull
+        : null;
     // 보유 향수만 표시(상세 화면에서 바로 진입하거나 방금 추가한 향수는 함께 유지)
     final ownedPool = [
       ...catalog.where((p) => p.id == _pinnedId),
@@ -782,6 +960,17 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
               },
             ),
           ),
+        if (combos.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _MyCombos(
+            combos: combos,
+            labelOf: _comboLabel,
+            perfumesOf: (c) => [for (final id in c.perfumeIds) ?byId[id]],
+            accent: accent,
+            onApply: _applyCombo,
+            onManage: _manageCombo,
+          ),
+        ],
         if (selected != null) ...[
           _SelectedSummary(perfume: selected, guide: sprayGuideFor(selected, _openedAt)),
           const SizedBox(height: 8),
@@ -793,6 +982,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             canAddMore: _layeredIds.length < SprayLog.maxLayeredCount,
             onRemove: _removeLayered,
             onAddTap: () => _pickLayeredPerfume(catalog, collection),
+            saved: savedCombo != null,
+            onSaveCombo: _layering ? _saveCombo : null,
           ),
         ],
       ],
@@ -1031,7 +1222,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
           }
           // 맵에 넉넉한 높이를 주고, 아래 Step 4(해시태그·메모·사진)까지 자연스럽게 스크롤됩니다.
           final fixed =
-              492.0 + (_searching ? 52 : 0) + (selected != null ? 30 : 0) + (_layering ? 96 : 0);
+              492.0 +
+              (_searching ? 52 : 0) +
+              (selected != null ? 30 : 0) +
+              (_layering ? 96 : 0) +
+              (combos.isNotEmpty ? 64 : 0);
           final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
           return Column(
             children: [
@@ -1117,9 +1312,19 @@ class _StepLabel extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(text, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const Spacer(),
-          ?trailing,
+          // 오른쪽 버튼(앞모습·뒷모습 등)이 넓어 좁은 폰·영어에서는 제목을 살짝 줄여 한 줄로 둡니다.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 6), trailing!],
         ],
       ),
     );
@@ -2266,12 +2471,20 @@ class _LayeringBar extends StatelessWidget {
     required this.canAddMore,
     required this.onRemove,
     required this.onAddTap,
+    this.saved = false,
+    this.onSaveCombo,
   });
 
   final List<Perfume> layeredPerfumes;
   final bool canAddMore;
   final ValueChanged<String> onRemove;
   final VoidCallback onAddTap;
+
+  /// 지금 구성이 이미 '내 조합'에 있는지.
+  final bool saved;
+
+  /// 레이어링 중일 때만: 지금 구성을 '내 조합'으로 저장.
+  final VoidCallback? onSaveCombo;
 
   @override
   Widget build(BuildContext context) {
@@ -2312,6 +2525,247 @@ class _LayeringBar extends StatelessWidget {
             backgroundColor: accent.withValues(alpha: 0.06),
             onPressed: onAddTap,
           ),
+        if (onSaveCombo != null)
+          ActionChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            avatar: Icon(
+              saved ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
+              size: 15,
+              color: accent,
+            ),
+            label: Text(
+              saved ? tr('저장된 조합', 'Saved combo') : tr('조합 저장', 'Save combo'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+            tooltip: saved
+                ? tr('다시 저장하면 이름·부위가 바뀌어요', 'Save again to update name and spots')
+                : tr('이 레이어링을 내 조합으로 저장', 'Save this layering as a combo'),
+            side: BorderSide(color: accent.withValues(alpha: saved ? 0.7 : 0.35)),
+            backgroundColor: accent.withValues(alpha: saved ? 0.14 : 0.06),
+            onPressed: onSaveCombo,
+          ),
+      ],
+    );
+  }
+}
+
+/// 저장한 레이어링 조합 칩. 누르면 불러오고, 길게 누르면 이름 바꾸기·삭제.
+/// 가로로 길게 밀지 않도록 줄바꿈하고, 6개가 넘으면 '더 보기'로 펼칩니다.
+class _MyCombos extends StatefulWidget {
+  const _MyCombos({
+    required this.combos,
+    required this.labelOf,
+    required this.perfumesOf,
+    required this.accent,
+    required this.onApply,
+    required this.onManage,
+  });
+
+  final List<LayeringCombo> combos;
+  final String Function(LayeringCombo) labelOf;
+  final List<Perfume> Function(LayeringCombo) perfumesOf;
+  final Color accent;
+  final ValueChanged<LayeringCombo> onApply;
+  final ValueChanged<LayeringCombo> onManage;
+
+  @override
+  State<_MyCombos> createState() => _MyCombosState();
+}
+
+class _MyCombosState extends State<_MyCombos> {
+  static const _collapsedCount = 6;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = widget.accent;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final shown = _expanded ? widget.combos : widget.combos.take(_collapsedCount).toList();
+    final hidden = widget.combos.length - shown.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.bookmark_rounded, size: 14, color: accent),
+            const SizedBox(width: 4),
+            Text(
+              tr('내 레이어링 조합', 'My layering combos'),
+              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const Spacer(),
+            Text(
+              tr('길게 눌러 이름·삭제', 'Long-press to edit'),
+              style: theme.textTheme.labelSmall?.copyWith(color: muted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final c in shown)
+              Semantics(
+                button: true,
+                label: tr('내 조합 ${widget.labelOf(c)} 불러오기', 'Load my combo ${widget.labelOf(c)}'),
+                excludeSemantics: true,
+                child: Pressable(
+                  onTap: () => widget.onApply(c),
+                  onLongPress: () => widget.onManage(c),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                      border: Border.all(color: accent.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _StackedBottles(perfumes: widget.perfumesOf(c)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            widget.labelOf(c),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (c.hasPattern) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            tr('${c.total}회', '×${c.total}'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (hidden > 0)
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                label: Text(tr('$hidden개 더 보기', '$hidden more')),
+                onPressed: () => setState(() => _expanded = true),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// 조합 향수 병을 6px씩 겹쳐 놓습니다. 병 수만큼 폭을 정확히 잡아서, 3개여도 칩이 깨지지 않습니다.
+class _StackedBottles extends StatelessWidget {
+  const _StackedBottles({required this.perfumes});
+
+  static const double _size = 26;
+  static const double _step = 20;
+
+  final List<Perfume> perfumes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (perfumes.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      width: _size + _step * (perfumes.length - 1),
+      height: _size,
+      child: Stack(
+        children: [
+          for (final (i, p) in perfumes.indexed)
+            Positioned(
+              left: _step * i,
+              top: 0,
+              child: PerfumeImage(perfume: p, size: _size),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 조합 이름 입력(저장할 때는 부위·횟수 함께 저장 여부도). (이름, 부위 저장) 을 돌려줍니다.
+class _ComboNameDialog extends StatefulWidget {
+  const _ComboNameDialog({
+    required this.title,
+    required this.initialName,
+    required this.hint,
+    required this.sprayTotal,
+  });
+
+  final String title;
+  final String initialName;
+  final String hint;
+
+  /// 지금 누른 횟수. 0이면 '부위·횟수도 저장' 선택지를 숨깁니다.
+  final int sprayTotal;
+
+  @override
+  State<_ComboNameDialog> createState() => _ComboNameDialogState();
+}
+
+class _ComboNameDialogState extends State<_ComboNameDialog> {
+  late final _controller = TextEditingController(text: widget.initialName);
+  late bool _withPattern = widget.sprayTotal > 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop((_controller.text.trim(), _withPattern));
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLength: LayeringCombo.nameMaxLength,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: tr('조합 이름(비우면 향수 이름으로)', 'Name (blank = perfume names)'),
+              hintText: widget.hint,
+            ),
+          ),
+          if (widget.sprayTotal > 0)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _withPattern,
+              onChanged: (v) => setState(() => _withPattern = v ?? false),
+              title: Text(
+                tr(
+                  '뿌린 부위·횟수도 함께 저장 (총 ${widget.sprayTotal}회)',
+                  'Also save spray spots (${widget.sprayTotal} total)',
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('취소', 'Cancel'))),
+        FilledButton(onPressed: _submit, child: Text(tr('저장', 'Save'))),
       ],
     );
   }

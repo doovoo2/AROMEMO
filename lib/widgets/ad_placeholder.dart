@@ -31,9 +31,13 @@ class AdPlaceholder extends StatelessWidget {
           children: [
             Icon(Icons.campaign_outlined, size: 18, color: muted),
             const SizedBox(width: 8),
-            Text(
-              tr('광고 배너 자리 · AdMob은 Phase 1에서 연결', 'Ad banner spot · AdMob comes in Phase 1'),
-              style: theme.textTheme.labelMedium?.copyWith(color: muted),
+            Flexible(
+              child: Text(
+                tr('광고 배너 자리 · AdMob은 Phase 1에서 연결', 'Ad banner spot · AdMob comes in Phase 1'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(color: muted),
+              ),
             ),
           ],
         ),

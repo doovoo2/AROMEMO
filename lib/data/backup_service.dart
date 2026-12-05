@@ -9,6 +9,7 @@ import '../core/theme/app_palette.dart';
 import '../state/providers.dart';
 import 'avatar.dart';
 import 'bottle_supply.dart';
+import 'layering_combo.dart';
 import 'models.dart';
 
 /// 기기 변경·재설치 시 사용자의 다이어리 데이터를 안전하게 옮기기 위한 JSON 백업 모델.
@@ -23,6 +24,7 @@ class DiaryBackupData {
     required this.customPerfumes,
     required this.archivedPerfumes,
     required this.perfumePhotos,
+    this.layeringCombos = const [],
     this.avatar,
     this.appPreset,
     this.photosIncluded = true,
@@ -42,6 +44,9 @@ class DiaryBackupData {
   final List<Perfume> customPerfumes;
   final List<Perfume> archivedPerfumes;
   final Map<String, String> perfumePhotos;
+
+  /// 내 레이어링 조합(이 값이 없던 예전 백업은 빈 목록).
+  final List<LayeringCombo> layeringCombos;
   final Avatar? avatar;
   final AppPreset? appPreset;
 
@@ -100,6 +105,12 @@ class DiaryBackupData {
       } catch (_) {}
     }
 
+    final layeringCombos = decodeStoredList(
+      prefs,
+      LayeringCombosController.storageKey,
+      LayeringCombo.fromJson,
+    );
+
     final presetName = prefs.getString('app_preset_v1');
     final appPreset = presetName == null ? null : AppPreset.fromName(presetName);
 
@@ -111,6 +122,7 @@ class DiaryBackupData {
       customPerfumes: customPerfumes,
       archivedPerfumes: archivedPerfumes,
       perfumePhotos: perfumePhotos,
+      layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,
     );
@@ -131,6 +143,8 @@ class DiaryBackupData {
       'custom_perfumes': [for (final p in customPerfumes) p.toJson()],
       'archived_perfumes': [for (final p in archivedPerfumes) p.toJson()],
       if (includePhotos && perfumePhotos.isNotEmpty) 'perfume_photos': perfumePhotos,
+      if (layeringCombos.isNotEmpty)
+        'layering_combos': [for (final c in layeringCombos) c.toJson()],
       if (avatar != null) 'avatar': avatar!.toJson(),
       if (appPreset != null) 'app_preset': appPreset!.name,
     };
@@ -226,6 +240,17 @@ class DiaryBackupData {
       }
     }
 
+    final layeringCombos = <LayeringCombo>[];
+    if (decoded['layering_combos'] is List) {
+      for (final e in decoded['layering_combos'] as List) {
+        if (e is Map) {
+          try {
+            layeringCombos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(e)));
+          } catch (_) {}
+        }
+      }
+    }
+
     Avatar? avatar;
     if (decoded['avatar'] is Map) {
       try {
@@ -246,6 +271,7 @@ class DiaryBackupData {
       customPerfumes: customPerfumes,
       archivedPerfumes: archivedPerfumes,
       perfumePhotos: perfumePhotos,
+      layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,
       photosIncluded: decoded['photos_included'] != false,
@@ -292,6 +318,10 @@ class DiaryBackupData {
     if (photosIncluded) {
       await prefs.setString(PerfumePhotosController.storageKey, jsonEncode(perfumePhotos));
     }
+    await prefs.setString(
+      LayeringCombosController.storageKey,
+      jsonEncode([for (final c in layeringCombos) c.toJson()]),
+    );
 
     // 3) 아바타·컬러 프리셋
     if (avatar != null) {
@@ -314,6 +344,7 @@ void invalidateBackupProviders(ProviderContainer container) {
   container.invalidate(customPerfumesProvider);
   container.invalidate(archivedPerfumesProvider);
   container.invalidate(perfumePhotosProvider);
+  container.invalidate(layeringCombosProvider);
   container.invalidate(avatarProvider);
   container.invalidate(appPresetProvider);
 }

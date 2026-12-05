@@ -25,7 +25,9 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
     try {
       final raw = await _nativeChannel
           .invokeMethod<Map<Object?, Object?>>('getCoarseLocation')
-          .timeout(const Duration(seconds: 6));
+          // 처음 실행 때는 위치 권한 창이 떠서 사람이 누를 때까지 기다립니다(6초면 허용해도 서울로
+          // 굳었음). 그동안 화면에는 계절 기본 날씨가 먼저 보이므로 길게 기다려도 막히지 않습니다.
+          .timeout(const Duration(seconds: 30));
       final gpsLat = (raw?['lat'] as num?)?.toDouble();
       final gpsLon = (raw?['lon'] as num?)?.toDouble();
       if (gpsLat != null && gpsLon != null) {

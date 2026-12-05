@@ -77,24 +77,9 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final rating = _RatingPanel(perfume: perfume);
     final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
 
-    final narrowSections = <Widget>[
-      rating,
-      accords,
-      pyramid,
-      ?supply,
-      guideCard,
-      ?customActions,
-    ];
-    final wideLeft = <Widget>[
-      accords,
-      pyramid,
-      ?customActions,
-    ];
-    final wideRight = <Widget>[
-      guideCard,
-      ?supply,
-      rating,
-    ];
+    final narrowSections = <Widget>[rating, accords, pyramid, ?supply, guideCard, ?customActions];
+    final wideLeft = <Widget>[accords, pyramid, ?customActions];
+    final wideRight = <Widget>[guideCard, ?supply, rating];
 
     return Material(
       color: theme.scaffoldBackgroundColor,
@@ -154,10 +139,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                             )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                title,
-                                ..._spaced(narrowSections),
-                              ],
+                              children: [title, ..._spaced(narrowSections)],
                             ),
                     ),
                   ),
@@ -249,9 +231,18 @@ class PerfumeDetailScreen extends ConsumerWidget {
                     children: [
                       Icon(Icons.water_drop_rounded, color: theme.colorScheme.primary),
                       const SizedBox(width: 8),
-                      Text(
-                        tr('이 향수 뿌리기', 'Spray this perfume'),
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      // 버튼 폭이 정해져 있어 큰 글씨·영어에서는 살짝 줄여 한 줄로 둡니다.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            tr('이 향수 뿌리기', 'Spray this perfume'),
+                            maxLines: 1,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -313,7 +304,11 @@ class _TitleBlock extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.language_rounded, size: 13.5, color: theme.colorScheme.primary),
+                          Icon(
+                            Icons.language_rounded,
+                            size: 13.5,
+                            color: theme.colorScheme.primary,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             tr('공식 홈페이지', 'Official site'),
@@ -413,9 +408,13 @@ class _MainAccordsCard extends StatelessWidget {
               children: [
                 Icon(Icons.equalizer_rounded, size: 19, color: theme.colorScheme.primary),
                 const SizedBox(width: 6),
-                Text(
-                  tr('메인 어코드 (Main Accords)', 'Main Accords'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                Flexible(
+                  child: Text(
+                    tr('메인 어코드 (Main Accords)', 'Main Accords'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ),
                 ),
               ],
             ),
@@ -452,12 +451,21 @@ class _MainAccordsCard extends StatelessWidget {
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                                 colors: [
-                                  Color.lerp(accord.baseColor, Colors.black, 0.42)!
-                                      .withValues(alpha: 0.78),
-                                  Color.lerp(accord.baseColor, Colors.black, 0.24)!
-                                      .withValues(alpha: 0.56),
-                                  Color.lerp(accord.baseColor, Colors.black, 0.14)!
-                                      .withValues(alpha: 0.28),
+                                  Color.lerp(
+                                    accord.baseColor,
+                                    Colors.black,
+                                    0.42,
+                                  )!.withValues(alpha: 0.78),
+                                  Color.lerp(
+                                    accord.baseColor,
+                                    Colors.black,
+                                    0.24,
+                                  )!.withValues(alpha: 0.56),
+                                  Color.lerp(
+                                    accord.baseColor,
+                                    Colors.black,
+                                    0.14,
+                                  )!.withValues(alpha: 0.28),
                                 ],
                                 stops: const [0.0, 0.52, 1.0],
                               ),
@@ -483,10 +491,7 @@ class _MainAccordsCard extends StatelessWidget {
                                       blurRadius: 5,
                                       offset: Offset(0, 1),
                                     ),
-                                    Shadow(
-                                      color: Color(0x66000000),
-                                      blurRadius: 2,
-                                    ),
+                                    Shadow(color: Color(0x66000000), blurRadius: 2),
                                   ],
                                 ),
                               ),
@@ -891,11 +896,19 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  guide.rangeLabel,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 130),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      guide.rangeLabel,
+                      maxLines: 1,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -1010,11 +1023,16 @@ class _GuideSpotChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: selected ? theme.colorScheme.onPrimary : accent,
-                fontWeight: FontWeight.w700,
+            // 좁은 칸에 긴 부위 이름(영어 등)이 오면 칩 밖으로 넘치지 않게 줄임표로.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: selected ? theme.colorScheme.onPrimary : accent,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -1101,11 +1119,15 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
               children: [
                 Icon(Icons.water_drop_outlined, size: 20, color: accent),
                 const SizedBox(width: 6),
-                Text(
-                  tr('남은 양 예상', 'Estimated amount left'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Text(
+                    tr('남은 양 예상', 'Estimated amount left'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 6),
                 _Tag('${setting.ml}ml · $levelText', subtle: true),
               ],
             ),
@@ -1116,8 +1138,9 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                 'About ${supply.remaining} of ${supply.total} sprays left',
               ),
               excludeSemantics: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              // 영어('About 1,000 sprays')처럼 길면 '남음 · ml'을 다음 줄로 내립니다.
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   Text(
                     tr(
