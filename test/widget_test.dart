@@ -282,14 +282,14 @@ void main() {
 
       // 여성형 vs 남성형 실루엣 대비 확실
       final fem = AvatarGeometry.watercolorOf(const Avatar(silhouette: AvatarSilhouette.feminine));
-      final masc = AvatarGeometry.watercolorOf(const Avatar(silhouette: AvatarSilhouette.masculine));
+      final masc = AvatarGeometry.watercolorOf(
+        const Avatar(silhouette: AvatarSilhouette.masculine),
+      );
       expect(masc.shoulderHalf - fem.shoulderHalf, greaterThanOrEqualTo(8));
       expect(masc.waistHalf - fem.waistHalf, greaterThanOrEqualTo(6));
     });
 
-    testWidgets('아바타 에디터는 시그니처·도트·체형 없이 FFT 수채화 레이어 커스터마이징만 제공한다', (
-      tester,
-    ) async {
+    testWidgets('아바타 에디터는 시그니처·도트·체형 없이 FFT 수채화 레이어 커스터마이징만 제공한다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -341,17 +341,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·73개 브랜드 750종 향수 에셋이 모두 존재한다', () {
+    test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·73개 브랜드 747종 향수 에셋이 모두 존재한다', () {
       expect(SignatureWatercolorLayerSet.all.length, 55);
       expect(WcStylePreset.all.length, 132);
       expect(WcHairstyle.all.length, 10);
       expect(WcStyleCategory.femaleCategories.length, 6);
-      expect(sampleCatalog.length, 750);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 750);
+      expect(sampleCatalog.length, 747);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 747);
       expect(sampleCatalog.map((p) => p.brand).toSet().length, 73);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 361);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 269);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 120);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 117);
       for (final cat in WcStyleCategory.femaleCategories) {
         expect(WcStylePreset.forCategory(cat).length, 20, reason: cat.label);
         for (final p in WcStylePreset.forCategory(cat)) {
@@ -409,7 +409,11 @@ void main() {
       }
       for (final n in allNotes) {
         final info = noteInfo(n);
-        expect(info.asset, startsWith('nb_'), reason: 'Non-NanoBanana note icon for $n: ${info.asset}');
+        expect(
+          info.asset,
+          startsWith('nb_'),
+          reason: 'Non-NanoBanana note icon for $n: ${info.asset}',
+        );
         expect(File(info.assetPath).existsSync(), isTrue, reason: '${info.assetPath} ($n)');
         expect(
           info.kind == NoteKind.other && info.asset == 'nb_aldehyde' && n != '보석',

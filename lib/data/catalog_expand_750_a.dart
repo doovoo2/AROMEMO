@@ -5,7 +5,7 @@ import 'models.dart';
 /// 750종 카탈로그 확장 A (+125종):
 /// - 신규 니치 6개 브랜드(만세라·몽탈·로자 퍼퓸·메종 크리벨리·빌헬름·밀러 해리스) 50종
 /// - 기존 상위 니치 하우스 명작 보강 20종
-/// - 신규 중동·K-니치·아시아 7개 브랜드(카얄리·아르마프·라사시·그랑핸드·페사드·이세이 미야케·겐조) 55종
+/// - 신규 중동·K-니치·아시아 7개 브랜드(카얄리·아르마프·라사시·그랑핸드·페사드·이세이 미야케·겐조) 52종
 /// 모든 출시 연도·부향률·노트는 브랜드 공식 정보·Fragrantica·Parfumo 기준으로 검증했습니다.
 const catalogExpand750A = <Perfume>[
   // ── 1. 만세라 (Mancera) — 10종 ──
@@ -1917,7 +1917,7 @@ const catalogExpand750A = <Perfume>[
     bottleKey: 'b10_granhand_susie',
   ),
 
-  // ── 12. 페사드 (Pesade) — 8종 (국내 K-니치 급부상 브랜드) ──
+  // ── 12. 페사드 (Pesade) — 5종 (국내 K-니치 급부상 브랜드) ──
   Perfume(
     id: 'pesade_mid_mountain',
     brand: 'Pesade',
@@ -2010,63 +2010,6 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE8DFC2),
     shape: BottleShape.square,
     signature: ['네롤리', '풀잎', '머스크'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
-  ),
-  Perfume(
-    id: 'pesade_anamnesis',
-    brand: 'Pesade',
-    brandKo: '페사드',
-    name: 'Anamnesis',
-    nameKo: '아남네시스',
-    concentration: Concentration.edp,
-    year: 2024,
-    family: '우디 아로마틱 머스크',
-    top: ['유칼립투스', '베르가못'],
-    middle: ['사이프러스', '아이리스', '제라늄'],
-    base: ['시더우드', '베티버', '머스크'],
-    description: '고요한 숲속의 맑은 기억을 유칼립투스·사이프러스와 부드러운 아이리스 우디로 빚었습니다.',
-    color: Color(0xFF7B8E7A),
-    shape: BottleShape.square,
-    signature: ['사이프러스', '아이리스', '시더우드'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
-  ),
-  Perfume(
-    id: 'pesade_oud_punk',
-    brand: 'Pesade',
-    brandKo: '페사드',
-    name: 'Oud Punk',
-    nameKo: '오드 펑크',
-    concentration: Concentration.edp,
-    year: 2023,
-    family: '우디 스파이시 오드',
-    top: ['사프란', '카다멈', '핑크 페퍼'],
-    middle: ['장미', '제라늄', '인센스'],
-    base: ['오드', '레더', '패출리', '바닐라'],
-    description: '강렬한 스파이스와 장미, 현대적으로 정제된 오드·가죽이 어우러진 대담한 오리엔탈 우디.',
-    color: Color(0xFF4A383B),
-    shape: BottleShape.square,
-    signature: ['오드', '사프란', '레더'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
-  ),
-  Perfume(
-    id: 'pesade_chasing_rain',
-    brand: 'Pesade',
-    brandKo: '페사드',
-    name: 'Chasing Rain',
-    nameKo: '체이싱 레인',
-    concentration: Concentration.edp,
-    year: 2024,
-    family: '그린 아쿠아틱 우디',
-    top: ['그린 노트', '베르가못', '페티그레인'],
-    middle: ['연꽃', '바이올렛 리프', '은방울꽃'],
-    base: ['베티버', '시더우드', '화이트 머스크'],
-    description: '소나기가 지나간 직후 젖은 풀잎과 맑은 물기, 차분한 베티버가 청초하게 번집니다.',
-    color: Color(0xFF84A8A6),
-    shape: BottleShape.square,
-    signature: ['연꽃', '베티버', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b8_btso_moonjar',
   ),

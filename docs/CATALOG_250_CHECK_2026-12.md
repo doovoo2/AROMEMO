@@ -148,7 +148,7 @@ Phase 0 출시 점검(`docs/IOS_LAUNCH_AND_PHASE0_2026-12-05.md` 5절 1번)의 �
 
 ## 확인 필요 (고치지 않고 남김)
 
-1. **페사드 실존하지 않는 3종**: `pesade_anamnesis`, `pesade_oud_punk`, `pesade_chasing_rain`. Luckyscent 판매
+1. **페사드 실존하지 않는 3종** → **2026-12-05 사용자 결정으로 삭제(카탈로그 747종)**: `pesade_anamnesis`, `pesade_oud_punk`, `pesade_chasing_rain`. Luckyscent 판매
    목록과 Parfumo 브랜드 목록(둘 다 12종) 어디에도 없습니다. 페사드의 실제 향수는 Mid Mountain, In Hindsight,
    The New Error(2022), De Nude, An Unseen, Oud Blond(2023), Veil Rose, Lay Figure, Blue Eyeshadow(2024),
    Orris Cocoon, Last Saffron, Oud Nights(2025)입니다. 삭제하거나 실제 제품으로 바꿔야 하는데, 750종 개수 테스트

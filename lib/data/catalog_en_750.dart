@@ -171,12 +171,6 @@ const Map<String, String> kDescriptionEn750 = {
   'pesade_de_nude': 'Powdery iris and ylang-ylang wrapped in soft leather, benzoin, and sandalwood like a second skin.',
   'pesade_an_unseen':
       'Clear neroli and petitgrain with a green, grassy edge fade into sheer cashmeran and musk.',
-  'pesade_anamnesis':
-      'Quiet forest memories shaped in eucalyptus, cypress, and powdery iris woods.',
-  'pesade_oud_punk':
-      'Bold spices and rose meet sleekly refined oud and leather in an edgy oriental woody.',
-  'pesade_chasing_rain':
-      'Rain-drenched green leaves, clear water, and calm vetiver spread crisply after a shower.',
 
   // Issey Miyake (7)
   'issey_leau_dissey': 'Pure cascading water translated into lotus and lily — the 1990s legend that defined aquatics.',
