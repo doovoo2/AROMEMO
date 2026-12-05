@@ -1,0 +1,269 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/format.dart';
+import '../core/photo_picker.dart';
+import '../core/theme/tokens.dart';
+import '../data/models.dart';
+import '../data/record_tags.dart';
+import '../features/catalog/perfume_detail_screen.dart';
+import '../state/providers.dart';
+import 'perfume_image.dart';
+import 'handwritten_text.dart';
+import 'surface_card.dart';
+
+/// 분사 기록 한 줄: 시각 · 시점 · 향수 · 부위별 횟수 · 해시태그 · 한 줄 메모 · 첨부 사진 · 총 횟수.
+class LogTile extends ConsumerWidget {
+  const LogTile({super.key, required this.log});
+
+  final SprayLog log;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final p = ref.watch(catalogByIdProvider)[log.perfumeId];
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.58);
+    final photo = sprayPhotoImage(log);
+    final hasExtra = log.tags.isNotEmpty || (log.memo?.isNotEmpty ?? false) || photo != null;
+
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+      onTap: p == null ? null : () => Navigator.of(context).push(perfumeDetailRoute(p)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (p != null)
+                PerfumeImage(perfume: p, size: 54)
+              else
+                const SizedBox(width: 39, height: 54),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          formatTime(log.sprayedAt),
+                          style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                        ),
+                        const SizedBox(width: 8),
+                        OccasionBadge(occasion: log.occasion),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      p?.displayName ?? '알 수 없는 향수',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      log.partsSummary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${log.total}',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text('회', style: theme.textTheme.labelSmall?.copyWith(color: muted)),
+                ],
+              ),
+            ],
+          ),
+          if (hasExtra) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (log.tags.isNotEmpty)
+                        Wrap(
+                          spacing: 5,
+                          runSpacing: 5,
+                          children: [for (final tag in log.tags) LogTagChip(tag: tag)],
+                        ),
+                      if (log.memo != null && log.memo!.isNotEmpty) ...[
+                        if (log.tags.isNotEmpty) const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.format_quote_rounded,
+                              size: 15,
+                              color: theme.colorScheme.primary.withValues(alpha: 0.7),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(child: HandwrittenText(log.memo!, fontSize: 21, maxLines: 2)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (photo != null) ...[
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () =>
+                        showSprayPhotoDialog(context, photo, title: p?.displayName, memo: log.memo),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image(
+                        image: photo,
+                        width: 58,
+                        height: 58,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 첨부 사진을 크게 봅니다(두 손가락으로 확대).
+void showSprayPhotoDialog(
+  BuildContext context,
+  ImageProvider image, {
+  String? title,
+  String? memo,
+}) {
+  final theme = Theme.of(context);
+  showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(20),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: InteractiveViewer(
+                child: Image(image: image, fit: BoxFit.contain, gaplessPlayback: true),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (title != null)
+                          Text(
+                            title,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        if (memo != null && memo.isNotEmpty)
+                          Text(
+                            memo,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    tooltip: '닫기',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 기록 해시태그 칩(분류 색으로).
+class LogTagChip extends StatelessWidget {
+  const LogTagChip({super.key, required this.tag});
+
+  final String tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = categoryOfRecordTag(tag)?.color ?? theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+      ),
+      child: Text(
+        '#$tag',
+        style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class OccasionBadge extends StatelessWidget {
+  const OccasionBadge({super.key, required this.occasion});
+
+  final Occasion occasion;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(occasion.icon, size: 12, color: accent),
+          const SizedBox(width: 4),
+          Text(
+            occasion.label,
+            style: theme.textTheme.labelSmall?.copyWith(color: accent, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}

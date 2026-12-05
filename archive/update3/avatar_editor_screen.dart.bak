@@ -1,0 +1,375 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../data/avatar.dart';
+import '../../data/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/avatar_painter.dart';
+import '../../widgets/pill_toggle.dart';
+import '../../widgets/sub_page.dart';
+import '../../widgets/surface_card.dart';
+import '../../widgets/swatch_picker.dart';
+
+/// 나만의 아바타 만들기: 뿌리기 기록의 인체 맵이 이 모습으로 바뀝니다.
+class AvatarEditorScreen extends ConsumerStatefulWidget {
+  const AvatarEditorScreen({super.key});
+
+  static Route<void> route() => PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 420),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (_, _, _) => const AvatarEditorScreen(),
+    transitionsBuilder: (_, animation, _, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+
+  @override
+  ConsumerState<AvatarEditorScreen> createState() => _AvatarEditorScreenState();
+}
+
+class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
+    with SingleTickerProviderStateMixin {
+  late Avatar _draft = ref.read(avatarProvider) ?? const Avatar();
+  late final TextEditingController _name = TextEditingController(text: _draft.nickname);
+  BodyView _view = BodyView.front;
+  late final AnimationController _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _idle.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _update(Avatar next) {
+    HapticFeedback.selectionClick();
+    setState(() => _draft = next);
+  }
+
+  void _randomize() {
+    final r = math.Random();
+    _update(
+      _draft.copyWith(
+        silhouette: AvatarSilhouette.values[r.nextInt(AvatarSilhouette.values.length)],
+        build: AvatarBuild.values[r.nextInt(AvatarBuild.values.length)],
+        skinTone: r.nextInt(avatarSkinTones.length),
+        hair: HairStyle.values[r.nextInt(HairStyle.values.length)],
+        hairColor: r.nextInt(avatarHairColors.length),
+        outfit: AvatarOutfit.values[r.nextInt(AvatarOutfit.values.length)],
+        topColor: r.nextInt(avatarOutfitColors.length),
+        bottomColor: r.nextInt(avatarOutfitColors.length),
+      ),
+    );
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    final avatar = _draft.copyWith(nickname: name.isEmpty ? '나' : name);
+    ref.read(avatarProvider.notifier).save(avatar);
+    HapticFeedback.mediumImpact();
+    showAppToast(context, '${avatar.nickname}의 아바타를 저장했어요');
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+
+    final preview = SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      child: SizedBox(
+        height: 316,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: RadialGradient(
+                      center: const Alignment(0, -0.15),
+                      radius: 0.72,
+                      colors: [
+                        _draft.top.withValues(alpha: 0.24),
+                        _draft.bottom.withValues(alpha: 0.08),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _idle,
+                builder: (context, child) {
+                  final v = reduceMotion ? 0.0 : Curves.easeInOut.transform(_idle.value);
+                  return Transform.translate(
+                    offset: Offset(0, -2.5 * v),
+                    child: Transform.scale(scale: 1 + 0.014 * v, child: child),
+                  );
+                },
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 380),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween(begin: 0.94, end: 1.0).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: AvatarView(
+                    key: ValueKey('${_view.name}${_draft.style.name}'),
+                    avatar: _draft,
+                    view: _view,
+                    ground: true,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: PillToggle(
+                labels: const ['앞', '뒤'],
+                index: _view == BodyView.front ? 0 : 1,
+                width: 96,
+                height: 32,
+                onChanged: (i) => setState(() => _view = i == 0 ? BodyView.front : BodyView.back),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return SubPage(
+      title: '나만의 아바타',
+      tint: _draft.top,
+      trailing: TextButton.icon(
+        onPressed: _randomize,
+        icon: const Icon(Icons.casino_outlined, size: 18),
+        label: const Text('랜덤'),
+      ),
+      bottom: SizedBox(
+        height: 54,
+        child: FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(
+            shape: const StadiumBorder(),
+            textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          child: const Text('이 아바타로 저장'),
+        ),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, pad.bottom + keyboard + 96),
+        children: [
+          preview,
+          FormSection(
+            title: '그림체',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final s in AvatarStyle.values) ...[
+                  if (s != AvatarStyle.values.first) const SizedBox(width: 10),
+                  Expanded(
+                    child: _StyleCard(
+                      style: s,
+                      avatar: _draft.copyWith(style: s),
+                      selected: _draft.style == s,
+                      onTap: () => _update(_draft.copyWith(style: s)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          FormSection(
+            title: '이름',
+            child: TextField(
+              controller: _name,
+              maxLength: 12,
+              decoration: InputDecoration(
+                hintText: '기록에 보일 이름',
+                counterText: '',
+                filled: true,
+                fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.tile),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          FormSection(
+            title: '실루엣',
+            child: PillToggle(
+              labels: [for (final s in AvatarSilhouette.values) s.label],
+              index: _draft.silhouette.index,
+              width: double.infinity,
+              onChanged: (i) => _update(_draft.copyWith(silhouette: AvatarSilhouette.values[i])),
+            ),
+          ),
+          FormSection(
+            title: '체형',
+            child: PillToggle(
+              labels: [for (final b in AvatarBuild.values) b.label],
+              index: _draft.build.index,
+              width: double.infinity,
+              onChanged: (i) => _update(_draft.copyWith(build: AvatarBuild.values[i])),
+            ),
+          ),
+          FormSection(
+            title: '피부 톤',
+            child: SwatchPicker(
+              colors: avatarSkinTones,
+              index: _draft.skinTone,
+              onChanged: (i) => _update(_draft.copyWith(skinTone: i)),
+            ),
+          ),
+          FormSection(
+            title: '헤어 스타일',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in HairStyle.values)
+                  ChoiceChip(
+                    label: Text(h.label),
+                    selected: _draft.hair == h,
+                    showCheckmark: false,
+                    onSelected: (_) => _update(_draft.copyWith(hair: h)),
+                  ),
+              ],
+            ),
+          ),
+          FormSection(
+            title: '헤어 색',
+            child: SwatchPicker(
+              colors: avatarHairColors,
+              index: _draft.hairColor,
+              onChanged: (i) => _update(_draft.copyWith(hairColor: i)),
+            ),
+          ),
+          FormSection(
+            title: '의상 스타일',
+            child: PillToggle(
+              labels: [for (final o in AvatarOutfit.values) o.label],
+              index: _draft.outfit.index,
+              width: double.infinity,
+              onChanged: (i) => _update(_draft.copyWith(outfit: AvatarOutfit.values[i])),
+            ),
+          ),
+          FormSection(
+            title: _draft.outfit == AvatarOutfit.onePiece ? '원피스 색' : '상의 색',
+            child: SwatchPicker(
+              colors: avatarOutfitColors,
+              index: _draft.topColor,
+              onChanged: (i) => _update(_draft.copyWith(topColor: i)),
+            ),
+          ),
+          FormSection(
+            title: _draft.outfit == AvatarOutfit.onePiece ? '허리 리본 색' : '하의 색',
+            child: SwatchPicker(
+              colors: avatarOutfitColors,
+              index: _draft.bottomColor,
+              onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 그림체 고르기 카드: 지금 아바타를 그 그림체로 그린 얼굴을 보여 줍니다.
+class _StyleCard extends StatelessWidget {
+  const _StyleCard({
+    required this.style,
+    required this.avatar,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AvatarStyle style;
+  final Avatar avatar;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${style.label} 그림체, ${style.caption}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.tile),
+            color: selected
+                ? accent.withValues(alpha: 0.10)
+                : theme.colorScheme.onSurface.withValues(alpha: 0.04),
+            border: Border.all(color: selected ? accent : Colors.transparent, width: 1.6),
+          ),
+          child: Column(
+            children: [
+              ClipOval(
+                child: ColoredBox(
+                  color: avatar.top.withValues(alpha: 0.20),
+                  child: SizedBox.square(
+                    dimension: 64,
+                    child: AvatarView(avatar: avatar, viewport: AvatarViewport.head),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                style.label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? accent : null,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                style.caption,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,100 @@
+import 'models.dart';
+import 'notes.dart';
+import 'record_tags.dart';
+
+/// 그날의 한 줄: 그날 가장 많이 뿌린 향수의 대표 노트 + 기분 태그 → '파인애플처럼 상큼한 하루'.
+class DayPhrase {
+  const DayPhrase({required this.text, required this.note, required this.kind, this.mood});
+
+  final String text;
+
+  /// 고른 노트 이름(그림은 [info]).
+  final String note;
+  final NoteKind kind;
+
+  /// 고른 기분 태그(없으면 null).
+  final String? mood;
+
+  NoteInfo get info => noteInfo(note);
+}
+
+/// 노트 계열마다 '…하게'(꾸밈)와 '…한'(끝맺음) 짝 두 가지.
+const _kindWords = <NoteKind, List<(String, String)>>{
+  NoteKind.citrus: [('상큼하게', '상큼한'), ('청량하게', '청량한')],
+  NoteKind.fruity: [('상큼하게', '상큼한'), ('달콤하게', '달콤한')],
+  NoteKind.floral: [('화사하게', '화사한'), ('우아하게', '우아한')],
+  NoteKind.green: [('싱그럽게', '싱그러운'), ('풋풋하게', '풋풋한')],
+  NoteKind.herbal: [('산뜻하게', '산뜻한'), ('개운하게', '개운한')],
+  NoteKind.spicy: [('톡 쏘게', '톡 쏘는'), ('짜릿하게', '짜릿한')],
+  NoteKind.woody: [('차분하게', '차분한'), ('든든하게', '든든한')],
+  NoteKind.smoky: [('깊게', '깊은'), ('그윽하게', '그윽한')],
+  NoteKind.amber: [('따스하게', '따스한'), ('포근하게', '포근한')],
+  NoteKind.sweet: [('달콤하게', '달콤한'), ('사르르', '사르르 녹는')],
+  NoteKind.musk: [('포근하게', '포근한'), ('보송하게', '보송한')],
+  NoteKind.aquatic: [('시원하게', '시원한'), ('맑게', '맑은')],
+  NoteKind.leather: [('멋스럽게', '멋스러운'), ('단단하게', '단단한')],
+  NoteKind.other: [('은은하게', '은은한'), ('잔잔하게', '잔잔한')],
+};
+
+/// 기분 태그 → 문장 틀. {n}=노트, {adv}=꾸밈말, {adj}=끝맺음.
+const _moodTemplates = <String, String>{
+  '설레임': '{n}처럼 {adv} 설레는 하루',
+  '행복함': '{n}처럼 {adv} 행복한 하루',
+  '차분함': '{n}처럼 {adv} 차분한 하루',
+  '상쾌함': '{n}처럼 {adv} 상쾌한 하루',
+  '자신감': '{n}처럼 {adv} 당당한 하루',
+  '힐링': '{n}처럼 {adv} 쉬어 간 하루',
+  '우울함': '{n} 향이 {adv} 토닥여 준 하루',
+  '외로움': '{n} 향이 {adv} 곁에 있어 준 하루',
+  '피곤함': '{n}처럼 나른하지만 {adj} 하루',
+};
+
+/// 하루치 기록 [logs]로 한 줄을 만듭니다. 향수를 찾을 수 없거나 기록이 없으면 null.
+DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfumeOf) {
+  if (logs.isEmpty) return null;
+  // 그날 가장 많이 뿌린 기록(같으면 나중 기록).
+  final main = logs.reduce((a, b) {
+    if (a.total != b.total) return a.total > b.total ? a : b;
+    return a.sprayedAt.isAfter(b.sprayedAt) ? a : b;
+  });
+  final perfume = perfumeOf(main.perfumeId);
+  final notes = [...?perfume?.signature, ...?perfume?.top, ...?perfume?.middle, ...?perfume?.base];
+  if (notes.isEmpty) return null;
+
+  final day = main.sprayedAt;
+  final seed = day.year * 372 + day.month * 31 + day.day;
+  // 대표 노트 앞의 두 개 중 날짜마다 번갈아(하나뿐이면 그것).
+  final signature = perfume?.signature ?? const <String>[];
+  final pool = signature.isEmpty ? notes : signature;
+  final note = pool[seed % (pool.length < 2 ? pool.length : 2)];
+  final kind = noteInfo(note).kind;
+  final (adv, adj) = _kindWords[kind]![(seed ~/ 2) % 2];
+
+  // 기분: 대표 기록의 기분 태그 → 그날 다른 기록의 기분 태그 순.
+  String? mood;
+  for (final l in [main, ...logs.where((l) => l != main)]) {
+    for (final t in l.tags) {
+      final tag = normalizeRecordTag(t);
+      if (categoryOfRecordTag(tag) == RecordTagCategory.mood) {
+        mood = tag;
+        break;
+      }
+    }
+    if (mood != null) break;
+  }
+
+  final template = _moodTemplates[mood];
+  final String text;
+  if (template == null) {
+    text = '$note처럼 $adj 하루';
+  } else {
+    // '차분하게 차분한'처럼 같은 말이 겹치면 꾸밈말을 뺍니다.
+    final moodWord = template.split(' ').reversed.skip(1).first;
+    final sameRoot = adv.length >= 2 && moodWord.startsWith(adv.substring(0, 2));
+    text = template
+        .replaceAll('{n}', note)
+        .replaceAll(sameRoot ? '{adv} ' : '{adv}', sameRoot ? '' : adv)
+        .replaceAll('{adj}', adj);
+  }
+  return DayPhrase(text: text, note: note, kind: kind, mood: mood);
+}

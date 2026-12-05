@@ -1,0 +1,1549 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../data/avatar.dart';
+import '../data/models.dart';
+import '../pixel/avatar_sprite.dart';
+
+/// 아바타를 보여 줄 가상 좌표 영역(100×200 기준).
+abstract final class AvatarViewport {
+  static const full = Rect.fromLTWH(0, -6, 100, 208);
+
+  /// 앞모습 분사 부위는 모두 상반신에 있어 상반신만 크게 보여 줍니다.
+  static const upper = Rect.fromLTWH(0, -3, 100, 128);
+
+  /// 프로필 동그라미용 얼굴.
+  static const head = Rect.fromLTWH(23, -1, 54, 49);
+
+  /// 택틱스 꼬마 체형은 머리가 크고 아래에 있어 얼굴 영역이 다릅니다.
+  static const tacticsHead = Rect.fromLTWH(19, 9, 62, 62);
+
+  /// [viewport]가 [head]면 그림체에 맞는 얼굴 영역으로 바꿉니다.
+  static Rect resolve(Rect viewport, Avatar avatar) =>
+      viewport == head && avatar.style == AvatarStyle.tactics ? tacticsHead : viewport;
+}
+
+/// 가상 좌표를 캔버스에 맞추는 배율과 원점(비율 유지, 가운데 정렬).
+({double scale, Offset origin}) fitViewport(Size size, Rect viewport) {
+  final scale = math.min(size.width / viewport.width, size.height / viewport.height);
+  final origin =
+      Offset(
+        (size.width - viewport.width * scale) / 2,
+        (size.height - viewport.height * scale) / 2,
+      ) -
+      viewport.topLeft * scale;
+  return (scale: scale, origin: origin);
+}
+
+class AvatarView extends StatelessWidget {
+  const AvatarView({
+    super.key,
+    required this.avatar,
+    this.view = BodyView.front,
+    this.viewport = AvatarViewport.full,
+    this.fadeBottom = false,
+    this.ground = false,
+  });
+
+  final Avatar avatar;
+  final BodyView view;
+  final Rect viewport;
+  final bool fadeBottom;
+
+  /// 도트 그림체일 때 발밑 받침(택틱스 잔디 타일, HD 그림자)을 깔지.
+  final bool ground;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: AvatarPainter(
+        avatar: avatar,
+        view: view,
+        viewport: viewport,
+        fadeBottom: fadeBottom,
+        ground: ground,
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+class AvatarPainter extends CustomPainter {
+  AvatarPainter({
+    required this.avatar,
+    required this.view,
+    required this.viewport,
+    this.fadeBottom = false,
+    this.ground = false,
+  });
+
+  final Avatar avatar;
+  final BodyView view;
+  final Rect viewport;
+  final bool fadeBottom;
+  final bool ground;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fit = fitViewport(size, AvatarViewport.resolve(viewport, avatar));
+    paintAvatarInBox(
+      canvas,
+      size,
+      avatar: avatar,
+      view: view,
+      scale: fit.scale,
+      origin: fit.origin,
+      fadeBottom: fadeBottom,
+      ground: ground,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant AvatarPainter old) =>
+      old.avatar != avatar ||
+      old.view != view ||
+      old.viewport != viewport ||
+      old.fadeBottom != fadeBottom ||
+      old.ground != ground;
+}
+
+/// 캔버스 상자 안에 아바타를 그립니다. [fadeBottom]이면 아래쪽을 부드럽게 흐립니다.
+void paintAvatarInBox(
+  Canvas canvas,
+  Size size, {
+  required Avatar avatar,
+  required BodyView view,
+  required double scale,
+  required Offset origin,
+  bool fadeBottom = false,
+  bool ground = false,
+}) {
+  final bounds = Offset.zero & size;
+  canvas.save();
+  canvas.clipRect(bounds);
+  if (fadeBottom) canvas.saveLayer(bounds, Paint());
+  canvas.save();
+  canvas.translate(origin.dx, origin.dy);
+  canvas.scale(scale);
+  if (avatar.style == AvatarStyle.illustration) {
+    paintAvatarFigure(canvas, avatar, AvatarGeometry.of(avatar), view);
+  } else {
+    paintPixelAvatar(canvas, avatar, view, ground: ground);
+  }
+  canvas.restore();
+  if (fadeBottom) {
+    final band = Rect.fromLTRB(0, size.height * 0.76, size.width, size.height);
+    canvas.drawRect(
+      band,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00000000), Color(0xFF000000)],
+        ).createShader(band),
+    );
+    canvas.restore();
+  }
+  canvas.restore();
+}
+
+/// 100×200 가상 좌표에 부드러운 한국 일러스트풍 아바타를 그립니다.
+void paintAvatarFigure(Canvas canvas, Avatar a, AvatarGeometry g, BodyView view) {
+  final front = view != BodyView.back;
+  final skin = a.skin;
+  final skinLight = Color.lerp(skin, Colors.white, 0.34)!;
+  final skinShade = Color.lerp(skin, const Color(0xFF9E5A4C), 0.19)!;
+  final softLine = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.58
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..color = Color.lerp(skin, const Color(0xFF4A2C2A), 0.58)!.withValues(alpha: 0.42);
+
+  // 부드러운 발밑 그림자
+  canvas.drawOval(
+    Rect.fromCenter(center: const Offset(50, 193.5), width: g.hipHalf * 2.1, height: 5.8),
+    Paint()
+      ..color = const Color(0xFF8A7288).withValues(alpha: 0.14)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+  );
+
+  // 앞모습에서 몸 뒤로 흐르는 머리카락
+  if (front) _paintHairBehind(canvas, a, g);
+
+  // 1) 다리와 신발
+  _paintLegsAndShoes(canvas, a, g, skin, skinLight, skinShade, softLine, front);
+
+  // 2) 팔과 손(자연스럽게 가늘어지는 일러스트 곡선)
+  _paintArmsAndHands(canvas, a, g, skin, skinLight, skinShade, softLine);
+
+  // 3) 몸통 피부 + 의상(원피스 / 블라우스·스커트 / 니트·팬츠)
+  _paintTorsoAndOutfit(canvas, a, g, skin, skinLight, skinShade, softLine, front);
+
+  // 4) 목과 턱 그림자
+  final neckRect = Rect.fromLTRB(50 - g.neckHalf, g.neckTop, 50 + g.neckHalf, g.neckBottom + 1.5);
+  final neck = RRect.fromRectAndRadius(neckRect, const Radius.circular(3.5));
+  canvas.drawRRect(
+    neck,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [skinShade, skin, skinLight],
+        stops: const [0.0, 0.42, 1.0],
+      ).createShader(neckRect),
+  );
+  // 턱 아래 부드러운 음영
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset(50, g.neckTop + 2.4), width: g.neckHalf * 1.9, height: 4.5),
+    Paint()..color = skinShade.withValues(alpha: 0.45),
+  );
+
+  // 5) 귀 + 진주 이어링
+  if (front) {
+    for (final side in const [-1.0, 1.0]) {
+      final earCenter = Offset(50 + side * (g.headRx - 0.1), 23.6);
+      final ear = Rect.fromCenter(center: earCenter, width: 4.2, height: 6.0);
+      canvas.drawOval(ear, Paint()..color = skin);
+      canvas.drawOval(ear.deflate(1.15), Paint()..color = skinShade.withValues(alpha: 0.42));
+      canvas.drawOval(ear, softLine);
+      // 작은 진주 귀걸이
+      if (a.silhouette != AvatarSilhouette.masculine) {
+        final pearlCenter = Offset(earCenter.dx + side * 0.4, earCenter.dy + 2.5);
+        canvas.drawCircle(
+          pearlCenter,
+          1.25,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(-0.4, -0.4),
+              colors: const [Colors.white, Color(0xFFF6E8DF), Color(0xFFD9C0B6)],
+            ).createShader(Rect.fromCircle(center: pearlCenter, radius: 1.3)),
+        );
+      }
+    }
+  }
+
+  // 6) 얼굴형
+  final headPath = g.headPath();
+  final headBounds = Rect.fromCenter(
+    center: g.headCenter,
+    width: g.headRx * 2.1,
+    height: g.headRy * 2.1,
+  );
+  canvas.drawPath(
+    headPath,
+    Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.22, -0.32),
+        radius: 0.95,
+        colors: [skinLight, skin, Color.lerp(skin, skinShade, 0.55)!],
+        stops: const [0.0, 0.62, 1.0],
+      ).createShader(headBounds),
+  );
+  canvas.drawPath(headPath, softLine);
+
+  // 7) 눈·볼터치·입술 (앞모습)
+  if (front) _paintFace(canvas, a, g);
+
+  // 8) 머리카락(앞머리·옆머리·뒷머리·헤어 리본·엔젤링 광택)
+  _paintHair(canvas, a, g, front);
+}
+
+void _paintLegsAndShoes(
+  Canvas canvas,
+  Avatar a,
+  AvatarGeometry g,
+  Color skin,
+  Color skinLight,
+  Color skinShade,
+  Paint softLine,
+  bool front,
+) {
+  final isPants = a.outfit == AvatarOutfit.knitPants;
+  final bottomLight = Color.lerp(a.bottom, Colors.white, 0.16)!;
+  final bottomDark = Color.lerp(a.bottom, const Color(0xFF282032), 0.18)!;
+  final bottomOutline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.55
+    ..color = Color.lerp(a.bottom, const Color(0xFF2B2030), 0.5)!.withValues(alpha: 0.35);
+
+  for (final side in const [-1.0, 1.0]) {
+    final hip = g.hipJoint(side);
+    final knee = g.knee(side);
+    final ankle = g.ankle(side);
+    final foot = g.foot(side);
+
+    final topHalf = g.legWidth * (isPants ? 0.62 : 0.50);
+    final kneeHalf = g.legWidth * (isPants ? 0.50 : 0.36);
+    final ankleHalf = g.legWidth * (isPants ? 0.45 : 0.27);
+
+    final legPath = Path()
+      ..moveTo(hip.dx - topHalf, hip.dy)
+      ..cubicTo(
+        hip.dx - topHalf * 1.02,
+        (hip.dy + knee.dy) * 0.5,
+        knee.dx - kneeHalf * 1.02,
+        knee.dy - 6,
+        knee.dx - kneeHalf,
+        knee.dy,
+      )
+      ..cubicTo(
+        knee.dx - kneeHalf * 1.06,
+        knee.dy + 12,
+        ankle.dx - ankleHalf * 1.15,
+        ankle.dy - 8,
+        ankle.dx - ankleHalf,
+        ankle.dy + 1.5,
+      )
+      ..lineTo(ankle.dx + ankleHalf, ankle.dy + 1.5)
+      ..cubicTo(
+        ankle.dx + ankleHalf * 1.15,
+        ankle.dy - 8,
+        knee.dx + kneeHalf * 1.06,
+        knee.dy + 12,
+        knee.dx + kneeHalf,
+        knee.dy,
+      )
+      ..cubicTo(
+        knee.dx + kneeHalf * 1.02,
+        knee.dy - 6,
+        hip.dx + topHalf * 1.02,
+        (hip.dy + knee.dy) * 0.5,
+        hip.dx + topHalf,
+        hip.dy,
+      )
+      ..close();
+
+    if (isPants) {
+      canvas.drawPath(
+        legPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [bottomLight, a.bottom, bottomDark],
+          ).createShader(Rect.fromLTRB(hip.dx - 10, hip.dy, hip.dx + 10, ankle.dy)),
+      );
+      canvas.drawPath(legPath, bottomOutline);
+      // 발목 피부 살짝 보임
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: ankle + const Offset(0, 2.2),
+            width: ankleHalf * 1.35,
+            height: 4.4,
+          ),
+          const Radius.circular(2),
+        ),
+        Paint()..color = skin,
+      );
+    } else {
+      canvas.drawPath(
+        legPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [skinShade, skinLight, skinShade],
+          ).createShader(Rect.fromLTRB(hip.dx - 8, hip.dy, hip.dx + 8, ankle.dy)),
+      );
+      // 무릎 은은한 복숭아빛 음영
+      canvas.drawOval(
+        Rect.fromCenter(center: knee, width: kneeHalf * 1.1, height: 3.6),
+        Paint()..color = const Color(0xFFE89088).withValues(alpha: 0.16),
+      );
+      canvas.drawPath(legPath, softLine);
+
+      // 귀여운 화이트 앵클 양말
+      final sockRect = Rect.fromLTRB(
+        ankle.dx - ankleHalf * 1.08,
+        ankle.dy - 4.8,
+        ankle.dx + ankleHalf * 1.08,
+        ankle.dy + 4.5,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(sockRect, const Radius.circular(2.2)),
+        Paint()..color = const Color(0xFFFFFBF8),
+      );
+      canvas.drawLine(
+        Offset(sockRect.left + 0.5, sockRect.top + 1.2),
+        Offset(sockRect.right - 0.5, sockRect.top + 1.2),
+        Paint()
+          ..strokeWidth = 0.5
+          ..color = const Color(0xFFD9CBD4),
+      );
+    }
+
+    // 메리제인 / 로퍼 플랫 슈즈
+    final shoeBase = a.outfit == AvatarOutfit.onePiece
+        ? Color.lerp(a.top, const Color(0xFF3A2530), 0.58)!
+        : const Color(0xFF473742);
+    final shoeRect = Rect.fromCenter(
+      center: foot + Offset(side * 0.4, 0.2),
+      width: g.legWidth * 0.96,
+      height: 6.6,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(shoeRect, const Radius.circular(3.3)),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(shoeBase, Colors.white, 0.18)!, shoeBase],
+        ).createShader(shoeRect),
+    );
+    // 발등 컷아웃 + 메리제인 스트랩 (앞모습)
+    if (front && !isPants) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: foot + Offset(side * 0.2, -1.6),
+          width: g.legWidth * 0.54,
+          height: 3.0,
+        ),
+        Paint()..color = const Color(0xFFFFFBF8),
+      );
+      canvas.drawLine(
+        Offset(shoeRect.left + 1.2, foot.dy - 1.2),
+        Offset(shoeRect.right - 1.2, foot.dy - 1.2),
+        Paint()
+          ..strokeWidth = 0.85
+          ..color = shoeBase,
+      );
+    }
+    // 구두 반짝임
+    canvas.drawOval(
+      Rect.fromCenter(center: foot + Offset(side * 0.4 - 1.2, 0.8), width: 2.0, height: 1.0),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+  }
+}
+
+void _paintArmsAndHands(
+  Canvas canvas,
+  Avatar a,
+  AvatarGeometry g,
+  Color skin,
+  Color skinLight,
+  Color skinShade,
+  Paint softLine,
+) {
+  for (final side in const [-1.0, 1.0]) {
+    final s = g.shoulderJoint(side);
+    final e = g.elbow(side);
+    final w = g.wrist(side);
+    final h = g.hand(side);
+
+    final rS = g.armWidth * 0.50;
+    final rE = g.armWidth * 0.40;
+    final rW = g.armWidth * 0.30;
+
+    Offset perp(Offset a0, Offset b0) {
+      final d = b0 - a0;
+      final len = d.distance == 0 ? 1.0 : d.distance;
+      return Offset(-d.dy / len, d.dx / len);
+    }
+
+    final n1 = perp(s, e);
+    final n2 = perp(e, w);
+    final nMid = Offset((n1.dx + n2.dx) * 0.5, (n1.dy + n2.dy) * 0.5);
+    // 손목이 손 안쪽까지 매끄럽게 이어지도록 약간 연장
+    final wJoin = Offset.lerp(w, h, 0.38)!;
+
+    final armPath = Path()
+      ..moveTo(s.dx + n1.dx * rS, s.dy + n1.dy * rS)
+      ..quadraticBezierTo(
+        e.dx + nMid.dx * rE,
+        e.dy + nMid.dy * rE,
+        wJoin.dx + n2.dx * rW,
+        wJoin.dy + n2.dy * rW,
+      )
+      ..lineTo(wJoin.dx - n2.dx * rW, wJoin.dy - n2.dy * rW)
+      ..quadraticBezierTo(
+        e.dx - nMid.dx * rE,
+        e.dy - nMid.dy * rE,
+        s.dx - n1.dx * rS,
+        s.dy - n1.dy * rS,
+      )
+      ..close();
+
+    // 팔+손 통합 외곽선 효과를 위해 손 먼저 채우고, 팔+손을 매끄럽게 겹쳐 그림
+    final armFill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [skinLight, skin, skinShade],
+      ).createShader(Rect.fromPoints(s, h).inflate(6));
+
+    // 팔 좌·우 외곽선만 그려 손목에 가로 절단선이 생기지 않게 함
+    canvas.drawPath(armPath, armFill);
+    canvas.drawPath(
+      Path()
+        ..moveTo(s.dx + n1.dx * rS, s.dy + n1.dy * rS)
+        ..quadraticBezierTo(
+          e.dx + nMid.dx * rE,
+          e.dy + nMid.dy * rE,
+          wJoin.dx + n2.dx * rW,
+          wJoin.dy + n2.dy * rW,
+        ),
+      softLine,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(s.dx - n1.dx * rS, s.dy - n1.dy * rS)
+        ..quadraticBezierTo(
+          e.dx - nMid.dx * rE,
+          e.dy - nMid.dy * rE,
+          wJoin.dx - n2.dx * rW,
+          wJoin.dy - n2.dy * rW,
+        ),
+      softLine,
+    );
+
+    // 손(손목에 자연스럽게 이어지는 부드러운 타원 + 엄지)
+    canvas.save();
+    canvas.translate(h.dx, h.dy);
+    canvas.rotate(-side * 0.10);
+    final handRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: g.armWidth * 0.76,
+      height: g.armWidth * 1.18,
+    );
+    canvas.drawOval(handRect, Paint()..color = skin);
+    canvas.drawArc(handRect, -math.pi * 0.15, math.pi * 1.3, false, softLine);
+    // 엄지 실루엣
+    final thumb = Rect.fromCenter(
+      center: Offset(-side * g.armWidth * 0.30, -0.6),
+      width: 2.0,
+      height: 3.2,
+    );
+    canvas.drawOval(thumb, Paint()..color = skin);
+    canvas.restore();
+  }
+}
+
+void _paintTorsoAndOutfit(
+  Canvas canvas,
+  Avatar a,
+  AvatarGeometry g,
+  Color skin,
+  Color skinLight,
+  Color skinShade,
+  Paint softLine,
+  bool front,
+) {
+  final torso = g.torsoPath();
+  // 몸통 피부(어깨·쇄골·가슴 위쪽이 자연스럽게 보이도록)
+  canvas.drawPath(
+    torso,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [skinLight, skin, skinShade],
+      ).createShader(const Rect.fromLTWH(24, 44, 52, 74)),
+  );
+  canvas.drawPath(torso, softLine);
+
+  // 앞모습 쇄골 디테일
+  if (front) {
+    final collarPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.65
+      ..strokeCap = StrokeCap.round
+      ..color = skinShade.withValues(alpha: 0.62);
+    for (final side in const [-1.0, 1.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(50 + side * 2.2, 51.0)
+          ..quadraticBezierTo(
+            50 + side * g.shoulderHalf * 0.34,
+            51.8,
+            50 + side * g.shoulderHalf * 0.62,
+            50.0,
+          ),
+        collarPaint,
+      );
+    }
+  }
+
+  final topLight = Color.lerp(a.top, Colors.white, 0.24)!;
+  final topDark = Color.lerp(a.top, const Color(0xFF472A38), 0.16)!;
+  final topLine = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.55
+    ..strokeJoin = StrokeJoin.round
+    ..color = Color.lerp(a.top, const Color(0xFF3E2634), 0.55)!.withValues(alpha: 0.38);
+
+  final botLight = Color.lerp(a.bottom, Colors.white, 0.2)!;
+  final botDark = Color.lerp(a.bottom, const Color(0xFF34273C), 0.16)!;
+  final botLine = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.55
+    ..strokeJoin = StrokeJoin.round
+    ..color = Color.lerp(a.bottom, const Color(0xFF32243A), 0.55)!.withValues(alpha: 0.38);
+
+  // 상의 퍼프 슬리브(원피스·블라우스) 또는 보트넥 반소매(니트)
+  for (final side in const [-1.0, 1.0]) {
+    final sj = g.shoulderJoint(side);
+    if (a.outfit == AvatarOutfit.knitPants) {
+      final sleeveRect = Rect.fromCenter(
+        center: Offset(sj.dx + side * 1.8, sj.dy + 4.8),
+        width: g.armWidth * 1.25,
+        height: 14.5,
+      );
+      canvas.save();
+      canvas.translate(sleeveRect.center.dx, sleeveRect.center.dy);
+      canvas.rotate(-side * 0.12);
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: sleeveRect.width, height: sleeveRect.height),
+        const Radius.circular(4.2),
+      );
+      canvas.drawRRect(r, Paint()..color = a.top);
+      canvas.drawRRect(r, topLine);
+      canvas.restore();
+    } else {
+      // 귀여운 퍼프 소매(어깨 볼륨 + 팔꿈치·손목은 시원하게 노출!)
+      final puff = Path()
+        ..moveTo(50 + side * (g.shoulderHalf * 0.56), 49.0)
+        ..cubicTo(
+          50 + side * (g.shoulderHalf + 4.2),
+          48.0,
+          50 + side * (g.shoulderHalf + 5.8),
+          57.0,
+          50 + side * (g.shoulderHalf + 3.6),
+          63.5,
+        )
+        ..quadraticBezierTo(
+          50 + side * (g.shoulderHalf + 0.5),
+          64.8,
+          50 + side * (g.shoulderHalf - 2.6),
+          62.0,
+        )
+        ..close();
+      canvas.drawPath(
+        puff,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(-side * 0.25, -0.35),
+            colors: [topLight, a.top, topDark],
+          ).createShader(puff.getBounds()),
+      );
+      canvas.drawPath(puff, topLine);
+    }
+  }
+
+  // 몸통 위 상의 영역(네크라인 아래)
+  final neckDepth = switch (a.outfit) {
+    AvatarOutfit.onePiece => front ? 61.5 : 53.5,
+    AvatarOutfit.blouseSkirt => front ? 59.5 : 53.0,
+    AvatarOutfit.knitPants => front ? 56.5 : 52.5,
+  };
+  final topBottom = a.outfit == AvatarOutfit.knitPants ? g.waistY + 5.5 : g.waistY + 1.0;
+
+  canvas.save();
+  canvas.clipPath(torso);
+  final bodice = Path()
+    ..moveTo(0, 48)
+    ..lineTo(50 - g.shoulderHalf * 0.54, 48.8)
+    ..quadraticBezierTo(50, neckDepth, 50 + g.shoulderHalf * 0.54, 48.8)
+    ..lineTo(100, 48)
+    ..lineTo(100, topBottom)
+    ..lineTo(0, topBottom)
+    ..close();
+  canvas.drawPath(
+    bodice,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [topLight, a.top, topDark],
+      ).createShader(const Rect.fromLTWH(20, 48, 60, 50)),
+  );
+
+  // 니트·팬츠의 하이웨이스트 바지 상단
+  if (a.outfit == AvatarOutfit.knitPants) {
+    canvas.drawRect(
+      Rect.fromLTRB(0, g.waistY + 2.5, 100, 122),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [botLight, a.bottom, botDark],
+        ).createShader(Rect.fromLTRB(20, g.waistY, 80, 120)),
+    );
+    // 슬림 벨트
+    canvas.drawRect(
+      Rect.fromLTRB(0, g.waistY + 2.5, 100, g.waistY + 5.8),
+      Paint()..color = Color.lerp(a.bottom, const Color(0xFF2D2228), 0.32)!,
+    );
+    if (front) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(50, g.waistY + 4.2), width: 4.8, height: 3.4),
+          const Radius.circular(1),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.85
+          ..color = const Color(0xFFEBD2A0),
+      );
+    }
+  }
+  canvas.restore();
+
+  // 네크라인 디테일 (레이스 테두리 / 피터팬 카라 / 진주 단추)
+  if (front) {
+    if (a.outfit == AvatarOutfit.onePiece) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(50 - g.shoulderHalf * 0.50, 50.6)
+          ..quadraticBezierTo(50, neckDepth - 0.8, 50 + g.shoulderHalf * 0.50, 50.6),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.15
+          ..color = Colors.white.withValues(alpha: 0.62),
+      );
+    } else if (a.outfit == AvatarOutfit.blouseSkirt) {
+      // 귀여운 라운드 카라
+      for (final side in const [-1.0, 1.0]) {
+        final collar = Path()
+          ..moveTo(50, 54.8)
+          ..quadraticBezierTo(
+            50 + side * g.shoulderHalf * 0.28,
+            60.5,
+            50 + side * g.shoulderHalf * 0.54,
+            51.0,
+          )
+          ..quadraticBezierTo(50 + side * g.shoulderHalf * 0.30, 52.2, 50, 54.8)
+          ..close();
+        canvas.drawPath(collar, Paint()..color = Colors.white.withValues(alpha: 0.88));
+        canvas.drawPath(collar, topLine);
+      }
+      // 작은 진주 단추 3개
+      for (final y in const [64.0, 72.5, 81.0]) {
+        canvas.drawCircle(Offset(50, y), 1.05, Paint()..color = const Color(0xFFFFFCF8));
+        canvas.drawCircle(
+          Offset(50, y),
+          1.05,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.35
+            ..color = topDark.withValues(alpha: 0.45),
+        );
+      }
+    } else {
+      // 니트 진주 단추
+      for (final y in const [62.0, 71.0, 80.0, 88.5]) {
+        canvas.drawCircle(Offset(50, y), 1.0, Paint()..color = const Color(0xFFFFF9F2));
+      }
+    }
+  }
+
+  // 플레어 스커트 / 원피스 치마 자락 (몸통 바깥으로 자연스럽게 퍼지는 A라인!)
+  if (a.outfit == AvatarOutfit.onePiece || a.outfit == AvatarOutfit.blouseSkirt) {
+    final isOnePiece = a.outfit == AvatarOutfit.onePiece;
+    final skirtColor = isOnePiece ? a.top : a.bottom;
+    final sLight = isOnePiece ? topLight : botLight;
+    final sDark = isOnePiece ? topDark : botDark;
+    final sLine = isOnePiece ? topLine : botLine;
+
+    final skirtTop = g.waistY - 0.5;
+    final skirtBottom = isOnePiece ? 136.0 : 129.0;
+    final hemHalf = g.hipHalf + (isOnePiece ? 8.5 : 6.5);
+
+    final skirt = Path()
+      ..moveTo(50 - g.waistHalf - 0.4, skirtTop)
+      ..cubicTo(
+        50 - g.hipHalf - 3.5,
+        skirtTop + 14,
+        50 - hemHalf + 1.0,
+        skirtBottom - 8,
+        50 - hemHalf,
+        skirtBottom,
+      )
+      ..quadraticBezierTo(50 - hemHalf * 0.5, skirtBottom + 2.6, 50, skirtBottom + 1.4)
+      ..quadraticBezierTo(50 + hemHalf * 0.5, skirtBottom + 2.6, 50 + hemHalf, skirtBottom)
+      ..cubicTo(
+        50 + hemHalf - 1.0,
+        skirtBottom - 8,
+        50 + g.hipHalf + 3.5,
+        skirtTop + 14,
+        50 + g.waistHalf + 0.4,
+        skirtTop,
+      )
+      ..close();
+
+    canvas.drawPath(
+      skirt,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [sLight, skirtColor, sDark],
+        ).createShader(Rect.fromLTRB(50 - hemHalf, skirtTop, 50 + hemHalf, skirtBottom + 3)),
+    );
+
+    // 부드러운 주름 음영
+    final pleatPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.75
+      ..strokeCap = StrokeCap.round
+      ..color = sDark.withValues(alpha: 0.36);
+    for (final frac in const [-0.62, -0.26, 0.26, 0.62]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(50 + g.waistHalf * frac * 0.85, skirtTop + 4)
+          ..quadraticBezierTo(
+            50 + hemHalf * frac * 0.92,
+            (skirtTop + skirtBottom) * 0.54,
+            50 + hemHalf * frac,
+            skirtBottom + 0.8,
+          ),
+        pleatPaint,
+      );
+    }
+
+    // 원피스 치마 밑단 은은한 쉬폰 레이스 라인
+    if (isOnePiece) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(50 - hemHalf + 1.5, skirtBottom - 2.6)
+          ..quadraticBezierTo(50, skirtBottom - 0.6, 50 + hemHalf - 1.5, skirtBottom - 2.6),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.85
+          ..color = Colors.white.withValues(alpha: 0.48),
+      );
+    }
+    canvas.drawPath(skirt, sLine);
+
+    // 허리 리본(원피스) 또는 하이웨이스트 밴드(블라우스·스커트)
+    final bandColor = isOnePiece
+        ? Color.lerp(a.bottom, a.top, 0.28)!
+        : Color.lerp(a.bottom, Colors.black, 0.06)!;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(
+          50 - g.waistHalf - 0.5,
+          skirtTop - 1.4,
+          50 + g.waistHalf + 0.5,
+          skirtTop + 2.6,
+        ),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = bandColor,
+    );
+    if (isOnePiece) {
+      _paintRibbonBow(canvas, Offset(50, skirtTop + 0.8), 4.6, bandColor);
+    }
+  }
+}
+
+/// 작은 벨벳 리본(허리·머리 장식 공용).
+void _paintRibbonBow(Canvas canvas, Offset c, double s, Color color) {
+  final dark = Color.lerp(color, const Color(0xFF3A1E2B), 0.25)!;
+  final light = Color.lerp(color, Colors.white, 0.25)!;
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.45
+    ..color = dark.withValues(alpha: 0.45);
+
+  // 리본 꼬리
+  for (final side in const [-1.0, 1.0]) {
+    final tail = Path()
+      ..moveTo(c.dx, c.dy + 0.5)
+      ..quadraticBezierTo(
+        c.dx + side * s * 0.5,
+        c.dy + s * 0.9,
+        c.dx + side * s * 0.72,
+        c.dy + s * 1.55,
+      )
+      ..lineTo(c.dx + side * s * 0.34, c.dy + s * 1.45)
+      ..quadraticBezierTo(c.dx + side * s * 0.2, c.dy + s * 0.8, c.dx, c.dy + 0.8)
+      ..close();
+    canvas.drawPath(tail, Paint()..color = dark);
+    canvas.drawPath(tail, outline);
+  }
+  // 리본 고리 양쪽
+  for (final side in const [-1.0, 1.0]) {
+    final loop = Path()
+      ..moveTo(c.dx, c.dy)
+      ..cubicTo(
+        c.dx + side * s * 0.7,
+        c.dy - s * 0.75,
+        c.dx + side * s * 1.25,
+        c.dy - s * 0.2,
+        c.dx + side * s * 1.08,
+        c.dy + s * 0.38,
+      )
+      ..cubicTo(
+        c.dx + side * s * 0.85,
+        c.dy + s * 0.72,
+        c.dx + side * s * 0.32,
+        c.dy + s * 0.25,
+        c.dx,
+        c.dy + 0.3,
+      )
+      ..close();
+    canvas.drawPath(
+      loop,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [light, color],
+        ).createShader(loop.getBounds()),
+    );
+    canvas.drawPath(loop, outline);
+  }
+  canvas.drawCircle(c + const Offset(0, 0.2), s * 0.24, Paint()..color = light);
+  canvas.drawCircle(c + const Offset(0, 0.2), s * 0.24, outline);
+}
+
+void _paintFace(Canvas canvas, Avatar a, AvatarGeometry g) {
+  final cx = g.headCenter.dx;
+  final eyeY = g.headCenter.dy + 2.4;
+  final eyeDx = 5.2;
+  const lashInk = Color(0xFF332026);
+  final irisTop = Color.lerp(a.hairTone, const Color(0xFF281822), 0.55)!;
+  final irisBottom = Color.lerp(a.hairTone, const Color(0xFFE6A290), 0.48)!;
+
+  for (final side in const [-1.0, 1.0]) {
+    final e = Offset(cx + side * eyeDx, eyeY);
+
+    // 1) 부드러운 복숭아빛 볼터치(눈 바깥쪽 아래로 포근하게 번짐)
+    final blushCenter = Offset(cx + side * 7.8, eyeY + 4.0);
+    canvas.drawOval(
+      Rect.fromCenter(center: blushCenter, width: 6.2, height: 3.5),
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFF68DA6).withValues(alpha: 0.44),
+            const Color(0xFFF68DA6).withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCenter(center: blushCenter, width: 6.8, height: 4.2)),
+    );
+    // 작은 하이라이트 점
+    canvas.drawCircle(
+      blushCenter + Offset(side * 0.95, -0.4),
+      0.45,
+      Paint()..color = Colors.white.withValues(alpha: 0.62),
+    );
+
+    // 2) 눈 흰자
+    final eyeOval = Rect.fromCenter(center: e, width: 4.6, height: 4.7);
+    canvas.drawOval(eyeOval, Paint()..color = const Color(0xFFFFFCF9));
+
+    // 3) 또렷하고 촉촉한 보석 눈동자
+    final irisRect = Rect.fromCenter(center: e + const Offset(0, 0.14), width: 3.75, height: 4.2);
+    canvas.drawOval(
+      irisRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [irisTop, irisTop, irisBottom],
+          stops: const [0.0, 0.46, 1.0],
+        ).createShader(irisRect),
+    );
+    canvas.drawCircle(
+      e + const Offset(0, 0.28),
+      1.15,
+      Paint()..color = const Color(0xFF1F1218).withValues(alpha: 0.85),
+    );
+    // 하단 맑은 반사광
+    canvas.drawArc(
+      irisRect.deflate(0.6),
+      math.pi * 0.18,
+      math.pi * 0.64,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.72
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.42),
+    );
+    // 큰 메인 캐치라이트 + 작은 서브 스파클
+    canvas.drawCircle(e + const Offset(-0.85, -0.88), 0.86, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      e + const Offset(0.78, 0.86),
+      0.40,
+      Paint()..color = Colors.white.withValues(alpha: 0.92),
+    );
+
+    // 4) 부드러운 곡선 아이라인 + 속눈썹 꼬리
+    final lash = Path()
+      ..moveTo(e.dx - side * 2.35, e.dy - 0.45)
+      ..quadraticBezierTo(e.dx, e.dy - 2.9, e.dx + side * 2.45, e.dy - 0.85)
+      ..lineTo(e.dx + side * 3.15, e.dy - 1.45);
+    canvas.drawPath(
+      lash,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.05
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = lashInk,
+    );
+    // 쌍꺼풀 라인
+    canvas.drawPath(
+      Path()
+        ..moveTo(e.dx - side * 1.65, e.dy - 2.85)
+        ..quadraticBezierTo(e.dx + side * 0.1, e.dy - 3.55, e.dx + side * 1.85, e.dy - 2.65),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.38
+        ..strokeCap = StrokeCap.round
+        ..color = Color.lerp(a.skin, lashInk, 0.36)!.withValues(alpha: 0.42),
+    );
+
+    // 5) 부드러운 아치형 눈썹
+    canvas.drawPath(
+      Path()
+        ..moveTo(e.dx - side * 2.1, e.dy - 4.15)
+        ..quadraticBezierTo(e.dx + side * 0.15, e.dy - 4.95, e.dx + side * 2.25, e.dy - 3.95),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.72
+        ..strokeCap = StrokeCap.round
+        ..color = Color.lerp(a.hairTone, lashInk, 0.22)!.withValues(alpha: 0.78),
+    );
+  }
+
+  // 6) 오똑하고 작은 코 포인트
+  canvas.drawCircle(
+    Offset(cx, eyeY + 3.0),
+    0.42,
+    Paint()..color = Color.lerp(a.skin, const Color(0xFF7D453D), 0.38)!.withValues(alpha: 0.5),
+  );
+
+  // 7) 앙증맞은 코랄 립 + 미소
+  final mouthY = eyeY + 6.0;
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset(cx, mouthY + 0.45), width: 3.6, height: 1.55),
+    Paint()..color = const Color(0xFFED8190).withValues(alpha: 0.58),
+  );
+  canvas.drawPath(
+    Path()
+      ..moveTo(cx - 2.1, mouthY - 0.15)
+      ..quadraticBezierTo(cx, mouthY + 1.35, cx + 2.1, mouthY - 0.15),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.72
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFB35362),
+  );
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset(cx + 0.55, mouthY + 0.6), width: 1.0, height: 0.42),
+    Paint()..color = Colors.white.withValues(alpha: 0.7),
+  );
+}
+
+Paint _hairPaint(Color c, {Rect? bounds}) => Paint()
+  ..shader = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color.lerp(c, Colors.white, 0.18)!, c, Color.lerp(c, const Color(0xFF1E131A), 0.18)!],
+    stops: const [0.0, 0.45, 1.0],
+  ).createShader(bounds ?? const Rect.fromLTWH(28, 0, 44, 74));
+
+Paint _hairOutline(Color c) => Paint()
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = 0.55
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round
+  ..color = Color.lerp(c, const Color(0xFF1A1016), 0.55)!.withValues(alpha: 0.42);
+
+/// 앞모습에서 몸 뒤로 흐르는 머리카락.
+void _paintHairBehind(Canvas canvas, Avatar a, AvatarGeometry g) {
+  final hair = _hairPaint(a.hairTone);
+  final darkHair = Paint()..color = Color.lerp(a.hairTone, const Color(0xFF1C1218), 0.2)!;
+  final outline = _hairOutline(a.hairTone);
+  final cx = g.headCenter.dx;
+
+  switch (a.hair) {
+    case HairStyle.wave:
+      final back = Path()
+        ..moveTo(cx - 15.0, 15)
+        ..cubicTo(cx - 22.0, 26, cx - 17.5, 38, cx - 23.0, 50)
+        ..cubicTo(cx - 26.0, 59, cx - 19.5, 70, cx - 14.0, 76.5)
+        ..quadraticBezierTo(cx - 5.5, 79.5, cx, 77.5)
+        ..quadraticBezierTo(cx + 5.5, 79.5, cx + 14.0, 76.5)
+        ..cubicTo(cx + 19.5, 70, cx + 26.0, 59, cx + 23.0, 50)
+        ..cubicTo(cx + 17.5, 38, cx + 22.0, 26, cx + 15.0, 15)
+        ..close();
+      canvas.drawPath(back, darkHair);
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+
+    case HairStyle.long:
+      final back = Path()
+        ..moveTo(cx - 14.5, 15)
+        ..cubicTo(cx - 17.5, 34, cx - 18.2, 54, cx - 16.5, 74)
+        ..quadraticBezierTo(cx, 79.5, cx + 16.5, 74)
+        ..cubicTo(cx + 18.2, 54, cx + 17.5, 34, cx + 14.5, 15)
+        ..close();
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+
+    case HairStyle.halfUp:
+      final back = Path()
+        ..moveTo(cx - 14.0, 18)
+        ..cubicTo(cx - 18.5, 32, cx - 15.8, 46, cx - 18.8, 60)
+        ..cubicTo(cx - 19.5, 68, cx - 13.0, 74, cx, 75.5)
+        ..cubicTo(cx + 13.0, 74, cx + 19.5, 68, cx + 18.8, 60)
+        ..cubicTo(cx + 15.8, 46, cx + 18.5, 32, cx + 14.0, 18)
+        ..close();
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+
+    case HairStyle.bob:
+      final back = Path()
+        ..moveTo(cx - 14.2, 16)
+        ..cubicTo(cx - 18.4, 24, cx - 17.8, 36.5, cx - 12.2, 41.5)
+        ..quadraticBezierTo(cx, 44.0, cx + 12.2, 41.5)
+        ..cubicTo(cx + 17.8, 36.5, cx + 18.4, 24, cx + 14.2, 16)
+        ..close();
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+
+    case HairStyle.ponytail:
+      // 오른쪽 뒤로 우아하게 흐르는 포니테일
+      final tail = Path()
+        ..moveTo(cx + 9.5, 16.5)
+        ..cubicTo(cx + 21.5, 18.5, cx + 23.5, 35.0, cx + 18.5, 53.0)
+        ..cubicTo(cx + 15.5, 55.5, cx + 12.0, 50.5, cx + 13.2, 40.0)
+        ..cubicTo(cx + 13.8, 31.0, cx + 11.5, 24.5, cx + 8.0, 21.0)
+        ..close();
+      canvas.drawPath(tail, hair);
+      canvas.drawPath(tail, outline);
+
+    case HairStyle.bun:
+      final bun = Rect.fromCenter(center: Offset(cx, 5.2), width: 13.8, height: 11.2);
+      canvas.drawOval(bun, hair);
+      canvas.drawOval(bun, outline);
+      // 스크런치
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(cx, 9.2), width: 11.0, height: 2.8),
+          const Radius.circular(1.4),
+        ),
+        Paint()..color = Color.lerp(a.top, Colors.white, 0.12)!,
+      );
+
+    case HairStyle.twinBun:
+      for (final side in const [-1.0, 1.0]) {
+        final c = Offset(cx + side * 12.8, 9.6);
+        final bun = Rect.fromCenter(center: c, width: 10.6, height: 10.2);
+        canvas.drawOval(bun, hair);
+        canvas.drawOval(bun, outline);
+        _paintRibbonBow(canvas, Offset(cx + side * 10.5, 13.2), 2.5, a.top);
+      }
+
+    case HairStyle.curly:
+      _paintCurlyCloud(canvas, hair, outline, g, isBack: true);
+
+    case HairStyle.short || HairStyle.buzz:
+      break;
+  }
+}
+
+void _paintHair(Canvas canvas, Avatar a, AvatarGeometry g, bool front) {
+  final hair = _hairPaint(a.hairTone);
+  final outline = _hairOutline(a.hairTone);
+  final cx = g.headCenter.dx;
+  final cy = g.headCenter.dy;
+
+  if (!front) {
+    _paintHairBackView(canvas, a, g, hair, outline);
+    return;
+  }
+
+  // 앞모습: 크라운 볼륨 + 스타일별 시스루 앞머리·얼굴 옆 애교머리
+  switch (a.hair) {
+    case HairStyle.buzz:
+      canvas.save();
+      canvas.clipPath(g.headPath());
+      canvas.drawRect(
+        Rect.fromLTRB(0, 0, 100, cy - 5.2),
+        Paint()..color = a.hairTone.withValues(alpha: 0.65),
+      );
+      canvas.restore();
+      return;
+
+    case HairStyle.wave || HairStyle.long || HairStyle.halfUp:
+      _paintCrown(canvas, g, hair, outline);
+      _paintSeeThroughBangs(canvas, g, hair, outline, a.hairTone);
+      _paintSideLocks(
+        canvas,
+        g,
+        hair,
+        outline,
+        bottomY: a.hair == HairStyle.long ? 54 : 50,
+        curlIn: true,
+      );
+      if (a.hair == HairStyle.halfUp) {
+        // 반묶음 상단 작은 리본 장식
+        _paintRibbonBow(canvas, Offset(cx + 8.8, 12.2), 2.8, a.top);
+      }
+
+    case HairStyle.bob:
+      _paintCrown(canvas, g, hair, outline);
+      _paintSeeThroughBangs(canvas, g, hair, outline, a.hairTone);
+      _paintBobSides(canvas, g, hair, outline);
+
+    case HairStyle.ponytail || HairStyle.bun || HairStyle.twinBun:
+      _paintCrown(canvas, g, hair, outline, sleek: true);
+      _paintSeeThroughBangs(canvas, g, hair, outline, a.hairTone, airy: true);
+      _paintSoftTendrils(canvas, g, hair, outline);
+
+    case HairStyle.short:
+      _paintCrown(canvas, g, hair, outline);
+      _paintSideSweptBangs(canvas, g, hair, outline);
+      for (final side in const [-1.0, 1.0]) {
+        final tuck = Path()
+          ..moveTo(cx + side * 12.6, 13.5)
+          ..quadraticBezierTo(cx + side * 15.2, 20.5, cx + side * 13.0, 27.5)
+          ..quadraticBezierTo(cx + side * 11.4, 22.0, cx + side * 12.0, 15.0)
+          ..close();
+        canvas.drawPath(tuck, hair);
+      }
+
+    case HairStyle.curly:
+      _paintCrown(canvas, g, hair, outline);
+      _paintCurlyCloud(canvas, hair, outline, g, isBack: false);
+      _paintSeeThroughBangs(canvas, g, hair, outline, a.hairTone, airy: true);
+  }
+
+  _paintAngelRingShine(canvas, g);
+}
+
+void _paintHairBackView(Canvas canvas, Avatar a, AvatarGeometry g, Paint hair, Paint outline) {
+  final cx = g.headCenter.dx;
+  final headFull = Rect.fromCenter(
+    center: g.headCenter + const Offset(0, -0.8),
+    width: g.headRx * 2 + 3.2,
+    height: g.headRy * 2 + 2.6,
+  );
+
+  void baseCap(double bottomY) {
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(0, -10, 100, bottomY));
+    canvas.drawOval(headFull, hair);
+    canvas.restore();
+    canvas.drawArc(headFull, math.pi * 0.92, math.pi * 1.16, false, outline);
+  }
+
+  switch (a.hair) {
+    case HairStyle.buzz:
+      canvas.save();
+      canvas.clipPath(g.headPath());
+      canvas.drawRect(
+        const Rect.fromLTRB(0, 0, 100, 31),
+        Paint()..color = a.hairTone.withValues(alpha: 0.65),
+      );
+      canvas.restore();
+      return;
+
+    case HairStyle.wave:
+      final back = Path()
+        ..moveTo(cx - 15.0, 19)
+        ..cubicTo(cx - 15.5, 5, cx + 15.5, 5, cx + 15.0, 19)
+        ..cubicTo(cx + 19.2, 34, cx + 15.8, 48, cx + 19.6, 61)
+        ..cubicTo(cx + 20.5, 69, cx + 13.5, 76, cx, 78.5)
+        ..cubicTo(cx - 13.5, 76, cx - 20.5, 69, cx - 19.6, 61)
+        ..cubicTo(cx - 15.8, 48, cx - 19.2, 34, cx - 15.0, 19)
+        ..close();
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+      // 부드러운 웨이브 결 라인
+      final waveLine = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..strokeCap = StrokeCap.round
+        ..color = Color.lerp(a.hairTone, Colors.white, 0.25)!.withValues(alpha: 0.28);
+      for (final dx in const [-8.5, 0.0, 8.5]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(cx + dx, 30)
+            ..cubicTo(cx + dx + 3.5, 44, cx + dx - 3.5, 58, cx + dx + 1.5, 72),
+          waveLine,
+        );
+      }
+
+    case HairStyle.long:
+      final back = Path()
+        ..moveTo(cx - 15.0, 19)
+        ..cubicTo(cx - 15.2, 5, cx + 15.2, 5, cx + 15.0, 19)
+        ..cubicTo(cx + 17.8, 38, cx + 18.0, 58, cx + 16.2, 76)
+        ..quadraticBezierTo(cx, 81.0, cx - 16.2, 76)
+        ..cubicTo(cx - 18.0, 58, cx - 17.8, 38, cx - 15.0, 19)
+        ..close();
+      canvas.drawPath(back, hair);
+      canvas.drawPath(back, outline);
+
+    case HairStyle.halfUp:
+      final lower = Path()
+        ..moveTo(cx - 15.0, 19)
+        ..cubicTo(cx - 15.5, 5, cx + 15.5, 5, cx + 15.0, 19)
+        ..cubicTo(cx + 18.8, 35, cx + 16.0, 48, cx + 18.5, 62)
+        ..cubicTo(cx + 19.0, 70, cx + 12.0, 76, cx, 77.5)
+        ..cubicTo(cx - 12.0, 76, cx - 19.0, 70, cx - 18.5, 62)
+        ..cubicTo(cx - 16.0, 48, cx - 18.8, 35, cx - 15.0, 19)
+        ..close();
+      canvas.drawPath(lower, hair);
+      canvas.drawPath(lower, outline);
+      // 반묶음 리본
+      _paintRibbonBow(canvas, Offset(cx, 23.0), 4.5, a.top);
+
+    case HairStyle.bob:
+      final bob = Path()
+        ..moveTo(cx - 15.0, 19)
+        ..cubicTo(cx - 15.2, 5, cx + 15.2, 5, cx + 15.0, 19)
+        ..cubicTo(cx + 18.5, 29, cx + 17.5, 38.5, cx + 11.5, 42.0)
+        ..quadraticBezierTo(cx, 44.5, cx - 11.5, 42.0)
+        ..cubicTo(cx - 17.5, 38.5, cx - 18.5, 29, cx - 15.0, 19)
+        ..close();
+      canvas.drawPath(bob, hair);
+      canvas.drawPath(bob, outline);
+
+    case HairStyle.ponytail:
+      baseCap(34.5);
+      final tail = Path()
+        ..moveTo(cx - 3.8, 21)
+        ..cubicTo(cx - 10.5, 30, cx - 9.2, 47, cx - 4.5, 61)
+        ..quadraticBezierTo(cx, 65.5, cx + 4.5, 61)
+        ..cubicTo(cx + 9.2, 47, cx + 10.5, 30, cx + 3.8, 21)
+        ..close();
+      canvas.drawPath(tail, hair);
+      canvas.drawPath(tail, outline);
+      _paintRibbonBow(canvas, Offset(cx, 21.5), 4.2, a.top);
+
+    case HairStyle.bun:
+      baseCap(34.5);
+      final bun = Rect.fromCenter(center: Offset(cx, 9.5), width: 14.5, height: 12.2);
+      canvas.drawOval(bun, hair);
+      canvas.drawOval(bun, outline);
+      _paintRibbonBow(canvas, Offset(cx, 15.8), 4.0, a.top);
+
+    case HairStyle.twinBun:
+      baseCap(34.5);
+      for (final side in const [-1.0, 1.0]) {
+        final bun = Rect.fromCenter(
+          center: Offset(cx + side * 12.5, 11.5),
+          width: 11.2,
+          height: 10.8,
+        );
+        canvas.drawOval(bun, hair);
+        canvas.drawOval(bun, outline);
+        _paintRibbonBow(canvas, Offset(cx + side * 10.8, 16.5), 3.0, a.top);
+      }
+
+    case HairStyle.curly:
+      baseCap(36.0);
+      _paintCurlyCloud(canvas, hair, outline, g, isBack: true);
+
+    case HairStyle.short:
+      baseCap(33.5);
+  }
+  _paintAngelRingShine(canvas, g);
+}
+
+void _paintCrown(Canvas canvas, AvatarGeometry g, Paint hair, Paint outline, {bool sleek = false}) {
+  final cx = g.headCenter.dx;
+  final cy = g.headCenter.dy;
+  final rx = g.headRx + (sleek ? 1.2 : 1.9);
+  final ry = g.headRy + (sleek ? 1.0 : 1.7);
+
+  final crown = Path()
+    ..moveTo(cx - rx * 0.96, cy - 0.5)
+    ..cubicTo(cx - rx * 1.05, cy - ry * 0.88, cx - rx * 0.45, cy - ry * 1.08, cx, cy - ry * 1.06)
+    ..cubicTo(
+      cx + rx * 0.45,
+      cy - ry * 1.08,
+      cx + rx * 1.05,
+      cy - ry * 0.88,
+      cx + rx * 0.96,
+      cy - 0.5,
+    )
+    ..quadraticBezierTo(cx + rx * 0.72, cy - ry * 0.46, cx, cy - ry * 0.48)
+    ..quadraticBezierTo(cx - rx * 0.72, cy - ry * 0.46, cx - rx * 0.96, cy - 0.5)
+    ..close();
+  canvas.drawPath(crown, hair);
+  canvas.drawPath(crown, outline);
+}
+
+/// 한국 스타일 부드러운 시스루·커튼 앞머리(자연스럽게 이마를 감싸는 아치 + 은은한 갈라짐).
+void _paintSeeThroughBangs(
+  Canvas canvas,
+  AvatarGeometry g,
+  Paint hair,
+  Paint outline,
+  Color hairColor, {
+  bool airy = false,
+}) {
+  final cx = g.headCenter.dx;
+  final topY = g.headCenter.dy - g.headRy * 0.78;
+  final browY = g.headCenter.dy - 1.5;
+
+  // 이마 위 은은한 앞머리 그림자
+  canvas.drawPath(
+    Path()
+      ..moveTo(cx - 10.5, browY + 0.6)
+      ..quadraticBezierTo(cx, browY + 2.2, cx + 10.5, browY + 0.6),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = hairColor.withValues(alpha: 0.13)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.1),
+  );
+
+  // 왼쪽·오른쪽 부드럽게 흐르는 커튼 앞머리 곡선
+  for (final side in const [-1.0, 1.0]) {
+    final curtain = Path()
+      ..moveTo(cx + side * (airy ? 1.5 : 0.6), topY)
+      ..cubicTo(
+        cx + side * 6.5,
+        topY + 1.0,
+        cx + side * 12.0,
+        topY + 4.5,
+        cx + side * 12.8,
+        browY + 2.4,
+      )
+      ..quadraticBezierTo(cx + side * 9.0, browY + 0.2, cx + side * (airy ? 4.2 : 2.8), browY - 0.5)
+      ..quadraticBezierTo(
+        cx + side * (airy ? 2.5 : 1.4),
+        (topY + browY) * 0.52,
+        cx + side * (airy ? 1.5 : 0.6),
+        topY,
+      )
+      ..close();
+    canvas.drawPath(curtain, hair);
+  }
+
+  // 가운데 부드러운 시스루 포인트 가닥(뾰족하지 않고 도톰·자연스럽게)
+  if (!airy) {
+    final centerLock = Path()
+      ..moveTo(cx - 3.6, topY + 0.4)
+      ..quadraticBezierTo(cx - 2.4, (topY + browY) * 0.56, cx - 1.2, browY + 0.2)
+      ..quadraticBezierTo(cx + 0.2, browY - 1.2, cx + 1.5, browY + 0.3)
+      ..quadraticBezierTo(cx + 2.8, (topY + browY) * 0.55, cx + 3.8, topY + 0.4)
+      ..close();
+    canvas.drawPath(centerLock, hair);
+  }
+}
+
+void _paintSideSweptBangs(Canvas canvas, AvatarGeometry g, Paint hair, Paint outline) {
+  final cx = g.headCenter.dx;
+  final topY = g.headCenter.dy - g.headRy * 0.85;
+  final swept = Path()
+    ..moveTo(cx - 12.5, topY + 5.5)
+    ..quadraticBezierTo(cx - 4.0, topY + 0.5, cx + 12.2, topY + 4.5)
+    ..quadraticBezierTo(cx + 6.0, g.headCenter.dy - 1.5, cx - 4.5, g.headCenter.dy - 2.2)
+    ..quadraticBezierTo(cx - 10.5, g.headCenter.dy - 1.5, cx - 12.5, topY + 5.5)
+    ..close();
+  canvas.drawPath(swept, hair);
+  canvas.drawPath(swept, outline);
+}
+
+void _paintSideLocks(
+  Canvas canvas,
+  AvatarGeometry g,
+  Paint hair,
+  Paint outline, {
+  required double bottomY,
+  bool curlIn = false,
+}) {
+  final cx = g.headCenter.dx;
+  for (final side in const [-1.0, 1.0]) {
+    final lock = Path()
+      ..moveTo(cx + side * 12.2, 13.5)
+      ..cubicTo(
+        cx + side * 16.2,
+        22.5,
+        cx + side * 16.5,
+        35.0,
+        cx + side * (curlIn ? 12.8 : 14.5),
+        bottomY,
+      )
+      ..quadraticBezierTo(cx + side * (curlIn ? 10.2 : 12.2), bottomY - 2.5, cx + side * 11.4, 35.0)
+      ..quadraticBezierTo(cx + side * 12.2, 24.0, cx + side * 10.6, 15.5)
+      ..close();
+    canvas.drawPath(lock, hair);
+    canvas.drawPath(lock, outline);
+  }
+}
+
+void _paintBobSides(Canvas canvas, AvatarGeometry g, Paint hair, Paint outline) {
+  final cx = g.headCenter.dx;
+  for (final side in const [-1.0, 1.0]) {
+    final cCurl = Path()
+      ..moveTo(cx + side * 12.4, 13.0)
+      ..cubicTo(cx + side * 17.6, 22.0, cx + side * 17.2, 34.5, cx + side * 10.2, 39.2)
+      ..quadraticBezierTo(cx + side * 8.2, 37.5, cx + side * 10.8, 34.0)
+      ..cubicTo(cx + side * 13.0, 29.5, cx + side * 12.8, 22.0, cx + side * 10.8, 15.5)
+      ..close();
+    canvas.drawPath(cCurl, hair);
+    canvas.drawPath(cCurl, outline);
+  }
+}
+
+/// 포니테일·올림머리에 어울리는 귀여운 애교머리 가닥.
+void _paintSoftTendrils(Canvas canvas, AvatarGeometry g, Paint hair, Paint outline) {
+  final cx = g.headCenter.dx;
+  for (final side in const [-1.0, 1.0]) {
+    final wisp = Path()
+      ..moveTo(cx + side * 11.8, 14.5)
+      ..cubicTo(cx + side * 13.8, 21.0, cx + side * 13.4, 28.0, cx + side * 10.6, 33.8)
+      ..quadraticBezierTo(cx + side * 11.6, 27.5, cx + side * 11.0, 16.5)
+      ..close();
+    canvas.drawPath(wisp, hair);
+  }
+}
+
+void _paintCurlyCloud(
+  Canvas canvas,
+  Paint hair,
+  Paint outline,
+  AvatarGeometry g, {
+  required bool isBack,
+}) {
+  final cx = g.headCenter.dx;
+  final cy = g.headCenter.dy;
+  final centers = isBack
+      ? [
+          for (var i = 0; i <= 12; i++)
+            Offset(
+              cx + (g.headRx + 3.8) * math.cos(math.pi * 0.72 + math.pi * 1.56 * i / 12),
+              cy + 3.2 + (g.headRy + 5.2) * math.sin(math.pi * 0.72 + math.pi * 1.56 * i / 12),
+            ),
+        ]
+      : [
+          for (var i = 0; i <= 8; i++)
+            Offset(
+              cx + (g.headRx + 2.0) * math.cos(math.pi + math.pi * i / 8),
+              cy - 1.2 + (g.headRy + 1.4) * math.sin(math.pi + math.pi * i / 8),
+            ),
+        ];
+  for (final p in centers) {
+    canvas.drawCircle(p, isBack ? 5.2 : 3.9, hair);
+  }
+}
+
+/// 정수리 엔젤링 하이라이트.
+void _paintAngelRingShine(Canvas canvas, AvatarGeometry g) {
+  final r = Rect.fromCenter(
+    center: g.headCenter + const Offset(0, -1.6),
+    width: g.headRx * 2 - 4.5,
+    height: g.headRy * 2 - 4.5,
+  );
+  final shine = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.6
+    ..strokeCap = StrokeCap.round
+    ..color = Colors.white.withValues(alpha: 0.34);
+  canvas.drawArc(r, math.pi * 1.16, math.pi * 0.24, false, shine);
+  canvas.drawArc(r, math.pi * 1.48, math.pi * 0.14, false, shine);
+}

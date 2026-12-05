@@ -1,0 +1,816 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/day_phrase.dart';
+import '../../data/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/surface_card.dart';
+import 'diary_book.dart';
+import 'diary_entry_card.dart';
+
+DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+DateTime _mondayOf(DateTime d) => _dayOf(d).subtract(Duration(days: d.weekday - 1));
+
+/// 기록: 월별·주간 탐색 달력 + 그날의 한 줄 + 한 장씩 넘기는 다이어리.
+class HistoryScreen extends ConsumerStatefulWidget {
+  const HistoryScreen({super.key});
+
+  @override
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  /// 펼친 장(0 = 가장 오래된 기록). null이면 가장 최근 장.
+  int? _page;
+
+  /// 주간 달력에서 사용자가 직접 이동해 보고 있는 주의 월요일. null이면 현재 펼친 장의 주.
+  DateTime? _visibleMonday;
+  int? _preferredTurns;
+  int _lastCount = -1;
+
+  /// 하루 이동은 1페이지, 주차 이동은 2일에 1페이지씩 넘기도록 횟수를 계산합니다.
+  static int turnsForDayDelta(int dayDiff, {bool isWeekOrMonthJump = false}) {
+    if (!isWeekOrMonthJump && dayDiff <= 1) return 1;
+    if (dayDiff <= 2) return 1;
+    return (dayDiff / 2).ceil().clamp(1, 4);
+  }
+
+  Future<void> _confirmDelete(SprayLog log) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('이 기록을 지울까요?'),
+        content: Text('${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} 기록이 사라져요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('지우기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    ref.read(logsProvider.notifier).remove(log.id);
+    showAppToast(context, '기록을 지웠어요', icon: Icons.delete_outline_rounded);
+  }
+
+  void _shiftWeek(int deltaWeeks, DateTime currentMonday, List<SprayLog> pages) {
+    final nextMonday = DateTime(
+      currentMonday.year,
+      currentMonday.month,
+      currentMonday.day + deltaWeeks * 7,
+    );
+    final nextSunday = DateTime(nextMonday.year, nextMonday.month, nextMonday.day + 6);
+    HapticFeedback.selectionClick();
+    // 그 주에 기록이 있으면 가장 최근 기록 페이지로 자동 이동!
+    int? targetPage;
+    for (var i = pages.length - 1; i >= 0; i--) {
+      final d = _dayOf(pages[i].sprayedAt);
+      if (!d.isBefore(nextMonday) && !d.isAfter(nextSunday)) {
+        targetPage = i;
+        break;
+      }
+    }
+    final currentDay = pages.isEmpty
+        ? currentMonday
+        : _dayOf(pages[(_page ?? pages.length - 1).clamp(0, pages.length - 1)].sprayedAt);
+    final int? turns = targetPage == null
+        ? null
+        : turnsForDayDelta(
+            _dayOf(pages[targetPage].sprayedAt).difference(currentDay).inDays.abs(),
+            isWeekOrMonthJump: true,
+          );
+    setState(() {
+      _visibleMonday = nextMonday;
+      if (targetPage != null) {
+        _preferredTurns = turns;
+        _page = targetPage;
+      }
+    });
+  }
+
+  void _shiftMonth(int deltaMonths, DateTime currentAnchor, List<SprayLog> pages) {
+    final targetMonth = DateTime(currentAnchor.year, currentAnchor.month + deltaMonths, 1);
+    HapticFeedback.selectionClick();
+    // 해당 월에 속하고 달력 기준 주(목요일)도 같은 달인 가장 최근 기록을 우선 선택
+    int? targetPage;
+    for (var i = pages.length - 1; i >= 0; i--) {
+      final d = _dayOf(pages[i].sprayedAt);
+      if (d.year == targetMonth.year && d.month == targetMonth.month) {
+        final m = _mondayOf(d);
+        final mid = DateTime(m.year, m.month, m.day + 3);
+        if (mid.year == targetMonth.year && mid.month == targetMonth.month) {
+          targetPage = i;
+          break;
+        }
+        targetPage ??= i;
+      }
+    }
+    setState(() {
+      if (targetPage != null) {
+        final currentDay = pages.isEmpty
+            ? currentAnchor
+            : _dayOf(pages[(_page ?? pages.length - 1).clamp(0, pages.length - 1)].sprayedAt);
+        _preferredTurns = turnsForDayDelta(
+          _dayOf(pages[targetPage].sprayedAt).difference(currentDay).inDays.abs(),
+          isWeekOrMonthJump: true,
+        );
+        _page = targetPage;
+        var mon = _mondayOf(pages[targetPage].sprayedAt);
+        final mid = DateTime(mon.year, mon.month, mon.day + 3);
+        if (mid.month != targetMonth.month) {
+          mon = DateTime(mon.year, mon.month, mon.day + (mid.isAfter(targetMonth) ? -7 : 7));
+        }
+        _visibleMonday = mon;
+      } else {
+        var mon = _mondayOf(targetMonth);
+        if (DateTime(mon.year, mon.month, mon.day + 3).month != targetMonth.month) {
+          mon = DateTime(mon.year, mon.month, mon.day + 7);
+        }
+        _visibleMonday = mon;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final logs = ref.watch(logsProvider);
+    final byId = ref.watch(catalogByIdProvider);
+    final pad = MediaQuery.paddingOf(context);
+    final now = DateTime.now();
+
+    // 장은 오래된 순서, 새 기록이 생기면 가장 최근 장을 펼칩니다.
+    final pages = [...logs]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt));
+    if (logs.length > _lastCount && _lastCount >= 0) {
+      _page = null;
+      _visibleMonday = null;
+    }
+    _lastCount = logs.length;
+    final index = pages.isEmpty ? 0 : (_page ?? pages.length - 1).clamp(0, pages.length - 1);
+
+    final groups = <DateTime, List<SprayLog>>{};
+    for (final l in pages) {
+      (groups[_dayOf(l.sprayedAt)] ??= []).add(l);
+    }
+    final phrases = <DateTime, DayPhrase?>{
+      for (final e in groups.entries) e.key: dayPhraseFor(e.value, (id) => byId[id]),
+    };
+    final selectedDay = pages.isEmpty ? _dayOf(now) : _dayOf(pages[index].sprayedAt);
+    final monday = _visibleMonday ?? _mondayOf(selectedDay);
+    final weekEnd = DateTime(monday.year, monday.month, monday.day + 6);
+    final weekRecordedCount = groups.keys
+        .where((d) => !d.isBefore(monday) && !d.isAfter(weekEnd))
+        .length;
+
+    // 달력에 표시할 기준 월(그 주의 목요일 기준 ISO 주차 월)
+    final weekMid = DateTime(monday.year, monday.month, monday.day + 3);
+    final canGoNextWeek = monday.isBefore(_mondayOf(now));
+    final canGoNextMonth =
+        weekMid.year < now.year || (weekMid.year == now.year && weekMid.month < now.month);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(AppSpace.screen, pad.top + 8, AppSpace.screen, pad.bottom + 94),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  '기록',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // 월별 넘김 컨트롤 (◀ 26.12 ▶)
+                _MonthPill(
+                  anchor: weekMid,
+                  canNext: canGoNextMonth,
+                  onPrev: () => _shiftMonth(-1, weekMid, pages),
+                  onNext: () => _shiftMonth(1, weekMid, pages),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pages.isEmpty ? '빈 다이어리' : '$weekRecordedCount일 · 총 ${pages.length}장',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          _PhraseCard(
+            day: selectedDay,
+            monday: monday,
+            now: now,
+            phrases: phrases,
+            canNextWeek: canGoNextWeek,
+            onPrevWeek: () => _shiftWeek(-1, monday, pages),
+            onNextWeek: () => _shiftWeek(1, monday, pages),
+            onDayTap: (day) {
+              // 해당 날짜에 기록이 여러 개 있어도 가장 대표(최근) 장으로 1회만 깔끔히 이동
+              final i = pages.lastIndexWhere((l) => _dayOf(l.sprayedAt) == day);
+              if (i < 0) return;
+              final dayDiff = day.difference(selectedDay).inDays.abs();
+              HapticFeedback.selectionClick();
+              setState(() {
+                _preferredTurns = turnsForDayDelta(dayDiff);
+                _page = i;
+                _visibleMonday = _mondayOf(day);
+              });
+            },
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: pages.isEmpty
+                ? const _EmptyBook()
+                : Padding(
+                    padding: const EdgeInsets.only(left: 6, right: 8, bottom: 2),
+                    child: DiaryBook(
+                      itemCount: pages.length,
+                      index: index,
+                      preferredTurns: _preferredTurns,
+                      onIndexChanged: (i) => setState(() {
+                        _page = i;
+                        _preferredTurns = null;
+                        _visibleMonday = null;
+                      }),
+                      itemBuilder: (context, i) => _DiaryPage(
+                        log: pages[i],
+                        phrase: phrases[_dayOf(pages[i].sprayedAt)],
+                        number: i + 1,
+                        count: pages.length,
+                        now: now,
+                        onPrevPage: i > 0
+                            ? () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _preferredTurns = 1;
+                                  _page = i - 1;
+                                  _visibleMonday = null;
+                                });
+                              }
+                            : null,
+                        onNextPage: i + 1 < pages.length
+                            ? () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _preferredTurns = 1;
+                                  _page = i + 1;
+                                  _visibleMonday = null;
+                                });
+                              }
+                            : null,
+                        onDelete: () => _confirmDelete(pages[i]),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 월별 이동 알약(◀ 12월 ▶).
+class _MonthPill extends StatelessWidget {
+  const _MonthPill({
+    required this.anchor,
+    required this.canNext,
+    required this.onPrev,
+    required this.onNext,
+  });
+
+  final DateTime anchor;
+  final bool canNext;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _TinyArrowButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: '이전 달',
+            color: accent,
+            onTap: onPrev,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Text(
+              '${anchor.year % 100}.${anchor.month.toString().padLeft(2, '0')}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+          ),
+          _TinyArrowButton(
+            icon: Icons.chevron_right_rounded,
+            tooltip: '다음 달',
+            color: canNext ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.24),
+            onTap: canNext ? onNext : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TinyArrowButton extends StatelessWidget {
+  const _TinyArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(width: 24, height: 24, child: Icon(icon, size: 18, color: color)),
+      ),
+    );
+  }
+}
+
+/// 그날의 한 줄 + 주차 넘김 화살표(`‹` / `›`)가 붙은 7일 노트 동그라미.
+class _PhraseCard extends StatelessWidget {
+  const _PhraseCard({
+    required this.day,
+    required this.monday,
+    required this.now,
+    required this.phrases,
+    required this.canNextWeek,
+    required this.onPrevWeek,
+    required this.onNextWeek,
+    required this.onDayTap,
+  });
+
+  final DateTime day;
+  final DateTime monday;
+  final DateTime now;
+  final Map<DateTime, DayPhrase?> phrases;
+  final bool canNextWeek;
+  final VoidCallback onPrevWeek;
+  final VoidCallback onNextWeek;
+  final ValueChanged<DateTime> onDayTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final accent = theme.colorScheme.primary;
+    final phrase = phrases[day];
+    final week = [for (var i = 0; i < 7; i++) DateTime(monday.year, monday.month, monday.day + i)];
+    final hasDay = phrases.containsKey(day);
+    final label = hasDay ? '${formatDayHeader(day, now)}의 한 줄' : '오늘의 한 줄';
+    final weekMid = DateTime(monday.year, monday.month, monday.day + 3);
+    final weekOfMonth = ((weekMid.day - 1) ~/ 7) + 1;
+
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Semantics(
+              liveRegion: true,
+              label: '$label: ${phrase?.text ?? '아직 기록이 없어요'}',
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  _NoteBadge(phrase: phrase, size: 34),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              label,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '${weekMid.month}월 $weekOfMonth주차',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 10.5,
+                                color: accent.withValues(alpha: 0.85),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.centerLeft,
+                            children: [...previous, ?current],
+                          ),
+                          child: Text(
+                            keepWords(phrase?.text ?? '뿌리고 기록하면 그날의 한 줄이 생겨요'),
+                            key: ValueKey(phrase?.text),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'NanumPen',
+                              fontSize: 21,
+                              height: 1.05,
+                              color: phrase == null ? palette.inkSoft : palette.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          // 주차 넘김(‹ 이전 주 | 월~일 7일 | 다음 주 ›)
+          Row(
+            children: [
+              _WeekNavButton(
+                icon: Icons.chevron_left_rounded,
+                tooltip: '이전 주',
+                color: accent,
+                onTap: onPrevWeek,
+              ),
+              Expanded(
+                child: Row(
+                  children: [
+                    for (final d in week)
+                      Expanded(
+                        child: _DayDot(
+                          day: d,
+                          phrase: phrases[d],
+                          recorded: phrases.containsKey(d),
+                          selected: d == day,
+                          today: d == _dayOf(now),
+                          accent: accent,
+                          onTap: () => onDayTap(d),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _WeekNavButton(
+                icon: Icons.chevron_right_rounded,
+                tooltip: '다음 주',
+                color: canNextWeek ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.22),
+                onTap: canNextWeek ? onNextWeek : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekNavButton extends StatelessWidget {
+  const _WeekNavButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 26,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: onTap != null ? color.withValues(alpha: 0.08) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 20, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayDot extends StatelessWidget {
+  const _DayDot({
+    required this.day,
+    required this.phrase,
+    required this.recorded,
+    required this.selected,
+    required this.today,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final DateTime day;
+  final DayPhrase? phrase;
+  final bool recorded;
+  final bool selected;
+  final bool today;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.5);
+    return Semantics(
+      button: recorded,
+      selected: selected,
+      label:
+          '${day.month}월 ${day.day}일 ${weekdayShort(day)}요일, '
+          '${recorded ? phrase?.text ?? '기록 있음' : '기록 없음'}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: recorded ? onTap : null,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: [
+            Text(
+              weekdayShort(day),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 10.5,
+                color: today ? accent : muted,
+                fontWeight: today ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 28,
+              height: 28,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: selected ? accent : Colors.transparent, width: 2),
+              ),
+              child: recorded
+                  ? _NoteBadge(phrase: phrase, size: 20)
+                  : CustomPaint(painter: _DashedCircle(muted.withValues(alpha: 0.4))),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              '${day.day}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 10.5,
+                color: selected ? accent : muted,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 노트 그림 동그라미(계열 색 바탕).
+class _NoteBadge extends StatelessWidget {
+  const _NoteBadge({required this.phrase, required this.size});
+
+  final DayPhrase? phrase;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = phrase;
+    final color = p?.kind.color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.16),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.22)),
+      child: p == null
+          ? Icon(Icons.edit_note_rounded, size: size * 0.6, color: color)
+          : Image.asset(p.info.assetPath, fit: BoxFit.contain, gaplessPlayback: true),
+    );
+  }
+}
+
+class _DashedCircle extends CustomPainter {
+  _DashedCircle(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final r = size.shortestSide / 2 - 2;
+    final c = size.center(Offset.zero);
+    const n = 12;
+    for (var i = 0; i < n; i++) {
+      final a = i * 2 * math.pi / n;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a, math.pi / n, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle old) => old.color != color;
+}
+
+/// 다이어리 한 장: 손글씨 날짜, 그날의 한 줄, 붙여 둔 기록 카드, 클릭 가능한 페이지 넘김 바.
+class _DiaryPage extends StatelessWidget {
+  const _DiaryPage({
+    required this.log,
+    required this.phrase,
+    required this.number,
+    required this.count,
+    required this.now,
+    required this.onPrevPage,
+    required this.onNextPage,
+    required this.onDelete,
+  });
+
+  final SprayLog log;
+  final DayPhrase? phrase;
+  final int number;
+  final int count;
+  final DateTime now;
+  final VoidCallback? onPrevPage;
+  final VoidCallback? onNextPage;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
+    final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 6, 8, 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                flex: 0,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 145),
+                  child: Text(
+                    formatDayHeader(log.sprayedAt, now),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: hand.copyWith(fontSize: 20),
+                  ),
+                ),
+              ),
+              if (phrase != null) ...[
+                const SizedBox(width: 6),
+                SizedBox.square(dimension: 17, child: Image.asset(phrase!.info.assetPath)),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    phrase!.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: hand.copyWith(fontSize: 17, color: accent),
+                  ),
+                ),
+              ] else
+                const Spacer(),
+              IconButton(
+                onPressed: onDelete,
+                tooltip: '이 기록 지우기',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                icon: Icon(Icons.delete_outline_rounded, size: 18, color: palette.inkSoft),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          // 위·아래 스크롤 없이 한 화면에 장면 + 2배 사진 + 메모·태그·향수 정보 모두 표시!
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 6, 4, 3),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x1F2A1F25), blurRadius: 8, offset: Offset(0, 3)),
+                  ],
+                ),
+                child: DiaryEntryCard(log: log),
+              ),
+            ),
+          ),
+          // 하단 페이지 넘김 바(‹ 이전 장  ·  N / M  ·  다음 장 ›)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _TinyArrowButton(
+                icon: Icons.chevron_left_rounded,
+                tooltip: '이전 장',
+                color: onPrevPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
+                onTap: onPrevPage,
+              ),
+              const SizedBox(width: 10),
+              Text('$number / $count', style: hand.copyWith(fontSize: 16, color: palette.inkSoft)),
+              const SizedBox(width: 10),
+              _TinyArrowButton(
+                icon: Icons.chevron_right_rounded,
+                tooltip: '다음 장',
+                color: onNextPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
+                onTap: onNextPage,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 기록이 없을 때의 빈 다이어리.
+class _EmptyBook extends ConsumerWidget {
+  const _EmptyBook();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SurfaceCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '아직 기록이 없어요',
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => ref.read(logsProvider.notifier).addDemoData(),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('샘플 기록 넣어 보기'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

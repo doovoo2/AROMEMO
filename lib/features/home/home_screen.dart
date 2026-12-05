@@ -1,0 +1,912 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/avatar.dart';
+import '../../data/diary_place.dart';
+import '../../data/models.dart';
+import '../../data/spray_guide.dart';
+import '../../data/weather_recommender.dart';
+import '../../data/weather_service.dart';
+import '../../pixel/diary_scene.dart';
+import '../../state/providers.dart';
+import '../../widgets/ad_placeholder.dart';
+import '../../widgets/avatar_painter.dart';
+import '../../widgets/diary_scene_view.dart';
+import '../../widgets/large_title_header.dart';
+import '../../widgets/log_tile.dart';
+import '../../widgets/perfume_image.dart';
+import '../../widgets/stagger_in.dart';
+import '../../widgets/surface_card.dart';
+import '../avatar/avatar_editor_screen.dart';
+import '../catalog/perfume_detail_screen.dart';
+import '../record/record_sheet.dart';
+import '../settings/settings_sheet.dart';
+
+/// 오늘: 전면 아바타 히어로 스테이지 · 최근 쓴 향수 · 오늘의 기록.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logs = ref.watch(logsProvider);
+    final collection = ref.watch(collectionProvider);
+    final quality = ref.watch(glassQualityProvider);
+    final byId = ref.watch(catalogByIdProvider);
+    final savedAvatar = ref.watch(avatarProvider);
+    final displayAvatar = savedAvatar ?? const Avatar();
+    final weather = ref.watch(weatherProvider);
+    final ownedPerfumes = [for (final id in collection) ?byId[id]];
+    final weatherPicks = recommendTop3ByWeather(
+      ownedPerfumes.isNotEmpty ? ownedPerfumes : byId.values.toList(),
+      weather,
+    );
+    final now = DateTime.now();
+    final today = [
+      for (final l in logs)
+        if (isSameDay(l.sprayedAt, now)) l,
+    ];
+    final todayTotal = today.fold<int>(0, (sum, l) => sum + l.total);
+    final lastToday = today.isEmpty ? null : today.first;
+    final lastPerfume = lastToday == null ? null : byId[lastToday.perfumeId];
+
+    final recentIds = <String>[];
+    for (final l in logs) {
+      if (!recentIds.contains(l.perfumeId)) recentIds.add(l.perfumeId);
+      if (recentIds.length == 8) break;
+    }
+    final carousel = [for (final id in recentIds.isNotEmpty ? recentIds : collection) ?byId[id]];
+
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: LargeTitleHeaderDelegate(
+            title: '오늘',
+            subtitle: formatDateLong(now),
+            topPadding: MediaQuery.paddingOf(context).top,
+            trailingWidth: 96,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassButton.custom(
+                  onTap: () => Navigator.of(context).push(AvatarEditorScreen.route()),
+                  width: 44,
+                  height: 44,
+                  label: savedAvatar == null ? '아바타 만들기' : '내 아바타',
+                  shape: const LiquidOval(),
+                  useOwnLayer: true,
+                  quality: quality,
+                  child: ClipOval(
+                    child: SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: AvatarView(avatar: displayAvatar, viewport: AvatarViewport.head),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GlassButton(
+                  icon: const Icon(Icons.settings_rounded),
+                  onTap: () => showSettingsSheet(context),
+                  width: 44,
+                  height: 44,
+                  iconSize: 20,
+                  label: '설정',
+                  useOwnLayer: true,
+                  quality: quality,
+                ),
+              ],
+            ),
+          ),
+        ),
+        // ── 전면 아바타 히어로 스테이지: 첫 화면에서 내 아바타 + 오늘 분사 요약 + 바로 뿌리기 ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+            child: _AvatarHeroCard(
+              avatar: displayAvatar,
+              now: now,
+              total: todayTotal,
+              sessions: today.length,
+              last: lastToday,
+              lastPerfume: lastPerfume,
+              onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
+              onSprayNow: () => showRecordSheet(context, initial: lastPerfume),
+            ),
+          ),
+        ),
+        // ── 위치·날씨 기반 보유 향수 Top 3 추천 ──
+        if (weatherPicks.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
+              child: _WeatherTop3Card(
+                weather: weather,
+                picks: weatherPicks,
+                isOwnedPool: ownedPerfumes.isNotEmpty,
+                onRefresh: () => ref.read(weatherProvider.notifier).refresh(),
+                onTapPerfume: (p) => showRecordSheet(context, initial: p),
+              ),
+            ),
+          ),
+        SliverToBoxAdapter(child: SectionTitle(recentIds.isNotEmpty ? '최근 쓴 향수' : '내 컬렉션')),
+        SliverToBoxAdapter(child: _PerfumeCarousel(perfumes: carousel)),
+        const SliverToBoxAdapter(child: SectionTitle('오늘의 기록')),
+        if (today.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+              child: _EmptyToday(
+                hasAnyLogs: logs.isNotEmpty,
+                onDemo: () => ref.read(logsProvider.notifier).addDemoData(),
+              ),
+            ),
+          )
+        else
+          SliverList.builder(
+            itemCount: today.length,
+            itemBuilder: (context, i) => Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.screen, 0, AppSpace.screen, AppSpace.md),
+              child: StaggerIn(
+                index: i,
+                child: LogTile(log: today[i]),
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+        const SliverToBoxAdapter(child: AdPlaceholder()),
+        const SliverToBoxAdapter(child: SizedBox(height: 118)),
+      ],
+    );
+  }
+}
+
+/// 첫 화면 전면 아바타 히어로 카드:
+/// 아바타 스타일(FFT 수채화 / 도트)에 맞춘 배경 위에 전신 아바타를 크게 띄우고,
+/// 오른쪽에 오늘 분사 요약과 '지금 뿌리기' 버튼을 균형 있게 배치합니다.
+class _AvatarHeroCard extends StatefulWidget {
+  const _AvatarHeroCard({
+    required this.avatar,
+    required this.now,
+    required this.total,
+    required this.sessions,
+    required this.last,
+    required this.lastPerfume,
+    required this.onEditAvatar,
+    required this.onSprayNow,
+  });
+
+  final Avatar avatar;
+  final DateTime now;
+  final int total;
+  final int sessions;
+  final SprayLog? last;
+  final Perfume? lastPerfume;
+  final VoidCallback onEditAvatar;
+  final VoidCallback onSprayNow;
+
+  @override
+  State<_AvatarHeroCard> createState() => _AvatarHeroCardState();
+}
+
+class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProviderStateMixin {
+  late final AnimationController _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  )..repeat(reverse: true);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // '동작 줄이기'가 켜져 있으면 숨쉬기 값을 쓰지 않으므로 틱도 멈춰 배터리를 아낍니다.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _idle.stop();
+    } else if (!_idle.isAnimating) {
+      _idle.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _idle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final avatar = widget.avatar;
+    final lastLog = widget.last;
+    final p = widget.lastPerfume;
+    final rawAccent = p?.color ?? avatar.themeTint;
+    final accent = (!dark && rawAccent.computeLuminance() > 0.68)
+        ? theme.colorScheme.primary
+        : rawAccent;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.66);
+
+    final place = lastLog != null
+        ? DiaryPlace.fromTags(lastLog.tags, occasion: lastLog.occasion)
+        : DiaryPlace.park;
+    final sceneSpec = DiarySceneSpec(
+      place: place,
+      phase: DayPhase.of(widget.now),
+      season: Season.of(widget.now),
+      perfume: accent.toARGB32(),
+    );
+
+    final styleLabel = avatar.activePreset?.styleTag ?? avatar.effectiveStyle.label;
+
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: SizedBox(
+          height: 234,
+          child: Stack(
+            children: [
+              // 아바타 화풍에 맞춘 배경 장면(수채화 or 도트)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: dark ? 0.34 : 0.48,
+                    child: SceneBackdrop(
+                      spec: sceneSpec,
+                      watercolor: avatar.usesWatercolorScene,
+                      radius: AppRadii.card,
+                    ),
+                  ),
+                ),
+              ),
+              // 오른쪽 정보 가독성을 살리는 부드러운 그라데이션 베일
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          theme.colorScheme.surface.withValues(alpha: dark ? 0.22 : 0.14),
+                          theme.colorScheme.surface.withValues(alpha: dark ? 0.72 : 0.78),
+                          theme.colorScheme.surface.withValues(alpha: dark ? 0.88 : 0.90),
+                        ],
+                        stops: const [0.0, 0.44, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // 전경 컨텐츠: 왼쪽 전신 아바타 + 오른쪽 오늘 요약 & 바로 뿌리기
+              Row(
+                children: [
+                  // 왼쪽: 전신 아바타 (탭하면 바로 아바타 스튜디오로 이동)
+                  GestureDetector(
+                    onTap: widget.onEditAvatar,
+                    behavior: HitTestBehavior.opaque,
+                    child: SizedBox(
+                      width: 146,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 10, 4, 8),
+                              // 숨쉬기 애니메이션이 매 프레임 '오늘' 화면 전체를 다시 그리지 않도록
+                              // 움직이는 아바타만 따로 경계를 둡니다(보이는 모습은 그대로).
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: _idle,
+                                  builder: (context, child) {
+                                    final v = reduceMotion
+                                        ? 0.0
+                                        : Curves.easeInOut.transform(_idle.value);
+                                    return Transform.translate(
+                                      offset: Offset(0, -2.5 * v),
+                                      child: child,
+                                    );
+                                  },
+                                  child: RepaintBoundary(
+                                    child: AvatarView(avatar: avatar, ground: true),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 10,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                              decoration: BoxDecoration(
+                                color: dark
+                                    ? const Color(0xE8261E24)
+                                    : Colors.white.withValues(alpha: 0.94),
+                                borderRadius: BorderRadius.circular(AppRadii.chip),
+                                border: Border.all(
+                                  color: theme.colorScheme.primary.withValues(alpha: 0.62),
+                                  width: 1.3,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x22000000),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_fix_high_rounded,
+                                    size: 12.5,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 3.5),
+                                  Text(
+                                    '꾸미기',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // 오른쪽: 인사 · 오늘 분사 링 · 최근 향수 · 지금 뿌리기 버튼
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 16, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(AppRadii.chip),
+                            ),
+                            child: Text(
+                              styleLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${avatar.nickname}의 향기로운 오늘',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              _CountRing(value: widget.total, color: accent, size: 58),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.sessions == 0
+                                          ? '아직 기록이 없어요'
+                                          : '${widget.sessions}번 기록 · 총 ${widget.total}회',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      p == null || lastLog == null
+                                          ? '오늘의 첫 향을 뿌려 보세요.'
+                                          : '${p.nameKo} · ${formatTime(lastLog.sprayedAt)}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: muted,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 38,
+                            child: FilledButton.icon(
+                              onPressed: widget.onSprayNow,
+                              style: FilledButton.styleFrom(
+                                shape: const StadiumBorder(),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                textStyle: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              icon: const Icon(Icons.water_drop_rounded, size: 16),
+                              label: const Text('지금 향수 뿌리기'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CountRing extends StatelessWidget {
+  const _CountRing({required this.value, required this.color, this.size = 64});
+
+  final int value;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.toDouble()),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _RingPainter(
+            progress: math.min(v / 8, 1),
+            color: color,
+            track: theme.colorScheme.onSurface.withValues(alpha: 0.09),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  v.round().toString(),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+                Text('회', style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.progress, required this.color, required this.track});
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.1;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = track,
+    );
+    if (progress <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          startAngle: -math.pi / 2,
+          endAngle: math.pi * 1.5,
+          colors: [color.withValues(alpha: 0.5), color],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
+}
+
+class _WeatherTop3Card extends StatelessWidget {
+  const _WeatherTop3Card({
+    required this.weather,
+    required this.picks,
+    required this.isOwnedPool,
+    required this.onRefresh,
+    required this.onTapPerfume,
+  });
+
+  final WeatherSnapshot weather;
+  final List<WeatherPerfumePick> picks;
+  final bool isOwnedPool;
+  final VoidCallback onRefresh;
+  final ValueChanged<Perfume> onTapPerfume;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
+
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(weather.kind.emoji, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isOwnedPool ? '오늘 날씨 맞춤 Top 3' : '오늘 날씨 추천 Top 3',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(AppRadii.chip),
+                            ),
+                            child: Text(
+                              '${weather.locationName} · ${weather.tempC.round()}° ${weather.kind.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '습도 ${weather.humidity}% · ${picks.first.reason}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Tooltip(
+                message: '현재 위치 날씨 새로고침',
+                child: InkWell(
+                  onTap: onRefresh,
+                  borderRadius: BorderRadius.circular(99),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      weather.isLiveLocation
+                          ? Icons.my_location_rounded
+                          : Icons.location_on_outlined,
+                      size: 18,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var i = 0; i < picks.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _WeatherPickTile(
+                    pick: picks[i],
+                    guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
+                    accent: accent,
+                    onTap: () => onTapPerfume(picks[i].perfume),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeatherPickTile extends StatelessWidget {
+  const _WeatherPickTile({
+    required this.pick,
+    required this.guide,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final WeatherPerfumePick pick;
+  final SprayGuide guide;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isFirst = pick.rank == 1;
+    final rankColor = switch (pick.rank) {
+      1 => accent,
+      2 => const Color(0xFF7B6B9B),
+      _ => const Color(0xFF6A8A7B),
+    };
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(7, 8, 7, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: isFirst
+              ? accent.withValues(alpha: 0.08)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.035),
+          border: Border.all(
+            color: isFirst
+                ? accent.withValues(alpha: 0.35)
+                : theme.colorScheme.onSurface.withValues(alpha: 0.07),
+          ),
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: rankColor,
+                    borderRadius: BorderRadius.circular(AppRadii.chip),
+                  ),
+                  child: Text(
+                    '${pick.rank}위',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Text(
+                  pick.perfume.concentration.short,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            PerfumeImage(perfume: pick.perfume, size: 60),
+            const SizedBox(height: 6),
+            Text(
+              pick.perfume.nameKo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              pick.tag,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 9.5,
+                color: rankColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: rankColor.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '💧 ${guide.compactParts}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                      height: 1.15,
+                    ),
+                  ),
+                  Text(
+                    '${guide.rangeLabel} 추천',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 8.8,
+                      fontWeight: FontWeight.w800,
+                      color: rankColor,
+                      height: 1.15,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PerfumeCarousel extends StatelessWidget {
+  const _PerfumeCarousel({required this.perfumes});
+
+  final List<Perfume> perfumes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: 174,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+        physics: const BouncingScrollPhysics(),
+        itemCount: perfumes.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.md),
+        itemBuilder: (context, i) {
+          final p = perfumes[i];
+          final tag = 'bottle-${p.id}-home';
+          return SizedBox(
+            width: 126,
+            child: SurfaceCard(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+              onTap: () => Navigator.of(context).push(perfumeDetailRoute(p, heroTag: tag)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Hero(
+                        tag: tag,
+                        child: PerfumeImage(perfume: p, size: 88),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    p.nameKo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    p.brandKo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EmptyToday extends StatelessWidget {
+  const _EmptyToday({required this.hasAnyLogs, required this.onDemo});
+
+  final bool hasAnyLogs;
+  final VoidCallback onDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+            ),
+            child: Icon(Icons.water_drop_outlined, size: 22, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '오늘은 아직 뿌린 기록이 없어요',
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '위의 ‘지금 향수 뿌리기’나 물방울 버튼으로 기록해 보세요.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!hasAnyLogs) TextButton(onPressed: onDemo, child: const Text('샘플')),
+        ],
+      ),
+    );
+  }
+}

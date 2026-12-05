@@ -1,0 +1,132 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../state/providers.dart';
+import 'app_background.dart';
+
+/// 하위 화면 공통 틀: 배경 + 글래스 뒤로 버튼 + 제목 + 본문 + 아래 고정 버튼.
+class SubPage extends ConsumerWidget {
+  const SubPage({
+    super.key,
+    required this.title,
+    required this.body,
+    this.trailing,
+    this.bottom,
+    this.tint,
+  });
+
+  final String title;
+  final Widget body;
+  final Widget? trailing;
+  final Widget? bottom;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final quality = ref.watch(glassQualityProvider);
+    final pad = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Material(
+      color: theme.scaffoldBackgroundColor,
+      child: Stack(
+        children: [
+          Positioned.fill(child: AppBackground(tint: tint)),
+          Column(
+            children: [
+              SizedBox(height: pad.top + 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    GlassButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                      iconSize: 18,
+                      width: 44,
+                      height: 44,
+                      label: '뒤로',
+                      useOwnLayer: true,
+                      quality: quality,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+              Expanded(child: body),
+            ],
+          ),
+          if (bottom != null) ...[
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: pad.bottom + 88 + keyboard,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        theme.scaffoldBackgroundColor.withValues(alpha: 0),
+                        theme.scaffoldBackgroundColor.withValues(alpha: 0.92),
+                      ],
+                      stops: const [0.0, 0.55],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(left: 20, right: 20, bottom: pad.bottom + 16 + keyboard, child: bottom!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 하위 화면 섹션 제목 + 내용.
+class FormSection extends StatelessWidget {
+  const FormSection({super.key, required this.title, required this.child, this.caption});
+
+  final String title;
+  final String? caption;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          if (caption != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                caption!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+}

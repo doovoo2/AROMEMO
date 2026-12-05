@@ -1,0 +1,247 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/models.dart';
+import '../data/sample_catalog.dart';
+import '../state/providers.dart';
+import 'bottle_art.dart';
+
+/// 앱에 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 에셋 목록(123종 완비).
+/// 모든 이미지는 브랜드 상표·공식 사진을 무단 복제하지 않은 자체 제작 스튜디오 일러스트입니다.
+const bundledBottleIds = <String>{
+  // ── 기존 나노바나나 전용 보틀 34종 ──
+  'aesop_hwyl',
+  'aesop_tacit',
+  'byredo_bal_dafrique',
+  'byredo_la_tulipe',
+  'byredo_mojave_ghost',
+  'chanel_chance_tendre',
+  'chanel_no5_edp',
+  'chloe_edp',
+  'creed_silver_mountain',
+  'dior_jador_edp',
+  'diptyque_doson',
+  'diptyque_fleur_de_peau',
+  'diptyque_orpheon',
+  'frederic_malle_portrait',
+  'guerlain_aqua_allegoria',
+  'hermes_un_jardin_nil',
+  'jm_blackberry_bay',
+  'jm_peony_blush',
+  'kilian_angels_share',
+  'lelabo_another13',
+  'lelabo_rose31',
+  'lelabo_the_noir29',
+  'loewe_001_woman',
+  'mfk_aqua_universalis',
+  'mfk_gentle_fluidity_gold',
+  'nonfiction_gentle_night',
+  'nonfiction_santal',
+  'pdm_delina',
+  'penhaligons_luna',
+  'prada_paradoxe',
+  'smn_freesia',
+  'smn_melograno',
+  'tamburins_chamo',
+  'tamburins_lale',
+  // ── 신규 35개 브랜드 라인별 나노바나나 스튜디오 보틀 80종 ──
+  'b1_aesop_amber',
+  'b1_byredo_amber',
+  'b1_byredo_rose',
+  'b1_creed_black',
+  'b1_creed_blue',
+  'b1_creed_gold',
+  'b1_diptyque_edp',
+  'b1_diptyque_edt',
+  'b1_jm_intense',
+  'b1_lelabo_clear',
+  'b1_mfk_amber',
+  'b1_mfk_clear',
+  'b1_mfk_midnight',
+  'b1_penhaligons_bow',
+  'b1_penhaligons_stag',
+  'b1_smn_blush',
+  'b2_adp_blue',
+  'b2_adp_yellow',
+  'b2_fm_red',
+  'b2_kilian_blue',
+  'b2_kilian_cognac',
+  'b2_kilian_white',
+  'b2_mm_amber',
+  'b2_mm_rose',
+  'b2_pdm_brown',
+  'b2_pdm_navy',
+  'b2_pdm_white',
+  'b2_tf_black',
+  'b2_tf_blue',
+  'b2_tf_ivory',
+  'b2_tf_peach',
+  'b2_tf_rose',
+  'b3_allure_slate',
+  'b3_buly_green',
+  'b3_buly_white',
+  'b3_chanel_fraiche',
+  'b3_coco_mademoiselle',
+  'b3_dior_sauvage',
+  'b3_exnihilo_blue',
+  'b3_exnihilo_pink',
+  'b3_goutal_gold',
+  'b3_goutal_pink',
+  'b3_gris_dior',
+  'b3_memo_green',
+  'b3_memo_navy',
+  'b3_miss_dior',
+  'b3_sl_amber',
+  'b3_sl_crimson',
+  'b5_burberry_goddess',
+  'b5_burberry_her',
+  'b5_burberry_hero',
+  'b5_gucci_bloom',
+  'b5_gucci_flora_mint',
+  'b5_gucci_flora_pink',
+  'b5_gucci_flora_purple',
+  'b5_gucci_guilty',
+  'b5_loewe_blue',
+  'b5_loewe_green',
+  'b5_loewe_ibiza',
+  'b5_loewe_pink',
+  'b5_loewe_purple',
+  'b5_tamburins_black',
+  'b5_tamburins_egg',
+  'b5_tamburins_pink',
+  'b6_amouage_amber',
+  'b6_amouage_blue',
+  'b6_amouage_crimson',
+  'b6_amouage_pink',
+  'b6_amouage_white',
+  'b6_amouage_yellow',
+  'b6_lattafa_asad',
+  'b6_lattafa_eclaire',
+  'b6_lattafa_fakhar',
+  'b6_lattafa_khamrah',
+  'b6_lattafa_nebras',
+  'b6_lattafa_yara_candy',
+  'b6_lattafa_yara_mango',
+  'b6_lattafa_yara_pink',
+  'b6_shiro_clear',
+  'b6_shiro_tea',
+  // ── 500종 확장 신규 니치 브랜드 고해상도(360×480) 나노바나나 보틀 9종 ──
+  'b7_bdk_gris',
+  'b7_dsdurga_clear',
+  'b7_initio_black',
+  'b7_initio_white',
+  'b7_jhag_white',
+  'b7_nishane_gold',
+  'b7_trudon_green',
+  'b7_xerjoff_gold',
+  'b7_xerjoff_teal',
+};
+
+final Map<String, String> _bottleKeyByPerfumeId = {
+  for (final p in sampleCatalog) p.id: p.bottleKey ?? p.id,
+};
+
+String? bottleAssetPathFor(String perfumeId, {String? bottleKey}) {
+  final key = bottleKey ?? _bottleKeyByPerfumeId[perfumeId] ?? perfumeId;
+  return bundledBottleIds.contains(key) ? 'assets/bottles/$key.png' : null;
+}
+
+/// 향수 병 이미지:
+/// 1) 사용자가 직접 등록한 '내 병 사진'이 있으면 우선 표시
+/// 2) 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 표시
+/// 3) 사용자가 새로 등록한 커스텀 향수는 병 일러스트([BottleArt])로 표시
+class PerfumeImage extends ConsumerWidget {
+  const PerfumeImage({super.key, required this.perfume, this.size = 96});
+
+  final Perfume perfume;
+
+  /// 그림의 높이(px). 너비는 높이의 0.72배.
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final art = BottleArt(perfume: perfume, size: size);
+    final bytes = ref.watch(perfumePhotoBytesProvider(perfume.id));
+    final width = size * 0.72;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
+    // 1) 사용자가 직접 올린 내 병 사진
+    if (bytes != null) {
+      final border = size < 60 ? 1.0 : 2.0;
+      return Container(
+        width: width,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.75), width: border),
+          boxShadow: [
+            BoxShadow(
+              color: perfume.color.withValues(alpha: 0.32),
+              blurRadius: size * 0.14,
+              offset: Offset(0, size * 0.05),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.16 - border),
+          // cacheWidth를 두지 않습니다: 세로로 긴 상자를 cover로 채우므로 정사각·가로 사진은
+          // 상자 너비로 줄여 풀면 세로가 모자라 1.4~2.5배 확대되며 흐려집니다.
+          // 사진은 고를 때 900px 이하로 줄여 저장하고, 원본 한 장을 모든 크기가 함께 씁니다.
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            semanticLabel: '${perfume.name} 내 병 사진',
+            errorBuilder: (_, _, _) => art,
+          ),
+        ),
+      );
+    }
+
+    // 2) 나노바나나 스튜디오 향수병 투명 이미지
+    final asset = bottleAssetPathFor(perfume.id, bottleKey: perfume.bottleKey);
+    if (asset != null) {
+      return SizedBox(
+        width: width,
+        height: size,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            // 병 아래 은은한 바닥 그림자
+            Positioned(
+              bottom: 0,
+              child: Container(
+                width: width * 0.72,
+                height: size * 0.08,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: [
+                    BoxShadow(
+                      color: perfume.color.withValues(alpha: 0.24),
+                      blurRadius: size * 0.10,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Image.asset(
+                asset,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+                cacheWidth: (width * dpr * 1.25).ceil().clamp(96, 512),
+                semanticLabel: '${perfume.brandKo} ${perfume.nameKo} 향수병',
+                errorBuilder: (_, _, _) => art,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 3) 직접 등록한 커스텀 향수 기본 일러스트
+    return art;
+  }
+}

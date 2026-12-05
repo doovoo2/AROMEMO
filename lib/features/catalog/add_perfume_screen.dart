@@ -1,0 +1,237 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../data/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/perfume_image.dart';
+import '../../widgets/note_tile.dart';
+import '../../widgets/stagger_in.dart';
+import '../../widgets/sub_page.dart';
+import '../../widgets/surface_card.dart';
+import 'custom_perfume_screen.dart';
+import 'perfume_detail_screen.dart';
+
+/// 향수 추가: 검색해서 내 컬렉션에 담거나, 없으면 직접 등록합니다.
+/// [pickMode]이면(뿌리기 시트에서 열었을 때) 고른 향수 id를 돌려주고 닫힙니다.
+class AddPerfumeScreen extends ConsumerStatefulWidget {
+  const AddPerfumeScreen({super.key, this.pickMode = false});
+
+  final bool pickMode;
+
+  static Route<String?> route({bool pickMode = false}) =>
+      MaterialPageRoute<String?>(builder: (_) => AddPerfumeScreen(pickMode: pickMode));
+
+  @override
+  ConsumerState<AddPerfumeScreen> createState() => _AddPerfumeScreenState();
+}
+
+class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
+  String _query = '';
+
+  void _add(Perfume p) {
+    HapticFeedback.lightImpact();
+    ref.read(collectionProvider.notifier).add(p.id);
+    if (widget.pickMode) {
+      Navigator.of(context).pop(p.id);
+    } else {
+      showAppToast(context, '내 컬렉션에 담았어요 · ${p.nameKo}');
+    }
+  }
+
+  Future<void> _registerCustom() async {
+    final id = await Navigator.of(context)
+        .push(CustomPerfumeScreen.route(initialName: _query.trim()));
+    if (id != null && mounted) Navigator.of(context).pop(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final catalog = ref.watch(catalogProvider);
+    final collection = ref.watch(collectionProvider);
+    final q = _query.trim();
+    final results = [
+      for (final p in catalog)
+        if (p.matches(q)) p,
+    ];
+    final pad = MediaQuery.paddingOf(context);
+
+    return SubPage(
+      title: '향수 추가',
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(20, 12, 20, pad.bottom + 40),
+        children: [
+          TextField(
+            autofocus: true,
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: '브랜드, 향수 이름, 노트로 검색',
+              prefixIcon: const Icon(Icons.search_rounded),
+              filled: true,
+              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.chip),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (q.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8, left: 4),
+              child: Text(
+                '검색 결과 ${results.length}개',
+                style: theme.textTheme.labelLarge?.copyWith(color: muted),
+              ),
+            ),
+          for (var i = 0; i < results.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: StaggerIn(
+                index: i,
+                child: _ResultRow(
+                  perfume: results[i],
+                  owned: collection.contains(results[i].id),
+                  pickMode: widget.pickMode,
+                  onAdd: () => _add(results[i]),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.edit_note_rounded, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        results.isEmpty ? '찾는 향수가 없어요' : '찾는 향수가 없나요?',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '레어·니치·단종 향수는 이름과 노트를 직접 적어 등록할 수 있어요. '
+                  '등록하면 내 컬렉션에 바로 들어가요.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: _registerCustom,
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(q.isEmpty ? '직접 등록하기' : '‘$q’ 직접 등록하기'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '지금은 샘플 DB 안에서 찾아요. 웹 검색으로 DB를 넓히는 기능은 서버 연결(Phase 1) 후 붙습니다.',
+            style: theme.textTheme.labelSmall?.copyWith(color: muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultRow extends StatelessWidget {
+  const _ResultRow({
+    required this.perfume,
+    required this.owned,
+    required this.pickMode,
+    required this.onAdd,
+  });
+
+  final Perfume perfume;
+  final bool owned;
+  final bool pickMode;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final notes = perfume.signatureNotes;
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume)),
+      child: Row(
+        children: [
+          PerfumeImage(perfume: perfume, size: 58),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  perfume.isCustom ? '직접 등록' : perfume.brandKo,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  perfume.nameKo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    for (final n in notes)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 2),
+                        child: NoteImage(n, size: 18),
+                      ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '${perfume.concentration.short} · ${notes.join(' · ')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (owned && !pickMode)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.check_circle_rounded, size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 4),
+                Text('보유', style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+              ],
+            )
+          else
+            FilledButton.tonal(
+              onPressed: onAdd,
+              style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+              child: Text(pickMode ? '선택' : '담기'),
+            ),
+        ],
+      ),
+    );
+  }
+}

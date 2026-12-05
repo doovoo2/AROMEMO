@@ -1,0 +1,426 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'models.dart';
+
+enum AvatarSilhouette {
+  feminine('여성형'),
+  neutral('중성'),
+  masculine('남성형');
+
+  const AvatarSilhouette(this.label);
+  final String label;
+}
+
+enum AvatarBuild {
+  slim('슬림'),
+  regular('보통'),
+  sturdy('탄탄');
+
+  const AvatarBuild(this.label);
+  final String label;
+}
+
+enum AvatarOutfit {
+  onePiece('원피스'),
+  blouseSkirt('블라우스·스커트'),
+  knitPants('니트·팬츠');
+
+  const AvatarOutfit(this.label);
+  final String label;
+}
+
+enum HairStyle {
+  wave('긴 웨이브'),
+  long('긴 생머리'),
+  halfUp('반묶음'),
+  bob('C컬 단발'),
+  ponytail('포니테일'),
+  bun('올림머리'),
+  twinBun('양갈래 번'),
+  short('숏컷'),
+  curly('히피펌'),
+  buzz('버즈컷');
+
+  const HairStyle(this.label);
+  final String label;
+}
+
+/// 아바타 그림체. 택틱스는 전략 RPG풍 꼬마 도트, HD 도트는 고해상도 도트, 일러스트는 기존 벡터 그림입니다.
+enum AvatarStyle {
+  tactics('택틱스', '판타지 꼬마 용사'),
+  pixel('HD 도트', '선명한 고해상도'),
+  illustration('일러스트', '부드러운 손그림');
+
+  const AvatarStyle(this.label, this.caption);
+  final String label;
+  final String caption;
+}
+
+const avatarSkinTones = <Color>[
+  Color(0xFFFFEFE6),
+  Color(0xFFFDE0CE),
+  Color(0xFFF2C6A7),
+  Color(0xFFD9A07D),
+  Color(0xFFB07554),
+  Color(0xFF7C503A),
+];
+
+const avatarHairColors = <Color>[
+  Color(0xFF2E2428),
+  Color(0xFF5B3D30),
+  Color(0xFF8C5F48),
+  Color(0xFFC99B72),
+  Color(0xFFE0C58E),
+  Color(0xFFBC7986),
+  Color(0xFF7B659F),
+  Color(0xFF4B607D),
+  Color(0xFFA9514C),
+  Color(0xFFB9B6C6),
+];
+
+const avatarOutfitColors = <Color>[
+  Color(0xFFFAF5F0),
+  Color(0xFFF2C4D4),
+  Color(0xFFD88FA8),
+  Color(0xFFC9B4E4),
+  Color(0xFF9EC0DB),
+  Color(0xFFA4C4AC),
+  Color(0xFFF3DB98),
+  Color(0xFFC69473),
+  Color(0xFF3E475D),
+  Color(0xFF3A353E),
+];
+
+/// 뿌리기 기록에 쓰는 '나만의 아바타'.
+class Avatar {
+  const Avatar({
+    this.nickname = '나',
+    this.silhouette = AvatarSilhouette.feminine,
+    this.build = AvatarBuild.regular,
+    this.skinTone = 1,
+    this.hair = HairStyle.wave,
+    this.hairColor = 1,
+    this.outfit = AvatarOutfit.onePiece,
+    this.topColor = 1,
+    this.bottomColor = 0,
+    this.style = AvatarStyle.pixel,
+  });
+
+  final String nickname;
+  final AvatarSilhouette silhouette;
+  final AvatarBuild build;
+  final int skinTone;
+  final HairStyle hair;
+  final int hairColor;
+  final AvatarOutfit outfit;
+  final int topColor;
+  final int bottomColor;
+  final AvatarStyle style;
+
+  Color get skin => avatarSkinTones[_clampIndex(skinTone, avatarSkinTones.length)];
+  Color get hairTone => avatarHairColors[_clampIndex(hairColor, avatarHairColors.length)];
+  Color get top => avatarOutfitColors[_clampIndex(topColor, avatarOutfitColors.length)];
+  Color get bottom => avatarOutfitColors[_clampIndex(bottomColor, avatarOutfitColors.length)];
+
+  static int _clampIndex(int i, int length) => i < 0 ? 0 : (i >= length ? length - 1 : i);
+
+  Avatar copyWith({
+    String? nickname,
+    AvatarSilhouette? silhouette,
+    AvatarBuild? build,
+    int? skinTone,
+    HairStyle? hair,
+    int? hairColor,
+    AvatarOutfit? outfit,
+    int? topColor,
+    int? bottomColor,
+    AvatarStyle? style,
+  }) {
+    return Avatar(
+      nickname: nickname ?? this.nickname,
+      silhouette: silhouette ?? this.silhouette,
+      build: build ?? this.build,
+      skinTone: skinTone ?? this.skinTone,
+      hair: hair ?? this.hair,
+      hairColor: hairColor ?? this.hairColor,
+      outfit: outfit ?? this.outfit,
+      topColor: topColor ?? this.topColor,
+      bottomColor: bottomColor ?? this.bottomColor,
+      style: style ?? this.style,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'nickname': nickname,
+    'silhouette': silhouette.name,
+    'build': build.name,
+    'skin_tone': skinTone,
+    'hair': hair.name,
+    'hair_color': hairColor,
+    'outfit': outfit.name,
+    'top_color': topColor,
+    'bottom_color': bottomColor,
+    'style': style.name,
+  };
+
+  factory Avatar.fromJson(Map<String, dynamic> json) {
+    int number(String key, int fallback) => (json[key] as num?)?.toInt() ?? fallback;
+    final silhouette =
+        AvatarSilhouette.values.asNameMap()[json['silhouette']] ?? AvatarSilhouette.feminine;
+    final defaultOutfit = silhouette == AvatarSilhouette.masculine
+        ? AvatarOutfit.knitPants
+        : AvatarOutfit.onePiece;
+    return Avatar(
+      nickname: json['nickname'] as String? ?? '나',
+      silhouette: silhouette,
+      build: AvatarBuild.values.asNameMap()[json['build']] ?? AvatarBuild.regular,
+      skinTone: number('skin_tone', 1),
+      hair: HairStyle.values.asNameMap()[json['hair']] ?? HairStyle.wave,
+      hairColor: number('hair_color', 1),
+      outfit: AvatarOutfit.values.asNameMap()[json['outfit']] ?? defaultOutfit,
+      topColor: number('top_color', 1),
+      bottomColor: number('bottom_color', 0),
+      // 그림체가 생기기 전에 저장한 아바타는 원래 모습(일러스트) 그대로 보여 줍니다.
+      style: AvatarStyle.values.asNameMap()[json['style']] ?? AvatarStyle.illustration,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Avatar &&
+      other.nickname == nickname &&
+      other.silhouette == silhouette &&
+      other.build == build &&
+      other.skinTone == skinTone &&
+      other.hair == hair &&
+      other.hairColor == hairColor &&
+      other.outfit == outfit &&
+      other.topColor == topColor &&
+      other.bottomColor == bottomColor &&
+      other.style == style;
+
+  @override
+  int get hashCode => Object.hash(
+    nickname,
+    silhouette,
+    build,
+    skinTone,
+    hair,
+    hairColor,
+    outfit,
+    topColor,
+    bottomColor,
+    style,
+  );
+}
+
+/// 아바타 몸의 치수(100×200 가상 캔버스). 그림과 분사 부위 좌표가 같은 값을 씁니다.
+/// side −1은 화면 왼쪽(= 거울 앞모습·뒷모습 모두 '내 왼쪽'), +1은 화면 오른쪽입니다.
+class AvatarGeometry {
+  const AvatarGeometry._({
+    this.chibi = false,
+    required this.shoulderHalf,
+    required this.waistHalf,
+    required this.hipHalf,
+    required this.neckHalf,
+    required this.armWidth,
+    required this.legWidth,
+  });
+
+  factory AvatarGeometry.of(Avatar a) {
+    final b = switch (a.build) {
+      AvatarBuild.slim => -2.2,
+      AvatarBuild.regular => 0.0,
+      AvatarBuild.sturdy => 2.6,
+    };
+    if (a.style == AvatarStyle.tactics) {
+      // 머리가 큰 3.3등신 꼬마 체형.
+      var shoulder = 15.5 + b * 0.7;
+      var waist = 12.5 + b * 0.6;
+      var hip = 13.5 + b * 0.6;
+      switch (a.silhouette) {
+        case AvatarSilhouette.feminine:
+          shoulder -= 1.2;
+          waist -= 1.0;
+          hip += 1.0;
+        case AvatarSilhouette.masculine:
+          shoulder += 2.0;
+          waist += 1.2;
+          hip -= 0.5;
+        case AvatarSilhouette.neutral:
+          break;
+      }
+      return AvatarGeometry._(
+        chibi: true,
+        shoulderHalf: shoulder,
+        waistHalf: waist,
+        hipHalf: hip,
+        neckHalf: 5.2 + b * 0.1,
+        armWidth: 8.4 + b * 0.3,
+        legWidth: 10.0 + b * 0.4,
+      );
+    }
+    var shoulder = 20.5 + b;
+    var waist = 13.8 + b * 0.72;
+    var hip = 17.8 + b * 0.72;
+    switch (a.silhouette) {
+      case AvatarSilhouette.feminine:
+        shoulder -= 1.6;
+        waist -= 1.6;
+        hip += 1.4;
+      case AvatarSilhouette.masculine:
+        shoulder += 3.0;
+        waist += 1.8;
+        hip -= 0.8;
+      case AvatarSilhouette.neutral:
+        break;
+    }
+    return AvatarGeometry._(
+      shoulderHalf: shoulder,
+      waistHalf: waist,
+      hipHalf: hip,
+      neckHalf: 4.1 + b * 0.14,
+      armWidth: 6.4 + b * 0.3,
+      legWidth: 9.8 + b * 0.4,
+    );
+  }
+
+  final double shoulderHalf;
+  final double waistHalf;
+  final double hipHalf;
+  final double neckHalf;
+  final double armWidth;
+  final double legWidth;
+
+  /// 택틱스 그림체의 꼬마(치비) 체형인지.
+  final bool chibi;
+
+  Offset get headCenter => chibi ? const Offset(50, 42) : const Offset(50, 21.5);
+  double get headRx => chibi ? 24 : 13.4;
+  double get headRy => chibi ? 23.5 : 14.0;
+  double get neckTop => chibi ? 60 : 33.5;
+  double get neckBottom => chibi ? 72 : 47.0;
+  double get shoulderY => chibi ? 73 : 49.0;
+  double get waistY => chibi ? 104 : 91.5;
+  double get hipY => chibi ? 120 : 113.0;
+
+  Offset shoulderJoint(double side) => chibi
+      ? Offset(50 + side * (shoulderHalf - 1.5), 76)
+      : Offset(50 + side * (shoulderHalf - 2.0), 51.5);
+  Offset elbow(double side) => chibi
+      ? Offset(50 + side * (shoulderHalf + 5.5), 97)
+      : Offset(50 + side * (shoulderHalf + 3.2), 77.5);
+  Offset wrist(double side) => chibi
+      ? Offset(50 + side * (shoulderHalf + 7.5), 112)
+      : Offset(50 + side * (shoulderHalf + 5.8), 102.0);
+  Offset hand(double side) => chibi
+      ? Offset(50 + side * (shoulderHalf + 8), 118)
+      : Offset(50 + side * (shoulderHalf + 6.3), 106.2);
+
+  double get _legX => hipHalf * (chibi ? 0.52 : 0.43);
+  Offset hipJoint(double side) => Offset(50 + side * _legX, chibi ? 121 : 112);
+  Offset knee(double side) =>
+      chibi ? Offset(50 + side * _legX, 150) : Offset(50 + side * (_legX - 0.5), 149);
+  Offset ankle(double side) =>
+      chibi ? Offset(50 + side * _legX, 176) : Offset(50 + side * (_legX - 0.8), 182.5);
+  Offset foot(double side) =>
+      chibi ? Offset(50 + side * (_legX + 0.8), 185) : Offset(50 + side * (_legX - 0.6), 189.5);
+
+  /// 부드러운 한국 일러스트풍 얼굴형(동그스름한 볼과 단정한 턱선).
+  Path headPath() {
+    final cx = headCenter.dx;
+    final cy = headCenter.dy;
+    final rx = headRx;
+    final ry = headRy;
+    return Path()
+      ..moveTo(cx, cy - ry)
+      ..cubicTo(
+        cx + rx * 0.92,
+        cy - ry,
+        cx + rx * 1.04,
+        cy - ry * 0.25,
+        cx + rx * 0.98,
+        cy + ry * 0.24,
+      )
+      ..cubicTo(cx + rx * 0.92, cy + ry * 0.72, cx + rx * 0.42, cy + ry * 1.02, cx, cy + ry * 1.02)
+      ..cubicTo(
+        cx - rx * 0.42,
+        cy + ry * 1.02,
+        cx - rx * 0.92,
+        cy + ry * 0.72,
+        cx - rx * 0.98,
+        cy + ry * 0.24,
+      )
+      ..cubicTo(cx - rx * 1.04, cy - ry * 0.25, cx - rx * 0.92, cy - ry, cx, cy - ry)
+      ..close();
+  }
+
+  /// 어깨부터 엉덩이까지의 부드러운 몸통 윤곽.
+  Path torsoPath() {
+    final sh = shoulderHalf;
+    final wa = waistHalf;
+    final hi = hipHalf;
+    return Path()
+      ..moveTo(50 - neckHalf - 0.6, 45.2)
+      ..cubicTo(50 - sh * 0.58, 45.8, 50 - sh + 2.5, 47.0, 50 - sh, 51.5)
+      ..cubicTo(50 - sh - 0.6, 56.5, 50 - sh + 2.4, 64.0, 50 - wa - 1.2, 74.5)
+      ..quadraticBezierTo(50 - wa, 83.5, 50 - wa, waistY)
+      ..cubicTo(50 - wa - 2.0, 99.5, 50 - hi - 0.4, 106.0, 50 - hi, 114.5)
+      ..lineTo(50 + hi, 114.5)
+      ..cubicTo(50 + hi + 0.4, 106.0, 50 + wa + 2.0, 99.5, 50 + wa, waistY)
+      ..quadraticBezierTo(50 + wa, 83.5, 50 + wa + 1.2, 74.5)
+      ..cubicTo(50 + sh - 2.4, 64.0, 50 + sh + 0.6, 56.5, 50 + sh, 51.5)
+      ..cubicTo(50 + sh - 2.5, 47.0, 50 + sh * 0.58, 45.8, 50 + neckHalf + 0.6, 45.2)
+      ..close();
+  }
+
+  /// 분사 부위가 아바타 위에 놓이는 자리.
+  Offset anchorOf(BodyPart p) => chibi ? _chibiAnchor(p) : _anchor(p);
+
+  /// 꼬마 체형: 앞모습 부위끼리 9 이상 떨어져 점이 겹치지 않습니다.
+  Offset _chibiAnchor(BodyPart p) => switch (p) {
+    BodyPart.earL => Offset(50 - headRx - 0.5, 46),
+    BodyPart.earR => Offset(50 + headRx + 0.5, 46),
+    BodyPart.neckL => const Offset(42.5, 68.5),
+    BodyPart.neckR => const Offset(57.5, 68.5),
+    BodyPart.collarboneL => Offset(50 - shoulderHalf * 0.62, 78.5),
+    BodyPart.collarboneR => Offset(50 + shoulderHalf * 0.62, 78.5),
+    BodyPart.chest => const Offset(50, 89),
+    BodyPart.abdomen => const Offset(50, 105),
+    BodyPart.elbowL => elbow(-1),
+    BodyPart.elbowR => elbow(1),
+    BodyPart.wristL => wrist(-1),
+    BodyPart.wristR => wrist(1),
+    BodyPart.hair => const Offset(50, 17),
+    BodyPart.nape => const Offset(50, 68),
+    BodyPart.lowerBack => const Offset(50, 110),
+    BodyPart.kneeBackL => knee(-1),
+    BodyPart.kneeBackR => knee(1),
+    BodyPart.ankleL => ankle(-1),
+    BodyPart.ankleR => ankle(1),
+    BodyPart.clothes || BodyPart.mist => const Offset(50, 100),
+  };
+
+  Offset _anchor(BodyPart p) => switch (p) {
+    BodyPart.earL => Offset(50 - headRx - 0.4, 24.0),
+    BodyPart.earR => Offset(50 + headRx + 0.4, 24.0),
+    BodyPart.neckL => Offset(50 - neckHalf - 1.0, 40.5),
+    BodyPart.neckR => Offset(50 + neckHalf + 1.0, 40.5),
+    BodyPart.collarboneL => Offset(50 - shoulderHalf * 0.46, 50.0),
+    BodyPart.collarboneR => Offset(50 + shoulderHalf * 0.46, 50.0),
+    BodyPart.chest => const Offset(50, 61.5),
+    BodyPart.abdomen => Offset(50, waistY - 6.0),
+    BodyPart.elbowL => elbow(-1),
+    BodyPart.elbowR => elbow(1),
+    BodyPart.wristL => wrist(-1),
+    BodyPart.wristR => wrist(1),
+    BodyPart.hair => const Offset(50, 11.5),
+    BodyPart.nape => const Offset(50, 40.0),
+    BodyPart.lowerBack => Offset(50, waistY + 4.5),
+    BodyPart.kneeBackL => knee(-1),
+    BodyPart.kneeBackR => knee(1),
+    BodyPart.ankleL => ankle(-1),
+    BodyPart.ankleR => ankle(1),
+    BodyPart.clothes || BodyPart.mist => const Offset(50, 100),
+  };
+}

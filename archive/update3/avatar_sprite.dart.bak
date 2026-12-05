@@ -1,0 +1,1357 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../data/avatar.dart';
+import '../data/models.dart';
+import 'pixel_raster.dart';
+import 'pixel_sprite.dart';
+
+/// 그림체별 가상 좌표(100×200) 1칸당 픽셀 수: HD 도트 80×160, 택틱스 48×96.
+double pixelUnitOf(AvatarStyle style) => style == AvatarStyle.tactics ? 0.48 : 0.8;
+
+// 재질 번호
+const _skin = 0;
+const _hair = 1;
+const _top = 2;
+const _bottom = 3;
+const _shoe = 4;
+const _leather = 5;
+const _metal = 6;
+const _cream = 7;
+const _cape = 8;
+const _sole = 9;
+const _buzz = 10;
+
+/// 도트 아바타 한 장(가상 좌표 100×200 전체). 같은 아바타·시점이면 늘 같은 그림입니다.
+PixelImage buildAvatarSprite(Avatar avatar, BodyView view) =>
+    _SpriteBuilder(avatar, view == BodyView.back).build();
+
+/// 그림 캐시 키(이름처럼 그림과 상관없는 값은 뺍니다).
+String avatarSpriteKey(Avatar a, BodyView view) =>
+    '${a.style.name}|${view == BodyView.back ? 'b' : 'f'}|${a.silhouette.index}|${a.build.index}|'
+    '${a.skinTone}|${a.hair.index}|${a.hairColor}|${a.outfit.index}|${a.topColor}|${a.bottomColor}';
+
+final _cache = PixelSpriteCache(48);
+
+PixelSprite avatarSprite(Avatar a, BodyView view) =>
+    _cache.get(avatarSpriteKey(a, view), () => buildAvatarSprite(a, view));
+
+/// 100×200 가상 좌표 상자에 도트 아바타를 그립니다. [ground]면 발밑 받침도 깝니다.
+void paintPixelAvatar(
+  Canvas canvas,
+  Avatar a,
+  BodyView view, {
+  bool ground = false,
+  ColorFilter? colorFilter,
+}) {
+  const box = Rect.fromLTWH(0, 0, 100, 200);
+  if (ground) {
+    _cache.get('ground|${a.style.name}', () => buildAvatarGround(a.style)).paint(canvas, box);
+  }
+  avatarSprite(a, view).paint(canvas, box, colorFilter: colorFilter);
+}
+
+/// 발밑 받침: 택틱스는 아이소메트릭 잔디 타일, HD 도트는 2단 그림자.
+PixelImage buildAvatarGround(AvatarStyle style) {
+  final unit = pixelUnitOf(style);
+  final w = (100 * unit).round();
+  final h = (200 * unit).round();
+  final img = PixelImage(w, h);
+  if (style != AvatarStyle.tactics) {
+    for (var py = 0; py < h; py++) {
+      for (var px = 0; px < w; px++) {
+        final u = ((px + 0.5) / unit - 50) / 25;
+        final v = ((py + 0.5) / unit - 191) / 3.8;
+        final d = u * u + v * v;
+        if (d <= 1) img.blend(px, py, 0xFF3A3050, d < 0.42 ? 0.26 : 0.14);
+      }
+    }
+    return img;
+  }
+  const cx = 50.0;
+  const cy = 182.0;
+  const hw = 34.0;
+  const hh = 12.0;
+  const depth = 5.0;
+  final kind = Int8List(w * h); // 0 없음, 1 윗면, 2 왼쪽 옆면, 3 오른쪽 옆면
+  for (var py = 0; py < h; py++) {
+    for (var px = 0; px < w; px++) {
+      final x = (px + 0.5) / unit;
+      final y = (py + 0.5) / unit;
+      final dx = (x - cx).abs() / hw;
+      if (dx + (y - cy).abs() / hh <= 1) {
+        kind[py * w + px] = 1;
+        continue;
+      }
+      final edge = cy + hh * (1 - dx);
+      if (dx <= 1 && y > edge && y <= edge + depth) kind[py * w + px] = x < cx ? 2 : 3;
+    }
+  }
+  for (var py = 0; py < h; py++) {
+    for (var px = 0; px < w; px++) {
+      final i = py * w + px;
+      final k = kind[i];
+      if (k == 0) continue;
+      int color;
+      if (k == 1) {
+        final rim = (px > 0 && kind[i - 1] == 0) || (py > 0 && kind[i - w] == 0);
+        final tuft = (px * 7 + py * 3) % 11 == 0 || (px * 5 + py * 9) % 13 == 0;
+        color = rim ? 0xFF9CB874 : (tuft ? 0xFF66834A : 0xFF7C9C5A);
+      } else {
+        final lip = py > 0 && kind[i - w] == 1;
+        color = lip ? 0xFF66834A : (k == 2 ? 0xFF8B6A4B : 0xFF6E523A);
+      }
+      img.pixels[i] = color;
+    }
+  }
+  for (var py = 0; py < h; py++) {
+    for (var px = 0; px < w; px++) {
+      final i = py * w + px;
+      if (kind[i] != 0) continue;
+      final near =
+          (px > 0 && kind[i - 1] != 0) ||
+          (px + 1 < w && kind[i + 1] != 0) ||
+          (py > 0 && kind[i - w] != 0) ||
+          (py + 1 < h && kind[i + w] != 0);
+      if (near) img.pixels[i] = tacticsOutline;
+    }
+  }
+  return img;
+}
+
+class _SpriteBuilder {
+  _SpriteBuilder(this.a, this.back)
+    : g = AvatarGeometry.of(a),
+      tactics = a.style == AvatarStyle.tactics,
+      r = PixelRaster(
+        (100 * pixelUnitOf(a.style)).round(),
+        (200 * pixelUnitOf(a.style)).round(),
+        pixelUnitOf(a.style),
+      );
+
+  final Avatar a;
+  final bool back;
+  final AvatarGeometry g;
+  final bool tactics;
+  final PixelRaster r;
+  int _capObj = -1;
+  double _lockBottom = 0;
+  double _backBottom = 0;
+
+  double get unit => r.unit;
+  double get cx => g.headCenter.dx;
+  double get cy => g.headCenter.dy;
+  double get rx => g.headRx;
+  double get ry => g.headRy;
+  double get sh => g.shoulderHalf;
+  double get wa => g.waistHalf;
+  double get hi => g.hipHalf;
+  double get nh => g.neckHalf;
+  bool get masc => a.silhouette == AvatarSilhouette.masculine;
+
+  double hx(double u) => cx + u * rx;
+  double hy(double v) => cy + v * ry;
+
+  /// 머리 기준 (u, v) 쌍을 가상 좌표로 바꿉니다.
+  List<double> head(List<double> uv) => [
+    for (var i = 0; i < uv.length; i += 2) ...[hx(uv[i]), hy(uv[i + 1])],
+  ];
+
+  /// 왼쪽 절반(위 가운데 → 아래 가운데)을 좌우 대칭으로 이어 닫힌 다각형을 만듭니다.
+  List<double> sym(List<double> left) {
+    final out = [...left];
+    for (var i = left.length - 2; i >= 0; i -= 2) {
+      out
+        ..add(100 - left[i])
+        ..add(left[i + 1]);
+    }
+    return out;
+  }
+
+  /// 위에서 아래로 가는 왼쪽 윤곽을 [endY]에서 자릅니다.
+  List<double> cutAt(List<double> pts, double endY) {
+    final out = <double>[];
+    for (var i = 0; i < pts.length; i += 2) {
+      final x = pts[i];
+      final y = pts[i + 1];
+      if (y <= endY) {
+        out
+          ..add(x)
+          ..add(y);
+        continue;
+      }
+      final px = pts[i - 2];
+      final py = pts[i - 1];
+      final t = (endY - py) / (y - py);
+      out.addAll([px + (x - px) * t, endY, 50, endY]);
+      break;
+    }
+    return out;
+  }
+
+  int e(
+    double x,
+    double y,
+    double erx,
+    double ery,
+    int m, {
+    double gain = 1,
+    double bias = 0,
+    double? flat,
+    bool edge = true,
+    bool same = false,
+    double minY = -1e9,
+  }) => r.add(
+    PEllipse(
+      x,
+      y,
+      erx,
+      ery,
+      m,
+      gain: gain,
+      bias: bias,
+      flat: flat,
+      edge: edge,
+      edgeSame: same,
+      minY: minY,
+    ),
+  );
+
+  int c(
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double ra,
+    double rb,
+    int m, {
+    double bias = 0,
+    bool same = false,
+  }) => r.add(PCapsule(ax, ay, bx, by, ra, rb, m, bias: bias, edgeSame: same));
+
+  int p(
+    List<double> xy,
+    int m, {
+    List<double>? sphere,
+    double tilt = 0,
+    double gain = 1,
+    double bias = 0,
+    bool same = false,
+  }) => r.add(PPoly(xy, m, sphere: sphere, tilt: tilt, gain: gain, bias: bias, edgeSame: same));
+
+  List<double> get _hairSphere => [cx - rx * 0.05, cy - ry * 0.14, rx * 1.15, ry * 1.2];
+
+  PixelImage build() {
+    if (back) {
+      _legs();
+      _lowerUnder();
+      _torso();
+      _lowerOver();
+      _waist();
+      _arms();
+      _neck();
+      _head();
+      if (tactics) _tacticsBack();
+      _hairBack();
+    } else {
+      _hairBehind();
+      if (tactics) _tacticsBehind();
+      _legs();
+      _lowerUnder();
+      _torso();
+      _lowerOver();
+      _waist();
+      _arms();
+      _neck();
+      if (tactics) _tacticsFront();
+      _head();
+      _hairFront();
+    }
+    final ramps = _ramps();
+    final img = tactics
+        ? r.resolve(ramps, thresholds: const [0.44, 0.9])
+        : r.resolve(ramps, thresholds: const [0.27, 0.52, 0.84], selout: true);
+    if (!back) _face(img, ramps);
+    if (!tactics) {
+      _strands(img, ramps[_hair]);
+      _ring(img, ramps[_hair]);
+      if (a.outfit == AvatarOutfit.knitPants) _ribs(img, ramps[_top]);
+      if (a.outfit == AvatarOutfit.blouseSkirt && !back) _buttons(img, ramps[_top]);
+    } else if (a.outfit == AvatarOutfit.onePiece && !back) {
+      _robeTrim(img, ramps[_cream]);
+    }
+    if (a.hair == HairStyle.buzz) _buzzTexture(img, ramps[_buzz]);
+    return img;
+  }
+
+  List<PixelRamp> _ramps() {
+    final make = tactics ? tacticsRamp : hdRamp;
+    final shoe = switch (a.outfit) {
+      AvatarOutfit.onePiece => 0xFF8C5B49,
+      AvatarOutfit.blouseSkirt => 0xFF4D3B40,
+      AvatarOutfit.knitPants => 0xFFF3F0EA,
+    };
+    final hair = a.hairTone.toARGB32();
+    final skin = a.skin.toARGB32();
+    return [
+      make(skin),
+      make(hair),
+      make(a.top.toARGB32()),
+      make(a.bottom.toARGB32()),
+      make(tactics ? 0xFF7B5638 : shoe),
+      make(0xFF7B5638),
+      make(0xFFD8B25A),
+      make(0xFFF5EADB),
+      make(mixArgb(a.bottom.toARGB32(), 0xFF3A2E38, 0.38)),
+      make(0xFFB7B0A8),
+      make(mixArgb(hair, skin, 0.3)),
+    ];
+  }
+
+  // ── 몸 ────────────────────────────────────────────
+
+  void _legs() {
+    final pants = a.outfit == AvatarOutfit.knitPants;
+    final robe = tactics && a.outfit == AvatarOutfit.onePiece;
+    final rr = g.legWidth / 2;
+    for (final s in const [-1.0, 1.0]) {
+      final hip = g.hipJoint(s);
+      final knee = g.knee(s);
+      final ankle = g.ankle(s);
+      final foot = g.foot(s);
+      if (tactics) {
+        if (!robe) {
+          final m = pants ? _bottom : _skin;
+          final extra = pants ? 0.9 : 0.0;
+          c(hip.dx, hip.dy - 3, knee.dx, knee.dy, rr + extra + 0.3, rr + extra - 0.4, m);
+          c(knee.dx, knee.dy, ankle.dx, ankle.dy, rr + extra - 0.4, rr + extra - 0.9, m);
+        }
+        final bootTop = pants ? 145.0 : (robe ? 172.0 : 157.0);
+        c(ankle.dx, bootTop, ankle.dx, ankle.dy + 2, rr + 0.5, rr + 0.3, _leather);
+        if (!robe) e(ankle.dx, bootTop + 0.5, rr + 1.3, 2.4, _leather, bias: 0.12, same: true);
+        e(foot.dx + s * 0.6, foot.dy, rr + 1.7, 4.4, _leather, same: true);
+      } else if (pants) {
+        c(hip.dx, hip.dy - 4, knee.dx, knee.dy, rr + 1.3, rr + 0.6, _bottom);
+        c(knee.dx, knee.dy, ankle.dx, ankle.dy - 0.5, rr + 0.6, rr + 0.3, _bottom);
+        e(foot.dx + s * 0.9, foot.dy + 0.8, 4.4, 2.2, _sole);
+        e(foot.dx + s * 0.6, foot.dy - 0.4, 4.0, 2.7, _shoe, same: true);
+      } else {
+        c(hip.dx, hip.dy - 4, knee.dx, knee.dy, rr, rr - 1.3, _skin);
+        c(knee.dx, knee.dy, ankle.dx, ankle.dy, rr - 1.3, rr - 2.6, _skin);
+        e(foot.dx + s * 0.6, foot.dy, 3.6, 2.5, _shoe);
+      }
+    }
+  }
+
+  void _lowerUnder() {
+    if (a.outfit == AvatarOutfit.knitPants) {
+      final top = tactics ? 100.0 : g.waistY - 1;
+      final bot = tactics ? 126.0 : 116.0;
+      p([50 - wa - 0.3, top, 50 + wa + 0.3, top, 50 + hi + 0.8, bot, 50 - hi - 0.8, bot], _bottom);
+    } else if (tactics && a.outfit == AvatarOutfit.blouseSkirt) {
+      p(
+        sym([
+          50,
+          108,
+          50 - hi - 0.6,
+          108,
+          50 - hi - 4,
+          126,
+          50 - hi - 7.5,
+          142,
+          50 - hi * 0.45,
+          143.5,
+          50,
+          142.5,
+        ]),
+        _bottom,
+        tilt: -0.1,
+      );
+    }
+  }
+
+  List<double> _torsoLeft() {
+    if (tactics) {
+      return [
+        50, 69.5, //
+        50 - nh - 1.0, 69.5,
+        50 - sh * 0.62, 70.6,
+        50 - sh + 1.2, 72.2,
+        50 - sh, 75.5,
+        50 - sh + 0.5, 82,
+        50 - wa - 0.8, 92,
+        50 - wa, 101,
+        50 - wa - 0.6, 108,
+        50 - hi, 116,
+        50 - hi - 0.3, 124,
+        50, 124,
+      ];
+    }
+    final pts = <double>[50, 45.2, 50 - nh - 0.6, 45.2];
+    cubicPoints(
+      pts,
+      50 - nh - 0.6,
+      45.2,
+      50 - sh * 0.58,
+      45.8,
+      50 - sh + 2.5,
+      47.0,
+      50 - sh,
+      51.5,
+      4,
+    );
+    cubicPoints(
+      pts,
+      50 - sh,
+      51.5,
+      50 - sh - 0.6,
+      56.5,
+      50 - sh + 2.4,
+      64.0,
+      50 - wa - 1.2,
+      74.5,
+      5,
+    );
+    cubicPoints(pts, 50 - wa - 1.2, 74.5, 50 - wa, 80.5, 50 - wa, 86.5, 50 - wa, g.waistY, 3);
+    cubicPoints(
+      pts,
+      50 - wa,
+      g.waistY,
+      50 - wa - 2.0,
+      99.5,
+      50 - hi - 0.4,
+      106.0,
+      50 - hi,
+      114.5,
+      4,
+    );
+    pts.addAll([50, 114.5]);
+    return pts;
+  }
+
+  void _torso() {
+    final endY = switch (a.outfit) {
+      AvatarOutfit.onePiece => tactics ? 106.0 : g.waistY + 2,
+      AvatarOutfit.blouseSkirt => tactics ? 123.0 : g.waistY + 2,
+      AvatarOutfit.knitPants => tactics ? 122.0 : 108.0,
+    };
+    p(sym(cutAt(_torsoLeft(), endY)), _top, gain: 0.95);
+  }
+
+  void _lowerOver() {
+    switch (a.outfit) {
+      case AvatarOutfit.onePiece:
+        if (tactics) {
+          p(
+            sym([
+              50, 101, //
+              50 - wa - 0.8, 101,
+              50 - hi - 4, 140,
+              50 - hi - 9, 168,
+              50 - hi - 11, 181,
+              50 - hi * 0.6, 182.5,
+              50 - hi * 0.2, 181,
+              50, 182,
+            ]),
+            _top,
+            tilt: -0.05,
+          );
+        } else {
+          final w = hi + 8.5;
+          final pts = <double>[
+            50,
+            g.waistY - 1,
+            50 - wa - 0.4,
+            g.waistY - 1,
+            50 - hi - 3.5,
+            112,
+            50 - w,
+            138,
+          ];
+          for (var k = 1; k <= 4; k++) {
+            pts.addAll([50 - w + w * (k - 0.5) / 4, 140.0, 50 - w + w * k / 4, 138.4]);
+          }
+          p(sym(pts), _top, tilt: -0.05);
+        }
+      case AvatarOutfit.blouseSkirt:
+        if (!tactics) {
+          p(
+            sym([
+              50, g.waistY - 1.5, //
+              50 - wa - 0.6, g.waistY - 1.5,
+              50 - hi - 2.8, 114,
+              50 - hi - 5.5, 133.5,
+              50 - hi * 0.5, 135.2,
+              50, 135.6,
+            ]),
+            _bottom,
+            tilt: -0.05,
+          );
+        }
+      case AvatarOutfit.knitPants:
+        break;
+    }
+  }
+
+  void _waist() {
+    if (tactics) {
+      if (a.outfit == AvatarOutfit.onePiece) {
+        p(sym([50, 99, 50 - wa - 1.2, 99, 50 - wa - 1.4, 106, 50, 106]), _bottom, same: true);
+        if (!back) p([53, 103, 58.5, 103, 60, 131, 54.5, 129], _bottom, same: true);
+      } else {
+        p(sym([50, 100.5, 50 - wa - 1.0, 100.5, 50 - wa - 1.2, 106.5, 50, 106.5]), _leather);
+        if (!back) {
+          p([46.8, 99.8, 53.2, 99.8, 53.2, 107.2, 46.8, 107.2], _metal, same: true);
+          e(50 - wa + 1, 111, 3.2, 3.8, _leather);
+        }
+      }
+      return;
+    }
+    if (a.outfit != AvatarOutfit.onePiece) return;
+    final y = g.waistY;
+    p(sym([50, y - 3, 50 - wa - 0.9, y - 3, 50 - wa - 1.1, y + 1.2, 50, y + 1.2]), _bottom);
+    p([49.5, y - 1, 43.5, y - 4.6, 43.2, y + 2.2], _bottom, same: true);
+    p([50.5, y - 1, 56.5, y - 4.6, 56.8, y + 2.2], _bottom, same: true);
+    p([49.2, y, 45.2, y + 9.6, 47.6, y + 9.0, 50.2, y + 0.6], _bottom, same: true);
+    p([50.8, y, 54.8, y + 9.6, 52.4, y + 9.0, 49.8, y + 0.6], _bottom, same: true);
+    e(50, y - 0.9, 1.9, 1.9, _bottom, same: true);
+  }
+
+  void _arms() {
+    final aw = g.armWidth / 2;
+    for (final s in const [-1.0, 1.0]) {
+      final sj = g.shoulderJoint(s);
+      final el = g.elbow(s);
+      final wr = g.wrist(s);
+      final hd = g.hand(s);
+      if (tactics) {
+        switch (a.outfit) {
+          case AvatarOutfit.onePiece:
+            c(sj.dx, sj.dy, el.dx, el.dy, aw + 0.6, aw + 1.2, _top, same: true);
+            c(el.dx, el.dy, wr.dx + s * 0.6, wr.dy + 1, aw + 1.2, aw + 3.4, _top, same: true);
+            c(
+              wr.dx + s * 0.6,
+              wr.dy - 0.5,
+              wr.dx + s * 0.7,
+              wr.dy + 1.8,
+              aw + 3.2,
+              aw + 3.5,
+              _cream,
+              same: true,
+            );
+          case AvatarOutfit.blouseSkirt:
+            c(sj.dx, sj.dy, el.dx, el.dy, aw + 0.4, aw, _top, same: true);
+            c(el.dx, el.dy, wr.dx, wr.dy, aw, aw - 0.2, _top);
+            c(wr.dx, wr.dy - 6, wr.dx, wr.dy, aw + 0.5, aw + 0.5, _leather, same: true);
+          case AvatarOutfit.knitPants:
+            c(sj.dx, sj.dy, el.dx, el.dy, aw + 0.4, aw, _cream, same: true);
+            c(el.dx, el.dy, wr.dx, wr.dy, aw, aw - 0.2, _cream);
+            c(wr.dx, wr.dy - 6, wr.dx, wr.dy, aw + 0.5, aw + 0.5, _leather, same: true);
+        }
+        e(hd.dx, hd.dy, 4.4, 4.8, _skin);
+        continue;
+      }
+      switch (a.outfit) {
+        case AvatarOutfit.onePiece:
+          c(sj.dx, sj.dy, el.dx, el.dy, aw - 0.2, aw - 0.6, _skin, same: true);
+          c(el.dx, el.dy, wr.dx, wr.dy, aw - 0.6, aw - 1.1, _skin);
+          e(sj.dx + s * 1.0, sj.dy + 3.2, aw + 1.9, 5.4, _top, same: true);
+        case AvatarOutfit.blouseSkirt:
+          c(sj.dx, sj.dy, el.dx, el.dy, aw + 0.3, aw, _top, same: true);
+          c(el.dx, el.dy, wr.dx, wr.dy, aw, aw - 0.2, _top);
+          c(wr.dx - s * 0.4, wr.dy - 3.6, wr.dx, wr.dy, aw + 0.2, aw + 0.1, _cream);
+        case AvatarOutfit.knitPants:
+          c(sj.dx, sj.dy, el.dx, el.dy, aw + 0.8, aw + 0.5, _top, same: true);
+          c(el.dx, el.dy, wr.dx, wr.dy, aw + 0.5, aw + 0.4, _top);
+      }
+      e(hd.dx, hd.dy, 2.3, 3.2, _skin);
+    }
+  }
+
+  void _neck() {
+    if (tactics) {
+      c(50, g.neckTop, 50, 71.5, nh, nh + 0.2, _skin, bias: -0.05);
+      e(50, 65.5, nh + 0.4, 3.0, _skin, flat: 0.4, edge: false);
+      if (back) return;
+      switch (a.outfit) {
+        case AvatarOutfit.onePiece:
+          p([50 - 7.5, 69.5, 50 + 7.5, 69.5, 50, 84], _cream, same: true);
+          p([50 - 4.2, 69.5, 50 + 4.2, 69.5, 50, 79], _skin);
+        case AvatarOutfit.blouseSkirt:
+          e(50, 71, nh + 2, 3.4, _skin, minY: 70.5);
+        case AvatarOutfit.knitPants:
+          e(50, 70.6, nh + 1.8, 3.2, _cream, minY: 70);
+          e(50, 70.4, nh + 0.2, 2.0, _skin, minY: 70);
+      }
+      return;
+    }
+    c(50, g.neckTop, 50, g.neckBottom - 0.5, nh, nh + 0.3, _skin, bias: -0.04);
+    e(50, g.neckTop + 2.6, nh + 0.3, 3.2, _skin, flat: 0.4, edge: false);
+    if (back) return;
+    switch (a.outfit) {
+      case AvatarOutfit.onePiece:
+        e(50, 45.4, nh + 4.6, 4.6, _skin, minY: 45.2);
+      case AvatarOutfit.blouseSkirt:
+        p([50 - nh - 1.8, 45.0, 50 + nh + 1.8, 45.0, 50, 54.5], _skin);
+        p([50 - nh - 2.6, 44.4, 49.6, 53.8, 50 - nh - 5.2, 51.4], _cream, same: true);
+        p([50 + nh + 2.6, 44.4, 50.4, 53.8, 50 + nh + 5.2, 51.4], _cream, same: true);
+      case AvatarOutfit.knitPants:
+        e(50, 45.6, nh + 1.4, 2.6, _skin, minY: 45.6);
+    }
+  }
+
+  void _head() {
+    final ex = rx - (tactics ? 0.6 : 0.3);
+    for (final s in const [-1.0, 1.0]) {
+      e(50 + s * ex, cy + (tactics ? 3.5 : 1.6), tactics ? 3.2 : 1.9, tactics ? 4.2 : 2.8, _skin);
+    }
+    final jawY = tactics ? 0.8 : 0.72;
+    final jawX = tactics ? 0.55 : 0.42;
+    final chin = tactics ? 0.99 : 1.02;
+    final pts = <double>[cx, cy - ry];
+    cubicPoints(
+      pts,
+      cx,
+      cy - ry,
+      cx + rx * 0.92,
+      cy - ry,
+      cx + rx * 1.04,
+      cy - ry * 0.25,
+      cx + rx * 0.98,
+      cy + ry * 0.24,
+      7,
+    );
+    cubicPoints(
+      pts,
+      cx + rx * 0.98,
+      cy + ry * 0.24,
+      cx + rx * 0.92,
+      cy + ry * jawY,
+      cx + rx * jawX,
+      cy + ry * chin,
+      cx,
+      cy + ry * chin,
+      7,
+    );
+    cubicPoints(
+      pts,
+      cx,
+      cy + ry * chin,
+      cx - rx * jawX,
+      cy + ry * chin,
+      cx - rx * 0.92,
+      cy + ry * jawY,
+      cx - rx * 0.98,
+      cy + ry * 0.24,
+      7,
+    );
+    cubicPoints(
+      pts,
+      cx - rx * 0.98,
+      cy + ry * 0.24,
+      cx - rx * 1.04,
+      cy - ry * 0.25,
+      cx - rx * 0.92,
+      cy - ry,
+      cx,
+      cy - ry,
+      7,
+    );
+    // 택틱스는 얼굴이 커서 빛 중심을 조금 내려야 볼 아래가 덜 어둡습니다.
+    final sy = tactics ? cy + ry * 0.15 : cy - ry * 0.12;
+    p(
+      pts,
+      _skin,
+      sphere: [cx - rx * 0.1, sy, rx * 1.12, ry * 1.12],
+      gain: 0.7,
+      bias: 0.3,
+      same: true,
+    );
+  }
+
+  // ── 택틱스 판타지 의상 ────────────────────────────────
+
+  void _tacticsBehind() {
+    switch (a.outfit) {
+      case AvatarOutfit.onePiece: // 목 뒤로 넘긴 후드
+        p(
+          [
+            50 - rx * 0.78,
+            57,
+            50 + rx * 0.78,
+            57,
+            50 + sh + 2.5,
+            74,
+            50 + sh,
+            82,
+            50 - sh,
+            82,
+            50 - sh - 2.5,
+            74,
+          ],
+          _top,
+          bias: -0.18,
+        );
+      case AvatarOutfit.blouseSkirt: // 짧은 망토
+        p(
+          [50 - sh + 1, 70, 50 + sh - 1, 70, 50 + sh + 8.5, 112, 50 - sh - 8.5, 112],
+          _cape,
+          bias: -0.1,
+        );
+      case AvatarOutfit.knitPants:
+        break;
+    }
+  }
+
+  List<double> _capelet({required double hem}) => sym([
+    50, 69, //
+    50 - nh - 1.5, 69,
+    50 - sh - 2.5, 74,
+    50 - sh - 5, 80,
+    50 - sh - 4.5, 86.5,
+    50 - sh * 0.45, hem,
+    50, hem - 2.5,
+  ]);
+
+  void _tacticsFront() {
+    if (a.outfit != AvatarOutfit.knitPants) return;
+    p(_capelet(hem: 88.5), _cape, same: true);
+    e(50, 72, 2.2, 2.2, _metal, same: true);
+  }
+
+  void _tacticsBack() {
+    switch (a.outfit) {
+      case AvatarOutfit.onePiece:
+        p(
+          [50 - 15, 63, 50 + 15, 63, 50 + 17, 74, 50 + 11, 90, 50, 95, 50 - 11, 90, 50 - 17, 74],
+          _top,
+          bias: -0.06,
+          same: true,
+        );
+      case AvatarOutfit.blouseSkirt:
+        p(
+          [
+            50 - sh - 1, 70, //
+            50 + sh + 1, 70,
+            50 + sh + 6, 114,
+            50 + sh * 0.45, 117.5,
+            50, 114.5,
+            50 - sh * 0.45, 117.5,
+            50 - sh - 6, 114,
+          ],
+          _cape,
+          same: true,
+        );
+      case AvatarOutfit.knitPants:
+        p(_capelet(hem: 91), _cape, same: true);
+    }
+  }
+
+  // ── 머리카락 ──────────────────────────────────────
+
+  List<double> _fringe() => switch (a.hair) {
+    HairStyle.short => const [
+      0.70, -0.30, 0.56, -0.46, 0.40, -0.26, 0.24, -0.48, 0.06, -0.28, //
+      -0.12, -0.50, -0.34, -0.30, -0.52, -0.46, -0.70, -0.22, -0.80, -0.16,
+    ],
+    HairStyle.bob => const [
+      0.70,
+      -0.28,
+      0.58,
+      -0.12,
+      0.44,
+      -0.30,
+      0.30,
+      -0.10,
+      0.14,
+      -0.30,
+      -0.02,
+      -0.10, //
+      -0.18, -0.30, -0.34, -0.10, -0.48, -0.30, -0.62, -0.12, -0.74, -0.26,
+    ],
+    _ => const [
+      0.70,
+      -0.32,
+      0.60,
+      -0.16,
+      0.48,
+      -0.36,
+      0.34,
+      -0.18,
+      0.20,
+      -0.40,
+      0.04,
+      -0.20, //
+      -0.10,
+      -0.42,
+      -0.26,
+      -0.20,
+      -0.40,
+      -0.38,
+      -0.54,
+      -0.16,
+      -0.66,
+      -0.34,
+      -0.78,
+      -0.18,
+    ],
+  };
+
+  List<double> _capFront() {
+    final buzz = a.hair == HairStyle.buzz;
+    final sideV = switch (a.hair) {
+      HairStyle.ponytail || HairStyle.twinBun => 0.45,
+      HairStyle.bun => 0.35,
+      HairStyle.short => 0.42,
+      HairStyle.buzz => 0.05,
+      _ => 0.2,
+    };
+    final su = buzz ? 1.03 : 1.1;
+    final sv = buzz ? 1.07 : 1.12;
+    final off = buzz ? -0.03 : -0.06;
+    final pts = <double>[];
+    for (var deg = 168; deg <= 372; deg += 12) {
+      final t = deg * math.pi / 180;
+      pts.addAll([hx(su * math.cos(t)), hy(off + sv * math.sin(t))]);
+    }
+    if (buzz) {
+      pts.addAll(
+        head([1.0, 0.05, 0.78, -0.3, 0.42, -0.5, 0.0, -0.53, -0.42, -0.5, -0.78, -0.3, -1.0, 0.05]),
+      );
+      return pts;
+    }
+    pts.addAll(head([1.1, sideV, 0.9, sideV, 0.86, 0.0, 0.8, -0.22]));
+    pts.addAll(head(_fringe()));
+    pts.addAll(head([-0.86, 0.0, -0.9, sideV, -1.1, sideV]));
+    return pts;
+  }
+
+  List<double> _longBack({required bool wavy}) {
+    final bottom = tactics ? g.waistY - 8 : g.waistY - 12;
+    _backBottom = bottom;
+    final w = sh * (tactics ? 1.0 : 0.98);
+    final top = g.shoulderY + 2;
+    final left = <double>[
+      50,
+      hy(-1.1),
+      hx(-0.7),
+      hy(-0.95),
+      hx(-1.12),
+      hy(-0.4),
+      hx(-1.2),
+      hy(0.5),
+      50 - rx * 1.24,
+      top,
+    ];
+    const n = 5;
+    for (var k = 1; k <= n; k++) {
+      final t = k / n;
+      final wave = wavy ? math.sin(t * math.pi * 2.4) * 2.0 : 0.0;
+      left.addAll([50 - (rx * 1.24 + (w - rx * 1.24) * t) - wave, top + (bottom - top) * t]);
+    }
+    left.addAll([50 - w * 0.62, bottom + 2, 50 - w * 0.3, bottom - 0.5, 50, bottom + 1.5]);
+    return sym(left);
+  }
+
+  void _curlyMass({required double bias}) {
+    final bottom = tactics ? g.waistY - 14 : g.waistY - 22;
+    // 컬 사이가 비어 보이지 않게 뒤에 머리 덩어리를 먼저 깝니다.
+    p(
+      sym([
+        50,
+        hy(-1.05),
+        hx(-0.95),
+        hy(-0.6),
+        hx(-1.2),
+        hy(0.4),
+        50 - sh * 0.92 - rx * 0.2,
+        bottom,
+        50 - sh * 0.45,
+        bottom + rx * 0.2,
+        50,
+        bottom + rx * 0.1,
+      ]),
+      _hair,
+      bias: bias - 0.1,
+    );
+    final blobs = <(double, double, double)>[];
+    for (var k = 0; k <= 6; k++) {
+      final t = (160 + k * 36.67) * math.pi / 180;
+      blobs.add((hx(1.06 * math.cos(t)), hy(-0.05 + 1.06 * math.sin(t)), rx * 0.36));
+    }
+    for (final s in const [-1.0, 1.0]) {
+      for (var k = 0; k < 4; k++) {
+        final t = k / 3;
+        blobs.add((
+          50 + s * (rx * 1.12 + (sh * 0.92 - rx * 1.12) * t),
+          hy(0.45) + (bottom - hy(0.45)) * t,
+          rx * (0.38 - 0.08 * t),
+        ));
+      }
+    }
+    for (final (x, y, rr) in blobs) {
+      e(x, y, rr, rr * 0.95, _hair, bias: bias, same: true);
+    }
+  }
+
+  void _hairBehind() {
+    switch (a.hair) {
+      case HairStyle.wave || HairStyle.long || HairStyle.halfUp:
+        p(_longBack(wavy: a.hair == HairStyle.wave), _hair, bias: -0.24, gain: 0.9);
+      case HairStyle.curly:
+        _curlyMass(bias: -0.2);
+      case HairStyle.bob:
+        p(
+          head([
+            -1.12,
+            -0.35,
+            -1.22,
+            0.4,
+            -1.16,
+            0.86,
+            -0.96,
+            1.06,
+            0.96,
+            1.06,
+            1.16,
+            0.86,
+            1.22,
+            0.4,
+            1.12,
+            -0.35,
+            0,
+            -1.0,
+          ]),
+          _hair,
+          bias: -0.22,
+        );
+      case HairStyle.ponytail:
+        c(
+          hx(0.55),
+          hy(-0.55),
+          hx(1.02),
+          g.shoulderY + (tactics ? 4 : 8),
+          rx * 0.3,
+          rx * 0.12,
+          _hair,
+          bias: -0.2,
+        );
+      case HairStyle.bun:
+        e(hx(0), hy(-1.08), rx * 0.44, ry * 0.36, _hair, same: true);
+      case HairStyle.twinBun:
+        for (final s in const [-1.0, 1.0]) {
+          e(hx(s * 0.74), hy(-0.9), rx * 0.36, ry * 0.32, _hair);
+        }
+      case HairStyle.short || HairStyle.buzz:
+        break;
+    }
+  }
+
+  void _sideLocks({required bool wavy}) {
+    if (tactics) {
+      for (final s in const [-1.0, 1.0]) {
+        p(
+          head([
+            s * 0.84,
+            -0.05,
+            s * 1.13,
+            -0.22,
+            s * 1.2,
+            0.55,
+            s * 1.12,
+            1.12,
+            s * 1.0,
+            1.42,
+            s * 0.86,
+            1.12,
+            s * 0.84,
+            0.5,
+          ]),
+          _hair,
+          bias: -0.02,
+          same: true,
+        );
+      }
+      _lockBottom = hy(1.42);
+      return;
+    }
+    final bottom = g.shoulderY + (g.waistY - g.shoulderY) * 0.45;
+    _lockBottom = bottom;
+    for (final s in const [-1.0, 1.0]) {
+      double x(double d) => 50 + s * d;
+      double wave(double t) => wavy ? math.sin(t * math.pi * 2) * 1.5 : 0;
+      final pts = <double>[
+        hx(s * 0.84),
+        hy(-0.05),
+        hx(s * 1.13),
+        hy(-0.25),
+        hx(s * 1.2),
+        hy(0.55),
+        x(rx * 1.16),
+        g.shoulderY - 1,
+      ];
+      const n = 4;
+      for (var k = 1; k <= n; k++) {
+        final t = k / n;
+        pts.addAll([
+          x(rx * 1.16 + (sh * 0.78 - rx * 1.16) * t + wave(t)),
+          g.shoulderY - 1 + (bottom - g.shoulderY + 1) * t,
+        ]);
+      }
+      pts.addAll([x(sh * 0.64), bottom + 2.5]);
+      for (var k = n; k >= 1; k--) {
+        final t = k / n;
+        pts.addAll([
+          x(rx * 0.84 + (sh * 0.5 - rx * 0.84) * t + wave(t) * 0.8),
+          g.shoulderY - 3 + (bottom - g.shoulderY) * t,
+        ]);
+      }
+      pts.addAll([hx(s * 0.86), hy(0.8), hx(s * 0.82), hy(0.2)]);
+      p(pts, _hair, bias: -0.03, same: true);
+    }
+  }
+
+  void _hairFront() {
+    final m = a.hair == HairStyle.buzz ? _buzz : _hair;
+    _capObj = p(_capFront(), m, sphere: _hairSphere, same: true);
+    switch (a.hair) {
+      case HairStyle.wave || HairStyle.long || HairStyle.halfUp:
+        _sideLocks(wavy: a.hair == HairStyle.wave);
+      case HairStyle.curly:
+        for (final s in const [-1.0, 1.0]) {
+          for (final (u, v, k) in const [
+            (1.0, 0.3, 0.26),
+            (1.06, 0.78, 0.25),
+            (0.98, 1.22, 0.22),
+          ]) {
+            e(hx(s * u), hy(v), rx * k, rx * k * 0.95, _hair, same: true);
+          }
+        }
+      case HairStyle.bob:
+        for (final s in const [-1.0, 1.0]) {
+          p(
+            head([
+              s * 0.84,
+              -0.05,
+              s * 1.13,
+              -0.2,
+              s * 1.2,
+              0.5,
+              s * 1.1,
+              0.92,
+              s * 0.88,
+              1.04,
+              s * 0.78,
+              0.9,
+              s * 0.84,
+              0.5,
+            ]),
+            _hair,
+            bias: -0.02,
+            same: true,
+          );
+        }
+      case HairStyle.ponytail:
+        for (final s in const [-1.0, 1.0]) {
+          p(head([s * 0.9, 0.1, s * 1.06, 0.2, s * 1.0, 0.75, s * 0.9, 0.62]), _hair, same: true);
+        }
+      default:
+        break;
+    }
+  }
+
+  void _hairBack() {
+    final m = a.hair == HairStyle.buzz ? _buzz : _hair;
+    final bottomV = switch (a.hair) {
+      HairStyle.short => 0.8,
+      HairStyle.buzz => 0.68,
+      HairStyle.ponytail || HairStyle.bun || HairStyle.twinBun => 0.74,
+      _ => 0.92,
+    };
+    final buzz = a.hair == HairStyle.buzz;
+    final su = buzz ? 1.03 : 1.1;
+    final sv = buzz ? 1.07 : 1.12;
+    final arc = <double>[];
+    for (var deg = 160; deg <= 380; deg += 12) {
+      final t = deg * math.pi / 180;
+      arc.addAll([hx(su * math.cos(t)), hy(-0.06 + sv * math.sin(t))]);
+    }
+    arc.addAll(
+      head([
+        1.04,
+        bottomV - 0.12,
+        0.5,
+        bottomV,
+        0,
+        bottomV + 0.08,
+        -0.5,
+        bottomV,
+        -1.04,
+        bottomV - 0.12,
+      ]),
+    );
+    _capObj = p(arc, m, sphere: _hairSphere, same: true);
+    switch (a.hair) {
+      case HairStyle.wave || HairStyle.long || HairStyle.halfUp:
+        p(_longBack(wavy: a.hair == HairStyle.wave), _hair, bias: -0.02, same: true);
+        if (a.hair == HairStyle.halfUp) {
+          final y = hy(-0.3);
+          e(50, y, rx * 0.2, ry * 0.16, _hair, same: true);
+          p(
+            [49.4, y, 50 - rx * 0.44, y - ry * 0.17, 50 - rx * 0.42, y + ry * 0.15],
+            _top,
+            same: true,
+          );
+          p(
+            [50.6, y, 50 + rx * 0.44, y - ry * 0.17, 50 + rx * 0.42, y + ry * 0.15],
+            _top,
+            same: true,
+          );
+          e(50, y, rx * 0.1, ry * 0.09, _top, same: true);
+        }
+      case HairStyle.curly:
+        _curlyMass(bias: 0);
+      case HairStyle.bob:
+        p(
+          head([
+            -1.12,
+            -0.35,
+            -1.24,
+            0.45,
+            -1.16,
+            0.9,
+            -0.92,
+            1.08,
+            -0.4,
+            1.12,
+            0.0,
+            1.06,
+            0.4,
+            1.12, //
+            0.92,
+            1.08,
+            1.16,
+            0.9,
+            1.24,
+            0.45,
+            1.12,
+            -0.35,
+            0.6,
+            -0.95,
+            0,
+            -1.12,
+            -0.6,
+            -0.95,
+          ]),
+          _hair,
+          sphere: _hairSphere,
+          same: true,
+        );
+      case HairStyle.ponytail:
+        final end = g.shoulderY + (tactics ? 12 : 16);
+        final mid = (hy(-0.4) + end) / 2;
+        c(50, hy(-0.42), 51.5, mid, rx * 0.34, rx * 0.26, _hair, same: true);
+        c(51.5, mid, 49.5, end, rx * 0.26, rx * 0.1, _hair, same: true);
+        e(50, hy(-0.42), rx * 0.2, ry * 0.11, _top, same: true);
+      case HairStyle.bun:
+        e(50, hy(-0.72), rx * 0.44, ry * 0.38, _hair, same: true);
+        e(50, hy(-0.38), rx * 0.24, ry * 0.07, _top, same: true);
+      case HairStyle.twinBun:
+        for (final s in const [-1.0, 1.0]) {
+          e(hx(s * 0.72), hy(-0.74), rx * 0.36, ry * 0.32, _hair, same: true);
+        }
+      case HairStyle.short || HairStyle.buzz:
+        break;
+    }
+  }
+
+  // ── 세부 도트 ─────────────────────────────────────
+
+  void _face(PixelImage img, List<PixelRamp> ramps) {
+    final w = r.width;
+    final x0 = (cx * unit).round();
+    final skin = a.skin.toARGB32();
+    final hairTone = a.hairTone.toARGB32();
+    void put(int x, int y, int color) {
+      if (x < 0 || y < 0 || x >= w || y >= r.height) return;
+      if (r.mat[y * w + x] != _skin) return;
+      img.pixels[y * w + x] = color;
+    }
+
+    final brow = tactics
+        ? mixArgb(ramps[_hair].shades[0], tacticsOutline, 0.3)
+        : ramps[_hair].shades[0];
+    final lip = masc ? mixArgb(skin, 0xFF8A4040, 0.45) : mixArgb(skin, 0xFFC94A5E, 0.55);
+    final blush = mixArgb(skin, 0xFFFF7A92, tactics ? 0.24 : 0.3);
+    if (tactics) {
+      final ey = (hy(0.08) * unit).floor();
+      const lash = 0xFF3A2620;
+      const shine = 0xFFF2EADC;
+      final iris = muteArgb(mixArgb(0xFF3A2830, hairTone, 0.2));
+      for (final left in [x0 - 5, x0 + 3]) {
+        put(left, ey, lash);
+        put(left + 1, ey, lash);
+        put(left, ey + 1, shine);
+        put(left + 1, ey + 1, iris);
+        put(left, ey + 2, iris);
+        put(left + 1, ey + 2, iris);
+        put(left, ey - 2, brow);
+        put(left + 1, ey - 2, brow);
+      }
+      final my = (hy(0.56) * unit).floor();
+      put(x0 - 1, my, lip);
+      put(x0, my, lip);
+      if (!masc) {
+        for (final bx in [x0 - 7, x0 - 6, x0 + 5, x0 + 6]) {
+          put(bx, my - 1, blush);
+        }
+      }
+      return;
+    }
+    final ey = (hy(0.0) * unit).floor();
+    const lash = 0xFF2B1D24;
+    final iris = mixArgb(0xFF3E2A32, hairTone, 0.25);
+    final irisLight = mixArgb(iris, 0xFFFFE6D6, 0.42);
+    for (final (left, flick) in [(x0 - 5, x0 - 6), (x0 + 2, x0 + 5)]) {
+      for (var k = 0; k < 3; k++) {
+        put(left + k, ey, lash);
+      }
+      if (!masc) put(flick, ey, lash);
+      put(left, ey + 1, 0xFFFFFFFF);
+      put(left + 1, ey + 1, iris);
+      put(left + 2, ey + 1, iris);
+      for (var k = 0; k < 3; k++) {
+        put(left + k, ey + 2, iris);
+      }
+      put(left + 1, ey + 3, irisLight);
+      final bx = left < x0 ? (masc ? x0 - 6 : x0 - 5) : x0 + 2;
+      for (var k = 0; k < (masc ? 4 : 3); k++) {
+        put(bx + k, ey - 2, brow);
+      }
+    }
+    put(x0, ey + 4, ramps[_skin].shades[1]);
+    final my = (hy(0.6) * unit).floor();
+    put(x0 - 1, my, lip);
+    put(x0, my, lip);
+    if (!masc) {
+      for (final bx in [x0 - 7, x0 - 6, x0 + 5, x0 + 6]) {
+        put(bx, ey + 4, blush);
+      }
+    }
+  }
+
+  bool _isPlainHair(PixelImage img, PixelRamp ramp, int i) =>
+      r.mat[i] == _hair && img.pixels[i] != ramp.line && img.pixels[i] != ramp.outline;
+
+  void _strands(PixelImage img, PixelRamp ramp) {
+    final w = r.width;
+    bool onHair(int x, int y) => _isPlainHair(img, ramp, y * w + x);
+    int px(double v) => (v * unit).floor();
+    final color = ramp.shades[1];
+    if (!back) {
+      if (a.hair == HairStyle.buzz) return;
+      for (final (u0, u1, v1) in const [
+        (0.1, 0.34, -0.22),
+        (-0.05, -0.26, -0.24),
+        (0.3, 0.62, -0.2),
+      ]) {
+        stampLine(img, px(hx(u0)), px(hy(-0.85)), px(hx(u1)), px(hy(v1)), color, where: onHair);
+      }
+      if (_lockBottom > 0) {
+        for (final s in const [-1.0, 1.0]) {
+          stampLine(
+            img,
+            px(hx(s * 1.02)),
+            px(hy(0.4)),
+            px(50 + s * sh * 0.66),
+            px(_lockBottom - 1),
+            color,
+            where: onHair,
+          );
+        }
+      }
+    } else if (_backBottom > 0) {
+      for (var k = -2; k <= 2; k++) {
+        stampLine(
+          img,
+          px(50 + k * rx * 0.28),
+          px(hy(0.1)),
+          px(50 + k * sh * 0.3),
+          px(_backBottom - 2),
+          color,
+          where: onHair,
+        );
+      }
+    }
+  }
+
+  /// 머리 위쪽에 반짝이는 '천사 링'.
+  void _ring(PixelImage img, PixelRamp ramp) {
+    if (_capObj < 0 || a.hair == HairStyle.buzz) return;
+    final bright = mixArgb(ramp.shades[3], 0xFFFFFFFF, 0.3);
+    for (var y = 0; y < r.height; y++) {
+      for (var x = 0; x < r.width; x++) {
+        final i = y * r.width + x;
+        if (r.obj[i] != _capObj || !_isPlainHair(img, ramp, i)) continue;
+        final u = ((x + 0.5) / unit - cx) / (rx * 1.1);
+        final v = ((y + 0.5) / unit - (cy - ry * 0.06)) / (ry * 1.12);
+        if (v > -0.3 || u > 0.5) continue;
+        final band = (math.sqrt(u * u + v * v) - 0.72).abs();
+        if (band > 0.075) continue;
+        img.pixels[i] = (band < 0.04 && u < 0.05 && u > -0.55) ? bright : ramp.shades[3];
+      }
+    }
+  }
+
+  void _ribs(PixelImage img, PixelRamp ramp) {
+    final w = r.width;
+    void band(double x0, double x1, double y0, double y1) {
+      for (var y = (y0 * unit).floor(); y <= (y1 * unit).floor(); y++) {
+        for (var x = (x0 * unit).floor(); x <= (x1 * unit).ceil(); x++) {
+          if (!img.contains(x, y) || x.isOdd) continue;
+          final i = y * w + x;
+          final c = img.pixels[i];
+          if (r.mat[i] != _top || c == ramp.line || c == ramp.outline) continue;
+          img.pixels[i] = ramp.shades[1];
+        }
+      }
+    }
+
+    band(50 - hi - 2, 50 + hi + 2, 104.2, 107.6);
+    for (final s in const [-1.0, 1.0]) {
+      final wr = g.wrist(s);
+      band(wr.dx - 4.5, wr.dx + 4.5, wr.dy - 3.2, wr.dy + 0.6);
+    }
+  }
+
+  void _buttons(PixelImage img, PixelRamp ramp) {
+    final x = (50 * unit).round();
+    for (final y in const [57.0, 65.0, 73.0, 81.0]) {
+      final i = (y * unit).floor() * r.width + x;
+      if (r.mat[i] == _top) img.pixels[i] = ramp.shades[0];
+    }
+  }
+
+  void _robeTrim(PixelImage img, PixelRamp cream) {
+    final x = (50 * unit).round() - 1;
+    for (var y = (84 * unit).floor(); y < (181 * unit).floor(); y++) {
+      final i = y * r.width + x;
+      if (r.mat[i] == _top) img.pixels[i] = cream.shades[1];
+    }
+  }
+
+  void _buzzTexture(PixelImage img, PixelRamp ramp) {
+    for (var y = 0; y < r.height; y++) {
+      for (var x = 0; x < r.width; x++) {
+        final i = y * r.width + x;
+        if (r.mat[i] == _buzz &&
+            img.pixels[i] == ramp.shades[ramp.shades.length - 2] &&
+            (x + 2 * y) % 3 == 0) {
+          img.pixels[i] = ramp.shades[ramp.shades.length - 3];
+        }
+      }
+    }
+  }
+}

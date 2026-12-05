@@ -1,0 +1,14 @@
+﻿Sample diary photos (assets/diary/) - all released under CC0 1.0 (public domain dedication),
+originally published on Unsplash and mirrored on Wikimedia Commons. Attribution is not required;
+credited here with thanks.
+
+- cafe_latte.jpg  : "Two Hands Cafe latte art (Unsplash)" - Drew Coffman
+                    https://commons.wikimedia.org/wiki/File:Two_Hands_Cafe_latte_art_(Unsplash).jpg
+- park_autumn.jpg : "Autumn park path (Unsplash)" - Toni Lluch
+                    https://commons.wikimedia.org/wiki/File:Autumn_park_path_(Unsplash).jpg
+- sea_sunset.jpg  : "Golden Hour (Unsplash)" - Evelyn Werner
+                    https://commons.wikimedia.org/wiki/File:Golden_Hour_(Unsplash).jpg
+- room_book.jpg   : "Getting cozy with a book (Unsplash)" - Alice Hampson
+                    https://commons.wikimedia.org/wiki/File:Getting_cozy_with_a_book_(Unsplash).jpg
+
+Images were square-cropped and resized for the app.

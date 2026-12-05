@@ -1,0 +1,41 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app.dart';
+import 'state/providers.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/licenses/fluentui_emoji_LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(const ['Fluent Emoji (Microsoft) · 노트 그림'], text);
+    final ofl = await rootBundle.loadString('assets/licenses/NanumPenScript_OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Nanum Pen Script · 다이어리 손글씨'], ofl);
+    final photos = await rootBundle.loadString('assets/licenses/sample_photos_CREDITS.txt');
+    yield LicenseEntryWithLineBreaks(const ['예시 사진 (CC0 · Unsplash/Wikimedia Commons)'], photos);
+  });
+  // 글래스 셰이더를 미리 데워 첫 화면에서 깜빡이지 않게 합니다.
+  // 저장된 기록 읽기와는 서로 기다릴 필요가 없어 함께 진행합니다(앱 시작이 그만큼 빨라짐).
+  final (_, prefs) = await (LiquidGlassWidgets.initialize(), SharedPreferences.getInstance()).wait;
+  // 디버그·웹 미리보기에서는 주차·월별 넘김 체험용 두 달치 예시 다이어리를 1회 시딩하고,
+  // 실제 스토어 출시용 네이티브 릴리스 빌드에서는 사용자의 실제 기록이 섞이지 않도록 깨끗하게 시작합니다.
+  if (!kReleaseMode || kIsWeb) {
+    await seedDiarySamplesOnce(prefs);
+    await seedTwoMonthDiarySamplesOnce(prefs);
+  }
+
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: LiquidGlassWidgets.wrap(
+        brightnessResolver: Theme.maybeBrightnessOf,
+        child: const FragranceDiaryApp(),
+      ),
+    ),
+  );
+}

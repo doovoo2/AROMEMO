@@ -1,0 +1,309 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/photo_picker.dart';
+import '../../core/theme/app_palette.dart';
+import '../../data/avatar.dart';
+import '../../data/diary_place.dart';
+import '../../data/models.dart';
+import '../../data/record_tags.dart';
+import '../../state/providers.dart';
+import '../../widgets/bottle_art.dart';
+import '../../widgets/diary_scene_view.dart';
+import '../../widgets/handwritten_text.dart';
+import '../../widgets/log_tile.dart';
+import '../catalog/perfume_detail_screen.dart';
+
+/// 다이어리 한 장: 줄 노트 위에 마스킹 테이프, 손글씨 시각, 내 아바타가 서 있는 장소 장면,
+/// 폴라로이드 사진, 손글씨 한 줄, 해시태그 스티커, 그날 뿌린 향수.
+class DiaryEntryCard extends ConsumerWidget {
+  const DiaryEntryCard({super.key, required this.log});
+
+  final SprayLog log;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final p = ref.watch(catalogByIdProvider)[log.perfumeId];
+    final avatar = ref.watch(avatarProvider) ?? const Avatar();
+    final photo = sprayPhotoImage(log);
+    final place = DiaryPlace.fromTags(log.tags);
+    final seed = log.id.hashCode & 0x7fffffff;
+    final tilt = ((seed % 7) - 3) * 0.012;
+    final tape = palette.tapes[seed % palette.tapes.length];
+    final memo = log.memo?.trim() ?? '';
+    final placeColor = RecordTagCategory.place.color;
+    final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
+
+    final scene = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: DiarySceneView(
+            log: log,
+            avatar: avatar,
+            perfumeColor: p?.color ?? theme.colorScheme.primary,
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: _CountStamp(
+            total: log.total,
+            color: theme.colorScheme.primary,
+            paper: palette.paper,
+          ),
+        ),
+        if (photo != null)
+          Positioned(
+            left: 10,
+            bottom: -26,
+            child: Transform.rotate(
+              angle: -0.07,
+              child: Semantics(
+                button: true,
+                label: '첨부 사진 크게 보기',
+                child: GestureDetector(
+                  onTap: () =>
+                      showSprayPhotoDialog(context, photo, title: p?.displayName, memo: log.memo),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3)),
+                      ],
+                    ),
+                    child: Image(
+                      image: photo,
+                      width: 70,
+                      height: 70,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: palette.paper,
+          elevation: 0,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: p == null ? null : () => Navigator.of(context).push(perfumeDetailRoute(p)),
+            child: CustomPaint(
+              painter: _RuledPaper(line: palette.paperLine, margin: palette.tapes.first),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // 좁은 화면에서는 시각과 시점 배지를 함께 살짝 줄입니다.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Transform.rotate(
+                                  angle: -0.03,
+                                  child: Text(
+                                    formatTime(log.sprayedAt),
+                                    style: hand.copyWith(fontSize: 27),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OccasionBadge(occasion: log.occasion),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.place_outlined, size: 15, color: placeColor),
+                            const SizedBox(width: 2),
+                            Text(
+                              place.label,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: placeColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    scene,
+                    SizedBox(height: photo != null ? 14 : 10),
+                    Padding(
+                      padding: EdgeInsets.only(left: photo != null ? 92 : 2),
+                      child: memo.isNotEmpty
+                          ? HandwrittenText(memo, fontSize: 23, maxLines: 2, color: palette.ink)
+                          : Text(
+                              '${p?.nameKo ?? '향수'} 뿌린 날',
+                              style: hand.copyWith(fontSize: 22, color: palette.inkSoft),
+                            ),
+                    ),
+                    if (log.tags.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final (i, tag) in log.tags.indexed)
+                            Transform.rotate(
+                              angle: (((seed >> i) % 5) - 2) * 0.02,
+                              child: LogTagChip(tag: tag),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        if (p != null)
+                          BottleArt(perfume: p, size: 40)
+                        else
+                          const SizedBox(width: 29, height: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                p?.displayName ?? '알 수 없는 향수',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.ink,
+                                ),
+                              ),
+                              Text(
+                                log.partsSummary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(color: palette.inkSoft),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (p != null) Icon(Icons.chevron_right_rounded, color: palette.inkSoft),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // 마스킹 테이프
+        Positioned(
+          top: -9,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Transform.rotate(
+                angle: tilt,
+                child: Container(
+                  width: 78,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: tape.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 노트 줄과 왼쪽 여백선.
+class _RuledPaper extends CustomPainter {
+  _RuledPaper({required this.line, required this.margin});
+
+  final Color line;
+  final Color margin;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (var y = 46.0; y < size.height - 6; y += 26) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+    canvas.drawLine(
+      const Offset(8, 0),
+      Offset(8, size.height),
+      Paint()
+        ..color = margin.withValues(alpha: 0.5)
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RuledPaper old) => old.line != line || old.margin != margin;
+}
+
+/// 고무도장처럼 찍힌 뿌린 횟수.
+class _CountStamp extends StatelessWidget {
+  const _CountStamp({required this.total, required this.color, required this.paper});
+
+  final int total;
+  final Color color;
+  final Color paper;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -math.pi / 14,
+      child: Container(
+        width: 50,
+        height: 50,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: paper.withValues(alpha: 0.88),
+          border: Border.all(color: color.withValues(alpha: 0.85), width: 2),
+        ),
+        child: Text(
+          '$total회',
+          style: TextStyle(
+            fontFamily: 'NanumPen',
+            fontSize: 21,
+            height: 1,
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}

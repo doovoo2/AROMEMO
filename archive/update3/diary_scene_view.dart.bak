@@ -1,0 +1,123 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/avatar.dart';
+import '../data/diary_place.dart';
+import '../data/models.dart';
+import '../pixel/avatar_sprite.dart';
+import '../pixel/diary_scene.dart';
+import '../pixel/pixel_sprite.dart';
+import 'avatar_painter.dart';
+
+/// 기록 하나를 장면 설정으로: 장소 해시태그 · 뿌린 시각 · 계절 · 향수 색 · 뿌린 부위.
+DiarySceneSpec diarySceneSpecFor(SprayLog log, Avatar avatar, Color perfumeColor) {
+  final g = AvatarGeometry.of(avatar);
+  final parts = log.points.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  return DiarySceneSpec(
+    place: DiaryPlace.fromTags(log.tags),
+    phase: DayPhase.of(log.sprayedAt),
+    season: Season.of(log.sprayedAt, hint: '${log.tags.join(' ')} ${log.memo ?? ''}'),
+    perfume: perfumeColor.toARGB32(),
+    tactics: avatar.style == AvatarStyle.tactics,
+    sparkles: [
+      for (final e in parts.take(4))
+        (
+          sceneAvatarLeft + g.anchorOf(e.key).dx * sceneAvatarScale,
+          sceneAvatarTop + g.anchorOf(e.key).dy * sceneAvatarScale,
+        ),
+    ],
+  );
+}
+
+class _BuiltScene {
+  _BuiltScene(DiarySceneLayers layers)
+    : back = PixelSprite.from(layers.back),
+      front = PixelSprite.from(layers.front),
+      tint = Color(layers.avatarTint);
+
+  final PixelSprite back;
+  final PixelSprite front;
+  final Color tint;
+}
+
+final _scenes = <String, _BuiltScene>{};
+
+_BuiltScene _sceneFor(DiarySceneSpec spec) {
+  final key = spec.key;
+  final hit = _scenes.remove(key);
+  if (hit != null) return _scenes[key] = hit;
+  final built = _BuiltScene(buildDiaryScene(spec));
+  _scenes[key] = built;
+  while (_scenes.length > 24) {
+    _scenes.remove(_scenes.keys.first);
+  }
+  return built;
+}
+
+/// 다이어리 장면: 장소 배경 → 내 아바타(시간대 빛) → 앞쪽 소품과 향수 반짝임.
+class DiarySceneView extends StatelessWidget {
+  const DiarySceneView({
+    super.key,
+    required this.log,
+    required this.avatar,
+    required this.perfumeColor,
+  });
+
+  final SprayLog log;
+  final Avatar avatar;
+  final Color perfumeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = diarySceneSpecFor(log, avatar, perfumeColor);
+    return AspectRatio(
+      aspectRatio: sceneWidth / sceneHeight,
+      child: Semantics(
+        image: true,
+        label: '${spec.place.label}에서 향수를 뿌린 ${avatar.nickname}',
+        child: RepaintBoundary(
+          child: CustomPaint(painter: _ScenePainter(spec, avatar), size: Size.infinite),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScenePainter extends CustomPainter {
+  _ScenePainter(this.spec, this.avatar);
+
+  final DiarySceneSpec spec;
+  final Avatar avatar;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scene = _sceneFor(spec);
+    final s = size.width / sceneWidth;
+    final dst = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(dst);
+    scene.back.paint(canvas, dst);
+
+    canvas.save();
+    canvas.translate(sceneAvatarLeft * s, sceneAvatarTop * s);
+    canvas.scale(sceneAvatarScale * s);
+    final filter = scene.tint == const Color(0xFFFFFFFF)
+        ? null
+        : ColorFilter.mode(scene.tint, BlendMode.modulate);
+    if (avatar.style == AvatarStyle.illustration) {
+      if (filter != null) {
+        canvas.saveLayer(const Rect.fromLTWH(-20, -20, 140, 240), Paint()..colorFilter = filter);
+      }
+      paintAvatarFigure(canvas, avatar, AvatarGeometry.of(avatar), BodyView.front);
+      if (filter != null) canvas.restore();
+    } else {
+      paintPixelAvatar(canvas, avatar, BodyView.front, colorFilter: filter);
+    }
+    canvas.restore();
+
+    scene.front.paint(canvas, dst);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ScenePainter old) => old.spec.key != spec.key || old.avatar != avatar;
+}

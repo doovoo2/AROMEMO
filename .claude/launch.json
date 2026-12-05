@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "C:\\Users\\youni\\dev\\flutter\\bin\\cache\\dart-sdk\\bin\\dart.exe",
+      "runtimeArgs": ["tool/serve_web.dart", "8787"],
+      "port": 8787
+    }
+  ]
+}

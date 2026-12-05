@@ -1,0 +1,64 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'surface_card.dart';
+
+/// 색 고르기: 동그란 견본을 탭하면 스프링처럼 커지며 선택됩니다.
+class SwatchPicker extends StatelessWidget {
+  const SwatchPicker({
+    super.key,
+    required this.colors,
+    required this.index,
+    required this.onChanged,
+    this.size = 36,
+  });
+
+  final List<Color> colors;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (var i = 0; i < colors.length; i++)
+          Pressable(
+            onTap: () => onChanged(i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              width: size,
+              height: size,
+              padding: EdgeInsets.all(i == index ? 3 : 0),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: i == index ? accent : Colors.black.withValues(alpha: 0.08),
+                  width: i == index ? 2.2 : 1,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.35, -0.4),
+                    colors: [Color.lerp(colors[i], Colors.white, 0.25)!, colors[i]],
+                  ),
+                ),
+                child: i == index
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: size * 0.42,
+                        color: colors[i].computeLuminance() > 0.55 ? Colors.black54 : Colors.white,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

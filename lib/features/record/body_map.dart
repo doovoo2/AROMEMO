@@ -1,0 +1,308 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../data/avatar.dart';
+import '../../data/models.dart';
+import '../../widgets/avatar_painter.dart';
+import 'spray_effect.dart';
+
+/// 내 아바타 위의 분사 부위 맵. 탭하면 +1(노트 이펙트), 길게 누르면 −1.
+class BodyMap extends StatefulWidget {
+  const BodyMap({
+    super.key,
+    required this.avatar,
+    required this.view,
+    required this.counts,
+    required this.selected,
+    required this.onTapPart,
+    required this.onLongPressPart,
+    required this.accent,
+    required this.effect,
+  });
+
+  final Avatar avatar;
+  final BodyView view;
+  final Map<BodyPart, int> counts;
+  final BodyPart? selected;
+  final ValueChanged<BodyPart> onTapPart;
+  final ValueChanged<BodyPart> onLongPressPart;
+  final Color accent;
+  final SprayEffect effect;
+
+  @override
+  State<BodyMap> createState() => _BodyMapState();
+}
+
+class _BurstEntry {
+  _BurstEntry(this.id, this.center, this.seed, this.intensity);
+
+  final int id;
+  final Offset center;
+  final int seed;
+  final int intensity;
+}
+
+class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
+  static const _popLife = Duration(milliseconds: 420);
+
+  late final Ticker _ticker;
+  Duration _now = Duration.zero;
+  final Map<BodyPart, Duration> _pops = {};
+  final List<_BurstEntry> _bursts = [];
+  int _seq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick);
+  }
+
+  void _onTick(Duration elapsed) {
+    setState(() {
+      _now = elapsed;
+      _pops.removeWhere((_, start) => elapsed - start > _popLife);
+    });
+    if (_pops.isEmpty) {
+      _ticker.stop();
+      _now = Duration.zero;
+    }
+  }
+
+  void _celebrate(BodyPart part, Offset center, int intensity) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    final start = _ticker.isActive ? _now : Duration.zero;
+    _pops[part] = start;
+    if (!_ticker.isActive) _ticker.start();
+    setState(() {
+      _seq++;
+      _bursts.add(_BurstEntry(_seq, center, _seq * 7919 + part.index, intensity));
+      // 연달아 눌러도 화면이 가득 차지 않게 최근 6개만 남깁니다.
+      if (_bursts.length > 6) _bursts.removeAt(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight.isFinite ? constraints.maxHeight : w * 2;
+        final front = widget.view == BodyView.front;
+        final fit = fitViewport(
+          Size(w, h),
+          front ? AvatarViewport.upperFor(widget.avatar) : AvatarViewport.full,
+        );
+        final geometry = AvatarGeometry.of(widget.avatar);
+        Offset toLocal(Offset p) => fit.origin + p * fit.scale;
+        final parts = [
+          for (final p in BodyPart.values)
+            if (p.view == widget.view) p,
+        ];
+        final hitRadius = math.max(20.0, 9 * fit.scale);
+
+        BodyPart? hitTest(Offset local) {
+          BodyPart? best;
+          var bestDistance = double.infinity;
+          for (final p in parts) {
+            final d = (toLocal(geometry.anchorOf(p)) - local).distance;
+            if (d < bestDistance) {
+              bestDistance = d;
+              best = p;
+            }
+          }
+          return bestDistance <= hitRadius ? best : null;
+        }
+
+        return Semantics(
+          label: front ? '앞모습 아바타 분사 부위' : '뒷모습 아바타 분사 부위',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) {
+              final p = hitTest(d.localPosition);
+              if (p == null) return;
+              final nextCount = (widget.counts[p] ?? 0) + 1;
+              widget.onTapPart(p);
+              _celebrate(p, toLocal(geometry.anchorOf(p)), nextCount);
+            },
+            onLongPressStart: (d) {
+              final p = hitTest(d.localPosition);
+              if (p != null) widget.onLongPressPart(p);
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: AvatarView(
+                    avatar: widget.avatar,
+                    view: widget.view,
+                    viewport: front ? AvatarViewport.upper : AvatarViewport.full,
+                    fadeBottom: front,
+                  ),
+                ),
+                CustomPaint(
+                  size: Size(w, h),
+                  painter: _BodyMapPainter(
+                    geometry: geometry,
+                    parts: parts,
+                    counts: widget.counts,
+                    selected: widget.selected,
+                    scale: fit.scale,
+                    origin: fit.origin,
+                    accent: widget.accent,
+                    liquid: widget.effect.tint,
+                    dark: theme.brightness == Brightness.dark,
+                    pops: Map.of(_pops),
+                    now: _now,
+                    popLife: _popLife,
+                  ),
+                ),
+                for (final b in _bursts)
+                  Positioned(
+                    key: ValueKey(b.id),
+                    left: b.center.dx - NoteBurst.origin.dx,
+                    top: b.center.dy - NoteBurst.origin.dy,
+                    width: NoteBurst.size.width,
+                    height: NoteBurst.size.height,
+                    child: IgnorePointer(
+                      child: NoteBurst(
+                        effect: widget.effect,
+                        seed: b.seed,
+                        intensity: b.intensity,
+                        onDone: () {
+                          if (mounted) setState(() => _bursts.removeWhere((e) => e.id == b.id));
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BodyMapPainter extends CustomPainter {
+  _BodyMapPainter({
+    required this.geometry,
+    required this.parts,
+    required this.counts,
+    required this.selected,
+    required this.scale,
+    required this.origin,
+    required this.accent,
+    required this.liquid,
+    required this.dark,
+    required this.pops,
+    required this.now,
+    required this.popLife,
+  });
+
+  final AvatarGeometry geometry;
+  final List<BodyPart> parts;
+  final Map<BodyPart, int> counts;
+  final BodyPart? selected;
+  final double scale;
+  final Offset origin;
+  final Color accent;
+  final Color liquid;
+  final bool dark;
+  final Map<BodyPart, Duration> pops;
+  final Duration now;
+  final Duration popLife;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final p in parts) {
+      _paintSpot(canvas, p);
+    }
+  }
+
+  void _paintSpot(Canvas canvas, BodyPart p) {
+    final c = origin + geometry.anchorOf(p) * scale;
+    final count = counts[p] ?? 0;
+    var r = math.min(14.0, math.max(9.0, 4.6 * scale));
+    final popStart = pops[p];
+    if (popStart != null) {
+      final t = clamp01((now - popStart).inMicroseconds / popLife.inMicroseconds);
+      r *= 1 + 0.38 * math.sin(t * math.pi);
+    }
+
+    if (p == selected) {
+      canvas.drawCircle(
+        c,
+        r + 4.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..color = accent.withValues(alpha: 0.9),
+      );
+    }
+
+    if (count == 0) {
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()..color = (dark ? Colors.black : Colors.white).withValues(alpha: 0.55),
+      );
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = accent.withValues(alpha: 0.7),
+      );
+      final plus = Paint()
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..color = accent.withValues(alpha: 0.85);
+      final a = r * 0.38;
+      canvas.drawLine(c - Offset(a, 0), c + Offset(a, 0), plus);
+      canvas.drawLine(c - Offset(0, a), c + Offset(0, a), plus);
+      return;
+    }
+
+    canvas.drawCircle(
+      c,
+      r * 1.9,
+      Paint()
+        ..color = liquid.withValues(alpha: 0.26)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.7),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = RadialGradient(colors: [Color.lerp(accent, Colors.white, 0.25)!, accent])
+            .createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$count',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: r * 1.05,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _BodyMapPainter oldDelegate) => true;
+}
