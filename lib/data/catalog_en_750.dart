@@ -159,22 +159,18 @@ const Map<String, String> kDescriptionEn750 = {
       'Soft lilac and tea leaves in a spring rain-washed garden drift quietly over musk.',
   'granhand_wegener':
       'Gentle melon, powdery heliotrope, toasted almond, and vanilla offer cozy comfort.',
-  'granhand_soie':
-      'Delicate rose, peony, and calm cedarwood drape over the skin like a soft silk scarf.',
+  'granhand_soie': 'Exotic anise opens onto elegant rose and jasmine, settling into deep agarwood and earthy patchouli — the most floral of the Signature line.',
   'granhand_toit_vert':
       'Fresh green basil and blackcurrant over crisp vetiver radiate leafy freshness.',
-  'granhand_munak':
-      'Earth and timber after rain, rendered meditatively in eucalyptus, sage, and incense.',
+  'granhand_munak': 'Lemon and orange open onto a cool pine forest with dewy rose and lily of the valley, drying down to cedar and sandalwood — Granhand’s ideal woody.',
 
   // Pesade (8)
   'pesade_mid_mountain': 'Deep mountain rose balanced with grounded patchouli and cedarwood — Pesade’s poised signature.',
-  'pesade_in_hindsight':
-      'Juicy raspberry and peach meet elegant rose, iris, and cozy musk in a glowing bestseller.',
-  'pesade_the_new_error': 'Bright citrus paired with nutty sesame, black tea, and warm rum for singular sophistication.',
-  'pesade_de_nude':
-      'Natural skin warmth expressed through sheer jasmine, black tea, and smooth sandalwood musk.',
+  'pesade_in_hindsight': 'Juicy raspberry meets elegant rose and white flowers over cozy musk and amber — a Pesade signature.',
+  'pesade_the_new_error': 'Bright citrus and bittersweet black tea warmed by rum and cedarwood for singular sophistication.',
+  'pesade_de_nude': 'Powdery iris and ylang-ylang wrapped in soft leather, benzoin, and sandalwood like a second skin.',
   'pesade_an_unseen':
-      'Luminous neroli, orange blossom, and soft vanilla cast a translucent floral glow.',
+      'Clear neroli and petitgrain with a green, grassy edge fade into sheer cashmeran and musk.',
   'pesade_anamnesis':
       'Quiet forest memories shaped in eucalyptus, cypress, and powdery iris woods.',
   'pesade_oud_punk':
