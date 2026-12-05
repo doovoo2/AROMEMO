@@ -6,7 +6,7 @@ import 'models.dart';
 /// (탬버린즈 · 논픽션 · 시로 · 아무아쥬 · 라타파)
 const catalogMeAsia = <Perfume>[
   // ═══════════════════════════════════════════════════════════════════════════
-  // 1. 탬버린즈 (Tamburins · 한국) — 10종
+  // 1. 탬버린즈 (Tamburins · 한국) — 9종
   // ═══════════════════════════════════════════════════════════════════════════
   Perfume(
     id: 'tamburins_chamo',
@@ -138,25 +138,6 @@ const catalogMeAsia = <Perfume>[
     signature: ['인센스', '세이지', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b5_tamburins_black',
-  ),
-  Perfume(
-    id: 'tamburins_suede_pear',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Suede Pear',
-    nameKo: '스웨이드 페어',
-    concentration: Concentration.edp,
-    year: 2022,
-    family: '프루티 레더',
-    top: ['서양배', '갈바넘'],
-    middle: ['스웨이드', '위스키'],
-    base: ['앰버', '머스크'],
-    description: '시원하고 과즙 가득한 배 향에 부드러운 스웨이드와 위스키의 그윽한 여운이 겹쳐지는 매력적인 프루티.',
-    color: Color(0xFFD6BE8F),
-    shape: BottleShape.square,
-    signature: ['서양배', '스웨이드', '앰버'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'tamburins_lale',
   ),
   Perfume(
     id: 'tamburins_bottari',
@@ -319,7 +300,7 @@ const catalogMeAsia = <Perfume>[
     name: 'Simple Garden',
     nameKo: '심플 가든',
     concentration: Concentration.edp,
-    year: 2022,
+    year: 2023,
     family: '시트러스 그린',
     top: ['베르가못', '라임'],
     middle: ['클라리 세이지', '그린 티'],
@@ -338,7 +319,7 @@ const catalogMeAsia = <Perfume>[
     name: 'Open Arms',
     nameKo: '오픈 암스',
     concentration: Concentration.edp,
-    year: 2022,
+    year: 2023,
     family: '시트러스 네롤리',
     top: ['비터 오렌지', '페티그레인'],
     middle: ['네롤리', '오렌지 블로썸'],
@@ -357,7 +338,7 @@ const catalogMeAsia = <Perfume>[
     name: 'Neroli Dream',
     nameKo: '네롤리 드림',
     concentration: Concentration.edp,
-    year: 2022,
+    year: 2023,
     family: '플로럴 시트러스',
     top: ['네롤리', '오렌지 블로썸'],
     middle: ['은방울꽃', '자스민'],
@@ -390,7 +371,7 @@ const catalogMeAsia = <Perfume>[
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. 시로 (SHIRO · 일본) — 10종
+  // 3. 시로 (SHIRO · 일본) — 9종
   // ═══════════════════════════════════════════════════════════════════════════
   Perfume(
     id: 'shiro_savon',
@@ -541,25 +522,6 @@ const catalogMeAsia = <Perfume>[
     color: Color(0xFFB57F6E),
     shape: BottleShape.tall,
     signature: ['장미', '카다멈', '인센스'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_shiro_tea',
-  ),
-  Perfume(
-    id: 'shiro_fig',
-    brand: 'SHIRO',
-    brandKo: '시로',
-    name: 'Fig',
-    nameKo: '피그',
-    concentration: Concentration.edp,
-    year: 2021,
-    family: '프루티 우디',
-    top: ['무화과', '카시스'],
-    middle: ['장미', '자스민', '아이리스'],
-    base: ['시더우드', '머스크'],
-    description: '잘 익은 무화과의 달콤한 과육과 은은한 우디 노트가 부드럽게 어우러지는 감성적인 피그 향.',
-    color: Color(0xFFC29EA8),
-    shape: BottleShape.tall,
-    signature: ['무화과', '아이리스', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b6_shiro_tea',
   ),

@@ -871,7 +871,7 @@ const catalogNicheA = <Perfume>[
     name: 'Spring Flower',
     nameKo: '스프링 플라워',
     concentration: Concentration.edp,
-    year: 2023,
+    year: 1996,
     family: '플로럴 프루티',
     top: ['복숭아', '자몽', '레몬', '그린 노트'],
     middle: ['살구', '자스민', '화이트 플로럴'],

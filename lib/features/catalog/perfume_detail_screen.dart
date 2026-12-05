@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -705,13 +706,46 @@ class _Tier extends StatelessWidget {
   final Color color;
   final int depth;
 
+  static const double _noteSize = 36;
+  static const double _spacing = 4;
+
+  static int _rowCount(List<double> widths, double maxWidth) {
+    var rows = 1;
+    var used = 0.0;
+    for (final w in widths) {
+      final next = used == 0 ? w : used + _spacing + w;
+      if (used > 0 && next > maxWidth) {
+        rows++;
+        used = w;
+      } else {
+        used = next;
+      }
+    }
+    return rows;
+  }
+
+  /// 노트 이름이 한 줄에 들어가도록 타일을 넓히되, 그 때문에 줄 수가 늘어나면 넓히지 않습니다.
+  List<double> _tileWidths(BuildContext context, double maxWidth) {
+    final base = NoteTile.baseWidth(_noteSize);
+    final widths = List<double>.filled(notes.length, base);
+    final rows = _rowCount(widths, maxWidth);
+    for (var i = 0; i < notes.length; i++) {
+      final wanted = NoteTile.preferredWidth(context, notes[i], _noteSize);
+      if (wanted <= base) continue;
+      final before = widths[i];
+      widths[i] = wanted;
+      if (_rowCount(widths, maxWidth) > rows) widths[i] = before;
+    }
+    return widths;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final tint = Color.lerp(color, dark ? Colors.black : Colors.white, 0.55 - depth * 0.12)!;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
       decoration: BoxDecoration(
         color: tint.withValues(alpha: dark ? 0.35 : 0.55),
         borderRadius: BorderRadius.circular(18),
@@ -736,11 +770,19 @@ class _Tier extends StatelessWidget {
               ),
             )
           else
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 4,
-              runSpacing: 10,
-              children: [for (final n in notes) NoteTile(note: n, size: 36)],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final widths = _tileWidths(context, constraints.maxWidth);
+                return Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: _spacing,
+                  runSpacing: 10,
+                  children: [
+                    for (var i = 0; i < notes.length; i++)
+                      NoteTile(note: notes[i], size: _noteSize, width: widths[i]),
+                  ],
+                );
+              },
             ),
         ],
       ),
@@ -859,6 +901,7 @@ class _GuideCard extends ConsumerStatefulWidget {
 class _GuideCardState extends ConsumerState<_GuideCard> {
   int? _focusedSpot;
   int _focusTrigger = 0;
+  Offset? _outsideDown;
 
   @override
   Widget build(BuildContext context) {
@@ -916,28 +959,38 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (var i = 0; i < guide.spots.length; i++)
-                            _GuideSpotChip(
-                              label: trData(guide.spots[i].label),
-                              selected: _focusedSpot == i,
-                              accent: accent,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  if (_focusedSpot == i) {
+                      // 부위 칩 바깥(그림·카드·화면 어디든)을 '탭'하면 처음 상태로. 스크롤은 그대로 둡니다.
+                      TapRegion(
+                        onTapOutside: (event) => _outsideDown = event.position,
+                        onTapUpOutside: (event) {
+                          final down = _outsideDown;
+                          _outsideDown = null;
+                          if (_focusedSpot != null &&
+                              down != null &&
+                              (event.position - down).distance < kTouchSlop) {
+                            setState(() => _focusedSpot = null);
+                          }
+                        },
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (var i = 0; i < guide.spots.length; i++)
+                              _GuideSpotChip(
+                                label: trData(guide.spots[i].label),
+                                selected: _focusedSpot == i,
+                                accent: accent,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  // 같은 칩을 다시 누르면 선택을 풀고 처음 상태로.
+                                  setState(() {
+                                    _focusedSpot = _focusedSpot == i ? null : i;
                                     _focusTrigger++;
-                                  } else {
-                                    _focusedSpot = i;
-                                    _focusTrigger++;
-                                  }
-                                });
-                              },
-                            ),
-                        ],
+                                  });
+                                },
+                              ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(guide.note, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
@@ -956,7 +1009,10 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
             ),
             const SizedBox(height: 6),
             Text(
-              tr('부위 태그를 누르면 신체 그림에서 해당 위치가 강조돼요.', 'Tap a spot tag to highlight it on the body.'),
+              tr(
+                '부위 태그를 누르면 신체 그림에서 해당 위치가 강조돼요. 다른 곳을 누르면 처음으로.',
+                'Tap a spot tag to highlight it on the body. Tap elsewhere to reset.',
+              ),
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),
             if (stat.count > 0) ...[

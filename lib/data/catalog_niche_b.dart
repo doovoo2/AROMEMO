@@ -1262,7 +1262,7 @@ const catalogNicheB = <Perfume>[
     brandKo: '엑스 니힐로',
     name: 'The Hedonist',
     nameKo: '더 헤도니스트',
-    concentration: Concentration.edp,
+    concentration: Concentration.extrait,
     year: 2021,
     family: '우디 아로마틱 생강',
     top: ['생강', '베르가못'],

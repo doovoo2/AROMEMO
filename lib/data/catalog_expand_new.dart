@@ -790,7 +790,7 @@ const catalogExpandNew = <Perfume>[
     name: 'Isla',
     nameKo: '이슬라',
     concentration: Concentration.edp,
-    year: 2023,
+    year: 2024,
     family: '시트러스 베르가못',
     top: ['베르가못', '자몽', '카다멈'],
     middle: ['로즈마리', '베르가못 블로썸'],

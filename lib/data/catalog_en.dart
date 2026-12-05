@@ -385,7 +385,6 @@ const Map<String, String> kDescriptionEn = {
   'tamburins_pumkini': 'The sweetness of white pumpkin, the spicy green of perilla leaf and creamy coconut milk in a unique scent.',
   'tamburins_wood_salt_beach': 'Salty sea salt on an emerald sea breeze with cozy rosewood and cedarwood recalls a summer getaway.',
   'tamburins_holy_metal': 'The cool metallic air inside a quiet temple with sacred incense and thuja wood — a mysterious woody scent.',
-  'tamburins_suede_pear': 'Cool, juicy pear layered with soft suede and a mellow whisky trail — a charming fruity scent.',
   'tamburins_bottari': 'The damp forest air of mushroom spores bursting, deep moss and ambergris build in layers — a dreamy woody.',
   'tamburins_blue_hinoki': 'Fresh hinoki wood carried across the blue sea and pine oil spread crisply in a modern woody.',
   'nonfiction_santal': 'Soft sandalwood and vetiver with sweet fig and cardamom melting in — a calm, cozy skin woody.',
@@ -410,8 +409,6 @@ const Map<String, String> kDescriptionEn = {
   'shiro_freesia_mist': 'Freesia from a bright flower market with sweet apple and peach spreads radiantly — a bestseller of the Shiro Perfume line.',
   'shiro_parisian_shirt': 'Crisp mint, citrus and marine notes, like a white shirt just dried in the sea breeze — a clean genderless scent.',
   'shiro_spice_of_life': 'Elegant rose and incense deepen over the lively spice of ginger and black pepper — a modern spicy rose.',
-  'shiro_fig':
-      'The sweet flesh of ripe fig and soft woody notes blend gently in an emotive fig scent.',
   'shiro_introduction': 'Soft cardamom and clear white flowers wrap you like cozy sheets — a calm introduction scent.',
   'amouage_reflection_man': 'White flowers and sandalwood paint an ultra-refined elegance — the timeless Amouage signature.',
   'amouage_guidance': 'Sweet pear and hazelnut, seductive saffron and rose, and creamy sandalwood leave an explosive trail — a global sensation.',
@@ -534,11 +531,8 @@ const Map<String, String> kDescriptionEn = {
       'Fresh wild herbs covered in morning dew and fluffy white musk blend clearly.',
   'tamburins_white_darjeeling':
       'Elegant white champagne bubbles and soft Darjeeling tea with a creamy musk trail.',
-  'tamburins_fey9': 'Bitter fig leaf and soft ambrette seed in an emotive Tamburins woody.',
   'tamburins_haystacks':
       'Sun-dried haystacks with mellow rum and oak wood fill the air with autumn.',
-  'tamburins_bold_citrus':
-      'Zesty citrus juice balanced by the nutty warmth of carrot seed and a woody trail.',
   'tamburins_late_autumn':
       'A cool late-autumn wind through sugarcane fields, with soft musk lingering.',
   // catalog_expand_new.dart

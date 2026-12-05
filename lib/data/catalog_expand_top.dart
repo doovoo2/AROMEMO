@@ -6,7 +6,7 @@ import 'models.dart';
 /// - 니치 9개 브랜드(+45): 딥티크, 바이레도, 조 말론 런던, 르 라보, 크리드,
 ///   메종 프란시스 커정, 톰 포드, 산타 마리아 노벨라, 메종 마르지엘라
 /// - 디자이너 4개 브랜드(+20): 샤넬, 디올, 에르메스, 겔랑
-/// - 중동·아시아 1개 브랜드(+5): 탬버린즈
+/// - 중동·아시아 1개 브랜드(+3): 탬버린즈
 const catalogExpandTop = <Perfume>[
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. 딥티크 (Diptyque) +5
@@ -1186,7 +1186,7 @@ const catalogExpandTop = <Perfume>[
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 14. 탬버린즈 (Tamburins) +5 (중동·아시아)
+  // 14. 탬버린즈 (Tamburins) +3 (중동·아시아)
   // ═══════════════════════════════════════════════════════════════════════════
   Perfume(
     id: 'tamburins_white_darjeeling',
@@ -1207,24 +1207,6 @@ const catalogExpandTop = <Perfume>[
     bottleKey: 'tamburins_chamo',
   ),
   Perfume(
-    id: 'tamburins_fey9',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Fey9',
-    nameKo: '페이9',
-    concentration: Concentration.edp,
-    year: 2022,
-    family: '프루티 우디 무화과',
-    top: ['무화과'],
-    middle: ['암브레트 씨앗'],
-    base: ['시더우드', '앰버'],
-    description: '쌉싸름한 무화과 잎과 부드러운 암브레트 씨앗이 어우러진 탬버린즈 감성 우디.',
-    color: Color(0xFF9EB48E),
-    shape: BottleShape.square,
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'tamburins_lale',
-  ),
-  Perfume(
     id: 'tamburins_haystacks',
     brand: 'Tamburins',
     brandKo: '탬버린즈',
@@ -1241,24 +1223,6 @@ const catalogExpandTop = <Perfume>[
     shape: BottleShape.square,
     brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b5_tamburins_black',
-  ),
-  Perfume(
-    id: 'tamburins_bold_citrus',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Bold Citrus',
-    nameKo: '볼드 시트러스',
-    concentration: Concentration.edp,
-    year: 2023,
-    family: '시트러스 우디',
-    top: ['만다린', '스위트 오렌지'],
-    middle: ['당근 씨앗', '그린 노트'],
-    base: ['암브레트', '시더우드'],
-    description: '상큼한 시트러스 과즙에 캐럿 시드의 고소함과 우디 잔향이 균형을 잡는 향.',
-    color: Color(0xFFF3BA64),
-    shape: BottleShape.round,
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_egg',
   ),
   Perfume(
     id: 'tamburins_late_autumn',
