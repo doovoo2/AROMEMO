@@ -144,145 +144,110 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         quality: quality,
                       ),
                     ),
-                    const Spacer(),
-                    if (_sort != CatalogSort.defaultOrder)
-                      _DirectionToggle(
-                        label: _sort.directionLabel(_ascending),
-                        ascending: _ascending,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _ascending = !_ascending);
-                        },
-                      )
-                    else
-                      Text(
-                        tr('$shownCount종', '$shownCount perfumes'),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(width: 8),
+                    // 좁은 폰·영어 화면('Strongest first')에서도 넘치지 않게, 모자라면 살짝 줄입니다.
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _sort != CatalogSort.defaultOrder
+                              ? _DirectionToggle(
+                                  label: _sort.directionLabel(_ascending),
+                                  ascending: _ascending,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _ascending = !_ascending);
+                                  },
+                                )
+                              : Text(
+                                  tr('$shownCount종', '$shownCount perfumes'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                // 브랜드 구분 필터(전체 · 니치 20 · 디자이너 10 · 중동·아시아 5).
+                // 칩이 몇 개 안 되므로 가로 스크롤 대신 폭이 모자라면 다음 줄로 내립니다(영어 화면 등).
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (tier, label, count) in [
+                      (null, tr('전체', 'All'), scopedItems.length),
+                      (BrandTier.niche, tr('니치', 'Niche'), nicheCount),
+                      (BrandTier.designer, tr('디자이너', 'Designer'), designerCount),
+                      (BrandTier.middleEastAsia, tr('중동·아시아', 'Middle East · Asia'), meAsiaCount),
+                    ])
+                      SizedBox(
+                        height: 32,
+                        child: _SubFilterPill(
+                          label: label,
+                          count: count,
+                          selected: _tierFilter == tier,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _tierFilter = tier == null || _tierFilter == tier ? null : tier;
+                              _categoryFilter = null;
+                            });
+                          },
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                // 브랜드 구분 필터(전체 · 니치 20 · 디자이너 10 · 중동·아시아 5)
-                SizedBox(
-                  height: 32,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      _SubFilterPill(
-                        label: tr('전체', 'All'),
-                        count: scopedItems.length,
-                        selected: _tierFilter == null,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _tierFilter = null;
-                            _categoryFilter = null;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      _SubFilterPill(
-                        label: tr('니치', 'Niche'),
-                        count: nicheCount,
-                        selected: _tierFilter == BrandTier.niche,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _tierFilter = _tierFilter == BrandTier.niche ? null : BrandTier.niche;
-                            _categoryFilter = null;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      _SubFilterPill(
-                        label: tr('디자이너', 'Designer'),
-                        count: designerCount,
-                        selected: _tierFilter == BrandTier.designer,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _tierFilter = _tierFilter == BrandTier.designer
-                                ? null
-                                : BrandTier.designer;
-                            _categoryFilter = null;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      _SubFilterPill(
-                        label: tr('중동·아시아', 'Middle East · Asia'),
-                        count: meAsiaCount,
-                        selected: _tierFilter == BrandTier.middleEastAsia,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _tierFilter = _tierFilter == BrandTier.middleEastAsia
-                                ? null
-                                : BrandTier.middleEastAsia;
-                            _categoryFilter = null;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 8),
                 // 정렬 카테고리 선택 바(기본순 · 부향률 · 브랜드 · 향조 · 이름순)
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: CatalogSort.values.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, i) {
-                      final option = CatalogSort.values[i];
-                      return _SortChip(
-                        sort: option,
-                        selected: _sort == option,
-                        onTap: () => _setSort(option),
-                      );
-                    },
-                  ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final option in CatalogSort.values)
+                      SizedBox(
+                        height: 36,
+                        child: _SortChip(
+                          sort: option,
+                          selected: _sort == option,
+                          onTap: () => _setSort(option),
+                        ),
+                      ),
+                  ],
                 ),
-                // 부향률/브랜드/향조 선택 시 2차 세부 카테고리 빠른 필터 칩
+                // 부향률/브랜드/향조 선택 시 2차 세부 카테고리 빠른 필터 칩.
+                // 가로로 길게 끌지 않도록 화면 폭 안에 두 줄씩 채우고, 넘치면 페이지 버튼으로 넘깁니다.
                 if (subFilters.length > 1) ...[
                   const SizedBox(height: 8),
-                  SizedBox(
-                    height: 32,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      children: [
-                        _SubFilterPill(
-                          label: tr('전체', 'All'),
-                          count: baseItems.length,
-                          selected: activeCategory == null,
+                  _PagedChipRows(
+                    resetKey: (_filter, _tierFilter, _sort, _ascending, _query),
+                    chips: [
+                      _FilterChipSpec(
+                        label: tr('전체', 'All'),
+                        count: baseItems.length,
+                        selected: activeCategory == null,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _categoryFilter = null);
+                        },
+                      ),
+                      for (final f in subFilters)
+                        _FilterChipSpec(
+                          label: f.label,
+                          count: f.count,
+                          selected: activeCategory == f.key,
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            setState(() => _categoryFilter = null);
+                            setState(
+                              () => _categoryFilter = activeCategory == f.key ? null : f.key,
+                            );
                           },
                         ),
-                        for (final f in subFilters) ...[
-                          const SizedBox(width: 6),
-                          _SubFilterPill(
-                            label: f.label,
-                            count: f.count,
-                            selected: activeCategory == f.key,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(
-                                () => _categoryFilter = activeCategory == f.key ? null : f.key,
-                              );
-                            },
-                          ),
-                        ],
-                      ],
-                    ),
+                    ],
                   ),
                 ],
               ],
@@ -383,7 +348,6 @@ class _SortChip extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
               ? accent
@@ -479,6 +443,40 @@ class _SubFilterPill extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const double _padX = 10;
+  static const double _border = 1;
+  static const double _labelGap = 4;
+
+  /// 칩을 그리기 전에 폭을 잽니다. 선택되면 굵어지므로 굵은 글씨(w700) 기준으로 재서,
+  /// 선택이 바뀌어도 줄바꿈 위치가 흔들리지 않게 합니다.
+  static double measureWidth(BuildContext context, String label, int count) {
+    final theme = Theme.of(context);
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    double textWidth(String text, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w.ceilToDouble();
+    }
+
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700);
+    final countStyle = theme.textTheme.labelSmall?.copyWith(
+      fontSize: 10,
+      fontWeight: FontWeight.w700,
+    );
+    return (_padX + _border) * 2 +
+        textWidth(label, labelStyle) +
+        _labelGap +
+        textWidth('$count', countStyle) +
+        1; // 반올림 여유
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -487,8 +485,7 @@ class _SubFilterPill extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: _padX),
         decoration: BoxDecoration(
           color: selected
               ? accent.withValues(alpha: 0.18)
@@ -506,7 +503,7 @@ class _SubFilterPill extends StatelessWidget {
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: _labelGap),
             Text(
               '$count',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -520,6 +517,297 @@ class _SubFilterPill extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 2차 필터 칩 한 개의 내용.
+class _FilterChipSpec {
+  const _FilterChipSpec({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+}
+
+/// 칩이 많을 때(브랜드 48개 등) 가로로 길게 끄는 대신 화면 폭 안에 두 줄씩 채워 보여 주고,
+/// 넘치면 아래 페이지 버튼(▲ 1 2 3 … ▼)으로 다음 두 줄을 띄웁니다.
+class _PagedChipRows extends StatefulWidget {
+  const _PagedChipRows({required this.chips, required this.resetKey});
+
+  final List<_FilterChipSpec> chips;
+
+  /// 범위·정렬·검색어가 바뀌면 첫 페이지로 돌아갑니다.
+  final Object resetKey;
+
+  @override
+  State<_PagedChipRows> createState() => _PagedChipRowsState();
+}
+
+class _PagedChipRowsState extends State<_PagedChipRows> {
+  static const _rowsPerPage = 2;
+  static const _rowHeight = 32.0;
+  static const _gap = 6.0;
+
+  int _page = 0;
+  int _direction = 1; // 1: 다음 두 줄(위로 밀려 올라감), -1: 이전 두 줄
+
+  @override
+  void didUpdateWidget(covariant _PagedChipRows oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetKey != widget.resetKey) {
+      _page = 0;
+      _direction = -1;
+    }
+  }
+
+  void _goTo(int from, int to) {
+    if (from == to) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _direction = to > from ? 1 : -1;
+      _page = to;
+    });
+  }
+
+  /// 왼쪽부터 한 줄에 들어가는 만큼 칩을 채웁니다.
+  static List<List<int>> _packRows(List<double> widths, double maxWidth) {
+    final rows = <List<int>>[];
+    var row = <int>[];
+    var used = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      final next = row.isEmpty ? widths[i] : used + _gap + widths[i];
+      if (row.isNotEmpty && next > maxWidth) {
+        rows.add(row);
+        row = [i];
+        used = widths[i];
+      } else {
+        row.add(i);
+        used = next;
+      }
+    }
+    if (row.isNotEmpty) rows.add(row);
+    return rows;
+  }
+
+  Widget _buildRow(List<int> indexes) {
+    return SizedBox(
+      height: _rowHeight,
+      // 글꼴 반올림 차이로 1~2px 넘칠 때만 살짝 줄여서 한 줄을 지킵니다.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (n, i) in indexes.indexed) ...[
+              if (n > 0) const SizedBox(width: _gap),
+              SizedBox(
+                height: _rowHeight,
+                child: _SubFilterPill(
+                  label: widget.chips[i].label,
+                  count: widget.chips[i].count,
+                  selected: widget.chips[i].selected,
+                  onTap: widget.chips[i].onTap,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRows(List<List<int>> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (n, r) in rows.indexed) ...[
+          if (n > 0) const SizedBox(height: _gap),
+          _buildRow(r),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final widths = [
+          for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label, c.count),
+        ];
+        final rows = _packRows(widths, constraints.maxWidth);
+        if (rows.length <= _rowsPerPage) return _buildRows(rows);
+
+        final pageCount = (rows.length / _rowsPerPage).ceil();
+        final page = _page.clamp(0, pageCount - 1);
+        final pageRows = rows.skip(page * _rowsPerPage).take(_rowsPerPage).toList();
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 마지막 페이지가 한 줄뿐이어도 두 줄 높이를 지켜 아래 목록이 들썩이지 않게 합니다.
+            SizedBox(
+              height: _rowHeight * _rowsPerPage + _gap * (_rowsPerPage - 1),
+              child: ClipRect(
+                child: AnimatedSwitcher(
+                  duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (current, previous) =>
+                      Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+                  transitionBuilder: (child, animation) {
+                    final incoming = child.key == ValueKey(page);
+                    final from = Offset(0, (incoming ? 0.5 : -0.5) * _direction);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(begin: from, end: Offset.zero).animate(animation),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: KeyedSubtree(key: ValueKey(page), child: _buildRows(pageRows)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            _ChipPager(
+              page: page,
+              pageCount: pageCount,
+              maxWidth: constraints.maxWidth,
+              onSelect: (to) => _goTo(page, to),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 두 줄씩 넘기는 페이지 버튼(▲ 1 2 3 … ▼). 번호를 누르면 그 페이지의 두 줄이 바로 뜹니다.
+class _ChipPager extends StatelessWidget {
+  const _ChipPager({
+    required this.page,
+    required this.pageCount,
+    required this.maxWidth,
+    required this.onSelect,
+  });
+
+  final int page;
+  final int pageCount;
+  final double maxWidth;
+  final ValueChanged<int> onSelect;
+
+  static const double buttonSize = 32;
+  static const double _spacing = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    // 화살표 두 개 옆에 들어가는 만큼만 번호를 보이고, 페이지가 더 많으면 지금 페이지 둘레로 창을 옮깁니다.
+    final slots = ((maxWidth + _spacing) / (buttonSize + _spacing)).floor() - 2;
+    final shown = slots.clamp(1, pageCount);
+    final start = (page - shown ~/ 2).clamp(0, pageCount - shown);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _PagerButton(
+          icon: Icons.keyboard_arrow_up_rounded,
+          semanticLabel: tr('이전 두 줄', 'Previous rows'),
+          onTap: page > 0 ? () => onSelect(page - 1) : null,
+        ),
+        const SizedBox(width: _spacing),
+        for (var n = start; n < start + shown; n++) ...[
+          _PagerButton(
+            text: '${n + 1}',
+            semanticLabel: tr('${n + 1}쪽', 'Page ${n + 1}'),
+            selected: n == page,
+            onTap: () => onSelect(n),
+          ),
+          const SizedBox(width: _spacing),
+        ],
+        _PagerButton(
+          icon: Icons.keyboard_arrow_down_rounded,
+          semanticLabel: tr('다음 두 줄', 'Next rows'),
+          onTap: page < pageCount - 1 ? () => onSelect(page + 1) : null,
+        ),
+      ],
+    );
+  }
+}
+
+class _PagerButton extends StatelessWidget {
+  const _PagerButton({
+    this.icon,
+    this.text,
+    required this.semanticLabel,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final IconData? icon;
+  final String? text;
+  final String semanticLabel;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final enabled = onTap != null;
+    final fg = selected
+        ? accent
+        : theme.colorScheme.onSurface.withValues(alpha: enabled ? 0.7 : 0.22);
+    final face = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: _ChipPager.buttonSize,
+      height: _ChipPager.buttonSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected
+            ? accent.withValues(alpha: 0.18)
+            : theme.colorScheme.onSurface.withValues(alpha: enabled ? 0.05 : 0.025),
+        border: Border.all(color: selected ? accent.withValues(alpha: 0.65) : Colors.transparent),
+      ),
+      child: icon != null
+          ? Icon(icon, size: 20, color: fg)
+          : Padding(
+              padding: const EdgeInsets.all(4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text!,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: enabled
+          ? MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Pressable(onTap: onTap, child: face),
+            )
+          : face,
     );
   }
 }

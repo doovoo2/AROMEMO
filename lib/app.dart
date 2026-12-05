@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,12 +28,22 @@ class FragranceDiaryApp extends ConsumerWidget {
       // 프리셋을 바꾸면 색이 부드럽게 넘어가도록 합니다(AppPalette.lerp).
       themeAnimationDuration: const Duration(milliseconds: 450),
       themeAnimationCurve: Curves.easeOutCubic,
+      // 휴대폰은 손가락으로 끌어 넘기지만, 웹·PC의 Flutter는 기본값으로 마우스 끌기를 막습니다.
+      // 웹에서도 목록·다이어리를 마우스로 끌어 넘길 수 있게 합니다.
+      scrollBehavior: const _DragEverywhereScrollBehavior(),
       // GlassScaffold는 Material Scaffold가 아니므로, 투명 Material로 감싸
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
       builder: (context, child) => Material(type: MaterialType.transparency, child: child!),
       home: const AppShell(),
     );
   }
+}
+
+class _DragEverywhereScrollBehavior extends MaterialScrollBehavior {
+  const _DragEverywhereScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {...super.dragDevices, PointerDeviceKind.mouse};
 }
 
 void _rebuildAll(Element element) {

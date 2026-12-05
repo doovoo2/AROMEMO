@@ -104,7 +104,18 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(DiaryEntryCard), findsOneWidget);
-      expect(find.byType(DiarySceneView), findsOneWidget);
+      // 예시 기록에는 모두 사진이 있으므로 아바타 장면 대신 그날 사진이 메인으로 보인다.
+      expect(find.byType(DiarySceneView), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.fit == BoxFit.contain &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName.startsWith('assets/diary/'),
+        ),
+        findsWidgets,
+      );
       expect(find.text('4 / 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

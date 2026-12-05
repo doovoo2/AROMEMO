@@ -43,9 +43,9 @@ class DiaryEntryCard extends ConsumerWidget {
     final perfumeRow = Row(
       children: [
         if (p != null)
-          PerfumeImage(perfume: p, size: photo != null ? 30 : 36)
+          PerfumeImage(perfume: p, size: 36)
         else
-          SizedBox(width: photo != null ? 22 : 26, height: photo != null ? 30 : 36),
+          const SizedBox(width: 26, height: 36),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -100,23 +100,27 @@ class DiaryEntryCard extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final boundedH = constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
-        // 왼쪽 아래 사진 크기: 기존 70×70 대비 가로·세로 약 2배(최대 126×126, 화면 높이에 맞춰 자동 보정)
-        final photoSize = boundedH
-            ? math.min(126.0, math.max(96.0, constraints.maxHeight * 0.29))
-            : 124.0;
 
-        Widget sceneBox = Stack(
-          fit: boundedH ? StackFit.expand : StackFit.loose,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: DiarySceneView(
+        // 그날 올린 사진이 있으면 사진이 메인, 없을 때만 아바타와 배경 장면을 그립니다.
+        final Widget mainVisual = photo != null
+            ? _PhotoHero(
+                photo: photo,
+                paper: palette.paper,
+                expand: boundedH,
+                onTap: () =>
+                    showSprayPhotoDialog(context, photo, title: p?.displayName, memo: log.memo),
+              )
+            : DiarySceneView(
                 log: log,
                 avatar: avatar,
                 perfumeColor: p?.color ?? theme.colorScheme.primary,
                 expand: boundedH,
-              ),
-            ),
+              );
+
+        Widget sceneBox = Stack(
+          fit: boundedH ? StackFit.expand : StackFit.loose,
+          children: [
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: mainVisual),
             Positioned(
               top: 6,
               right: 6,
@@ -129,79 +133,16 @@ class DiaryEntryCard extends ConsumerWidget {
           ],
         );
 
-        final bottomSection = photo != null
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // 왼쪽 아래 2배 확대 폴라로이드 사진(탭하면 크게 보기)
-                      Transform.rotate(
-                        angle: -0.032,
-                        child: Semantics(
-                          button: true,
-                          label: tr('첨부 사진 크게 보기', 'View attached photo larger'),
-                          child: GestureDetector(
-                            onTap: () => showSprayPhotoDialog(
-                              context,
-                              photo,
-                              title: p?.displayName,
-                              memo: log.memo,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(5, 5, 5, 11),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(4),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x30000000),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: Image(
-                                image: photo,
-                                width: photoSize,
-                                height: photoSize,
-                                fit: BoxFit.cover,
-                                gaplessPlayback: true,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      // 오른쪽: 손글씨 한 줄(3줄까지 넉넉히) + 해시태그 스티커
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            memoWidget,
-                            if (tagsWidget != null) ...[const SizedBox(height: 6), tagsWidget],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  // 하단 전체 너비 향수 정보(향수 이름·분사 부위가 잘리지 않고 한눈에 보임)
-                  perfumeRow,
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  memoWidget,
-                  if (tagsWidget != null) ...[const SizedBox(height: 6), tagsWidget],
-                  const SizedBox(height: 8),
-                  perfumeRow,
-                ],
-              );
+        final bottomSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            memoWidget,
+            if (tagsWidget != null) ...[const SizedBox(height: 6), tagsWidget],
+            const SizedBox(height: 8),
+            perfumeRow,
+          ],
+        );
 
         return Stack(
           clipBehavior: Clip.none,
@@ -358,6 +299,58 @@ class _CountStamp extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 기록 카드의 메인 사진. 원본 비율 그대로 잘리지 않게 담고(원본 해상도로 그려 화질 유지),
+/// 빈 곳은 같은 사진을 아주 작게 읽어 흐릿하게 늘린 배경에 종이색을 덮어 사진에 눈이 가게 합니다.
+class _PhotoHero extends StatelessWidget {
+  const _PhotoHero({
+    required this.photo,
+    required this.paper,
+    required this.expand,
+    required this.onTap,
+  });
+
+  final ImageProvider photo;
+  final Color paper;
+  final bool expand;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 흐림 배경: 24px로 읽어 늘리면 블러 연산 없이도 부드럽게 번집니다(페이지 넘김이 가벼움).
+          Image(
+            image: ResizeImage(photo, width: 24, policy: ResizeImagePolicy.fit),
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          ),
+          ColoredBox(color: paper.withValues(alpha: 0.55)),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Image(
+              image: photo,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: tr('첨부 사진 크게 보기', 'View attached photo larger'),
+      child: GestureDetector(
+        onTap: onTap,
+        child: expand ? hero : AspectRatio(aspectRatio: 4 / 3, child: hero),
       ),
     );
   }
