@@ -9,6 +9,7 @@ import '../../data/catalog_sort.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_placeholder.dart';
+import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/large_title_header.dart';
 import '../../widgets/stagger_in.dart';
@@ -61,22 +62,37 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final collection = ref.watch(collectionProvider);
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
-    final customCount = catalog.where((p) => p.isCustom).length;
-    final brandCount = catalog.where((p) => !p.isCustom).map((p) => p.brand).toSet().length;
-
-    final scopedItems = [
-      for (final p in catalog)
-        if ((_filter == 0 || collection.contains(p.id)) && p.matches(_query)) p,
-    ];
+    var customCount = 0;
+    final catalogBrands = <String>{};
+    final scopedItems = <Perfume>[];
+    var nicheCount = 0;
+    var designerCount = 0;
+    var meAsiaCount = 0;
+    for (final p in catalog) {
+      if (p.isCustom) {
+        customCount++;
+      } else {
+        catalogBrands.add(p.brand);
+      }
+      if ((_filter == 0 || collection.contains(p.id)) && p.matches(_query)) {
+        scopedItems.add(p);
+        switch (p.brandTier) {
+          case BrandTier.niche:
+            nicheCount++;
+          case BrandTier.designer:
+            designerCount++;
+          case BrandTier.middleEastAsia:
+            meAsiaCount++;
+        }
+      }
+    }
+    final brandCount = catalogBrands.length;
     final baseItems = _tierFilter == null
         ? scopedItems
         : [
             for (final p in scopedItems)
               if (p.brandTier == _tierFilter) p,
           ];
-    final nicheCount = scopedItems.where((p) => p.brandTier == BrandTier.niche).length;
-    final designerCount = scopedItems.where((p) => p.brandTier == BrandTier.designer).length;
-    final meAsiaCount = scopedItems.where((p) => p.brandTier == BrandTier.middleEastAsia).length;
     final subFilters = categoryFiltersFor(baseItems, _sort, ascending: _ascending);
     final activeCategory =
         _categoryFilter != null && subFilters.any((f) => f.key == _categoryFilter)
@@ -316,13 +332,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     perfume: perfume,
                     owned: collection.contains(perfume.id),
                   );
-                  // 첫 화면 8개만 부드러운 순차 등장, 스크롤 구간(350종)은 즉시 렌더링해 60fps 유지
-                  return i < 8 ? StaggerIn(index: i, child: card) : card;
+                  // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
+                  return gIdx == 0 && i < 8 ? StaggerIn(index: i, child: card) : card;
                 },
               ),
             ),
           ],
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xxl)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+        const SliverToBoxAdapter(child: BrandDisclaimer()),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
         const SliverToBoxAdapter(child: AdPlaceholder()),
         const SliverToBoxAdapter(child: SizedBox(height: 150)),
       ],

@@ -100,11 +100,13 @@ BottleSupply bottleSupplyFor(
   DateTime? oldestRecent;
   final windowStart = now.subtract(const Duration(days: _rateWindowDays));
   for (final l in logs) {
-    if (l.perfumeId != perfumeId) continue;
-    used += l.total;
+    // 레이어링 기록이면 이 향수가 뿌려진 횟수만 셉니다(예전 기록은 메인 향수에 전부).
+    final sprays = l.totalFor(perfumeId);
+    if (sprays == 0) continue;
+    used += sprays;
     count++;
     if (l.sprayedAt.isAfter(windowStart) && !l.sprayedAt.isAfter(now)) {
-      recent += l.total;
+      recent += sprays;
       if (oldestRecent == null || l.sprayedAt.isBefore(oldestRecent)) oldestRecent = l.sprayedAt;
     }
   }

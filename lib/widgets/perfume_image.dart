@@ -7,7 +7,7 @@ import '../data/sample_catalog.dart';
 import '../state/providers.dart';
 import 'bottle_art.dart';
 
-/// 앱에 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 에셋 목록(123종 완비).
+/// 앱에 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 에셋 목록(132종 완비).
 /// 모든 이미지는 브랜드 상표·공식 사진을 무단 복제하지 않은 자체 제작 스튜디오 일러스트입니다.
 const bundledBottleIds = <String>{
   // ── 기존 나노바나나 전용 보틀 34종 ──
@@ -136,6 +136,35 @@ const bundledBottleIds = <String>{
   'b7_trudon_green',
   'b7_xerjoff_gold',
   'b7_xerjoff_teal',
+  // ── 500종 확장 신규 디자이너·K-니치·중동 고해상도(360×480) 나노바나나 보틀 9종 ──
+  'b8_afnan_navy',
+  'b8_armani_myway',
+  'b8_armani_yulong',
+  'b8_btso_moonjar',
+  'b8_bvlgari_homme',
+  'b8_bvlgari_omnia',
+  'b8_narciso_pink',
+  'b8_valentino_donna',
+  'b8_valentino_uomo',
+  // ── 750종 확장 신규 디자이너·니치·중동·K-니치 고해상도(360×480) 나노바나나 보틀 18종 ──
+  'b9_ch_goodgirl',
+  'b9_dg_lightblue',
+  'b9_givenchy_interdit',
+  'b9_jpg_lemale',
+  'b9_lancome_lveb',
+  'b9_mj_daisy',
+  'b9_mugler_alien',
+  'b9_rabanne_million',
+  'b9_versace_eros',
+  'b10_armaf_cdnim',
+  'b10_crivelli_hibiscus',
+  'b10_granhand_susie',
+  'b10_kayali_vanilla',
+  'b10_mancera_cedrat',
+  'b10_miller_tea',
+  'b10_montale_cafe',
+  'b10_roja_elysium',
+  'b10_vilhelm_polly',
 };
 
 final Map<String, String> _bottleKeyByPerfumeId = {

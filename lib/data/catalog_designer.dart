@@ -266,7 +266,7 @@ const catalogDesigner = <Perfume>[
     name: 'Miss Dior Blooming Bouquet',
     nameKo: '미스 디올 블루밍 부케',
     concentration: Concentration.edt,
-    year: 2023,
+    year: 2014,
     family: '플로럴 머스크',
     top: ['스위트피', '베르가못'],
     middle: ['피오니', '다마스크 로즈'],

@@ -1,7 +1,9 @@
+import 'catalog_en_750.dart';
+
 /// 카탈로그 향수 소개 글의 영어 번역(향수 id → 영어). 없는 향수는 계열·대표 노트로
 /// 짧게 소개합니다(`Perfume.descriptionLocal`).
 ///
-/// 순서는 `sampleCatalog`와 같습니다(니치 A → 니치 B → 디자이너 → 중동·아시아 → 확장 상위 → 확장 신규).
+/// 순서는 `sampleCatalog`와 같습니다(니치 A → 니치 B → 디자이너 → 중동·아시아 → 확장 상위 → 확장 신규 → 750 확장).
 const Map<String, String> kDescriptionEn = {
   // catalog_niche_a.dart
   'diptyque_philosykos': 'A verdant green woody, like fig leaves crushed between your fingers.',
@@ -659,4 +661,5 @@ const Map<String, String> kDescriptionEn = {
   'afnan_modest_une': 'Clean, spicy pepper, lavender and amber suit every season and every taste — an everyday scent.',
   'afnan_rare_carbon':
       'Soft black leather topped with violet leaf completes a chic, polished leather mood.',
+  ...kDescriptionEn750,
 };

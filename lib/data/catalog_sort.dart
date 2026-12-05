@@ -62,14 +62,18 @@ List<CategoryFilterOption> categoryFiltersFor(
 }) {
   switch (sort) {
     case CatalogSort.concentration:
+      final counts = <Concentration, int>{};
+      for (final p in items) {
+        counts[p.concentration] = (counts[p.concentration] ?? 0) + 1;
+      }
       final order = ascending ? Concentration.values : Concentration.values.reversed.toList();
       return [
         for (final c in order)
-          if (items.any((p) => p.concentration == c))
+          if ((counts[c] ?? 0) > 0)
             CategoryFilterOption(
               key: c.name,
               label: c.short,
-              count: items.where((p) => p.concentration == c).length,
+              count: counts[c]!,
             ),
       ];
     case CatalogSort.brand:
@@ -78,10 +82,9 @@ List<CategoryFilterOption> categoryFiltersFor(
         final k = _brandKey(p);
         counts[k] = (counts[k] ?? 0) + 1;
       }
-      final keys = counts.keys.toList()
-        ..sort((a, b) => _compareGroupKey(a, b, _customBrand, ascending));
+      final keys = _sortedGroupKeys(counts.keys, _customBrand, ascending, translate: false);
       return [
-        for (final k in keys) CategoryFilterOption(key: k, label: trFamily(k), count: counts[k]!),
+        for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!),
       ];
     case CatalogSort.family:
       final counts = <String, int>{};
@@ -89,7 +92,7 @@ List<CategoryFilterOption> categoryFiltersFor(
         final k = p.primaryFamily;
         counts[k] = (counts[k] ?? 0) + 1;
       }
-      final keys = counts.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '기타', ascending));
+      final keys = _sortedGroupKeys(counts.keys, '기타', ascending, translate: true);
       return [
         for (final k in keys) CategoryFilterOption(key: k, label: trFamily(k), count: counts[k]!),
       ];
@@ -142,11 +145,10 @@ List<PerfumeGroup> organizeCatalog(
         if (categoryFilter != null && categoryFilter != k) continue;
         (map[k] ??= []).add(p);
       }
-      final keys = map.keys.toList()
-        ..sort((a, b) => _compareGroupKey(a, b, _customBrand, ascending));
+      final keys = _sortedGroupKeys(map.keys, _customBrand, ascending, translate: false);
       return [
         for (final k in keys)
-          PerfumeGroup(key: k, title: trFamily(k), items: map[k]!..sort(byName)),
+          PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName)),
       ];
 
     case CatalogSort.family:
@@ -156,7 +158,7 @@ List<PerfumeGroup> organizeCatalog(
         if (categoryFilter != null && categoryFilter != k) continue;
         (map[k] ??= []).add(p);
       }
-      final keys = map.keys.toList()..sort((a, b) => _compareGroupKey(a, b, '기타', ascending));
+      final keys = _sortedGroupKeys(map.keys, '기타', ascending, translate: true);
       return [
         for (final k in keys)
           PerfumeGroup(key: k, title: trFamily(k), items: map[k]!..sort(byName)),
@@ -164,11 +166,20 @@ List<PerfumeGroup> organizeCatalog(
   }
 }
 
-int _compareGroupKey(String a, String b, String lastLabel, bool ascending) {
-  if (a == lastLabel && b != lastLabel) return 1;
-  if (b == lastLabel && a != lastLabel) return -1;
-  // 향조 키는 한국어로 저장되므로 화면 언어 이름으로 견줍니다(브랜드 키는 이미 화면 언어).
-  final x = trFamily(a);
-  final y = trFamily(b);
-  return ascending ? x.compareTo(y) : y.compareTo(x);
+List<String> _sortedGroupKeys(
+  Iterable<String> keys,
+  String lastLabel,
+  bool ascending, {
+  required bool translate,
+}) {
+  final list = keys.toList();
+  final sortBy = translate ? {for (final k in list) k: trFamily(k)} : null;
+  list.sort((a, b) {
+    if (a == lastLabel && b != lastLabel) return 1;
+    if (b == lastLabel && a != lastLabel) return -1;
+    final x = sortBy != null ? sortBy[a]! : a;
+    final y = sortBy != null ? sortBy[b]! : b;
+    return ascending ? x.compareTo(y) : y.compareTo(x);
+  });
+  return list;
 }

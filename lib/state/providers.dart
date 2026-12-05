@@ -221,7 +221,7 @@ List<SprayLog> diarySampleLogs(DateTime now) {
       occasion: Occasion.goingOut,
       points: const {BodyPart.collarboneL: 1, BodyPart.collarboneR: 1},
       tags: const ['상쾌함', '혼자 시간', '공원'],
-      memo: '낙엽 밟으며 걷기, 우디 향이 딱이었다',
+      memo: '낙엽 밟으며 걷기, 우디 향 딱 좋아',
       photoAsset: 'assets/diary/park_autumn.jpg',
     ),
     SprayLog(
@@ -231,7 +231,7 @@ List<SprayLog> diarySampleLogs(DateTime now) {
       occasion: Occasion.goingOut,
       points: const {BodyPart.wristL: 1, BodyPart.neckR: 1, BodyPart.mist: 1},
       tags: const ['힐링', '여행', '바다'],
-      memo: '노을 보면서 한 번 더 칙칙! 바닷바람이랑 찰떡',
+      memo: '노을 보며 한 번 더, 바닷바람 찰떡',
       photoAsset: 'assets/diary/sea_sunset.jpg',
     ),
     SprayLog(
@@ -241,7 +241,7 @@ List<SprayLog> diarySampleLogs(DateTime now) {
       occasion: Occasion.bedtime,
       points: const {BodyPart.chest: 1, BodyPart.wristR: 1},
       tags: const ['차분함', '혼자 시간'],
-      memo: '담요 속 책 한 권, 잠들기 전 포근한 머스크',
+      memo: '담요 속 책 한 권, 포근한 머스크',
       photoAsset: 'assets/diary/room_book.jpg',
     ),
   ];
@@ -486,7 +486,7 @@ final archivedPerfumesProvider = NotifierProvider<ArchivedPerfumesController, Li
 /// 직접 등록 향수 지우기: 그 향수로 남긴 기록이 있으면 보관함으로 옮기고, 없으면 완전히 지웁니다.
 /// 보관했으면 true. [read]에는 `ref.read`(위젯) 또는 `container.read`(테스트)를 넘깁니다.
 bool deleteCustomPerfume(T Function<T>(ProviderListenable<T> provider) read, Perfume perfume) {
-  final hasLogs = read(logsProvider).any((l) => l.perfumeId == perfume.id);
+  final hasLogs = read(logsProvider).any((l) => l.allPerfumeIds.contains(perfume.id));
   read(collectionProvider.notifier).remove(perfume.id);
   read(customPerfumesProvider.notifier).remove(perfume.id);
   if (hasLogs) read(archivedPerfumesProvider.notifier).add(perfume);

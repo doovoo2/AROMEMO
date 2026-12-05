@@ -1107,7 +1107,7 @@ const catalogNicheA = <Perfume>[
     id: 'smn_freesia',
     brand: 'Santa Maria Novella',
     brandKo: '산타 마리아 노벨라',
-    name: 'Acqua della Regina Fresia',
+    name: 'Fresia',
     nameKo: '프리지아',
     concentration: Concentration.edc,
     year: 2000,

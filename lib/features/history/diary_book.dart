@@ -60,10 +60,23 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   @override
   void didUpdateWidget(DiaryBook oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final target = math.min(math.max(0, widget.index), math.max(0, widget.itemCount - 1));
+    final maxIdx = math.max(0, widget.itemCount - 1);
+    final target = widget.index.clamp(0, maxIdx);
+    if (widget.itemCount != oldWidget.itemCount) {
+      // 장 수가 바뀐 경우(기록 삭제·추가 등) 진행 중인 넘김을 안전하게 정리해 인덱스 범위를 지킵니다.
+      _turn.stop();
+      _turn.value = 0;
+      _dir = 0;
+      _goal = null;
+      _jumpTo = null;
+      _plannedTurns = null;
+      _running = false;
+      _settling = false;
+      _shown = target;
+      return;
+    }
     if (target == (_goal ?? _shown)) return;
-    if (_reduceMotion || widget.itemCount != oldWidget.itemCount) {
-      // 동작 줄이기 / 장 수가 바뀐 경우(지우기 등)는 바로 펼칩니다.
+    if (_reduceMotion) {
       if (_settling) return;
       _turn.value = 0;
       _dir = 0;

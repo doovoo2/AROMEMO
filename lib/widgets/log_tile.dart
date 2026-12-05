@@ -11,6 +11,7 @@ import '../features/catalog/perfume_detail_screen.dart';
 import '../state/providers.dart';
 import 'perfume_image.dart';
 import 'handwritten_text.dart';
+import 'scent_share_sheet.dart';
 import 'surface_card.dart';
 
 /// 분사 기록 한 줄: 시각 · 시점 · 향수 · 부위별 횟수 · 해시태그 · 한 줄 메모 · 첨부 사진 · 총 횟수.
@@ -22,7 +23,12 @@ class LogTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final p = ref.watch(catalogByIdProvider)[log.perfumeId];
+    final byId = ref.watch(catalogByIdProvider);
+    final p = byId[log.perfumeId];
+    final layered = [
+      for (final lid in log.layeredPerfumeIds)
+        if (byId[lid] != null) byId[lid]!,
+    ];
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.58);
     final photo = sprayPhotoImage(log);
     final hasExtra = log.tags.isNotEmpty || (log.memo?.isNotEmpty ?? false) || photo != null;
@@ -61,13 +67,67 @@ class LogTile extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
+                    if (layered.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 3,
+                        children: [
+                          for (final lp in layered)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.layers_rounded,
+                                    size: 11,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      '+ ${lp.nameLocal}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 2),
-                    Text(
-                      log.partsSummary,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
+                    if (log.hasPerfumeBreakdown)
+                      // 레이어링: 향수마다 어디에 몇 번 뿌렸는지 한 줄씩.
+                      for (final pid in log.allPerfumeIds)
+                        if (log.totalFor(pid) > 0)
+                          Text(
+                            '${byId[pid]?.nameLocal ?? tr('알 수 없는 향수', 'Unknown perfume')} · '
+                            '${log.partsSummaryFor(pid)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                          )
+                        else
+                          const SizedBox.shrink()
+                    else
+                      Text(
+                        log.partsSummary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
                   ],
                 ),
               ),
@@ -87,6 +147,19 @@ class LogTile extends ConsumerWidget {
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                 ],
+              ),
+              const SizedBox(width: 2),
+              IconButton(
+                onPressed: () => showLogShareCardSheet(context, log: log),
+                tooltip: tr('9:16 향기 카드 공유', 'Share 9:16 scent card'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: Icon(
+                  Icons.ios_share_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.8),
+                ),
               ),
             ],
           ),

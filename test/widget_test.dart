@@ -320,10 +320,14 @@ void main() {
       expect(find.text('의상 컬러'), findsOneWidget);
       expect(find.text('헤어 컬러'), findsOneWidget);
 
-      // 출근룩 전환 + 헤어 탭에서 나노바나나 10종 헤어 선택 테스트
+      // 출근룩·데이트룩 전환 + 헤어 탭에서 나노바나나 10종 헤어 선택 테스트
       await tester.tap(find.text('출근룩'));
       await tester.pump(const Duration(milliseconds: 250));
-      expect(find.textContaining('출근룩 · 10종'), findsOneWidget);
+      expect(find.textContaining('출근룩 · 20종'), findsOneWidget);
+
+      await tester.tap(find.text('데이트룩'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.textContaining('데이트룩 · 20종'), findsOneWidget);
 
       await tester.tap(find.text('헤어'));
       await tester.pump(const Duration(milliseconds: 250));
@@ -337,18 +341,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('나노바나나 47종 실루엣(여성 50룩·남성 12룩)·10종 헤어·수채화 배경 14종·48개 브랜드 500종 향수 에셋이 모두 존재한다', () {
-      expect(SignatureWatercolorLayerSet.all.length, 47);
-      expect(WcStylePreset.all.length, 62);
+    test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·73개 브랜드 750종 향수 에셋이 모두 존재한다', () {
+      expect(SignatureWatercolorLayerSet.all.length, 55);
+      expect(WcStylePreset.all.length, 132);
       expect(WcHairstyle.all.length, 10);
-      expect(sampleCatalog.length, 500);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 500);
-      expect(sampleCatalog.map((p) => p.brand).toSet().length, 48);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 290);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 145);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 65);
+      expect(WcStyleCategory.femaleCategories.length, 6);
+      expect(sampleCatalog.length, 750);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 750);
+      expect(sampleCatalog.map((p) => p.brand).toSet().length, 73);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 361);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 269);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 120);
       for (final cat in WcStyleCategory.femaleCategories) {
-        expect(WcStylePreset.forCategory(cat).length, greaterThanOrEqualTo(10), reason: cat.label);
+        expect(WcStylePreset.forCategory(cat).length, 20, reason: cat.label);
         for (final p in WcStylePreset.forCategory(cat)) {
           expect(p.layerSet.silhouette, isNot(AvatarSilhouette.masculine), reason: p.id);
         }
@@ -396,6 +401,21 @@ void main() {
       for (final place in DiaryPlace.values) {
         final bg = watercolorSceneAssetFor(place);
         expect(File(bg).existsSync(), isTrue, reason: bg);
+      }
+      // 750종 향수의 모든 노트(690개 고유 노트)가 실존하는 나노바나나 보태니컬 수채화(nb_*.png)로 매핑된다
+      final allNotes = <String>{};
+      for (final p in sampleCatalog) {
+        allNotes.addAll([...p.top, ...p.middle, ...p.base, ...p.signature]);
+      }
+      for (final n in allNotes) {
+        final info = noteInfo(n);
+        expect(info.asset, startsWith('nb_'), reason: 'Non-NanoBanana note icon for $n: ${info.asset}');
+        expect(File(info.assetPath).existsSync(), isTrue, reason: '${info.assetPath} ($n)');
+        expect(
+          info.kind == NoteKind.other && info.asset == 'nb_aldehyde' && n != '보석',
+          isFalse,
+          reason: 'Unmapped fallback note: $n',
+        );
       }
     });
 
@@ -608,7 +628,7 @@ void main() {
       expect(categoryOfRecordTag('성수동'), isNull);
     });
 
-    testWidgets('뿌리기 시트에서 해시태그·30자 한 줄 메모가 정상 입력되고 저장된다', (tester) async {
+    testWidgets('뿌리기 시트에서 해시태그·20자 한 줄 메모가 정상 입력되고 저장된다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
@@ -642,14 +662,14 @@ void main() {
       await tester.tap(find.text('#설레임'));
       await tester.pumpAndSettle();
 
-      // 30자 초과 입력 시 30자로 제한되는지 확인
+      // 20자 초과 입력 시 20자로 제한되는지 확인
       final memoField = find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == '오늘의 향기 느낌을 30자 이내로 남겨 보세요',
+        (w) => w is TextField && w.decoration?.hintText == '오늘의 향기 느낌을 20자 이내로 남겨 보세요',
       );
       await tester.ensureVisible(memoField);
-      await tester.enterText(memoField, '123456789012345678901234567890EXTRA');
+      await tester.enterText(memoField, '12345678901234567890EXTRA');
       await tester.pumpAndSettle();
-      expect(find.text('30/30'), findsOneWidget);
+      expect(find.text('20/20'), findsOneWidget);
 
       // 저장 버튼 탭
       await tester.tap(find.text('저장 · 총 1회'));
@@ -660,7 +680,7 @@ void main() {
       final saved = container.read(logsProvider);
       expect(saved.length, 1);
       expect(saved.first.tags, contains('설레임'));
-      expect(saved.first.memo?.length, 30);
+      expect(saved.first.memo?.length, 20);
     });
   });
 
@@ -739,6 +759,18 @@ void main() {
       final byFamily = organizeCatalog(sampleCatalog, sort: CatalogSort.family);
       final familyTitles = [for (final g in byFamily) g.title];
       expect(familyTitles, containsAll(['플로럴', '우디', '프루티', '앰버']));
+    });
+
+    test('분사 횟수는 최대 99회로 제한되며 JSON 복원 시에도 99회를 넘지 않는다', () {
+      expect(SprayLog.maxTotalSprays, 99);
+      final log = SprayLog.fromJson({
+        'id': 'cap-test',
+        'perfume_id': 'chanel_no5_edp',
+        'sprayed_at': DateTime(2026, 12, 5, 10).toIso8601String(),
+        'occasion': 'before_work',
+        'points': {'neck_l': 60, 'wrist_l': 60, 'clothes': 20},
+      });
+      expect(log.total, 99);
     });
   });
 }

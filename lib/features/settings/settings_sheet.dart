@@ -10,6 +10,7 @@ import '../../data/backup_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
+import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../avatar/avatar_editor_screen.dart';
@@ -252,13 +253,13 @@ class _SettingsBody extends ConsumerWidget {
             icon: const Icon(Icons.description_outlined, size: 18),
             label: Text(tr('오픈소스 라이선스', 'Open-source licenses')),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          const BrandDisclaimer(padding: EdgeInsets.zero),
+          const SizedBox(height: 8),
           Text(
             tr(
-              'Phase 0 프로토타입 · 향수 정보는 검수 전 샘플입니다. '
-                  '노트 그림은 Microsoft Fluent Emoji(MIT)를 씁니다.',
-              'Phase 0 prototype · Perfume info is unreviewed sample data. '
-                  'Note pictures use Microsoft Fluent Emoji (MIT).',
+              'Fragrance Diary · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
+              'Fragrance Diary · All bottle, note, and avatar illustrations are original in-house studio assets.',
             ),
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),

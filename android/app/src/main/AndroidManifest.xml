@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 오늘의 날씨(Open-Meteo, HTTPS) 조회. 디버그 빌드에만 있던 권한이라 릴리스에서는 늘 계절 기본값만 보였습니다. -->
+    <!-- 오늘의 날씨(Open-Meteo, HTTPS) 조회 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 대략적 위치(도시 단위, 선택 허용): 국내·해외 어디서나 현재 위치의 날씨 기반 향수 추천 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="Fragrance Diary"
         android:name="${applicationName}"
@@ -34,6 +36,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- 9:16 향기 카드 PNG 공유용 FileProvider (외부 저장소 권한 불필요) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

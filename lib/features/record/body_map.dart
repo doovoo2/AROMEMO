@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +23,8 @@ class BodyMap extends StatefulWidget {
     required this.onLongPressPart,
     required this.accent,
     required this.effect,
+    this.canIncrement = true,
+    this.breakdown,
   });
 
   final Avatar avatar;
@@ -32,6 +35,10 @@ class BodyMap extends StatefulWidget {
   final ValueChanged<BodyPart> onLongPressPart;
   final Color accent;
   final SprayEffect effect;
+  final bool canIncrement;
+
+  /// 레이어링 중이면 부위별로 향수마다의 (색, 횟수). 동그라미 아래에 [1][2]처럼 나눠 보여 줍니다.
+  final Map<BodyPart, List<(Color, int)>>? breakdown;
 
   @override
   State<BodyMap> createState() => _BodyMapState();
@@ -133,9 +140,10 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
             onTapUp: (d) {
               final p = hitTest(d.localPosition);
               if (p == null) return;
+              final canInc = widget.canIncrement;
               final nextCount = (widget.counts[p] ?? 0) + 1;
               widget.onTapPart(p);
-              _celebrate(p, toLocal(geometry.anchorOf(p)), nextCount);
+              if (canInc) _celebrate(p, toLocal(geometry.anchorOf(p)), nextCount);
             },
             onLongPressStart: (d) {
               final p = hitTest(d.localPosition);
@@ -158,6 +166,7 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     geometry: geometry,
                     parts: parts,
                     counts: widget.counts,
+                    breakdown: widget.breakdown,
                     selected: widget.selected,
                     scale: fit.scale,
                     origin: fit.origin,
@@ -201,6 +210,7 @@ class _BodyMapPainter extends CustomPainter {
     required this.geometry,
     required this.parts,
     required this.counts,
+    required this.breakdown,
     required this.selected,
     required this.scale,
     required this.origin,
@@ -215,6 +225,7 @@ class _BodyMapPainter extends CustomPainter {
   final AvatarGeometry geometry;
   final List<BodyPart> parts;
   final Map<BodyPart, int> counts;
+  final Map<BodyPart, List<(Color, int)>>? breakdown;
   final BodyPart? selected;
   final double scale;
   final Offset origin;
@@ -296,7 +307,7 @@ class _BodyMapPainter extends CustomPainter {
         text: '$count',
         style: TextStyle(
           color: Colors.white,
-          fontSize: r * 1.05,
+          fontSize: count >= 10 ? r * 0.84 : r * 1.05,
           fontWeight: FontWeight.w800,
           height: 1,
         ),
@@ -304,8 +315,77 @@ class _BodyMapPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
+
+    final segments = breakdown?[p];
+    if (segments != null && segments.isNotEmpty) _paintBreakdown(canvas, c, r, segments);
+  }
+
+  /// 동그라미 아래 향수별 횟수 칸: 각 향수 색 바탕에 흰 숫자.
+  void _paintBreakdown(Canvas canvas, Offset c, double r, List<(Color, int)> segments) {
+    const gap = 2.0;
+    const padX = 3.5;
+    final fontSize = math.max(9.0, r * 0.78);
+    final h = fontSize + 4;
+    final painters = [
+      for (final (_, n) in segments)
+        TextPainter(
+          text: TextSpan(
+            text: '$n',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w800,
+              height: 1,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    final widths = [for (final tp in painters) math.max(h, tp.width + padX * 2)];
+    final total = widths.fold<double>(0, (s, w) => s + w) + gap * (widths.length - 1);
+    var x = c.dx - total / 2;
+    final top = c.dy + r + 3;
+    // 배경과 섞이지 않게 얇은 흰 테두리를 먼저 깝니다.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x - 1.5, top - 1.5, total + 3, h + 3),
+        Radius.circular(h / 2 + 1.5),
+      ),
+      Paint()..color = (dark ? Colors.black : Colors.white).withValues(alpha: 0.85),
+    );
+    for (final (i, (color, _)) in segments.indexed) {
+      final rect = Rect.fromLTWH(x, top, widths[i], h);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(h / 2)),
+        Paint()..color = color,
+      );
+      final tp = painters[i];
+      tp.paint(canvas, rect.center - Offset(tp.width / 2, tp.height / 2));
+      tp.dispose();
+      x += widths[i] + gap;
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _BodyMapPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _BodyMapPainter oldDelegate) =>
+      oldDelegate.selected != selected ||
+      oldDelegate.scale != scale ||
+      oldDelegate.origin != origin ||
+      oldDelegate.accent != accent ||
+      oldDelegate.liquid != liquid ||
+      oldDelegate.dark != dark ||
+      oldDelegate.now != now ||
+      !mapEquals(oldDelegate.counts, counts) ||
+      !_sameBreakdown(oldDelegate.breakdown, breakdown) ||
+      !mapEquals(oldDelegate.pops, pops);
+}
+
+bool _sameBreakdown(Map<BodyPart, List<(Color, int)>>? a, Map<BodyPart, List<(Color, int)>>? b) {
+  if (identical(a, b)) return true;
+  if (a == null || b == null || a.length != b.length) return false;
+  for (final e in a.entries) {
+    if (!listEquals(e.value, b[e.key])) return false;
+  }
+  return true;
 }

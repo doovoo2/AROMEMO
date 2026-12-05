@@ -3,33 +3,33 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'weather_cities.dart';
 import 'weather_recommender.dart';
 
 @JS('fetch')
 external JSPromise<JSObject> _jsFetch(JSString url);
 
-/// 웹 브라우저용 위치(GPS) + Open-Meteo 실시간 날씨 조회.
-/// 위치 권한이 허용되면 현재 GPS 좌표와 한글 지명을 사용하고,
-/// 거부되거나 시간 초과 시 서울 좌표로 안전하게 폴백합니다.
-Future<WeatherSnapshot> fetchCurrentLocationWeather() async {
+/// 웹 브라우저용 위치(GPS) + 수동 도시 선택 + Open-Meteo 실시간 날씨 조회.
+Future<WeatherSnapshot> fetchCurrentLocationWeather({
+  WeatherCity? manualCity,
+  bool isEnglish = false,
+}) async {
   final now = DateTime.now();
-  var lat = 37.5665;
-  var lon = 126.9780;
+  var lat = manualCity?.lat ?? WeatherCity.seoul.lat;
+  var lon = manualCity?.lon ?? WeatherCity.seoul.lon;
   var gotGps = false;
 
-  // 1) 브라우저 Geolocation API로 현재 위치 요청 (최대 4초 대기)
-  try {
-    final pos = await _getBrowserPosition().timeout(const Duration(seconds: 4));
-    if (pos != null) {
-      lat = pos.$1;
-      lon = pos.$2;
-      gotGps = true;
-    }
-  } catch (_) {}
+  if (manualCity == null) {
+    try {
+      final pos = await _getBrowserPosition().timeout(const Duration(seconds: 4));
+      if (pos != null) {
+        lat = pos.$1;
+        lon = pos.$2;
+        gotGps = true;
+      }
+    } catch (_) {}
+  }
 
-  // 개인정보: 좌표는 소수 둘째 자리(약 1km)로 줄여 외부 날씨·지명 서비스에 보냅니다.
-  // 날씨와 동네 이름에는 이 정도면 충분하고, 집 위치처럼 정확한 좌표는 밖으로 나가지 않습니다.
-  // 2) Open-Meteo 무료 실시간 날씨 API 호출
   try {
     final weatherUrl =
         'https://api.open-meteo.com/v1/forecast'
@@ -42,14 +42,16 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather() async {
     final cur = (json['current'] as Map?)?.cast<String, dynamic>();
     if (cur == null) return WeatherSnapshot.seasonalFallback(now);
 
-    var locationName = gotGps ? '내 위치' : '서울';
+    var locationName = manualCity != null
+        ? (isEnglish ? manualCity.nameEn : manualCity.nameKo)
+        : (gotGps ? (isEnglish ? 'My location' : '내 위치') : (isEnglish ? 'Seoul' : '서울'));
+
     if (gotGps) {
-      // 3) 한글 지명 역지오코딩(실패해도 날씨 표시는 그대로 유지)
       try {
         final geoUrl =
             'https://api.bigdatacloud.net/data/reverse-geocode-client'
             '?latitude=${lat.toStringAsFixed(2)}&longitude=${lon.toStringAsFixed(2)}'
-            '&localityLanguage=ko';
+            '&localityLanguage=${isEnglish ? 'en' : 'ko'}';
         final geoText = await _fetchText(geoUrl).timeout(const Duration(seconds: 4));
         if (geoText != null) {
           final g = jsonDecode(geoText) as Map<String, dynamic>;

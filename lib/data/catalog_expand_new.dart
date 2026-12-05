@@ -276,7 +276,7 @@ const catalogExpandNew = <Perfume>[
     brandKo: '제르조프',
     name: 'Nio',
     nameKo: '니오',
-    concentration: Concentration.parfum,
+    concentration: Concentration.edp,
     year: 2009,
     family: '시트러스 그린 우디',
     top: ['베르가못', '네롤리', '그린 노트'],
@@ -820,7 +820,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF9EC2A8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_green',
+    bottleKey: 'b8_armani_yulong',
   ),
   Perfume(
     id: 'armani_pivoine_suzhou',
@@ -838,7 +838,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF3B8C8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_pink',
+    bottleKey: 'b8_armani_yulong',
   ),
   Perfume(
     id: 'armani_acqua_di_gio',
@@ -856,7 +856,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFDCE8EE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_clear',
+    bottleKey: 'b8_bvlgari_homme',
   ),
   Perfume(
     id: 'armani_acqua_di_gio_parfum',
@@ -874,7 +874,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2E3A46),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_dior_sauvage',
+    bottleKey: 'b8_afnan_navy',
   ),
   Perfume(
     id: 'armani_my_way',
@@ -892,7 +892,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF2BCC8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_miss_dior',
+    bottleKey: 'b8_armani_myway',
   ),
   Perfume(
     id: 'armani_si_edp',
@@ -910,7 +910,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE7B8A8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_coco_mademoiselle',
+    bottleKey: 'b8_armani_myway',
   ),
   Perfume(
     id: 'armani_stronger_with_you',
@@ -950,7 +950,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE47B96),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b8_valentino_donna',
   ),
   Perfume(
     id: 'valentino_donna_bir_intense',
@@ -968,7 +968,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF9C2C4E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_tf_rose',
+    bottleKey: 'b8_valentino_donna',
   ),
   Perfume(
     id: 'valentino_donna_green',
@@ -986,7 +986,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF68A86E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_chanel_fraiche',
+    bottleKey: 'b8_valentino_donna',
   ),
   Perfume(
     id: 'valentino_uomo_bir',
@@ -1004,7 +1004,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF3E3A42),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_allure_slate',
+    bottleKey: 'b8_valentino_uomo',
   ),
   Perfume(
     id: 'valentino_uomo_bir_intense',
@@ -1022,7 +1022,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF42222C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b8_valentino_uomo',
   ),
   Perfume(
     id: 'valentino_uomo_coral',
@@ -1040,7 +1040,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFD9584C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b8_valentino_uomo',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1062,7 +1062,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE6EDF2),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_clear',
+    bottleKey: 'b8_bvlgari_omnia',
   ),
   Perfume(
     id: 'bvlgari_omnia_amethyste',
@@ -1080,7 +1080,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFC2A4D8),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_flora_purple',
+    bottleKey: 'b8_bvlgari_omnia',
   ),
   Perfume(
     id: 'bvlgari_pour_homme',
@@ -1098,7 +1098,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFD4DDD8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b6_shiro_tea',
+    bottleKey: 'b8_bvlgari_homme',
   ),
   Perfume(
     id: 'bvlgari_au_the_blanc',
@@ -1116,7 +1116,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF0EFEA),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b6_shiro_clear',
+    bottleKey: 'b8_bvlgari_homme',
   ),
   Perfume(
     id: 'bvlgari_au_the_vert',
@@ -1134,7 +1134,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFB4D6A8),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_green',
+    bottleKey: 'b8_bvlgari_homme',
   ),
   Perfume(
     id: 'bvlgari_rose_goldea',
@@ -1192,7 +1192,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF0C4CE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_bloom',
+    bottleKey: 'b8_narciso_pink',
   ),
   Perfume(
     id: 'narciso_pure_musc',
@@ -1210,7 +1210,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF4F2F0),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_tf_ivory',
+    bottleKey: 'b8_narciso_pink',
   ),
   Perfume(
     id: 'narciso_fleur_musc',
@@ -1228,7 +1228,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFD6547E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b8_narciso_pink',
   ),
   Perfume(
     id: 'narciso_poudree',
@@ -1246,7 +1246,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE8C8BE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_bloom',
+    bottleKey: 'b8_narciso_pink',
   ),
   Perfume(
     id: 'narciso_bleu_noir',
@@ -1264,7 +1264,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF28344C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_midnight',
+    bottleKey: 'b8_afnan_navy',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1286,7 +1286,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF3EFE8),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b8_btso_moonjar',
   ),
   Perfume(
     id: 'btso_not_vanilla',
@@ -1304,7 +1304,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE6D4B8),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b8_btso_moonjar',
   ),
   Perfume(
     id: 'btso_hinoki_shower',
@@ -1322,7 +1322,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF7CA482),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b3_buly_green',
+    bottleKey: 'b8_btso_moonjar',
   ),
   Perfume(
     id: 'btso_mud',
@@ -1340,7 +1340,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF8C624A),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b8_btso_moonjar',
   ),
   Perfume(
     id: 'btso_drunk_saffron',
@@ -1358,7 +1358,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFB43C36),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b8_btso_moonjar',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1380,7 +1380,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF282E3E),
     shape: BottleShape.square,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_asad',
+    bottleKey: 'b8_afnan_navy',
   ),
   Perfume(
     id: 'afnan_turathi_blue',
@@ -1398,7 +1398,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2A5894),
     shape: BottleShape.square,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_blue',
+    bottleKey: 'b8_afnan_navy',
   ),
   Perfume(
     id: 'afnan_supremacy_noi',
@@ -1416,7 +1416,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF343238),
     shape: BottleShape.classic,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_fakhar',
+    bottleKey: 'b8_afnan_navy',
   ),
   Perfume(
     id: 'afnan_modest_une',
@@ -1434,7 +1434,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2A3648),
     shape: BottleShape.classic,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_fakhar',
+    bottleKey: 'b8_afnan_navy',
   ),
   Perfume(
     id: 'afnan_rare_carbon',
@@ -1452,6 +1452,6 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2C2A2E),
     shape: BottleShape.classic,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_asad',
+    bottleKey: 'b8_afnan_navy',
   ),
 ];

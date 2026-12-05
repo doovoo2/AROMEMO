@@ -97,7 +97,10 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       name: name.isEmpty ? tr('이름 없는 향수', 'Unnamed perfume') : name,
       nameKo: name.isEmpty ? tr('이름 없는 향수', 'Unnamed perfume') : name,
       concentration: _concentration,
-      year: int.tryParse(_year.text.trim()) ?? 0,
+      year: () {
+        final y = int.tryParse(_year.text.trim()) ?? 0;
+        return (y >= 1700 && y <= 2100) ? y : 0;
+      }(),
       family: _family ?? '직접 등록',
       top: _top,
       middle: _middle,

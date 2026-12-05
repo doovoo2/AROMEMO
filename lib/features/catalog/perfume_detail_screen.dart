@@ -12,11 +12,13 @@ import '../../data/avatar.dart';
 import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
+import '../../data/perfume_metadata.dart';
 import '../../data/spray_guide.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_placeholder.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
@@ -68,13 +70,30 @@ class PerfumeDetailScreen extends ConsumerWidget {
     if (tag != null) bottle = Hero(tag: tag, child: bottle);
 
     final title = _TitleBlock(perfume: perfume);
+    final accords = _MainAccordsCard(perfume: perfume);
+    final pyramid = _NotesPyramid(perfume: perfume);
+    final supply = (!archived || stat.count > 0) ? _SupplyCard(perfume: perfume) : null;
+    final guideCard = _GuideCard(perfume: perfume, guide: guide, stat: stat);
     final rating = _RatingPanel(perfume: perfume);
-    final sections = <Widget>[
-      _NotesPyramid(perfume: perfume),
-      if (!archived || stat.count > 0) _SupplyCard(perfume: perfume),
-      _GuideCard(perfume: perfume, guide: guide, stat: stat),
-      _ShopCard(perfume: perfume),
-      if (perfume.isCustom) _CustomActions(perfume: perfume),
+    final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
+
+    final narrowSections = <Widget>[
+      rating,
+      accords,
+      pyramid,
+      ?supply,
+      guideCard,
+      ?customActions,
+    ];
+    final wideLeft = <Widget>[
+      accords,
+      pyramid,
+      ?customActions,
+    ];
+    final wideRight = <Widget>[
+      guideCard,
+      ?supply,
+      rating,
     ];
 
     return Material(
@@ -115,23 +134,36 @@ class PerfumeDetailScreen extends ConsumerWidget {
                                   flex: 3,
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [title, ..._spaced(sections)],
+                                    children: [title, ..._spaced(wideLeft)],
                                   ),
                                 ),
                                 const SizedBox(width: AppSpace.xl),
-                                Expanded(flex: 2, child: rating),
+                                Expanded(
+                                  flex: 2,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var i = 0; i < wideRight.length; i++) ...[
+                                        if (i > 0) const SizedBox(height: AppSpace.lg),
+                                        wideRight[i],
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ],
                             )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 title,
-                                ..._spaced([rating, ...sections]),
+                                ..._spaced(narrowSections),
                               ],
                             ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xxl)),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+                  const SliverToBoxAdapter(child: BrandDisclaimer()),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
                   const SliverToBoxAdapter(child: AdPlaceholder()),
                   SliverToBoxAdapter(child: SizedBox(height: pad.bottom + 120)),
                 ],
@@ -245,19 +277,62 @@ class _TitleBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final gender = genderOfPerfume(perfume);
+    final officialSite = officialWebsiteFor(perfume);
     return StaggerIn(
       index: 0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (perfume.brandLocal.isNotEmpty) ...[
-            Text(
-              perfume.brandLocal,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    perfume.brandLocal,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+                if (officialSite != null)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppRadii.chip),
+                    onTap: () => openExternal(context, officialSite.uri),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(AppRadii.chip),
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.language_rounded, size: 13.5, color: theme.colorScheme.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            tr('공식 홈페이지', 'Official site'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            size: 11.5,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
           ],
@@ -274,20 +349,158 @@ class _TitleBlock extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
+              _GenderBadge(gender: gender),
               _Tag(perfume.concentration.label),
               if (perfume.year > 0) _Tag(tr('${perfume.year}년', '${perfume.year}')),
               if (perfume.family.isNotEmpty) _Tag(perfume.familyLocal),
-              _Tag(
-                perfume.isCustom
-                    ? tr('직접 등록', 'Added by me')
-                    : tr('샘플 데이터 · 검수 전', 'Sample data · not yet reviewed'),
-                subtle: true,
-              ),
+              if (perfume.isCustom) _Tag(tr('직접 등록', 'Added by me'), subtle: true),
             ],
           ),
           const SizedBox(height: 14),
           Text(perfume.descriptionLocal, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
         ],
+      ),
+    );
+  }
+}
+
+class _GenderBadge extends StatelessWidget {
+  const _GenderBadge({required this.gender});
+
+  final PerfumeGender gender;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: gender.color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+        border: Border.all(color: gender.color.withValues(alpha: 0.42)),
+      ),
+      child: Text(
+        gender.badge,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: gender.color,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.9,
+        ),
+      ),
+    );
+  }
+}
+
+/// 프래그런티카 스타일 Main Accords 가로 막대 카드(향조별 나노바나나 수채화 텍스처 배경 + 고가독성 텍스트).
+class _MainAccordsCard extends StatelessWidget {
+  const _MainAccordsCard({required this.perfume});
+
+  final Perfume perfume;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accords = mainAccordsFor(perfume);
+    if (accords.isEmpty) return const SizedBox.shrink();
+
+    return StaggerIn(
+      index: 1,
+      child: SurfaceCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.equalizer_rounded, size: 19, color: theme.colorScheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  tr('메인 어코드 (Main Accords)', 'Main Accords'),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final (idx, accord) in accords.indexed) ...[
+              if (idx > 0) const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: accord.strength,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(6),
+                      bottomLeft: Radius.circular(6),
+                      topRight: Radius.circular(999),
+                      bottomRight: Radius.circular(999),
+                    ),
+                    child: SizedBox(
+                      height: 30,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // 1) 나노바나나 수채화 향조 일러스트 텍스처 배경
+                          Image.asset(
+                            accord.assetPath,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.centerRight,
+                            errorBuilder: (_, _, _) => ColoredBox(color: accord.baseColor),
+                          ),
+                          // 2) 글자 가독성을 지키면서 오른쪽 텍스처 일러스트를 자연스럽게 살리는 그라데이션 스크림
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  Color.lerp(accord.baseColor, Colors.black, 0.42)!
+                                      .withValues(alpha: 0.78),
+                                  Color.lerp(accord.baseColor, Colors.black, 0.24)!
+                                      .withValues(alpha: 0.56),
+                                  Color.lerp(accord.baseColor, Colors.black, 0.14)!
+                                      .withValues(alpha: 0.28),
+                                ],
+                                stops: const [0.0, 0.52, 1.0],
+                              ),
+                            ),
+                          ),
+                          // 3) 고대비 볼드 라벨 텍스트
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                accord.displayLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.65,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      color: Color(0xBB000000),
+                                      blurRadius: 5,
+                                      offset: Offset(0, 1),
+                                    ),
+                                    Shadow(
+                                      color: Color(0x66000000),
+                                      blurRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -349,8 +562,8 @@ class _RatingPanel extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               tr(
-                '외부 평점은 라이선스 확보 전이라 원문 페이지로 연결해요.',
-                'Outside ratings link to the original pages until licensing is sorted.',
+                '외부 향수 전문 사이트의 리뷰·평점 페이지로 바로 이동해요.',
+                'Jump directly to ratings and reviews on fragrance sites.',
               ),
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
@@ -802,49 +1015,6 @@ class _GuideSpotChip extends StatelessWidget {
               style: theme.textTheme.labelMedium?.copyWith(
                 color: selected ? theme.colorScheme.onPrimary : accent,
                 fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ShopCard extends StatelessWidget {
-  const _ShopCard({required this.perfume});
-
-  final Perfume perfume;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return StaggerIn(
-      index: 6,
-      child: SurfaceCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.storefront_outlined, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  tr('구매처', 'Where to buy'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            for (final link in shopLinksFor(perfume)) _LinkRow(link: link),
-            const SizedBox(height: 6),
-            Text(
-              tr(
-                '구매처 링크로 구매하면 운영자가 제휴 수수료를 받을 수 있어요(제휴 연결 후 적용).',
-                'If you buy through these links, the app may earn an affiliate fee (once affiliate links are set up).',
-              ),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
               ),
             ),
           ],

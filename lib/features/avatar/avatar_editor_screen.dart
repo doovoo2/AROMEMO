@@ -354,7 +354,15 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  tr('총 50룩 · 앞·뒤', '50 looks in all · front and back'),
+                                  () {
+                                    final totalLooks = WcStylePreset.all
+                                        .where((p) => p.category.isMale == _category.isMale)
+                                        .length;
+                                    return tr(
+                                      '총 $totalLooks룩 · 앞·뒤',
+                                      '$totalLooks looks in all · front and back',
+                                    );
+                                  }(),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
                                   ),
@@ -684,21 +692,32 @@ class _LiveStudioStage extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final cat
-                              in selectedCategory.isMale
-                                  ? WcStyleCategory.maleCategories
-                                  : WcStyleCategory.femaleCategories)
-                            _CategoryRailButton(
-                              category: cat,
-                              selected: selectedCategory == cat,
-                              accent: tint,
-                              onTap: () => onSelectCategory(cat),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final cat
+                                    in selectedCategory.isMale
+                                        ? WcStyleCategory.maleCategories
+                                        : WcStyleCategory.femaleCategories)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 1.5),
+                                    child: _CategoryRailButton(
+                                      category: cat,
+                                      selected: selectedCategory == cat,
+                                      accent: tint,
+                                      onTap: () => onSelectCategory(cat),
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
+                          ),
+                        ),
                       ),
                     ),
                   ],

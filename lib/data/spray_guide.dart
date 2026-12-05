@@ -149,14 +149,15 @@ class PersonalStat {
 PersonalStat personalStatFor(String perfumeId, List<SprayLog> logs) {
   final mine = [
     for (final l in logs)
-      if (l.perfumeId == perfumeId) l,
+      if (l.totalFor(perfumeId) > 0) l,
   ];
   if (mine.isEmpty) return const PersonalStat(count: 0, avgTotal: 0);
 
-  final sum = mine.fold<int>(0, (s, l) => s + l.total);
+  // 레이어링 기록이면 이 향수가 뿌려진 부위·횟수만 셉니다.
+  final sum = mine.fold<int>(0, (s, l) => s + l.totalFor(perfumeId));
   final byPart = <BodyPart, int>{};
   for (final l in mine) {
-    l.points.forEach((part, n) => byPart[part] = (byPart[part] ?? 0) + n);
+    l.pointsFor(perfumeId).forEach((part, n) => byPart[part] = (byPart[part] ?? 0) + n);
   }
   BodyPart? top;
   var best = 0;

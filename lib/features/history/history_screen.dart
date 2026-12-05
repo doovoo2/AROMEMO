@@ -12,9 +12,11 @@ import '../../data/day_phrase.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/surface_card.dart';
 import 'diary_book.dart';
 import 'diary_entry_card.dart';
+import 'scent_stats_sheet.dart';
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 DateTime _mondayOf(DateTime d) => _dayOf(d).subtract(Duration(days: d.weekday - 1));
@@ -35,6 +37,36 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   DateTime? _visibleMonday;
   int? _preferredTurns;
   int _lastCount = -1;
+
+  // 페이지 넘김 때마다 전체 로그 정렬·그루핑·한 줄 문구 생성을 반복하지 않도록 캐시합니다.
+  List<SprayLog>? _cachedLogsRef;
+  Map<String, Perfume>? _cachedByIdRef;
+  AppLang? _cachedLang;
+  List<SprayLog> _cachedPages = const [];
+  Map<DateTime, List<SprayLog>> _cachedGroups = const {};
+  Map<DateTime, DayPhrase?> _cachedPhrases = const {};
+
+  void _ensureHistoryCache(List<SprayLog> logs, Map<String, Perfume> byId) {
+    if (identical(_cachedLogsRef, logs) &&
+        identical(_cachedByIdRef, byId) &&
+        _cachedLang == L.current) {
+      return;
+    }
+    _cachedLogsRef = logs;
+    _cachedByIdRef = byId;
+    _cachedLang = L.current;
+    final pages = [...logs]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt));
+    final groups = <DateTime, List<SprayLog>>{};
+    for (final l in pages) {
+      (groups[_dayOf(l.sprayedAt)] ??= []).add(l);
+    }
+    final phrases = <DateTime, DayPhrase?>{
+      for (final e in groups.entries) e.key: dayPhraseFor(e.value, (id) => byId[id]),
+    };
+    _cachedPages = pages;
+    _cachedGroups = groups;
+    _cachedPhrases = phrases;
+  }
 
   /// 하루 이동은 1페이지, 주차 이동은 2일에 1페이지씩 넘기도록 횟수를 계산합니다.
   static int turnsForDayDelta(int dayDiff, {bool isWeekOrMonthJump = false}) {
@@ -159,7 +191,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final now = DateTime.now();
 
     // 장은 오래된 순서, 새 기록이 생기면 가장 최근 장을 펼칩니다.
-    final pages = [...logs]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt));
+    _ensureHistoryCache(logs, byId);
+    final pages = _cachedPages;
     if (logs.length > _lastCount && _lastCount >= 0) {
       _page = null;
       _visibleMonday = null;
@@ -167,13 +200,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     _lastCount = logs.length;
     final index = pages.isEmpty ? 0 : (_page ?? pages.length - 1).clamp(0, pages.length - 1);
 
-    final groups = <DateTime, List<SprayLog>>{};
-    for (final l in pages) {
-      (groups[_dayOf(l.sprayedAt)] ??= []).add(l);
-    }
-    final phrases = <DateTime, DayPhrase?>{
-      for (final e in groups.entries) e.key: dayPhraseFor(e.value, (id) => byId[id]),
-    };
+    final groups = _cachedGroups;
+    final phrases = _cachedPhrases;
     final selectedDay = pages.isEmpty ? _dayOf(now) : _dayOf(pages[index].sprayedAt);
     final monday = _visibleMonday ?? _mondayOf(selectedDay);
     final weekEnd = DateTime(monday.year, monday.month, monday.day + 6);
@@ -228,6 +256,36 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
                       fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => showScentStatsSheet(context),
+                  borderRadius: BorderRadius.circular(AppRadii.chip),
+                  child: Container(
+                    height: 28,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bar_chart_rounded, size: 15, color: theme.colorScheme.primary),
+                        const SizedBox(width: 3),
+                        Text(
+                          tr('통계', 'Stats'),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -297,6 +355,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                                 });
                               }
                             : null,
+                        onShare: () => showLogShareCardSheet(context, log: pages[i]),
                         onDelete: () => _confirmDelete(pages[i]),
                       ),
                     ),
@@ -713,6 +772,7 @@ class _DiaryPage extends StatelessWidget {
     required this.now,
     required this.onPrevPage,
     required this.onNextPage,
+    required this.onShare,
     required this.onDelete,
   });
 
@@ -723,6 +783,7 @@ class _DiaryPage extends StatelessWidget {
   final DateTime now;
   final VoidCallback? onPrevPage;
   final VoidCallback? onNextPage;
+  final VoidCallback onShare;
   final VoidCallback onDelete;
 
   @override
@@ -763,6 +824,14 @@ class _DiaryPage extends StatelessWidget {
                 ),
               ] else
                 const Spacer(),
+              IconButton(
+                onPressed: onShare,
+                tooltip: tr('9:16 향기 카드 공유', 'Share 9:16 scent card'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                icon: Icon(Icons.ios_share_rounded, size: 17, color: accent),
+              ),
               IconButton(
                 onPressed: onDelete,
                 tooltip: tr('이 기록 지우기', 'Delete this log'),

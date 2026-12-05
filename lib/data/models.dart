@@ -118,8 +118,14 @@ class Perfume {
     return [?top.firstOrNull, ?middle.firstOrNull, ?base.firstOrNull];
   }
 
+  static final _ws = RegExp(r'\s+');
+  static final _primaryFamilyCache = Expando<String>('Perfume.primaryFamily');
+  static final _searchHayCache = Expando<String>('Perfume.searchHay');
+
   /// 컬렉션 향조별 정렬·분류에 쓰는 대표 향조(예: '플로럴 머스크' → '플로럴').
-  String get primaryFamily {
+  String get primaryFamily => _primaryFamilyCache[this] ??= _computePrimaryFamily();
+
+  String _computePrimaryFamily() {
     final trimmed = family.trim();
     if (trimmed.isEmpty) return '기타';
     const known = [
@@ -136,7 +142,7 @@ class Perfume {
       '아쿠아',
       '레더',
     ];
-    final firstWord = trimmed.split(RegExp(r'\s+')).first;
+    final firstWord = trimmed.split(_ws).first;
     if (known.contains(firstWord)) return firstWord;
     for (final k in known) {
       if (trimmed.contains(k)) return k;
@@ -144,24 +150,29 @@ class Perfume {
     return firstWord;
   }
 
+  String get _searchHay => _searchHayCache[this] ??= [
+    brand,
+    brandKo,
+    name,
+    nameKo,
+    family,
+    ...top,
+    ...middle,
+    ...base,
+    // 영어 이름으로도 찾을 수 있게(장미 → rose).
+    for (final n in top) ?kDataEn[n],
+    for (final n in middle) ?kDataEn[n],
+    for (final n in base) ?kDataEn[n],
+    ?kDataEn[family],
+    for (final w in family.split(' ')) ?kDataEn[w],
+  ].join(' ').toLowerCase();
+
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    final hay = [
-      brand,
-      brandKo,
-      name,
-      nameKo,
-      family,
-      ...top,
-      ...middle,
-      ...base,
-      // 영어 이름으로도 찾을 수 있게(장미 → rose).
-      for (final n in [...top, ...middle, ...base]) ?kDataEn[n],
-      ?kDataEn[family],
-      ...family.split(' ').map((w) => kDataEn[w] ?? ''),
-    ].join(' ').toLowerCase();
-    return q.split(RegExp(r'\s+')).every(hay.contains);
+    final hay = _searchHay;
+    if (!q.contains(' ')) return hay.contains(q);
+    return q.split(_ws).every(hay.contains);
   }
 
   Map<String, Object?> toJson() => {
@@ -293,25 +304,66 @@ class SprayLog {
     required this.sprayedAt,
     required this.occasion,
     required this.points,
+    this.layeredPerfumeIds = const [],
+    this.perfumePoints = const {},
     this.tags = const [],
     this.memo,
     this.photoBase64,
     this.photoAsset,
+    this.weatherKind,
+    this.weatherTempC,
   });
 
-  static const int memoMaxLength = 30;
+  static const int memoMaxLength = 20;
+  static const int maxLayeredCount = 2;
+  static const int maxTotalSprays = 99;
 
   final String id;
   final String perfumeId;
   final DateTime sprayedAt;
   final Occasion occasion;
+
+  /// 부위별 횟수. 레이어링이면 모든 향수를 합친 값입니다(향수별은 [perfumePoints]).
   final Map<BodyPart, int> points;
+
+  /// 메인 향수([perfumeId])와 함께 레이어링한 추가 향수 ID 목록(최대 2개).
+  final List<String> layeredPerfumeIds;
+
+  /// 레이어링 기록에서 향수별 부위·횟수(메인 포함, 향수 ID → 부위 → 횟수).
+  /// 레이어링이 아니거나 이 값이 생기기 전 기록이면 비어 있고, 그때는 [points]를 모두
+  /// 메인 향수가 뿌린 것으로 봅니다([pointsFor]).
+  final Map<String, Map<BodyPart, int>> perfumePoints;
   final List<String> tags;
   final String? memo;
   final String? photoBase64;
 
   /// 앱에 들어 있는 예시 사진 경로(assets/diary/...). 사용자가 첨부한 사진은 [photoBase64].
   final String? photoAsset;
+
+  /// 기록 시점의 날씨 상태 이름(`WeatherKind.name`, 예: clear, rain)과 기온(°C).
+  final String? weatherKind;
+  final double? weatherTempC;
+
+  /// 메인 + 레이어링 향수 ID 전체.
+  List<String> get allPerfumeIds =>
+      layeredPerfumeIds.isEmpty ? [perfumeId] : [perfumeId, ...layeredPerfumeIds];
+
+  bool get isLayered => layeredPerfumeIds.isNotEmpty;
+
+  /// 향수별 횟수가 따로 남아 있는 레이어링 기록인지.
+  bool get hasPerfumeBreakdown => perfumePoints.isNotEmpty;
+
+  /// 이 기록에서 [id] 향수가 뿌려진 부위·횟수.
+  Map<BodyPart, int> pointsFor(String id) {
+    if (hasPerfumeBreakdown) return perfumePoints[id] ?? const {};
+    return id == perfumeId ? points : const {};
+  }
+
+  /// 이 기록에서 [id] 향수를 뿌린 횟수.
+  int totalFor(String id) => pointsFor(id).values.fold(0, (sum, v) => sum + v);
+
+  /// [id] 향수의 부위별 횟수 요약(예: '왼쪽 손목 1 · 목 2').
+  String partsSummaryFor(String id) => summaryOf(pointsFor(id));
 
   /// 따로 저장된 첨부 사진을 붙인 기록(사진이 없으면 그대로).
   SprayLog withPhoto(String? photo) => photo == null || photo.isEmpty
@@ -322,15 +374,32 @@ class SprayLog {
           sprayedAt: sprayedAt,
           occasion: occasion,
           points: points,
+          layeredPerfumeIds: layeredPerfumeIds,
+          perfumePoints: perfumePoints,
           tags: tags,
           memo: memo,
           photoBase64: photo,
           photoAsset: photoAsset,
+          weatherKind: weatherKind,
+          weatherTempC: weatherTempC,
         );
 
   int get total => points.values.fold(0, (sum, v) => sum + v);
 
-  String get partsSummary => [
+  String get partsSummary => summaryOf(points);
+
+  /// 향수별 부위·횟수를 부위별 합계로 합칩니다(부위 순서는 BodyPart 순서).
+  static Map<BodyPart, int> mergePerfumePoints(Map<String, Map<BodyPart, int>> byPerfume) {
+    final merged = <BodyPart, int>{};
+    for (final parts in byPerfume.values) {
+      parts.forEach((part, n) {
+        if (n > 0) merged[part] = (merged[part] ?? 0) + n;
+      });
+    }
+    return {for (final part in BodyPart.values) part: ?merged[part]};
+  }
+
+  static String summaryOf(Map<BodyPart, int> points) => [
     for (final e in points.entries)
       if (e.value > 0) '${e.key.label} ${e.value}',
   ].join(' · ');
@@ -341,34 +410,88 @@ class SprayLog {
     'sprayed_at': sprayedAt.toIso8601String(),
     'occasion': occasion.code,
     'points': {for (final e in points.entries) e.key.code: e.value},
+    if (layeredPerfumeIds.isNotEmpty) 'layered_perfume_ids': layeredPerfumeIds,
+    if (perfumePoints.isNotEmpty)
+      'perfume_points': {
+        for (final e in perfumePoints.entries)
+          e.key: {for (final p in e.value.entries) p.key.code: p.value},
+      },
     if (tags.isNotEmpty) 'tags': tags,
     'memo': ?memo,
     'photo_base64': ?photoBase64,
     'photo_asset': ?photoAsset,
+    'weather_kind': ?weatherKind,
+    'weather_temp_c': ?weatherTempC,
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
     final raw = (json['points'] as Map?) ?? const {};
     final points = <BodyPart, int>{};
+    var remainingBudget = maxTotalSprays;
     raw.forEach((key, value) {
+      if (remainingBudget <= 0) return;
       final part = BodyPart.fromCode(key as String);
-      if (part != null && value is num && value > 0) points[part] = value.toInt();
+      if (part != null && value is num && value > 0) {
+        final count = value.toInt().clamp(1, remainingBudget);
+        points[part] = count;
+        remainingBudget -= count;
+      }
     });
     final rawTags = (json['tags'] as List?) ?? const [];
     final tags = [
       for (final t in rawTags)
         if ('$t'.trim().isNotEmpty) '$t'.trim(),
     ];
+    final primaryId = json['perfume_id'] as String;
+    final rawLayered = (json['layered_perfume_ids'] as List?) ?? const [];
+    final layered = <String>[];
+    for (final item in rawLayered) {
+      final s = '$item'.trim();
+      if (s.isNotEmpty && s != primaryId && !layered.contains(s)) {
+        layered.add(s);
+        if (layered.length >= maxLayeredCount) break;
+      }
+    }
+    // 향수별 횟수: 이 기록의 향수(메인·레이어링)만 받고, 있으면 합계(points)도 여기서 다시 셉니다.
+    final perfumePoints = <String, Map<BodyPart, int>>{};
+    final rawByPerfume = json['perfume_points'];
+    if (layered.isNotEmpty && rawByPerfume is Map) {
+      var budget = maxTotalSprays;
+      for (final pid in [primaryId, ...layered]) {
+        final rawParts = rawByPerfume[pid];
+        if (rawParts is! Map) continue;
+        final parts = <BodyPart, int>{};
+        rawParts.forEach((key, value) {
+          if (budget <= 0) return;
+          final part = BodyPart.fromCode('$key');
+          if (part != null && value is num && value > 0) {
+            final count = value.toInt().clamp(1, budget);
+            parts[part] = count;
+            budget -= count;
+          }
+        });
+        if (parts.isNotEmpty) perfumePoints[pid] = parts;
+      }
+      if (perfumePoints.isNotEmpty) {
+        points
+          ..clear()
+          ..addAll(mergePerfumePoints(perfumePoints));
+      }
+    }
     return SprayLog(
       id: json['id'] as String,
-      perfumeId: json['perfume_id'] as String,
+      perfumeId: primaryId,
       sprayedAt: DateTime.parse(json['sprayed_at'] as String),
       occasion: Occasion.fromCode(json['occasion'] as String?),
       points: points,
+      layeredPerfumeIds: layered,
+      perfumePoints: perfumePoints,
       tags: tags,
       memo: json['memo'] as String?,
       photoBase64: json['photo_base64'] as String?,
       photoAsset: json['photo_asset'] as String?,
+      weatherKind: json['weather_kind'] as String?,
+      weatherTempC: (json['weather_temp_c'] as num?)?.toDouble(),
     );
   }
 }

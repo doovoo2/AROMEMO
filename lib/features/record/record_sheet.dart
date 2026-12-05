@@ -12,10 +12,12 @@ import '../../core/i18n.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
+import '../../data/catalog_sort.dart';
 import '../../data/diary_place.dart';
 import '../../data/models.dart';
 import '../../data/record_tags.dart';
 import '../../data/spray_guide.dart';
+import '../../data/weather_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -54,17 +56,26 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
   final DateTime _openedAt = DateTime.now();
   late String? _perfumeId = widget.initial?.id;
   late String? _pinnedId = widget.initial?.id;
+  final List<String> _layeredIds = [];
   late final Occasion _suggested = Occasion.suggestFor(_openedAt);
   late Occasion _occasion = _suggested;
   BodyView _view = BodyView.front;
-  final Map<BodyPart, int> _counts = {};
 
-  /// 되돌리기용 이전 상태들(최근 60개).
-  final List<Map<BodyPart, int>> _history = [];
+  /// 향수별 부위·횟수(향수 ID → 부위 → 횟수). 향수를 고르기 전에 누른 횟수는 '' 아래에 둡니다.
+  final Map<String, Map<BodyPart, int>> _countsBy = {};
+
+  /// 지금 부위를 탭하면 횟수가 더해지는 향수(메인 또는 레이어링 향수).
+  String? _activeId;
+
+  /// 되돌리기용 이전 상태들(최근 60개). 향수를 바꾸거나 레이어링을 뺀 것도 되돌립니다.
+  final List<_SprayState> _history = [];
   BodyPart? _selected;
   bool _searching = false;
   String _query = '';
-  String? _precachedFor;
+  CatalogSort _sort = CatalogSort.defaultOrder;
+  bool _ascending = true;
+  String? _categoryFilter;
+  final Set<String> _precached = {};
 
   // Step 4: 해시태그 · 한 줄 메모(30자) · 사진 첨부
   RecordTagCategory _tagCategory = RecordTagCategory.mood;
@@ -75,7 +86,24 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
   Uint8List? _photoBytes;
   bool _pickingPhoto = false;
 
-  int get _total => _counts.values.fold(0, (sum, v) => sum + v);
+  /// 지금 탭이 들어가는 향수의 키.
+  String get _activeKey => _activeId ?? _perfumeId ?? '';
+
+  /// 이번 기록에 뿌리는 향수들(메인 → 레이어링 순).
+  List<String> get _sprayIds => [?_perfumeId, ..._layeredIds];
+
+  /// 레이어링 중인지(향수가 둘 이상).
+  bool get _layering => _perfumeId != null && _layeredIds.isNotEmpty;
+
+  /// 모든 향수를 합친 부위별 횟수.
+  Map<BodyPart, int> get _counts => SprayLog.mergePerfumePoints(_countsBy);
+
+  /// 지금 뿌리는 향수의 부위별 횟수.
+  Map<BodyPart, int> get _activeCounts => _countsBy[_activeKey] ?? const {};
+
+  int _totalOf(String id) => (_countsBy[id] ?? const {}).values.fold(0, (sum, v) => sum + v);
+
+  int get _total => _countsBy.keys.fold(0, (sum, id) => sum + _totalOf(id));
 
   @override
   void dispose() {
@@ -92,46 +120,150 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   /// 분사 이펙트의 노트 그림을 미리 읽어 첫 탭에서 깜빡이지 않게 합니다.
   void _precacheSelected() {
-    final id = _perfumeId;
-    if (id == null || id == _precachedFor) return;
+    final id = _activeId ?? _perfumeId;
+    if (id == null || _precached.contains(id)) return;
     final p = ref.read(catalogByIdProvider)[id];
     if (p == null) return;
-    _precachedFor = id;
+    _precached.add(id);
     for (final s in SprayEffect.forPerfume(p, Colors.transparent).sprites) {
       precacheImage(AssetImage(s), context);
     }
   }
 
+  String _nameOf(String id) => ref.read(catalogByIdProvider)[id]?.nameLocal ?? '';
+
+  /// 메인 향수를 고릅니다. 이미 다른 향수로 횟수를 눌러 두었다면 그 횟수는 초기화합니다
+  /// (어벤투스를 누르다 블랑쉬로 바꾸면 어벤투스 횟수는 0). 되돌리기로 복구할 수 있습니다.
   void _selectPerfume(String id) {
     HapticFeedback.selectionClick();
-    setState(() => _perfumeId = id);
+    final prev = _perfumeId;
+    if (id == prev) return;
+    final cleared = prev != null && _totalOf(prev) > 0;
+    setState(() {
+      if (cleared) _snapshot();
+      if (prev == null) {
+        // 향수를 고르기 전에 누른 횟수는 처음 고른 향수의 것으로 옮깁니다.
+        final pending = _countsBy.remove('');
+        if (pending != null && pending.isNotEmpty) _countsBy[id] = pending;
+      } else {
+        _countsBy.remove(prev);
+      }
+      _perfumeId = id;
+      // 레이어링해 둔 향수를 메인으로 고르면 그 향수의 횟수는 그대로 메인 것이 됩니다.
+      _layeredIds.remove(id);
+      _activeId = id;
+    });
+    _precacheSelected();
+    if (cleared) {
+      showAppToast(
+        context,
+        tr(
+          '향수를 바꿔서 ${_nameOf(prev)}의 횟수를 초기화했어요 · 되돌리기로 복구할 수 있어요',
+          'Switched perfume · ${_nameOf(prev)} sprays were cleared (Undo brings them back)',
+        ),
+        icon: Icons.restart_alt_rounded,
+      );
+    }
+  }
+
+  /// 레이어링 중 지금 뿌리는 향수를 바꿉니다(이후 탭은 이 향수로 셉니다).
+  void _setActive(String id) {
+    if (id == _activeKey) return;
+    HapticFeedback.selectionClick();
+    setState(() => _activeId = id);
     _precacheSelected();
   }
 
+  void _addLayered(String id) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _layeredIds.add(id);
+      _activeId = id;
+    });
+    _precacheSelected();
+    showAppToast(
+      context,
+      tr(
+        '지금 뿌리는 향수: ${_nameOf(id)} · 부위를 탭하면 이 향수로 셉니다',
+        'Now spraying ${_nameOf(id)} · taps count for this perfume',
+      ),
+      icon: Icons.layers_rounded,
+    );
+  }
+
+  void _removeLayered(String id) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_totalOf(id) > 0) _snapshot();
+      _layeredIds.remove(id);
+      _countsBy.remove(id);
+      if (_activeId == id) _activeId = _perfumeId;
+    });
+  }
+
   void _snapshot() {
-    _history.add(Map.of(_counts));
+    _history.add(
+      _SprayState(
+        perfumeId: _perfumeId,
+        layeredIds: List.of(_layeredIds),
+        countsBy: {for (final e in _countsBy.entries) e.key: Map.of(e.value)},
+        activeId: _activeId,
+      ),
+    );
     if (_history.length > 60) _history.removeAt(0);
   }
 
   void _increment(BodyPart part) {
+    if (_total >= SprayLog.maxTotalSprays) {
+      HapticFeedback.selectionClick();
+      if (_selected != part) setState(() => _selected = part);
+      showAppToast(
+        context,
+        tr(
+          '한 번에 최대 ${SprayLog.maxTotalSprays}회까지 기록할 수 있어요',
+          'Up to ${SprayLog.maxTotalSprays} sprays per log',
+        ),
+        icon: Icons.info_outline_rounded,
+      );
+      return;
+    }
     HapticFeedback.lightImpact();
     setState(() {
       _snapshot();
-      _counts[part] = (_counts[part] ?? 0) + 1;
+      final counts = _countsBy.putIfAbsent(_activeKey, () => {});
+      counts[part] = (counts[part] ?? 0) + 1;
       _selected = part;
     });
   }
 
+  /// 지금 뿌리는 향수의 그 부위 횟수를 1 줄입니다.
   void _decrement(BodyPart part) {
-    final current = _counts[part] ?? 0;
-    if (current == 0) return;
+    final counts = _countsBy[_activeKey];
+    final current = counts?[part] ?? 0;
+    if (counts == null || current == 0) {
+      // 다른 레이어링 향수만 뿌린 부위면, 어느 향수를 빼야 하는지 알려 줍니다.
+      if (_layering && (_counts[part] ?? 0) > 0) {
+        HapticFeedback.selectionClick();
+        setState(() => _selected = part);
+        showAppToast(
+          context,
+          tr(
+            '여기엔 ${_nameOf(_activeKey)} 뿌린 횟수가 없어요 · 위에서 향수를 바꿔 빼 주세요',
+            'No ${_nameOf(_activeKey)} sprays here · switch the perfume above to remove',
+          ),
+          icon: Icons.info_outline_rounded,
+        );
+      }
+      return;
+    }
     HapticFeedback.selectionClick();
     setState(() {
       _snapshot();
       if (current == 1) {
-        _counts.remove(part);
+        counts.remove(part);
+        if (counts.isEmpty) _countsBy.remove(_activeKey);
       } else {
-        _counts[part] = current - 1;
+        counts[part] = current - 1;
       }
       _selected = part;
     });
@@ -141,18 +273,26 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     if (_history.isEmpty) return;
     HapticFeedback.selectionClick();
     setState(() {
-      final before = Map.of(_counts);
-      _counts
+      final before = _counts;
+      final s = _history.removeLast();
+      _perfumeId = s.perfumeId;
+      _layeredIds
         ..clear()
-        ..addAll(_history.removeLast());
+        ..addAll(s.layeredIds);
+      _countsBy
+        ..clear()
+        ..addAll(s.countsBy);
+      _activeId = s.activeId;
+      final after = _counts;
       // 되돌린 부위를 골라 둬서 바로 −/+로 고칠 수 있게 합니다.
-      for (final p in {...before.keys, ..._counts.keys}) {
-        if (before[p] != _counts[p]) {
+      for (final p in {...before.keys, ...after.keys}) {
+        if (before[p] != after[p]) {
           _selected = p;
           break;
         }
       }
     });
+    _precacheSelected();
   }
 
   void _reset() {
@@ -160,7 +300,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     HapticFeedback.mediumImpact();
     setState(() {
       _snapshot();
-      _counts.clear();
+      _countsBy.clear();
       _selected = null;
     });
     showAppToast(
@@ -226,27 +366,50 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   void _save() {
     final id = _perfumeId;
-    if (id == null || _total == 0) return;
+    if (id == null || _total == 0 || _total > SprayLog.maxTotalSprays) return;
     final memoText = _memoController.text.trim();
     final clippedMemo = memoText.isEmpty
         ? null
         : (memoText.length > SprayLog.memoMaxLength
               ? memoText.substring(0, SprayLog.memoMaxLength)
               : memoText);
+    final currentWeather = WeatherController.latest;
     final log = SprayLog(
       id: 'log-${DateTime.now().microsecondsSinceEpoch}',
       perfumeId: id,
       sprayedAt: DateTime.now(),
       occasion: _occasion,
-      points: Map.of(_counts),
+      points: _counts,
+      layeredPerfumeIds: List.of(_layeredIds),
+      // 레이어링이면 어떤 향수를 어디에 몇 번 뿌렸는지 향수별로 남깁니다.
+      perfumePoints: _layering
+          ? {
+              for (final pid in _sprayIds)
+                if (_totalOf(pid) > 0) pid: Map.of(_countsBy[pid]!),
+            }
+          : const {},
       tags: List.of(_tags),
       memo: clippedMemo,
       photoBase64: _photoBase64,
+      weatherKind: currentWeather?.kind.name,
+      weatherTempC: currentWeather?.tempC,
     );
     ref.read(logsProvider.notifier).add(log);
     HapticFeedback.mediumImpact();
-    final name = ref.read(catalogByIdProvider)[id]?.nameLocal ?? '';
-    showAppToast(context, tr('기록했어요 · $name ${log.total}회', 'Logged · $name ×${log.total}'));
+    final name = _nameOf(id);
+    final perPerfume = [
+      for (final pid in log.allPerfumeIds)
+        if (log.totalFor(pid) > 0) (_nameOf(pid), log.totalFor(pid)),
+    ];
+    showAppToast(
+      context,
+      _layering
+          ? tr(
+              '기록했어요 · ${perPerfume.map((e) => '${e.$1} ${e.$2}회').join(' · ')}',
+              'Logged · ${perPerfume.map((e) => '${e.$1} ×${e.$2}').join(' · ')}',
+            )
+          : tr('기록했어요 · $name ${log.total}회', 'Logged · $name ×${log.total}'),
+    );
     Navigator.of(context).pop();
   }
 
@@ -263,6 +426,106 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   void _openAvatarEditor() => Navigator.of(context).push(AvatarEditorScreen.route());
 
+  Future<void> _pickLayeredPerfume(List<Perfume> catalog, Set<String> collection) async {
+    final excluded = {?_perfumeId, ..._layeredIds};
+    final ownedOnly = catalog
+        .where((p) => !excluded.contains(p.id) && collection.contains(p.id))
+        .toList();
+    final ordered = ownedOnly.isNotEmpty
+        ? ownedOnly
+        : catalog.where((p) => !excluded.contains(p.id)).toList();
+    final picked = await showModalBottomSheet<Perfume>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        var q = '';
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final theme = Theme.of(ctx);
+            final filtered = q.trim().isEmpty
+                ? ordered.take(60).toList()
+                : ordered.where((p) => p.matches(q)).take(60).toList();
+            return SafeArea(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * 0.68,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr('레이어링 향수 추가', 'Add layered perfume'),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            onChanged: (v) => setSheetState(() => q = v),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
+                              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                              filled: true,
+                              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(AppRadii.chip),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, i) {
+                          final p = filtered[i];
+                          final owned = collection.contains(p.id);
+                          return ListTile(
+                            leading: PerfumeImage(perfume: p, size: 42),
+                            title: Text(
+                              p.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${p.familyLocal} · ${p.concentration.short}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall,
+                            ),
+                            trailing: owned
+                                ? Icon(
+                                    Icons.bookmark_rounded,
+                                    size: 16,
+                                    color: theme.colorScheme.primary,
+                                  )
+                                : null,
+                            onTap: () => Navigator.of(sheetCtx).pop(p),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (picked != null && mounted && !_layeredIds.contains(picked.id)) _addLayered(picked.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -272,19 +535,45 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final byId = ref.watch(catalogByIdProvider);
     final collection = ref.watch(collectionProvider);
     final avatar = ref.watch(avatarProvider);
-    final pickList = _searching
+    // 보유 향수만 표시(상세 화면에서 바로 진입하거나 방금 추가한 향수는 함께 유지)
+    final ownedPool = [
+      ...catalog.where((p) => p.id == _pinnedId),
+      ...catalog.where((p) => p.id != _pinnedId && collection.contains(p.id)),
+    ];
+    final searchedOwned = _searching && _query.trim().isNotEmpty
         ? [
-            for (final p in catalog)
+            for (final p in ownedPool)
               if (p.matches(_query)) p,
           ]
-        : [
-            // 상세 화면에서 열었거나 방금 추가한 향수는 맨 앞에 둬서 바로 보이게 합니다.
-            ...catalog.where((p) => p.id == _pinnedId),
-            ...catalog.where((p) => p.id != _pinnedId && collection.contains(p.id)),
-            ...catalog.where((p) => p.id != _pinnedId && !collection.contains(p.id)),
-          ];
+        : ownedPool;
+    final categoryOptions = categoryFiltersFor(searchedOwned, _sort, ascending: _ascending);
+    final activeCategoryFilter = categoryOptions.any((c) => c.key == _categoryFilter)
+        ? _categoryFilter
+        : null;
+    final organizedGroups = organizeCatalog(
+      searchedOwned,
+      sort: _sort,
+      ascending: _ascending,
+      categoryFilter: activeCategoryFilter,
+    );
+    final pickList = [for (final g in organizedGroups) ...g.items];
     final selected = _perfumeId == null ? null : byId[_perfumeId];
-    final effect = SprayEffect.forPerfume(selected, accent);
+    // 탭할 때 터지는 노트 그림은 지금 뿌리는 향수(레이어링이면 고른 향수)로.
+    final effect = SprayEffect.forPerfume(byId[_activeKey] ?? selected, accent);
+    // 레이어링 향수마다 구분되는 색(①메인은 테마색, ②③은 색상환에서 떨어진 색)과 부위별 내역.
+    final sprayIds = _sprayIds;
+    final slotColor = {for (final (i, id) in sprayIds.indexed) id: _slotColor(i, accent)};
+    final breakdown = !_layering
+        ? null
+        : {
+            for (final part in BodyPart.values)
+              if ((_counts[part] ?? 0) > 0)
+                part: [
+                  for (final id in sprayIds)
+                    if ((_countsBy[id]?[part] ?? 0) > 0) (slotColor[id]!, _countsBy[id]![part]!),
+                ],
+          };
+    final activeColor = _layering ? slotColor[_activeKey] ?? accent : accent;
     // '언제?'에 맞춘 배경: 잠들기 전이면 침실, 샤워 후면 욕실, 운동 후면 헬스장.
     final place = DiaryPlace.forOccasion(_occasion);
     final backdrop = DiarySceneSpec(
@@ -360,27 +649,152 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
               ),
             ),
           ),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: pickList.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              if (i == pickList.length) return _AddPerfumeTile(onTap: _openAddPerfume);
-              final p = pickList[i];
-              return _PerfumePick(
-                perfume: p,
-                selected: p.id == _perfumeId,
-                owned: collection.contains(p.id),
-                onTap: () => _selectPerfume(p.id),
-              );
-            },
+        if (ownedPool.isNotEmpty) ...[
+          // 보유 향수 카테고리화·정렬 바(기본순 · 부향률 · 브랜드 · 향조 · 이름순)
+          SizedBox(
+            height: 30,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                for (final s in CatalogSort.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _RecordSortChip(
+                      label: s.label,
+                      icon: s.icon,
+                      selected: _sort == s,
+                      accent: accent,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          if (_sort == s && s != CatalogSort.defaultOrder) {
+                            _ascending = !_ascending;
+                          } else {
+                            _sort = s;
+                            _ascending = true;
+                            _categoryFilter = null;
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                if (_sort != CatalogSort.defaultOrder)
+                  _RecordSortChip(
+                    label: _sort.directionLabel(_ascending),
+                    icon: _ascending ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                    selected: false,
+                    accent: accent,
+                    subtle: true,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _ascending = !_ascending);
+                    },
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (selected != null)
+          if (categoryOptions.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 28,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _RecordCategoryChip(
+                      label: tr('전체 ${searchedOwned.length}', 'All ${searchedOwned.length}'),
+                      selected: activeCategoryFilter == null,
+                      accent: accent,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _categoryFilter = null);
+                      },
+                    ),
+                  ),
+                  for (final opt in categoryOptions)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _RecordCategoryChip(
+                        label: '${opt.label} ${opt.count}',
+                        selected: activeCategoryFilter == opt.key,
+                        accent: accent,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(
+                            () =>
+                                _categoryFilter = activeCategoryFilter == opt.key ? null : opt.key,
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+        ],
+        if (pickList.isEmpty)
+          Container(
+            height: 96,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(AppRadii.card),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ownedPool.isEmpty
+                        ? tr(
+                            '보유 중인 향수가 없어요.\n향수 탭에서 컬렉션에 담거나 오른쪽에서 직접 추가해 보세요.',
+                            'No perfumes in your collection yet.\nBookmark scents in the Perfume tab or add one here.',
+                          )
+                        : tr('조건에 맞는 보유 향수가 없어요.', 'No owned perfumes match this filter.'),
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.35),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _AddPerfumeTile(onTap: _openAddPerfume),
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: pickList.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, i) {
+                if (i == pickList.length) return _AddPerfumeTile(onTap: _openAddPerfume);
+                final p = pickList[i];
+                return _PerfumePick(
+                  perfume: p,
+                  selected: p.id == _perfumeId,
+                  owned: collection.contains(p.id),
+                  onTap: () => _selectPerfume(p.id),
+                );
+              },
+            ),
+          ),
+        if (selected != null) ...[
           _SelectedSummary(perfume: selected, guide: sprayGuideFor(selected, _openedAt)),
+          const SizedBox(height: 8),
+          _LayeringBar(
+            layeredPerfumes: [
+              for (final lid in _layeredIds)
+                if (byId[lid] != null) byId[lid]!,
+            ],
+            canAddMore: _layeredIds.length < SprayLog.maxLayeredCount,
+            onRemove: _removeLayered,
+            onAddTap: () => _pickLayeredPerfume(catalog, collection),
+          ),
+        ],
       ],
     );
 
@@ -438,6 +852,25 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             ],
           ),
         ),
+        if (_layering) ...[
+          _SprayingNow(
+            entries: [
+              for (final (i, id) in sprayIds.indexed)
+                if (byId[id] case final p?)
+                  _SprayingEntry(
+                    id: id,
+                    ordinal: i + 1,
+                    name: p.nameLocal,
+                    color: slotColor[id]!,
+                    total: _totalOf(id),
+                    summary: SprayLog.summaryOf(_countsBy[id] ?? const {}),
+                  ),
+            ],
+            activeId: _activeKey,
+            onSelect: _setActive,
+          ),
+          const SizedBox(height: 8),
+        ],
         SizedBox(
           height: mapHeight,
           child: Stack(
@@ -464,8 +897,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                     key: ValueKey(_view),
                     avatar: avatar ?? const Avatar(),
                     view: _view,
-                    counts: Map.of(_counts),
+                    counts: _counts,
+                    breakdown: breakdown,
                     selected: _selected,
+                    canIncrement: _total < SprayLog.maxTotalSprays,
                     onTapPart: _increment,
                     onLongPressPart: _decrement,
                     accent: accent,
@@ -486,7 +921,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         const SizedBox(height: 6),
         _CountControls(
           selected: _selected,
-          count: _selected == null ? 0 : (_counts[_selected!] ?? 0),
+          count: _selected == null ? 0 : (_activeCounts[_selected!] ?? 0),
+          tint: activeColor,
+          badge: _layering
+              ? _OrdinalDot(number: sprayIds.indexOf(_activeKey) + 1, color: activeColor)
+              : null,
+          canPlus: _total < SprayLog.maxTotalSprays,
           canUndo: _history.isNotEmpty,
           canReset: _total > 0,
           onMinus: () {
@@ -508,6 +948,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                 part: BodyPart.clothes,
                 icon: Icons.checkroom_rounded,
                 count: _counts[BodyPart.clothes] ?? 0,
+                segments: breakdown?[BodyPart.clothes],
                 selected: _selected == BodyPart.clothes,
                 onTap: () => _increment(BodyPart.clothes),
                 onLongPress: () => _decrement(BodyPart.clothes),
@@ -519,6 +960,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                 part: BodyPart.mist,
                 icon: Icons.air_rounded,
                 count: _counts[BodyPart.mist] ?? 0,
+                segments: breakdown?[BodyPart.mist],
                 selected: _selected == BodyPart.mist,
                 onTap: () => _increment(BodyPart.mist),
                 onLongPress: () => _decrement(BodyPart.mist),
@@ -588,7 +1030,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             );
           }
           // 맵에 넉넉한 높이를 주고, 아래 Step 4(해시태그·메모·사진)까지 자연스럽게 스크롤됩니다.
-          final fixed = 492.0 + (_searching ? 52 : 0) + (selected != null ? 30 : 0);
+          final fixed =
+              492.0 + (_searching ? 52 : 0) + (selected != null ? 30 : 0) + (_layering ? 96 : 0);
           final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
           return Column(
             children: [
@@ -610,6 +1053,18 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         },
       ),
     );
+  }
+
+  /// 레이어링 향수 순서별 색. ①메인은 테마색, ②③은 테마색과 색상환에서 멀리 떨어진 색이라
+  /// 어떤 프리셋에서도 서로 구분되고, 흰 숫자가 잘 보이는 밝기로 맞춥니다.
+  static Color _slotColor(int slot, Color accent) {
+    if (slot == 0) return accent;
+    final hsl = HSLColor.fromColor(accent);
+    return hsl
+        .withHue((hsl.hue + (slot == 1 ? 150 : 235)) % 360)
+        .withSaturation(math.max(0.5, hsl.saturation))
+        .withLightness(hsl.lightness.clamp(0.36, 0.48))
+        .toColor();
   }
 
   /// 앞/뒤 전환 때 카드처럼 뒤집히는 전환.
@@ -935,21 +1390,242 @@ class _AvatarChip extends StatelessWidget {
   }
 }
 
+/// 되돌리기용으로 저장해 두는 뿌리기 상태 한 장.
+class _SprayState {
+  const _SprayState({
+    required this.perfumeId,
+    required this.layeredIds,
+    required this.countsBy,
+    required this.activeId,
+  });
+
+  final String? perfumeId;
+  final List<String> layeredIds;
+  final Map<String, Map<BodyPart, int>> countsBy;
+  final String? activeId;
+}
+
+/// 레이어링할 때 '지금 뿌리는 향수' 한 줄에 들어가는 향수 하나.
+class _SprayingEntry {
+  const _SprayingEntry({
+    required this.id,
+    required this.ordinal,
+    required this.name,
+    required this.color,
+    required this.total,
+    required this.summary,
+  });
+
+  final String id;
+  final int ordinal;
+  final String name;
+  final Color color;
+  final int total;
+  final String summary;
+}
+
+/// 레이어링 중: 지금 탭이 들어갈 향수를 고르고, 향수별로 어디에 몇 번 뿌렸는지 보여 줍니다.
+class _SprayingNow extends StatelessWidget {
+  const _SprayingNow({required this.entries, required this.activeId, required this.onSelect});
+
+  final List<_SprayingEntry> entries;
+  final String activeId;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr('지금 뿌리는 향수 · 눌러서 바꾸기', 'Spraying now · tap to switch'),
+          style: theme.textTheme.labelMedium?.copyWith(color: muted, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final e in entries)
+              _SprayingChip(entry: e, active: e.id == activeId, onTap: () => onSelect(e.id)),
+          ],
+        ),
+        for (final e in entries)
+          if (e.total > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Row(
+                children: [
+                  _OrdinalDot(number: e.ordinal, color: e.color, size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${e.name} · ${e.summary}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _SprayingChip extends StatelessWidget {
+  const _SprayingChip({required this.entry, required this.active, required this.onTap});
+
+  final _SprayingEntry entry;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = entry.color;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: tr(
+        '${entry.ordinal}번 ${entry.name}, ${entry.total}회',
+        'Perfume ${entry.ordinal} ${entry.name}, ${entry.total} sprays',
+      ),
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          constraints: const BoxConstraints(maxWidth: 210),
+          padding: const EdgeInsets.fromLTRB(6, 5, 10, 5),
+          decoration: BoxDecoration(
+            color: c.withValues(alpha: active ? 0.18 : 0.05),
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+            border: Border.all(
+              color: active ? c : c.withValues(alpha: 0.35),
+              width: active ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _OrdinalDot(number: entry.ordinal, color: c),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  entry.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                tr('${entry.total}회', '×${entry.total}'),
+                style: theme.textTheme.labelMedium?.copyWith(color: c, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 레이어링 순서 번호(①②③)를 향수 색 동그라미로.
+class _OrdinalDot extends StatelessWidget {
+  const _OrdinalDot({required this.number, required this.color, this.size = 18});
+
+  final int number;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Text(
+        '$number',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.62,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// 향수별 횟수를 향수 색 칸으로 나란히(예: [1][2]).
+class _CountSegments extends StatelessWidget {
+  const _CountSegments({required this.segments});
+
+  final List<(Color, int)> segments;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, (color, n)) in segments.indexed) ...[
+          if (i > 0) const SizedBox(width: 3),
+          Container(
+            constraints: const BoxConstraints(minWidth: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
+            child: Text(
+              '$n',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// 선택한 부위의 −/+ 조절, 되돌리기, 전체 초기화.
 class _CountControls extends StatelessWidget {
   const _CountControls({
     required this.selected,
     required this.count,
+    required this.canPlus,
     required this.canUndo,
     required this.canReset,
     required this.onMinus,
     required this.onPlus,
     required this.onUndo,
     required this.onReset,
+    this.tint,
+    this.badge,
   });
 
   final BodyPart? selected;
+
+  /// 지금 뿌리는 향수의 그 부위 횟수(레이어링이면 그 향수 것만).
   final int count;
+
+  /// 레이어링 중 지금 뿌리는 향수의 색과 번호.
+  final Color? tint;
+  final Widget? badge;
+  final bool canPlus;
   final bool canUndo;
   final bool canReset;
   final VoidCallback onMinus;
@@ -984,6 +1660,9 @@ class _CountControls extends StatelessWidget {
                       key: ValueKey(part),
                       label: part.label,
                       count: count,
+                      tint: tint,
+                      badge: badge,
+                      canPlus: canPlus,
                       onMinus: onMinus,
                       onPlus: onPlus,
                     ),
@@ -1015,19 +1694,25 @@ class _PartStepper extends StatelessWidget {
     super.key,
     required this.label,
     required this.count,
+    required this.canPlus,
     required this.onMinus,
     required this.onPlus,
+    this.tint,
+    this.badge,
   });
 
   final String label;
   final int count;
+  final bool canPlus;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
+  final Color? tint;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
+    final accent = tint ?? theme.colorScheme.primary;
     Widget step(IconData icon, VoidCallback? onTap, String tip) => SizedBox(
       width: 32,
       height: 32,
@@ -1043,7 +1728,7 @@ class _PartStepper extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.only(left: 12, right: 2),
+        padding: EdgeInsets.only(left: badge == null ? 12 : 6, right: 2),
         decoration: BoxDecoration(
           color: accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppRadii.chip),
@@ -1051,6 +1736,7 @@ class _PartStepper extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (badge case final b?) ...[b, const SizedBox(width: 6)],
             Flexible(
               child: Text(
                 label,
@@ -1062,14 +1748,20 @@ class _PartStepper extends StatelessWidget {
             const SizedBox(width: 2),
             step(Icons.remove_rounded, count > 0 ? onMinus : null, tr('1회 빼기', 'One less spray')),
             SizedBox(
-              width: 20,
+              width: 26,
               child: Text(
                 '$count',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
-            step(Icons.add_rounded, onPlus, tr('1회 더하기', 'One more spray')),
+            step(
+              Icons.add_rounded,
+              canPlus ? onPlus : null,
+              canPlus
+                  ? tr('1회 더하기', 'One more spray')
+                  : tr('최대 ${SprayLog.maxTotalSprays}회', 'Max ${SprayLog.maxTotalSprays} sprays'),
+            ),
           ],
         ),
       ),
@@ -1085,6 +1777,7 @@ class _ExtraCounter extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.onLongPress,
+    this.segments,
   });
 
   final BodyPart part;
@@ -1093,6 +1786,9 @@ class _ExtraCounter extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+
+  /// 레이어링 중이면 향수별 횟수(향수 색, 횟수).
+  final List<(Color, int)>? segments;
 
   @override
   Widget build(BuildContext context) {
@@ -1130,13 +1826,16 @@ class _ExtraCounter extends StatelessWidget {
                 style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
-            Text(
-              on ? tr('$count회', '×$count') : '+',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w800,
+            if (on && segments != null && segments!.isNotEmpty)
+              _CountSegments(segments: segments!)
+            else
+              Text(
+                on ? tr('$count회', '×$count') : '+',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -1320,8 +2019,8 @@ class _DiaryStep extends StatelessWidget {
             isDense: true,
             counterText: '',
             hintText: tr(
-              '오늘의 향기 느낌을 30자 이내로 남겨 보세요',
-              "How did today's scent feel? Keep it to 30 characters",
+              '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
+              "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
             ),
             filled: true,
             fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
@@ -1560,6 +2259,64 @@ class _PhotoPreviewCard extends StatelessWidget {
   }
 }
 
+/// 메인 향수와 함께 레이어링한 추가 향수(최대 2개) 선택 바.
+class _LayeringBar extends StatelessWidget {
+  const _LayeringBar({
+    required this.layeredPerfumes,
+    required this.canAddMore,
+    required this.onRemove,
+    required this.onAddTap,
+  });
+
+  final List<Perfume> layeredPerfumes;
+  final bool canAddMore;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onAddTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final lp in layeredPerfumes)
+          InputChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            avatar: Icon(Icons.layers_rounded, size: 15, color: accent),
+            label: Text(
+              '+ ${lp.nameLocal}',
+              style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            onDeleted: () => onRemove(lp.id),
+            deleteIconColor: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          ),
+        if (canAddMore)
+          ActionChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            avatar: Icon(Icons.layers_outlined, size: 15, color: accent),
+            label: Text(
+              layeredPerfumes.isEmpty
+                  ? tr('레이어링 향수 추가', 'Add layered perfume')
+                  : tr('레이어링 +1', 'Add another layer'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+            side: BorderSide(color: accent.withValues(alpha: 0.35)),
+            backgroundColor: accent.withValues(alpha: 0.06),
+            onPressed: onAddTap,
+          ),
+      ],
+    );
+  }
+}
+
 /// 인체 맵 배경이 어디인지 알려 주는 작은 꼬리표.
 class _PlacePill extends StatelessWidget {
   const _PlacePill({required this.icon, required this.label});
@@ -1586,6 +2343,105 @@ class _PlacePill extends StatelessWidget {
             const SizedBox(width: 4),
             Text(label, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecordSortChip extends StatelessWidget {
+  const _RecordSortChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+    this.subtle = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+  final bool subtle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = selected
+        ? accent
+        : (subtle
+              ? accent.withValues(alpha: 0.10)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.06));
+    final fg = selected
+        ? theme.colorScheme.onPrimary
+        : (subtle ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78));
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadii.chip)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecordCategoryChip extends StatelessWidget {
+  const _RecordCategoryChip({
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? accent.withValues(alpha: 0.18)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(AppRadii.chip),
+          border: Border.all(
+            color: selected
+                ? accent.withValues(alpha: 0.55)
+                : theme.colorScheme.onSurface.withValues(alpha: 0.10),
+          ),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 10.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+          ),
         ),
       ),
     );

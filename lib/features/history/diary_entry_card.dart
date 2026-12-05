@@ -29,7 +29,12 @@ class DiaryEntryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    final p = ref.watch(catalogByIdProvider)[log.perfumeId];
+    final byId = ref.watch(catalogByIdProvider);
+    final p = byId[log.perfumeId];
+    final layered = [
+      for (final lid in log.layeredPerfumeIds)
+        if (byId[lid] != null) byId[lid]!,
+    ];
     final avatar = ref.watch(avatarProvider) ?? const Avatar();
     final photo = sprayPhotoImage(log);
     final place = DiaryPlace.fromTags(log.tags, occasion: log.occasion);
@@ -53,7 +58,9 @@ class DiaryEntryCard extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'),
+                layered.isEmpty
+                    ? (p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'))
+                    : '${p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume')} × ${layered.map((e) => e.nameLocal).join(' · ')}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -61,12 +68,26 @@ class DiaryEntryCard extends ConsumerWidget {
                   color: palette.ink,
                 ),
               ),
-              Text(
-                log.partsSummary,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
-              ),
+              if (log.hasPerfumeBreakdown)
+                // 레이어링: 향수마다 어디에 몇 번 뿌렸는지 한 줄씩.
+                for (final pid in log.allPerfumeIds)
+                  if (log.totalFor(pid) > 0)
+                    Text(
+                      '${byId[pid]?.nameLocal ?? tr('알 수 없는 향수', 'Unknown perfume')} · '
+                      '${log.partsSummaryFor(pid)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
+                    )
+                  else
+                    const SizedBox.shrink()
+              else
+                Text(
+                  log.partsSummary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
+                ),
             ],
           ),
         ),

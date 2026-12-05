@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/stagger_in.dart';
@@ -66,100 +67,121 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
 
     return SubPage(
       title: tr('향수 추가', 'Add perfume'),
-      body: ListView(
+      body: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(20, 12, 20, pad.bottom + 40),
-        children: [
-          TextField(
-            autofocus: true,
-            onChanged: (v) => setState(() => _query = v),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: tr('브랜드, 향수 이름, 노트로 검색', 'Search brands, perfume names, notes'),
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.chip),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (q.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8, left: 4),
-              child: Text(
-                tr('검색 결과 ${results.length}개', '${results.length} results'),
-                style: theme.textTheme.labelLarge?.copyWith(color: muted),
-              ),
-            ),
-          for (var i = 0; i < results.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: StaggerIn(
-                index: i,
-                child: _ResultRow(
-                  perfume: results[i],
-                  owned: collection.contains(results[i].id),
-                  pickMode: widget.pickMode,
-                  onAdd: () => _add(results[i]),
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.edit_note_rounded, color: theme.colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        results.isEmpty
-                            ? tr('찾는 향수가 없어요', 'No perfumes found')
-                            : tr('찾는 향수가 없나요?', "Can't find your perfume?"),
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    autofocus: true,
+                    onChanged: (v) => setState(() => _query = v),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: tr('브랜드, 향수 이름, 노트로 검색', 'Search brands, perfume names, notes'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.chip),
+                        borderSide: BorderSide.none,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tr(
-                    '레어·니치·단종 향수는 이름과 노트를 직접 적어 등록할 수 있어요. '
-                        '등록하면 내 컬렉션에 바로 들어가요.',
-                    'You can add rare, niche or discontinued perfumes yourself with their name and notes. '
-                        'They go straight into your collection.',
                   ),
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonalIcon(
-                    onPressed: _registerCustom,
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(
-                      q.isEmpty
-                          ? tr('직접 등록하기', 'Add it myself')
-                          : tr('‘$q’ 직접 등록하기', "Add '$q' myself"),
+                  if (q.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, left: 4),
+                      child: Text(
+                        tr('검색 결과 ${results.length}개', '${results.length} results'),
+                        style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            tr(
-              '지금은 샘플 DB 안에서 찾아요. 웹 검색으로 DB를 넓히는 기능은 서버 연결(Phase 1) 후 붙습니다.',
-              'For now this searches the sample database. Web search to grow it comes after the server is connected (Phase 1).',
+          // 750종 전체를 한 번에 생성하지 않고 화면에 보이는 행만 지연 렌더링합니다.
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverList.builder(
+              itemCount: results.length,
+              itemBuilder: (context, i) {
+                final perfume = results[i];
+                final row = Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ResultRow(
+                    perfume: perfume,
+                    owned: collection.contains(perfume.id),
+                    pickMode: widget.pickMode,
+                    onAdd: () => _add(perfume),
+                  ),
+                );
+                return i < 6 ? StaggerIn(index: i, child: row) : row;
+              },
             ),
-            style: theme.textTheme.labelSmall?.copyWith(color: muted),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, pad.bottom + 40),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.edit_note_rounded, color: theme.colorScheme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                results.isEmpty
+                                    ? tr('찾는 향수가 없어요', 'No perfumes found')
+                                    : tr('찾는 향수가 없나요?', "Can't find your perfume?"),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tr(
+                            '레어·니치·단종 향수는 이름과 노트를 직접 적어 등록할 수 있어요. '
+                                '등록하면 내 컬렉션에 바로 들어가요.',
+                            'You can add rare, niche or discontinued perfumes yourself with their name and notes. '
+                                'They go straight into your collection.',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.tonalIcon(
+                            onPressed: _registerCustom,
+                            icon: const Icon(Icons.add_rounded),
+                            label: Text(
+                              q.isEmpty
+                                  ? tr('직접 등록하기', 'Add it myself')
+                                  : tr('‘$q’ 직접 등록하기', "Add '$q' myself"),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const BrandDisclaimer(padding: EdgeInsets.zero),
+                ],
+              ),
+            ),
           ),
         ],
       ),
