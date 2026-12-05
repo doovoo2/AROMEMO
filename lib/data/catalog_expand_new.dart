@@ -1335,7 +1335,7 @@ const catalogExpandNew = <Perfume>[
     family: '구르망 어시 초콜릿',
     top: ['아몬드', '밀크'],
     middle: ['초콜릿', '자두', '터키쉬 로즈'],
-    base: ['샌달우드', '바닐라', '앰버'],
+    base: ['바닐라', '엘레미', '앰버'],
     description: '진한 밀크 초콜릿과 고소한 아몬드, 부드러운 샌달우드가 포근하게 감싸는 구르망.',
     color: Color(0xFF8C624A),
     shape: BottleShape.round,

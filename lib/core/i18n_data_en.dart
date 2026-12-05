@@ -711,6 +711,7 @@ const _notes = {
   '화이트 초콜릿': 'white chocolate',
   '화이트 토바코': 'white tobacco',
   '화이트 튤립': 'white tulip',
+  '튤립': 'tulip',
   '화이트 티': 'white tea',
   '화이트 펌킨': 'white pumpkin',
   '화이트 페퍼': 'white pepper',
