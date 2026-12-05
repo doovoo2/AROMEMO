@@ -90,8 +90,9 @@ class PerfumeDetailScreen extends ConsumerWidget {
           Positioned.fill(child: AppBackground(tint: perfume.color)),
           LayoutBuilder(
             builder: (context, constraints) {
-              // 폴드·태블릿처럼 넓으면 평점 패널을 오른쪽 '한켠'에 고정합니다.
-              final wide = constraints.maxWidth >= 720;
+              // 태블릿·펼친 폴드 가로처럼 아주 넓으면(900+) 두 칸, 펼친 폴드 세로(약 700~800)는
+              // 한 칸을 가운데 640 폭으로 둬서 글이 너무 길게 퍼지지 않게 합니다.
+              final wide = constraints.maxWidth >= 900;
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                 slivers: [
@@ -113,36 +114,41 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
                     sliver: SliverToBoxAdapter(
-                      child: wide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [title, ..._spaced(wideLeft)],
-                                  ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
+                          child: wide
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 1,
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [title, ..._spaced(wideLeft)],
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpace.xl),
+                                    Expanded(
+                                      flex: 1,
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (var i = 0; i < wideRight.length; i++) ...[
+                                            if (i > 0) const SizedBox(height: AppSpace.lg),
+                                            wideRight[i],
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [title, ..._spaced(narrowSections)],
                                 ),
-                                const SizedBox(width: AppSpace.xl),
-                                Expanded(
-                                  flex: 2,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      for (var i = 0; i < wideRight.length; i++) ...[
-                                        if (i > 0) const SizedBox(height: AppSpace.lg),
-                                        wideRight[i],
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [title, ..._spaced(narrowSections)],
-                            ),
+                        ),
+                      ),
                     ),
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
@@ -907,17 +913,28 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
           children: [
             Row(
               children: [
-                Text(
-                  tr('분사 가이드', 'Spray guide'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const Spacer(),
-                _Tag(
-                  tr(
-                    '${widget.perfume.concentration.short} 권장',
-                    '${widget.perfume.concentration.short} guide',
+                Expanded(
+                  child: Text(
+                    tr('분사 가이드', 'Spray guide'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  subtle: true,
+                ),
+                const SizedBox(width: 6),
+                // 플립 커버처럼 아주 좁은 화면에선 태그를 살짝 줄입니다.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: _Tag(
+                      tr(
+                        '${widget.perfume.concentration.short} 권장',
+                        '${widget.perfume.concentration.short} guide',
+                      ),
+                      subtle: true,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1170,7 +1187,13 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                _Tag('${setting.ml}ml · $levelText', subtle: true),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: _Tag('${setting.ml}ml · $levelText', subtle: true),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),

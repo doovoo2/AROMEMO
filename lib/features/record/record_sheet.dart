@@ -54,6 +54,26 @@ class RecordSheet extends ConsumerStatefulWidget {
 }
 
 class _RecordSheetState extends ConsumerState<RecordSheet> {
+  /// '언제?' 칩 순서(하루 흐름대로). 지금 시간에 맞는 시점은 처음부터 골라 둡니다.
+  static const _occasionOrder = [
+    Occasion.afterShower,
+    Occasion.beforeWork,
+    Occasion.goingOut,
+    Occasion.beforeDate,
+    Occasion.afterWorkout,
+    Occasion.bedtime,
+    Occasion.custom,
+  ];
+
+  /// '어떤 향수?' 정렬 칩 순서.
+  static const _sortOrder = [
+    CatalogSort.defaultOrder,
+    CatalogSort.brand,
+    CatalogSort.family,
+    CatalogSort.concentration,
+    CatalogSort.name,
+  ];
+
   final DateTime _openedAt = DateTime.now();
   late String? _perfumeId = widget.initial?.id;
   late String? _pinnedId = widget.initial?.id;
@@ -828,14 +848,14 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             ),
           ),
         if (ownedPool.isNotEmpty) ...[
-          // 보유 향수 카테고리화·정렬 바(기본순 · 부향률 · 브랜드 · 향조 · 이름순)
+          // 보유 향수 카테고리화·정렬 바(기본순 · 브랜드 · 향조 · 부향률 · 이름순)
           SizedBox(
             height: 30,
             child: ListView(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
               children: [
-                for (final s in CatalogSort.values)
+                for (final s in _sortOrder)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: _RecordSortChip(
@@ -1000,7 +1020,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             physics: const BouncingScrollPhysics(),
             children: [
               // 지금 시각에 맞춘 추천 시점을 맨 앞에 둡니다.
-              for (final o in [_suggested, ...Occasion.values.where((o) => o != _suggested)])
+              for (final o in _occasionOrder)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: _OccasionChip(
@@ -1204,48 +1224,66 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     ];
 
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // 글래스 시트는 MediaQuery의 아래 여백을 지우는 경우가 있어, 안드로이드 내비게이션 바(3버튼·제스처)
+    // 높이를 화면(View)에서 직접 읽어 저장 버튼이 바 뒤로 숨지 않게 합니다. 키보드가 뜨면 키보드 위로.
+    final view = View.of(context);
+    final navBar = math.max(
+      MediaQuery.viewPaddingOf(context).bottom,
+      view.viewPadding.bottom / view.devicePixelRatio,
+    );
+    final bottomInset = math.max(keyboard, navBar);
 
+    // 펼친 폴드·태블릿처럼 넓으면 가운데 640 폭으로(부위 그림·칩이 너무 퍼지지 않게).
     return SafeArea(
       top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (!constraints.hasBoundedHeight) {
-            return SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + keyboard),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [...content(340), const SizedBox(height: 12), saveButton],
-              ),
-            );
-          }
-          // 맵에 넉넉한 높이를 주고, 아래 Step 4(해시태그·메모·사진)까지 자연스럽게 스크롤됩니다.
-          final fixed =
-              492.0 +
-              (_searching ? 52 : 0) +
-              (selected != null ? 30 : 0) +
-              (_layering ? 96 : 0) +
-              (combos.isNotEmpty ? 64 : 0);
-          final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
-          return Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (!constraints.hasBoundedHeight) {
+                return SingleChildScrollView(
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: content(mapHeight),
+                    children: [...content(340), const SizedBox(height: 12), saveButton],
                   ),
-                ),
-              ),
-              Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + keyboard), child: saveButton),
-            ],
-          );
-        },
+                );
+              }
+              // 맵에 넉넉한 높이를 주고, 아래 Step 4(해시태그·메모·사진)까지 자연스럽게 스크롤됩니다.
+              final fixed =
+                  492.0 +
+                  (_searching ? 52 : 0) +
+                  (selected != null ? 30 : 0) +
+                  (_layering ? 96 : 0) +
+                  (combos.isNotEmpty ? 64 : 0);
+              final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
+              return Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: content(mapHeight),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset),
+                    child: saveButton,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

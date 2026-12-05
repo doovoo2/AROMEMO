@@ -801,9 +801,39 @@ class _DiaryPage extends StatelessWidget {
     final palette = AppPalette.of(context);
     final accent = Theme.of(context).colorScheme.primary;
     final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
+    // 플립 커버처럼 아주 낮은 화면(320 미만)에선 한 화면 배치 대신 카드 높이를 정해 두고 스크롤합니다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cramped = constraints.hasBoundedHeight && constraints.maxHeight < 320;
+        final page = _page(context, palette, accent, hand, cramped);
+        return cramped ? SingleChildScrollView(child: page) : page;
+      },
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    AppPalette palette,
+    Color accent,
+    TextStyle hand,
+    bool cramped,
+  ) {
+    final card = Padding(
+      padding: const EdgeInsets.fromLTRB(0, 6, 4, 3),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(color: Color(0x1F2A1F25), blurRadius: 8, offset: Offset(0, 3)),
+          ],
+        ),
+        child: DiaryEntryCard(log: log),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 6, 8, 3),
       child: Column(
+        mainAxisSize: cramped ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -854,20 +884,7 @@ class _DiaryPage extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           // 위·아래 스크롤 없이 한 화면에 장면 + 2배 사진 + 메모·태그·향수 정보 모두 표시!
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 6, 4, 3),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x1F2A1F25), blurRadius: 8, offset: Offset(0, 3)),
-                  ],
-                ),
-                child: DiaryEntryCard(log: log),
-              ),
-            ),
-          ),
+          if (cramped) SizedBox(height: 420, child: card) else Expanded(child: card),
           // 하단 페이지 넘김 바(‹ 이전 장  ·  N / M  ·  다음 장 ›)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,

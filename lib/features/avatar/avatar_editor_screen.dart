@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/signature_watercolor_avatar.dart';
@@ -279,287 +280,296 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
           child: Text(tr('이 아바타로 저장', 'Save this avatar')),
         ),
       ),
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(14, 6, 14, pad.bottom + 74),
-        child: Column(
-          children: [
-            // 상단 고정 라이브 스튜디오 (좌측 5대 스타일 카테고리 · 중앙 캐릭터 · 우측 앞/뒤·랜덤)
-            Expanded(
-              flex: 12,
-              child: _LiveStudioStage(
-                draft: _draft,
-                activePreset: activePreset,
-                activeHair: activeHair,
-                selectedCategory: _category,
-                uiAccent: uiAccent,
-                view: _view,
-                idle: _idle,
-                onEditName: _editNickname,
-                onSelectCategory: _selectCategory,
-                onToggleView: (v) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _view = v);
-                },
-                onRandomize: _randomize,
-              ),
-            ),
-            const SizedBox(height: 10),
-            // 하단 고정 커스텀 독 (스타일 · 헤어 · 의상 컬러 · 헤어 컬러)
-            Expanded(
-              flex: 10,
-              child: SurfaceCard(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        for (var i = 0; i < _WcTab.values.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 5),
-                          Expanded(
-                            child: _DockTabButton(
-                              label: _WcTab.values[i].label,
-                              icon: _WcTab.values[i].icon,
-                              selected: _wcTab == _WcTab.values[i],
-                              accent: uiAccent,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                if (_WcTab.values[i] == _WcTab.hairstyle) _precacheHairs();
-                                setState(() => _wcTab = _WcTab.values[i]);
-                              },
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: switch (_wcTab) {
-                        _WcTab.outfits => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    tr(
-                                      '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
-                                      '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  () {
-                                    final totalLooks = WcStylePreset.all
-                                        .where((p) => p.category.isMale == _category.isMale)
-                                        .length;
-                                    return tr(
-                                      '총 $totalLooks룩 · 앞·뒤',
-                                      '$totalLooks looks in all · front and back',
-                                    );
-                                  }(),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Expanded(
-                              child: ListView.separated(
-                                key: PageStorageKey('wc-cat-${_category.name}'),
-                                scrollDirection: Axis.horizontal,
-                                physics: const BouncingScrollPhysics(),
-                                itemCount: categoryPresets.length,
-                                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                                itemBuilder: (context, i) {
-                                  final preset = categoryPresets[i];
-                                  return _WcPresetCard(
-                                    preset: preset,
-                                    activeHairId: _draft.wcHairId,
-                                    selected: activePreset.id == preset.id,
-                                    accent: uiAccent,
-                                    onTap: () => _selectStylePreset(preset),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        _WcTab.hairstyle => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    _category.isMale
-                                        ? tr('남성 댄디 헤어 · 기본컷', "Men's dandy hair · basic cut")
-                                        : tr(
-                                            '헤어스타일 · ${WcHairstyle.all.length + 1}종',
-                                            'Hairstyles · ${WcHairstyle.all.length + 1}',
-                                          ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _category.isMale
-                                      ? tr('컬러 탭에서 염색 가능', 'Dye it in the Color tab')
-                                      : tr('전 의상 조합', 'Works with every outfit'),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Expanded(
-                              child: ListView.separated(
-                                key: PageStorageKey('wc-hairs-list-${_category.isMale}'),
-                                scrollDirection: Axis.horizontal,
-                                physics: const BouncingScrollPhysics(),
-                                itemCount: _category.isMale ? 1 : WcHairstyle.all.length + 1,
-                                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                                itemBuilder: (context, i) {
-                                  final isOrig = i == 0;
-                                  final hair = isOrig ? null : WcHairstyle.all[i - 1];
-                                  final selected = isOrig
-                                      ? _draft.wcHairId == null
-                                      : _draft.wcHairId == hair!.id;
-                                  return _WcHairCard(
-                                    draft: _draft,
-                                    hair: hair,
-                                    view: _view,
-                                    selected: selected,
-                                    accent: uiAccent,
-                                    onTap: () => _selectHairstyle(hair?.id),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        _WcTab.outfitColor => SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    tr('상의 · 원피스 컬러', 'Top · dress color'),
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  GestureDetector(
-                                    onTap: () => _update(
-                                      _draft.copyWith(
-                                        topColor: activeSet.defaultTopColor,
-                                        bottomColor: activeSet.defaultBottomColor,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      tr('원본 색', 'Original'),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: uiAccent,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              SwatchPicker(
-                                colors: avatarOutfitColors,
-                                index: _draft.topColor,
-                                onChanged: (i) => _update(_draft.copyWith(topColor: i)),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                tr('하의 · 포인트 컬러', 'Bottom · accent color'),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              SwatchPicker(
-                                colors: avatarOutfitColors,
-                                index: _draft.bottomColor,
-                                onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _WcTab.hairColor => SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    tr('헤어 염색 컬러', 'Hair dye color'),
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  GestureDetector(
-                                    onTap: () => _update(
-                                      _draft.copyWith(
-                                        hairColor: activeHair == null
-                                            ? activeSet.defaultHairColor
-                                            : WcHairstyle.defaultColorIndex,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      tr('원본 색', 'Original'),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: uiAccent,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              SwatchPicker(
-                                colors: avatarHairColors,
-                                index: _draft.hairColor,
-                                onChanged: (i) => _update(_draft.copyWith(hairColor: i)),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                tr(
-                                  '현재 조합: ${activePreset.label} · ${activeHair?.label ?? '기본 헤어'}',
-                                  "Current look: ${activePreset.label} · ${activeHair?.label ?? 'Basic hair'}",
-                                ),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      },
-                    ),
-                  ],
+      // 플립 커버처럼 아주 작은 화면에선 최소 크기(360×600)를 지켜 그리고, 넘치는 만큼 스크롤합니다.
+      body: MinSizeScroll(
+        minWidth: 360,
+        minHeight: 600,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14, 6, 14, pad.bottom + 74),
+          child: Column(
+            children: [
+              // 상단 고정 라이브 스튜디오 (좌측 5대 스타일 카테고리 · 중앙 캐릭터 · 우측 앞/뒤·랜덤)
+              Expanded(
+                flex: 12,
+                child: _LiveStudioStage(
+                  draft: _draft,
+                  activePreset: activePreset,
+                  activeHair: activeHair,
+                  selectedCategory: _category,
+                  uiAccent: uiAccent,
+                  view: _view,
+                  idle: _idle,
+                  onEditName: _editNickname,
+                  onSelectCategory: _selectCategory,
+                  onToggleView: (v) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _view = v);
+                  },
+                  onRandomize: _randomize,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              // 하단 고정 커스텀 독 (스타일 · 헤어 · 의상 컬러 · 헤어 컬러)
+              Expanded(
+                flex: 10,
+                child: SurfaceCard(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          for (var i = 0; i < _WcTab.values.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 5),
+                            Expanded(
+                              child: _DockTabButton(
+                                label: _WcTab.values[i].label,
+                                icon: _WcTab.values[i].icon,
+                                selected: _wcTab == _WcTab.values[i],
+                                accent: uiAccent,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  if (_WcTab.values[i] == _WcTab.hairstyle) _precacheHairs();
+                                  setState(() => _wcTab = _WcTab.values[i]);
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: switch (_wcTab) {
+                          _WcTab.outfits => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      tr(
+                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
+                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      () {
+                                        final totalLooks = WcStylePreset.all
+                                            .where((p) => p.category.isMale == _category.isMale)
+                                            .length;
+                                        return tr(
+                                          '총 $totalLooks룩 · 앞·뒤',
+                                          '$totalLooks looks in all · front and back',
+                                        );
+                                      }(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Expanded(
+                                child: ListView.separated(
+                                  key: PageStorageKey('wc-cat-${_category.name}'),
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  itemCount: categoryPresets.length,
+                                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                  itemBuilder: (context, i) {
+                                    final preset = categoryPresets[i];
+                                    return _WcPresetCard(
+                                      preset: preset,
+                                      activeHairId: _draft.wcHairId,
+                                      selected: activePreset.id == preset.id,
+                                      accent: uiAccent,
+                                      onTap: () => _selectStylePreset(preset),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          _WcTab.hairstyle => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _category.isMale
+                                          ? tr('남성 댄디 헤어 · 기본컷', "Men's dandy hair · basic cut")
+                                          : tr(
+                                              '헤어스타일 · ${WcHairstyle.all.length + 1}종',
+                                              'Hairstyles · ${WcHairstyle.all.length + 1}',
+                                            ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _category.isMale
+                                        ? tr('컬러 탭에서 염색 가능', 'Dye it in the Color tab')
+                                        : tr('전 의상 조합', 'Works with every outfit'),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Expanded(
+                                child: ListView.separated(
+                                  key: PageStorageKey('wc-hairs-list-${_category.isMale}'),
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  itemCount: _category.isMale ? 1 : WcHairstyle.all.length + 1,
+                                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                  itemBuilder: (context, i) {
+                                    final isOrig = i == 0;
+                                    final hair = isOrig ? null : WcHairstyle.all[i - 1];
+                                    final selected = isOrig
+                                        ? _draft.wcHairId == null
+                                        : _draft.wcHairId == hair!.id;
+                                    return _WcHairCard(
+                                      draft: _draft,
+                                      hair: hair,
+                                      view: _view,
+                                      selected: selected,
+                                      accent: uiAccent,
+                                      onTap: () => _selectHairstyle(hair?.id),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          _WcTab.outfitColor => SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      tr('상의 · 원피스 컬러', 'Top · dress color'),
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () => _update(
+                                        _draft.copyWith(
+                                          topColor: activeSet.defaultTopColor,
+                                          bottomColor: activeSet.defaultBottomColor,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        tr('원본 색', 'Original'),
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: uiAccent,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                SwatchPicker(
+                                  colors: avatarOutfitColors,
+                                  index: _draft.topColor,
+                                  onChanged: (i) => _update(_draft.copyWith(topColor: i)),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  tr('하의 · 포인트 컬러', 'Bottom · accent color'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SwatchPicker(
+                                  colors: avatarOutfitColors,
+                                  index: _draft.bottomColor,
+                                  onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _WcTab.hairColor => SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      tr('헤어 염색 컬러', 'Hair dye color'),
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () => _update(
+                                        _draft.copyWith(
+                                          hairColor: activeHair == null
+                                              ? activeSet.defaultHairColor
+                                              : WcHairstyle.defaultColorIndex,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        tr('원본 색', 'Original'),
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: uiAccent,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                SwatchPicker(
+                                  colors: avatarHairColors,
+                                  index: _draft.hairColor,
+                                  onChanged: (i) => _update(_draft.copyWith(hairColor: i)),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  tr(
+                                    '현재 조합: ${activePreset.label} · ${activeHair?.label ?? '기본 헤어'}',
+                                    "Current look: ${activePreset.label} · ${activeHair?.label ?? 'Basic hair'}",
+                                  ),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -785,12 +795,17 @@ class _LiveStudioStage extends StatelessWidget {
                           children: [
                             Icon(Icons.auto_awesome_rounded, size: 12, color: tint),
                             const SizedBox(width: 3),
-                            Text(
-                              tr('랜덤', 'Random'),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: tint,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  tr('랜덤', 'Random'),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: tint,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
