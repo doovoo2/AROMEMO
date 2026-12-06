@@ -1297,13 +1297,21 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                   (_layering ? 96 : 0) +
                   (combos.isNotEmpty ? 64 : 0);
               final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
-              return Column(
+              // 저장 버튼은 내용 위에 떠 있고, 그 주변은 따로 칠하지 않아 내용이 그대로 비칩니다.
+              // 내용 끝에는 버튼 높이만큼 여백을 둬 마지막 줄도 버튼 위로 올려 볼 수 있습니다.
+              final buttonBottom = 12 + bottomInset;
+              return Stack(
                 children: [
-                  Expanded(
+                  Positioned.fill(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        4,
+                        20,
+                        buttonBottom + _SaveButton.height + 16,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1311,10 +1319,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset),
-                    child: saveButton,
-                  ),
+                  Positioned(left: 20, right: 20, bottom: buttonBottom, child: saveButton),
                 ],
               );
             },
@@ -2122,27 +2127,46 @@ class _ExtraCounter extends StatelessWidget {
   }
 }
 
-class _SaveButton extends StatelessWidget {
+/// 시트 아래에 떠 있는 리퀴드 글래스 저장 버튼. 뒤의 내용이 비쳐 보이고,
+/// 저장할 수 있을 때는 테마색으로 물들어 눌러야 할 버튼임이 드러납니다.
+class _SaveButton extends ConsumerWidget {
   const _SaveButton({required this.enabled, required this.label, required this.onTap});
+
+  static const height = 54.0;
 
   final bool enabled;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return SizedBox(
-      height: 54,
-      child: FilledButton(
-        onPressed: enabled ? onTap : null,
-        style: FilledButton.styleFrom(
-          shape: const StadiumBorder(),
-          textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
+    final accent = theme.colorScheme.primary;
+    return LayoutBuilder(
+      builder: (context, constraints) => GlassButton.custom(
+        onTap: onTap,
+        enabled: enabled,
+        width: constraints.maxWidth,
+        height: height,
+        useOwnLayer: true,
+        quality: ref.watch(glassQualityProvider),
+        label: label,
+        shape: const LiquidRoundedSuperellipse(borderRadius: height / 2),
+        // 흐림·물들임을 낮춰 뒤의 그림·글씨가 또렷하게 비치게 합니다.
+        settings: const LiquidGlassSettings(blur: 1.5, thickness: 22, lightIntensity: 0.6),
+        tintColor: enabled ? accent.withValues(alpha: 0.5) : null,
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
-          child: Text(label, key: ValueKey(label)),
+          child: Text(
+            label,
+            key: ValueKey(label),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: enabled ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.62),
+            ),
+          ),
         ),
       ),
     );
