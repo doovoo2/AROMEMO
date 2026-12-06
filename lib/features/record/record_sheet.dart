@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -54,6 +55,40 @@ class RecordSheet extends ConsumerStatefulWidget {
 }
 
 class _RecordSheetState extends ConsumerState<RecordSheet> {
+  final GlobalKey _rootKey = GlobalKey();
+
+  /// 시트 바닥이 화면에서 보이는 바닥(내비게이션 바·키보드 위)보다 아래로 내려간 길이.
+  double _bottomOverhang = 0;
+
+  // 시트가 올라오는 애니메이션이 끝난 뒤에도 다시 재서, 도중에 잰 값이 남지 않게 합니다.
+  final List<Timer> _measureTimers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    for (final ms in const [350, 700, 1200]) {
+      _measureTimers.add(Timer(Duration(milliseconds: ms), _measureBottomOverhang));
+    }
+  }
+
+  void _measureBottomOverhang() {
+    if (!mounted) return;
+    final box = _rootKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final view = View.of(context);
+    final dpr = view.devicePixelRatio;
+    final screenH = view.physicalSize.height / dpr;
+    final blocked = math.max(
+      view.viewPadding.bottom / dpr,
+      math.max(view.viewInsets.bottom / dpr, MediaQuery.viewPaddingOf(context).bottom),
+    );
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final overhang = math.max(0.0, bottom - (screenH - blocked));
+    // 시트가 아직 올라오는 중이면(바닥이 한참 아래) 무시하고, 다 올라온 뒤 다시 잽니다.
+    if (overhang > 160) return;
+    if ((overhang - _bottomOverhang).abs() > 0.5) setState(() => _bottomOverhang = overhang);
+  }
+
   /// '언제?' 칩 순서(하루 흐름대로). 지금 시간에 맞는 시점은 처음부터 골라 둡니다.
   static const _occasionOrder = [
     Occasion.afterShower,
@@ -128,6 +163,9 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   @override
   void dispose() {
+    for (final t in _measureTimers) {
+      t.cancel();
+    }
     _customTagController.dispose();
     _memoController.dispose();
     super.dispose();
@@ -1223,18 +1261,16 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       diaryStep,
     ];
 
+    // 글래스 시트는 화면 아래로 (아래 여백 + 모서리 반경)만큼 더 내려가 있고, 안드로이드 내비게이션 바·
+    // 키보드도 아래를 가립니다. 그래서 그린 뒤 시트가 실제로 '보이는 바닥' 아래로 얼마나 내려갔는지 재서
+    // 그만큼 저장 버튼을 올립니다(기기·바 종류·시트 버전이 달라도 맞게).
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    // 글래스 시트는 MediaQuery의 아래 여백을 지우는 경우가 있어, 안드로이드 내비게이션 바(3버튼·제스처)
-    // 높이를 화면(View)에서 직접 읽어 저장 버튼이 바 뒤로 숨지 않게 합니다. 키보드가 뜨면 키보드 위로.
-    final view = View.of(context);
-    final navBar = math.max(
-      MediaQuery.viewPaddingOf(context).bottom,
-      view.viewPadding.bottom / view.devicePixelRatio,
-    );
-    final bottomInset = math.max(keyboard, navBar);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
+    final bottomInset = math.max(keyboard, _bottomOverhang);
 
     // 펼친 폴드·태블릿처럼 넓으면 가운데 640 폭으로(부위 그림·칩이 너무 퍼지지 않게).
     return SafeArea(
+      key: _rootKey,
       top: false,
       bottom: false,
       child: Center(
