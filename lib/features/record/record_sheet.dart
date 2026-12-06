@@ -2142,29 +2142,38 @@ class _SaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
+    // 글래스 버튼의 '비활성' 상태는 안 글씨를 반투명하게 흐려 읽기 어렵습니다. 그래서 버튼은 늘
+    // 활성으로 그리고, 저장할 수 없을 때는 탭만 막아 안내 문구를 진한 회색으로 또렷하게 보여 줍니다.
     return LayoutBuilder(
-      builder: (context, constraints) => GlassButton.custom(
-        onTap: onTap,
+      builder: (context, constraints) => Semantics(
         enabled: enabled,
-        width: constraints.maxWidth,
-        height: height,
-        useOwnLayer: true,
-        quality: ref.watch(glassQualityProvider),
-        label: label,
-        shape: const LiquidRoundedSuperellipse(borderRadius: height / 2),
-        // 흐림·물들임을 낮춰 뒤의 그림·글씨가 또렷하게 비치게 합니다.
-        settings: const LiquidGlassSettings(blur: 1.5, thickness: 22, lightIntensity: 0.6),
-        tintColor: enabled ? accent.withValues(alpha: 0.5) : null,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: Text(
-            label,
-            key: ValueKey(label),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: enabled ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.62),
+        child: IgnorePointer(
+          ignoring: !enabled,
+          child: GlassButton.custom(
+            onTap: onTap,
+            width: constraints.maxWidth,
+            height: height,
+            useOwnLayer: true,
+            quality: ref.watch(glassQualityProvider),
+            label: label,
+            shape: const LiquidRoundedSuperellipse(borderRadius: height / 2),
+            // 흐림·물들임을 낮춰 뒤의 그림·글씨가 또렷하게 비치게 합니다.
+            settings: const LiquidGlassSettings(blur: 1.5, thickness: 22, lightIntensity: 0.6),
+            tintColor: enabled ? accent.withValues(alpha: 0.5) : null,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: Text(
+                label,
+                key: ValueKey(label),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: enabled
+                      ? Colors.white
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                ),
+              ),
             ),
           ),
         ),
