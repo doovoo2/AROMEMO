@@ -84,6 +84,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           tr(
             '${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} 기록이 사라져요.',
             'The log from ${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} will be removed.',
+            '${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)}の記録が削除されます。',
           ),
         ),
         actions: [
@@ -250,20 +251,26 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   onNext: () => _shiftMonth(1, weekMid, pages),
                 ),
                 const SizedBox(width: 8),
+                // 언어에 따라 길어져도 잘리지 않게, 자리가 모자라면 글자를 줄입니다.
                 Expanded(
-                  child: Text(
-                    pages.isEmpty
-                        ? tr('빈 다이어리', 'Empty diary')
-                        : tr(
-                            '$weekRecordedCount일 · 총 ${pages.length}장',
-                            '$weekRecordedCount days · ${pages.length} pages',
-                          ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-                      fontWeight: FontWeight.w600,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        pages.isEmpty
+                            ? tr('빈 다이어리', 'Empty diary')
+                            : tr(
+                                '$weekRecordedCount일 · 총 ${pages.length}장',
+                                '${weekRecordedCount}d · ${pages.length} pages',
+                                '$weekRecordedCount日 · ${pages.length}枚',
+                              ),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -487,7 +494,11 @@ class _PhraseCard extends StatelessWidget {
     final week = [for (var i = 0; i < 7; i++) DateTime(monday.year, monday.month, monday.day + i)];
     final hasDay = phrases.containsKey(day);
     final label = hasDay
-        ? tr('${formatDayHeader(day, now)}의 한 줄', "${formatDayHeader(day, now)}'s line")
+        ? tr(
+            '${formatDayHeader(day, now)}의 한 줄',
+            "${formatDayHeader(day, now)}'s line",
+            '${formatDayHeader(day, now)}のひとこと',
+          )
         : tr('오늘의 한 줄', "Today's line");
     final weekMid = DateTime(monday.year, monday.month, monday.day + 3);
     final weekOfMonth = ((weekMid.day - 1) ~/ 7) + 1;
@@ -531,6 +542,7 @@ class _PhraseCard extends StatelessWidget {
                               tr(
                                 '${weekMid.month}월 $weekOfMonth주차',
                                 '${monthShortEn(weekMid.month)}, week $weekOfMonth',
+                                '${weekMid.month}月 第$weekOfMonth週',
                               ),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontSize: 10.5,
@@ -559,7 +571,8 @@ class _PhraseCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontFamily: 'NanumPen',
-                              fontSize: 21,
+                              // 손글씨 글꼴에 일본어 글자가 없어 기기 글꼴(더 넓음)로 보이므로 조금 줄입니다.
+                              fontSize: L.isJa ? 16 : 21,
                               height: 1.05,
                               color: phrase == null ? palette.inkSoft : palette.ink,
                             ),
@@ -859,7 +872,7 @@ class _DiaryPage extends StatelessWidget {
                     phrase!.text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: hand.copyWith(fontSize: 17, color: accent),
+                    style: hand.copyWith(fontSize: L.isJa ? 14 : 17, color: accent),
                   ),
                 ),
               ] else

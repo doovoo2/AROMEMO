@@ -92,11 +92,11 @@ class _SettingsBody extends ConsumerWidget {
                       Text(
                         auth.isSignedIn
                             ? (auth.user!.email ??
-                                tr(
-                                  '기기 내 암호화 세션으로 보호 중',
-                                  'Protected with on-device encryption',
-                                  '端末内暗号化セッションで保護中',
-                                ))
+                                  tr(
+                                    '기기 내 암호화 세션으로 보호 중',
+                                    'Protected with on-device encryption',
+                                    '端末内暗号化セッションで保護中',
+                                  ))
                             : tr(
                                 'Google · Apple · 네이버 · 카카오 로그인',
                                 'Sign in with Google · Apple · Facebook · X',
@@ -140,9 +140,8 @@ class _SettingsBody extends ConsumerWidget {
               gradient: LinearGradient(
                 colors: [
                   accent.withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
-                  const Color(0xFFD4A34A).withValues(
-                    alpha: theme.brightness == Brightness.dark ? 0.16 : 0.08,
-                  ),
+                  const Color(0xFFD4A34A)
+                      .withValues(alpha: theme.brightness == Brightness.dark ? 0.16 : 0.08),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
@@ -169,7 +168,10 @@ class _SettingsBody extends ConsumerWidget {
                       Text(
                         pro.isPro
                             ? tr('광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중', 'All PRO features unlocked')
-                            : tr('월 ₩4,900 · 연 ₩39,000 · 평생 ₩79,000', '\$3.99/mo · \$29.99/yr · \$59.99 lifetime'),
+                            : tr(
+                                '월 ₩4,900 · 연 ₩39,000 · 평생 ₩79,000',
+                                '\$3.99/mo · \$29.99/yr · \$59.99 lifetime',
+                              ),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
                       ),
                     ],
@@ -202,6 +204,7 @@ class _SettingsBody extends ConsumerWidget {
                           : tr(
                               '${trData(avatar.nickname)}의 아바타',
                               "${trData(avatar.nickname)}'s avatar",
+                              '${trData(avatar.nickname)}のアバター',
                             ),
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -313,14 +316,20 @@ class _SettingsBody extends ConsumerWidget {
                   final summary = tr(
                     '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
                     '${b.logs.length} logs · ${b.collection.length} perfumes',
+                    '記録${b.logs.length}件 · コレクション${b.collection.length}種',
                   );
                   showAppToast(
                     context,
                     copied.photosIncluded
-                        ? tr('$summary 백업을 복사했어요', 'Copied the backup ($summary)')
+                        ? tr(
+                            '$summary 백업을 복사했어요',
+                            'Copied the backup ($summary)',
+                            'バックアップをコピーしました（$summary）',
+                          )
                         : tr(
                             '사진이 많아 사진을 뺀 백업을 복사했어요 ($summary)',
                             'Too many photos, so the backup was copied without photos ($summary)',
+                            '写真が多いため、写真を除いたバックアップをコピーしました（$summary）',
                           ),
                     icon: Icons.copy_all_rounded,
                   );
@@ -486,6 +495,7 @@ class _SettingsBody extends ConsumerWidget {
                           tr(
                             '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
                             'Loaded the backup from the clipboard (${(pastedChars / 1024).ceil()}KB).',
+                            'クリップボードのバックアップ（${(pastedChars / 1024).ceil()}KB）を読み込みました。',
                           ),
                           style: theme.textTheme.labelSmall,
                         ),
@@ -543,6 +553,7 @@ class _SettingsBody extends ConsumerWidget {
       tr(
         '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
         'Restored ${confirmed.logs.length} logs · ${confirmed.collection.length} perfumes',
+        '記録${confirmed.logs.length}件 · コレクション${confirmed.collection.length}種を復元しました',
       ),
       icon: Icons.check_circle_rounded,
     );
@@ -597,7 +608,7 @@ class _PresetCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr('${preset.label} 컬러', '${preset.label} color'),
+      label: tr('${preset.label} 컬러', '${preset.label} color', '${preset.label} カラー'),
       child: Pressable(
         onTap: onTap,
         child: AnimatedContainer(

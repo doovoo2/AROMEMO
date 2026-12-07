@@ -173,6 +173,7 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     accent: widget.accent,
                     liquid: widget.effect.tint,
                     dark: theme.brightness == Brightness.dark,
+                    fontFamily: theme.textTheme.labelLarge?.fontFamily,
                     pops: Map.of(_pops),
                     now: _now,
                     popLife: _popLife,
@@ -217,6 +218,7 @@ class _BodyMapPainter extends CustomPainter {
     required this.accent,
     required this.liquid,
     required this.dark,
+    required this.fontFamily,
     required this.pops,
     required this.now,
     required this.popLife,
@@ -232,6 +234,9 @@ class _BodyMapPainter extends CustomPainter {
   final Color accent;
   final Color liquid;
   final bool dark;
+
+  /// 숫자 글꼴. 앱 테마 글꼴을 그대로 써서 화면의 다른 글자와 어긋나지 않게 합니다.
+  final String? fontFamily;
   final Map<BodyPart, Duration> pops;
   final Duration now;
   final Duration popLife;
@@ -307,6 +312,7 @@ class _BodyMapPainter extends CustomPainter {
         text: '$count',
         style: TextStyle(
           color: Colors.white,
+          fontFamily: fontFamily,
           fontSize: count >= 10 ? r * 0.84 : r * 1.05,
           fontWeight: FontWeight.w800,
           height: 1,
@@ -334,6 +340,7 @@ class _BodyMapPainter extends CustomPainter {
             text: '$n',
             style: TextStyle(
               color: Colors.white,
+              fontFamily: fontFamily,
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -375,6 +382,7 @@ class _BodyMapPainter extends CustomPainter {
       oldDelegate.accent != accent ||
       oldDelegate.liquid != liquid ||
       oldDelegate.dark != dark ||
+      oldDelegate.fontFamily != fontFamily ||
       oldDelegate.now != now ||
       !mapEquals(oldDelegate.counts, counts) ||
       !_sameBreakdown(oldDelegate.breakdown, breakdown) ||

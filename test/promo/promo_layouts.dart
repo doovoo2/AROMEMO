@@ -1,0 +1,432 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:fragrance_diary/core/i18n.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 홍보 이미지 본문 글꼴 이름(테스트에서 한글·일본어 글꼴을 이 이름으로 올립니다).
+const promoBodyFamily = 'PromoBody';
+
+/// 만들 크기. App Store 6.9형 아이폰 세로(1290×2796), Google Play 세로 9:16(1080×1920).
+enum PromoTarget {
+  appstore(Size(1290, 2796)),
+  play(Size(1080, 1920));
+
+  const PromoTarget(this.size);
+  final Size size;
+}
+
+class PromoDesign {
+  const PromoDesign({
+    required this.id,
+    required this.screen,
+    required this.headline,
+    required this.caption,
+    required this.colors,
+    required this.ink,
+    required this.accent,
+    required this.notes,
+    this.phoneOnTop = false,
+    this.tilt = 0,
+  });
+
+  final String id;
+
+  /// 쓸 앱 화면(record · diary · detail · stats · collection).
+  final String screen;
+  final Map<AppLang, String> headline;
+  final Map<AppLang, String> caption;
+
+  /// 배경 그라데이션(위 → 아래).
+  final List<Color> colors;
+  final Color ink;
+  final Color accent;
+
+  /// 배경에 흩뿌리는 노트 그림(assets/notes/…).
+  final List<String> notes;
+
+  /// true면 폰이 위, 문구가 아래.
+  final bool phoneOnTop;
+
+  /// 폰 기울기(도).
+  final double tilt;
+}
+
+const promoDesigns = <PromoDesign>[
+  PromoDesign(
+    id: '1_spray_map',
+    screen: 'record',
+    headline: {
+      AppLang.ko: '어디에, 몇 번?\n탭 한 번으로 기록',
+      AppLang.en: 'Where and how many?\nLog it in one tap',
+      AppLang.ja: 'どこに、何プッシュ？\nタップひとつで記録',
+    },
+    caption: {
+      AppLang.ko: '뿌린 부위와 횟수를 인체 맵에 콕',
+      AppLang.en: 'Tap the body map to save every spray',
+      AppLang.ja: 'つけた場所と回数をボディマップにタップ',
+    },
+    colors: [Color(0xFFFFEEF1), Color(0xFFF7C9D4)],
+    ink: Color(0xFF4A2334),
+    accent: Color(0xFFC0527A),
+    notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
+  ),
+  PromoDesign(
+    id: '2_diary',
+    screen: 'diary',
+    headline: {
+      AppLang.ko: '오늘의 향기를\n다이어리로 남기다',
+      AppLang.en: 'Turn today’s scent\ninto a diary page',
+      AppLang.ja: '今日の香りを\nダイアリーに残そう',
+    },
+    caption: {
+      AppLang.ko: '사진·메모·기분까지 한 장에',
+      AppLang.en: 'Photo, memo and mood on one page',
+      AppLang.ja: '写真・メモ・気分を1ページに',
+    },
+    colors: [Color(0xFFFFF6E8), Color(0xFFF3D9B8)],
+    ink: Color(0xFF4B3323),
+    accent: Color(0xFFB7793F),
+    notes: ['nb_vanilla_pod', 'nb_sandalwood', 'nb_bergamot'],
+    phoneOnTop: true,
+  ),
+  PromoDesign(
+    id: '3_notes',
+    screen: 'detail',
+    headline: {
+      AppLang.ko: '탑·미들·베이스,\n향의 결을 그림으로',
+      AppLang.en: 'Top, heart and base\nnotes in pictures',
+      AppLang.ja: 'トップ・ミドル・ベース\n香りの重なりを絵で',
+    },
+    caption: {
+      AppLang.ko: '노트 피라미드와 메인 어코드를 한눈에',
+      AppLang.en: 'Note pyramid and main accords at a glance',
+      AppLang.ja: 'ノートピラミッドとメインアコードをひと目で',
+    },
+    colors: [Color(0xFFEAF4FB), Color(0xFFC6DDF0)],
+    ink: Color(0xFF22384D),
+    accent: Color(0xFF4F86B8),
+    notes: ['nb_bergamot', 'nb_jasmine', 'nb_musk_cotton'],
+    tilt: -4,
+  ),
+  PromoDesign(
+    id: '4_stats',
+    screen: 'stats',
+    headline: {
+      AppLang.ko: '내 향기 취향을\n한눈에',
+      AppLang.en: 'See your scent taste\nat a glance',
+      AppLang.ja: 'わたしの香りの好みが\nひと目でわかる',
+    },
+    caption: {
+      AppLang.ko: '자주 쓴 향수·노트·시간대 통계',
+      AppLang.en: 'Stats on your favourite perfumes and notes',
+      AppLang.ja: 'よく使う香水・ノート・時間帯を統計で',
+    },
+    colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
+    ink: Color(0xFF32264D),
+    accent: Color(0xFF7A5FB5),
+    notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
+    phoneOnTop: true,
+  ),
+  PromoDesign(
+    id: '5_collection',
+    screen: 'collection',
+    headline: {
+      AppLang.ko: '내 향수 컬렉션,\n남은 양까지 한곳에',
+      AppLang.en: 'Your perfume shelf,\nall in one place',
+      AppLang.ja: 'マイ香水コレクションを\nひとつにまとめて',
+    },
+    caption: {
+      AppLang.ko: '1,000종 카탈로그에서 찾거나 직접 등록',
+      AppLang.en: 'Pick from 1,000+ perfumes or add your own',
+      AppLang.ja: '1,000種以上から選ぶか、自分で登録',
+    },
+    colors: [Color(0xFFEFF6EA), Color(0xFFCBE0BE)],
+    ink: Color(0xFF2B3F27),
+    accent: Color(0xFF5E8E4E),
+    notes: ['nb_fig', 'nb_tea', 'nb_cedarwood'],
+    tilt: 4,
+  ),
+];
+
+class PromoPoster extends StatelessWidget {
+  const PromoPoster({
+    super.key,
+    required this.design,
+    required this.lang,
+    required this.target,
+    required this.screen,
+  });
+
+  final PromoDesign design;
+  final AppLang lang;
+  final PromoTarget target;
+  final Uint8List screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = target.size;
+    final w = size.width;
+    final h = size.height;
+    final u = w / 100; // 폭의 1%
+    final headlineFamily = lang == AppLang.en ? 'Montserrat' : promoBodyFamily;
+
+    // 폰: 화면 비율 390:844
+    final phoneW = w * (target == PromoTarget.play ? 0.66 : 0.74);
+    final phoneH = phoneW * 844 / 390;
+    final textBlockH = u * (target == PromoTarget.play ? 46 : 52);
+
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Logo(u: u, ink: design.ink, accent: design.accent),
+        SizedBox(height: u * 4.2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            design.headline[lang]!,
+            textAlign: TextAlign.center,
+            softWrap: false,
+            style: TextStyle(
+              fontFamily: headlineFamily,
+              fontSize: u * (lang == AppLang.en ? 7.4 : 8.2),
+              height: 1.22,
+              fontWeight: FontWeight.w700,
+              color: design.ink,
+              letterSpacing: lang == AppLang.en ? -u * 0.08 : -u * 0.12,
+            ),
+          ),
+        ),
+        SizedBox(height: u * 2.4),
+        Container(
+          constraints: BoxConstraints(maxWidth: u * 74),
+          padding: EdgeInsets.symmetric(horizontal: u * 3.2, vertical: u * 1.3),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(u * 5),
+            border: Border.all(color: design.accent.withValues(alpha: 0.28), width: u * 0.18),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              design.caption[lang]!,
+              textAlign: TextAlign.center,
+              softWrap: false,
+              style: TextStyle(
+                fontFamily: lang == AppLang.en ? 'Montserrat' : promoBodyFamily,
+                fontSize: u * 3.3,
+                fontWeight: FontWeight.w600,
+                color: design.accent,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final phone = Transform.rotate(
+      angle: design.tilt * math.pi / 180,
+      child: _Phone(width: phoneW, height: phoneH, screen: screen, u: u),
+    );
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQueryData(size: size),
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                // 배경: 그라데이션 + 수채화 번짐
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: design.colors,
+                      ),
+                    ),
+                  ),
+                ),
+                _Blob(
+                  left: -u * 22,
+                  top: h * 0.08,
+                  size: u * 70,
+                  color: Colors.white.withValues(alpha: 0.55),
+                ),
+                _Blob(
+                  left: u * 52,
+                  top: h * 0.42,
+                  size: u * 80,
+                  color: design.accent.withValues(alpha: 0.16),
+                ),
+                _Blob(
+                  left: -u * 30,
+                  top: h * 0.72,
+                  size: u * 76,
+                  color: Colors.white.withValues(alpha: 0.4),
+                ),
+                // 노트 그림 장식
+                for (var i = 0; i < design.notes.length; i++)
+                  Positioned(
+                    left: design.phoneOnTop
+                        ? [u * 3.5, u * 80, u * 1.0][i]
+                        : [u * 3.5, u * 80, u * 6][i],
+                    top: design.phoneOnTop
+                        ? [h * 0.63, h * 0.60, h * 0.925][i]
+                        : [h * 0.035, h * 0.30, h * 0.33][i],
+                    child: Transform.rotate(
+                      angle: [-0.25, 0.3, 0.18][i],
+                      child: Opacity(
+                        opacity: 0.9,
+                        child: Image.asset(
+                          'assets/notes/${design.notes[i]}.png',
+                          width: u * [15, 16, design.phoneOnTop ? 10.5 : 12][i],
+                          errorBuilder: (_, _, _) => const SizedBox(),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (design.phoneOnTop) ...[
+                  Positioned(
+                    left: (w - phoneW) / 2,
+                    top: h - textBlockH - u * 14 - phoneH,
+                    child: phone,
+                  ),
+                  Positioned(
+                    left: u * 6,
+                    right: u * 6,
+                    bottom: u * 9,
+                    height: textBlockH,
+                    child: Center(child: text),
+                  ),
+                ] else ...[
+                  Positioned(
+                    left: u * 6,
+                    right: u * 6,
+                    top: u * 9,
+                    height: textBlockH,
+                    child: Center(child: text),
+                  ),
+                  Positioned(left: (w - phoneW) / 2, top: textBlockH + u * 14, child: phone),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo({required this.u, required this.ink, required this.accent});
+
+  final double u;
+  final Color ink;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(u * 2.4),
+          child: Image.asset('assets/app_icon.png', width: u * 10, height: u * 10),
+        ),
+        SizedBox(width: u * 2.4),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'MY FRAGRANCE',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: u * 3.3,
+                fontWeight: FontWeight.w500,
+                letterSpacing: u * 0.7,
+                color: ink,
+                height: 1.1,
+              ),
+            ),
+            Text(
+              'Diary',
+              style: TextStyle(
+                fontFamily: 'Allura',
+                fontSize: u * 6.2,
+                color: accent,
+                height: 0.95,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Phone extends StatelessWidget {
+  const _Phone({required this.width, required this.height, required this.screen, required this.u});
+
+  final double width;
+  final double height;
+  final Uint8List screen;
+  final double u;
+
+  @override
+  Widget build(BuildContext context) {
+    final bezel = width * 0.022;
+    final radius = width * 0.13;
+    return Container(
+      width: width,
+      height: height,
+      padding: EdgeInsets.all(bezel),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1A1D),
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3A1F2A).withValues(alpha: 0.28),
+            blurRadius: u * 7,
+            offset: Offset(0, u * 2.6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius - bezel),
+        child: Image.memory(screen, fit: BoxFit.cover, filterQuality: FilterQuality.high),
+      ),
+    );
+  }
+}
+
+class _Blob extends StatelessWidget {
+  const _Blob({required this.left, required this.top, required this.size, required this.color});
+
+  final double left;
+  final double top;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: left,
+      top: top,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      ),
+    );
+  }
+}

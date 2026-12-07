@@ -93,6 +93,7 @@ class WeatherSnapshot {
   String get summaryBadge => tr(
     '${tempC.round()}° · ${kind.label} · 습도 $humidity%',
     '${tempC.round()}° · ${kind.label} · humidity $humidity%',
+    '${tempC.round()}° · ${kind.label} · 湿度$humidity%',
   );
 }
 
@@ -134,18 +135,7 @@ class _WeatherProfile {
 final Expando<_WeatherProfile> _weatherProfileCache = Expando<_WeatherProfile>('weatherProfile');
 
 const _kWarmDeepKws = ['우디', '오드', '앰버', '바닐라', '통카', '스파이시', '가죽', '샌달우드', '체리', '인센스'];
-const _kFreshCitrusKws = [
-  '시트러스',
-  '레몬',
-  '베르가못',
-  '씨 솔트',
-  '아로마틱',
-  '그린',
-  '무화과',
-  '배',
-  '파인애플',
-  '세이지',
-];
+const _kFreshCitrusKws = ['시트러스', '레몬', '베르가못', '씨 솔트', '아로마틱', '그린', '무화과', '배', '파인애플', '세이지'];
 const _kCleanMuskKws = ['머스크', '알데하이드', '비누', '린넨', '화이트', '아이리스', '코튼'];
 const _kFloralKws = ['플로럴', '장미', '프리지아', '자스민', '라벤더', '바이올렛', '꽃'];
 const _kRainyWoodyKws = ['우디', '샌달우드', '오드', '자작나무'];
@@ -188,6 +178,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         reason = tr(
           '쌀쌀한 ${weather.tempC.round()}°에 따뜻한 우디·앰버가 오래 남아요',
           'Warm woods and amber linger in the chilly ${weather.tempC.round()}°',
+          '肌寒い${weather.tempC.round()}°に、あたたかいウッディ・アンバーが長く残ります',
         );
       }
       if (p.concentration == Concentration.extrait || p.concentration == Concentration.parfum) {
@@ -214,6 +205,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         reason = tr(
           '더운 ${weather.tempC.round()}°에 맑은 시트러스·그린이 산뜻해요',
           'Clear citrus and greens feel fresh in the hot ${weather.tempC.round()}°',
+          '暑い${weather.tempC.round()}°に、澄んだシトラス・グリーンが爽やかです',
         );
       }
       if (isCleanMusk) {
@@ -237,6 +229,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         reason = tr(
           '선선한 ${weather.tempC.round()}° 바람에 꽃향이 기분 좋게 퍼져요',
           'Flowers spread nicely on a cool ${weather.tempC.round()}° breeze',
+          '涼しい${weather.tempC.round()}°の風に、花の香りが心地よく広がります',
         );
       }
       if (isFreshCitrus) {

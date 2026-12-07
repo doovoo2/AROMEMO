@@ -239,7 +239,11 @@ class PerfumeImage extends ConsumerWidget {
             bytes,
             fit: BoxFit.cover,
             gaplessPlayback: true,
-            semanticLabel: tr('${perfume.name} 내 병 사진', 'Photo of my ${perfume.name} bottle'),
+            semanticLabel: tr(
+              '${perfume.name} 내 병 사진',
+              'Photo of my ${perfume.name} bottle',
+              '${perfume.name} のマイボトル写真',
+            ),
             errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
           ),
         ),
@@ -283,6 +287,7 @@ class PerfumeImage extends ConsumerWidget {
                 semanticLabel: tr(
                   '${perfume.brandKo} ${perfume.nameKo} 향수병',
                   '${perfume.brand} ${perfume.name} perfume bottle',
+                  '${perfume.brand} ${perfume.name} の香水ボトル',
                 ),
                 errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
               ),

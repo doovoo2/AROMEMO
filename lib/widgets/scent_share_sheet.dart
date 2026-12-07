@@ -389,7 +389,10 @@ class _LogPoster9x16 extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3.5,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: palette.accent.withValues(alpha: 0.82),
                                       borderRadius: BorderRadius.circular(999),
@@ -406,7 +409,11 @@ class _LogPoster9x16 extends StatelessWidget {
                                       ],
                                     ),
                                     child: Text(
-                                      tr('${log.total}회 분사', '${log.total} sprays'),
+                                      tr(
+                                        '${log.total}회 분사',
+                                        '${log.total} sprays',
+                                        '${log.total}プッシュ',
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w800,
@@ -451,7 +458,11 @@ class _LogPoster9x16 extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
-                                      tr('${log.total}회 분사', '${log.total} sprays'),
+                                      tr(
+                                        '${log.total}회 분사',
+                                        '${log.total} sprays',
+                                        '${log.total}プッシュ',
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
@@ -597,11 +608,7 @@ class _LogPoster9x16 extends StatelessWidget {
 
 /// 9:16 월간 향기 결산(Wrapped) 포스터.
 class _StatsPoster9x16 extends StatelessWidget {
-  const _StatsPoster9x16({
-    required this.report,
-    required this.avatar,
-    required this.palette,
-  });
+  const _StatsPoster9x16({required this.report, required this.avatar, required this.palette});
 
   final ScentStatsReport report;
   final Avatar avatar;
@@ -639,21 +646,13 @@ class _StatsPoster9x16 extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               report.periodTitle,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: palette.ink,
-              ),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: palette.ink),
             ),
             const SizedBox(height: 10),
             // 아바타 + 핵심 수치 3종
             Row(
               children: [
-                SizedBox(
-                  width: 78,
-                  height: 126,
-                  child: AvatarView(avatar: avatar, ground: true),
-                ),
+                SizedBox(width: 78, height: 126, child: AvatarView(avatar: avatar, ground: true)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -661,7 +660,11 @@ class _StatsPoster9x16 extends StatelessWidget {
                     children: [
                       _PosterKpi(
                         label: tr('총 분사 횟수', 'Total sprays'),
-                        value: tr('${report.totalSprays}회', '${report.totalSprays}'),
+                        value: tr(
+                          '${report.totalSprays}회',
+                          '${report.totalSprays}',
+                          '${report.totalSprays}回',
+                        ),
                         ink: palette.ink,
                         soft: palette.inkSoft,
                       ),
@@ -671,6 +674,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                         value: tr(
                           '${report.activeDays}일 · ${report.totalLogs}건',
                           '${report.activeDays}d · ${report.totalLogs} logs',
+                          '${report.activeDays}日 · ${report.totalLogs}件',
                         ),
                         ink: palette.ink,
                         soft: palette.inkSoft,
@@ -681,6 +685,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                         value: tr(
                           '${report.uniquePerfumes}종 · ${report.layeredLogs}회',
                           '${report.uniquePerfumes} · ${report.layeredLogs} layered',
+                          '${report.uniquePerfumes}種 · レイヤリング${report.layeredLogs}回',
                         ),
                         ink: palette.ink,
                         soft: palette.inkSoft,
@@ -821,7 +826,11 @@ class _StatsPoster9x16 extends StatelessWidget {
                                           ),
                                         ),
                                         Text(
-                                          tr('${top3[i].wearCount}회', '${top3[i].wearCount}×'),
+                                          tr(
+                                            '${top3[i].wearCount}회',
+                                            '${top3[i].wearCount}×',
+                                            '${top3[i].wearCount}回',
+                                          ),
                                           style: TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w700,
@@ -941,8 +950,14 @@ class _PosterKpi extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: soft)),
-        Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: ink)),
+        Text(
+          label,
+          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: soft),
+        ),
+        Text(
+          value,
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: ink),
+        ),
       ],
     );
   }

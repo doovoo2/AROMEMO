@@ -211,7 +211,11 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                 children: [
                   for (final e in extraSpots)
                     _ExtraBadge(
-                      label: tr('${e.spot.label} 위 가볍게', 'A light mist on ${trData(e.spot.label)}'),
+                      label: tr(
+                        '${e.spot.label} 위 가볍게',
+                        'A light mist on ${trData(e.spot.label)}',
+                        '${trData(e.spot.label)}に軽く',
+                      ),
                       accent: widget.accent,
                       emphasized: widget.focusedSpotIndex == e.index,
                     ),

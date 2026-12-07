@@ -28,7 +28,7 @@ Future<void> main() async {
     ]) {
       final fontLicense = await rootBundle.loadString('assets/licenses/$file');
       yield LicenseEntryWithLineBreaks([
-        tr('$name · 로고 글씨', '$name · logo lettering'),
+        tr('$name · 로고 글씨', '$name · logo lettering', '$name · ロゴ文字'),
       ], fontLicense);
     }
     final photos = await rootBundle.loadString('assets/licenses/sample_photos_CREDITS.txt');

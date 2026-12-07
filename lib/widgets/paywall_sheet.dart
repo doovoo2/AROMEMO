@@ -44,6 +44,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       tr(
         'My Fragrance Diary PRO (${_selected.label})가 활성화되었어요!',
         'My Fragrance Diary PRO (${_selected.label}) activated!',
+        'My Fragrance Diary PRO（${_selected.label}）が有効になりました！',
       ),
     );
     Navigator.of(context).pop(true);

@@ -238,7 +238,11 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
         final width = constraints.maxWidth;
         return Semantics(
           container: true,
-          label: tr('기록 다이어리 ${_shown + 1}/$count쪽', 'Diary page ${_shown + 1}/$count'),
+          label: tr(
+            '기록 다이어리 ${_shown + 1}/$count쪽',
+            'Diary page ${_shown + 1}/$count',
+            '記録ダイアリー ${_shown + 1}/$countページ',
+          ),
           onIncrease: _canTurn(1) ? () => turn(1) : null,
           onDecrease: _canTurn(-1) ? () => turn(-1) : null,
           child: GestureDetector(

@@ -146,7 +146,11 @@ ExternalLink? officialWebsiteFor(Perfume p) {
   final uri = Uri.parse(url);
   final hostLabel = uri.host.replaceFirst(RegExp(r'^www\.'), '');
   return ExternalLink(
-    name: tr('${p.brandLocal} 공식 홈페이지', '${p.brandLocal} Official Website'),
+    name: tr(
+      '${p.brandLocal} 공식 홈페이지',
+      '${p.brandLocal} Official Website',
+      '${p.brandLocal} 公式サイト',
+    ),
     uri: uri,
     caption: hostLabel,
   );

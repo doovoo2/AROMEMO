@@ -40,10 +40,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     final pro = ref.read(proProvider);
     final current = ref.read(collectionProvider);
     if (!pro.canAddToCollection(current, p.id)) {
-      final unlocked = await showPaywallSheet(
-        context,
-        trigger: PaywallFeature.unlimitedCollection,
-      );
+      final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
       if (!unlocked || !mounted) return;
     }
     ref.read(collectionProvider.notifier).add(p.id);
@@ -52,7 +49,11 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     } else {
       showAppToast(
         context,
-        tr('내 컬렉션에 담았어요 · ${p.nameLocal}', 'Added to my collection · ${p.nameLocal}'),
+        tr(
+          '내 컬렉션에 담았어요 · ${p.nameLocal}',
+          'Added to my collection · ${p.nameLocal}',
+          'マイコレクションに追加しました · ${p.nameLocal}',
+        ),
       );
     }
   }
@@ -108,7 +109,11 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 10, left: 4),
                       child: Text(
-                        tr('검색 결과 ${results.length}개', '${results.length} results'),
+                        tr(
+                          '검색 결과 ${results.length}개',
+                          '${results.length} results',
+                          '検索結果 ${results.length}件',
+                        ),
                         style: theme.textTheme.labelLarge?.copyWith(color: muted),
                       ),
                     ),
@@ -181,7 +186,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                             label: Text(
                               q.isEmpty
                                   ? tr('직접 등록하기', 'Add it myself')
-                                  : tr('‘$q’ 직접 등록하기', "Add '$q' myself"),
+                                  : tr('‘$q’ 직접 등록하기', "Add '$q' myself", '「$q」を自分で登録'),
                             ),
                           ),
                         ),

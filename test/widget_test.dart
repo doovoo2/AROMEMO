@@ -341,17 +341,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·98개 브랜드 1,018종 향수 에셋이 모두 존재한다', () {
+    test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·98개 브랜드 1,017종 향수 에셋이 모두 존재한다', () {
       expect(SignatureWatercolorLayerSet.all.length, 55);
       expect(WcStylePreset.all.length, 132);
       expect(WcHairstyle.all.length, 10);
       expect(WcStyleCategory.femaleCategories.length, 6);
-      expect(sampleCatalog.length, 1018);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 1018);
+      expect(sampleCatalog.length, 1017);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 1017);
       expect(sampleCatalog.map((p) => p.brand).toSet().length, 98);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 500);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 367);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 151);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 150);
       for (final cat in WcStyleCategory.femaleCategories) {
         expect(WcStylePreset.forCategory(cat).length, 20, reason: cat.label);
         for (final p in WcStylePreset.forCategory(cat)) {

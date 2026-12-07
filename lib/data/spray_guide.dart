@@ -136,6 +136,7 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
         ? tr(
             '$note 시트러스 계열은 옷에 1회 더하면 오래가요.',
             '$note Citrus scents last longer with one extra spray on clothes.',
+            '$note シトラス系は服に1回足すと長持ちします。',
           )
         : note,
   );

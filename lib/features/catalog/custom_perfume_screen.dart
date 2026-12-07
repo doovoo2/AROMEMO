@@ -127,16 +127,20 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     final pro = ref.read(proProvider);
     final current = ref.read(collectionProvider);
     if (!pro.canAddToCollection(current, perfume.id)) {
-      final unlocked = await showPaywallSheet(
-        context,
-        trigger: PaywallFeature.unlimitedCollection,
-      );
+      final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
       if (!unlocked || !mounted) return;
     }
     ref.read(customPerfumesProvider.notifier).add(perfume);
     ref.read(collectionProvider.notifier).add(perfume.id);
     HapticFeedback.mediumImpact();
-    showAppToast(context, tr('직접 등록했어요 · ${perfume.nameLocal}', 'Added · ${perfume.nameLocal}'));
+    showAppToast(
+      context,
+      tr(
+        '직접 등록했어요 · ${perfume.nameLocal}',
+        'Added · ${perfume.nameLocal}',
+        '登録しました · ${perfume.nameLocal}',
+      ),
+    );
     Navigator.of(context).pop(perfume.id);
   }
 

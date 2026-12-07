@@ -389,6 +389,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                             tr(
                               '${trData(avatar.nickname)}의 향기로운 오늘',
                               "${trData(avatar.nickname)}'s fragrant day",
+                              '${trData(avatar.nickname)}の香る今日',
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -412,6 +413,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                           : tr(
                                               '${widget.sessions}번 기록 · 총 ${widget.total}회',
                                               '${widget.sessions} logs · ${widget.total} sprays in total',
+                                              '${widget.sessions}回記録 · 合計${widget.total}回',
                                             ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -645,6 +647,7 @@ class _WeatherTop3Card extends StatelessWidget {
                       tr(
                         '습도 ${weather.humidity}% · ${picks.first.reason}',
                         'Humidity ${weather.humidity}% · ${picks.first.reason}',
+                        '湿度${weather.humidity}% · ${picks.first.reason}',
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -831,7 +834,7 @@ class _WeatherPickTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadii.chip),
                   ),
                   child: Text(
-                    tr('${pick.rank}위', '#${pick.rank}'),
+                    tr('${pick.rank}위', '#${pick.rank}', '${pick.rank}位'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
@@ -1067,7 +1070,11 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
     showAppToast(
       context,
       ok
-          ? tr('${w.locationName} 날씨로 새로 고쳤어요', 'Weather updated for ${w.locationName}')
+          ? tr(
+              '${w.locationName} 날씨로 새로 고쳤어요',
+              'Weather updated for ${w.locationName}',
+              '${w.locationName}の天気に更新しました',
+            )
           : tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon"),
       icon: ok ? Icons.my_location_rounded : Icons.cloud_off_rounded,
     );

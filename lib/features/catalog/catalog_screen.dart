@@ -37,7 +37,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   static const viewModeKey = 'catalog_list_view_v1';
   late bool _listView = ref.read(sharedPreferencesProvider).getBool(viewModeKey) ?? false;
 
-  // 1,018종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
+  // 1,017종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
   Object? _cachedKey;
   late _CatalogComputed _cached;
 
@@ -143,6 +143,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final segmentFont = theme.textTheme.labelLarge?.fontFamily;
     final collection = ref.watch(collectionProvider);
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
@@ -169,15 +170,21 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             title: tr('향수', 'Perfumes'),
             showBrandHeader: true,
             subtitle: _filter == 1
-                ? tr('내 컬렉션 ${scopedItems.length}종', '${scopedItems.length} in my collection')
+                ? tr(
+                    '내 컬렉션 ${scopedItems.length}종',
+                    '${scopedItems.length} in my collection',
+                    'マイコレクション ${scopedItems.length}種',
+                  )
                 : (customCount == 0
                       ? tr(
                           '국내 인기 $brandCount개 브랜드 · ${catalog.length}종',
                           '$brandCount popular brands · ${catalog.length} perfumes',
+                          '人気$brandCountブランド · ${catalog.length}種',
                         )
                       : tr(
                           '카탈로그 ${catalog.length - customCount}종 · 직접 등록 $customCount종',
                           '${catalog.length - customCount} in catalog · $customCount added by me',
+                          'カタログ ${catalog.length - customCount}種 · 自分で登録 $customCount種',
                         )),
             topPadding: MediaQuery.paddingOf(context).top,
             trailing: Row(
@@ -227,6 +234,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         ],
                         selectedIndex: _filter,
                         onSegmentSelected: _setFilterTab,
+                        // 이 위젯은 글꼴을 물려받지 않으므로 앱 글꼴을 직접 넘깁니다.
+                        selectedTextStyle: TextStyle(fontFamily: segmentFont),
+                        unselectedTextStyle: TextStyle(fontFamily: segmentFont),
                         quality: quality,
                       ),
                     ),
@@ -247,7 +257,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                   },
                                 )
                               : Text(
-                                  tr('$shownCount종', '$shownCount perfumes'),
+                                  tr('$shownCount종', '$shownCount perfumes', '$shownCount種'),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                                     fontWeight: FontWeight.w600,
@@ -368,7 +378,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     label: Text(
                       _query.trim().isEmpty
                           ? tr('향수 추가하기', 'Add a perfume')
-                          : tr('‘${_query.trim()}’ 직접 등록하기', "Add '${_query.trim()}' myself"),
+                          : tr(
+                              '‘${_query.trim()}’ 직접 등록하기',
+                              "Add '${_query.trim()}' myself",
+                              '「${_query.trim()}」を自分で登録',
+                            ),
                     ),
                   ),
                 ],
@@ -857,7 +871,7 @@ class _ChipPager extends StatelessWidget {
         for (var n = start; n < start + shown; n++) ...[
           _PagerButton(
             text: '${n + 1}',
-            semanticLabel: tr('${n + 1}쪽', 'Page ${n + 1}'),
+            semanticLabel: tr('${n + 1}쪽', 'Page ${n + 1}', '${n + 1}ページ'),
             selected: n == page,
             onTap: () => onSelect(n),
           ),
@@ -988,7 +1002,7 @@ class _GroupHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.chip),
             ),
             child: Text(
-              tr('$count종', '$count'),
+              tr('$count종', '$count', '$count種'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: accent,
                 fontWeight: FontWeight.w700,

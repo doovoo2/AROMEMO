@@ -105,10 +105,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 onChanged: (i) async {
                   final next = StatsRange.values[i];
                   if (pro.isStatsLocked(next)) {
-                    final unlocked = await showPaywallSheet(
-                      context,
-                      trigger: PaywallFeature.stats,
-                    );
+                    final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.stats);
                     if (unlocked && mounted) {
                       setState(() => _range = next);
                     }
@@ -151,7 +148,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _StatKpiTile(
-                      label: tr('레이어링', 'Layered'),
+                      label: tr('레이어링', 'Layered', '重ね付け'),
                       value: '${report.layeredLogs}',
                       unit: tr('회', ''),
                       accent: accent,
@@ -165,7 +162,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      Icon(Icons.auto_graph_rounded, size: 36, color: accent.withValues(alpha: 0.6)),
+                      Icon(
+                        Icons.auto_graph_rounded,
+                        size: 36,
+                        color: accent.withValues(alpha: 0.6),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         tr('이 기간에 남긴 분사 기록이 아직 없어요.', 'No spray logs in this period yet.'),
@@ -375,7 +376,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    tr('${stat.wearCount}회', '${stat.wearCount}×'),
+                                    tr(
+                                      '${stat.wearCount}회',
+                                      '${stat.wearCount}×',
+                                      '${stat.wearCount}回',
+                                    ),
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: accent,
@@ -416,6 +421,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                               label: tr(
                                 '주요 시점 · ${report.topOccasion!.label}',
                                 'Peak · ${report.topOccasion!.label}',
+                                'よく使うタイミング · ${report.topOccasion!.label}',
                               ),
                               color: accent,
                             ),
@@ -566,7 +572,7 @@ class _WeeklyDayRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    tr('${day.sprayCount}회', '${day.sprayCount}×'),
+                    tr('${day.sprayCount}회', '${day.sprayCount}×', '${day.sprayCount}回'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: muted,

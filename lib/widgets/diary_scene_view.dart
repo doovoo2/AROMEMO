@@ -227,6 +227,7 @@ class DiarySceneView extends StatelessWidget {
       label: tr(
         '${spec.place.label}에서 향수를 뿌린 ${trData(avatar.nickname)}',
         '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
+        '${spec.place.label}で香水をつけた${trData(avatar.nickname)}',
       ),
       child: RepaintBoundary(child: content),
     );
@@ -326,7 +327,11 @@ class SceneBackdrop extends StatelessWidget {
     final wash = Theme.of(context).colorScheme.surface;
     return Semantics(
       image: true,
-      label: tr('${spec.place.label} 배경', '${spec.place.label} background'),
+      label: tr(
+        '${spec.place.label} 배경',
+        '${spec.place.label} background',
+        '${spec.place.label}の背景',
+      ),
       child: RepaintBoundary(
         child: watercolor
             ? ClipRRect(

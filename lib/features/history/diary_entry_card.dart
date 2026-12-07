@@ -311,7 +311,7 @@ class _CountStamp extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.85), width: 1.8),
         ),
         child: Text(
-          tr('$total회', '×$total'),
+          tr('$total회', '×$total', '$total回'),
           style: TextStyle(
             fontFamily: 'NanumPen',
             fontSize: 19,

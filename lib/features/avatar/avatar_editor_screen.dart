@@ -245,7 +245,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     HapticFeedback.mediumImpact();
     showAppToast(
       context,
-      tr('${trData(avatar.nickname)}의 아바타를 저장했어요', "Saved ${trData(avatar.nickname)}'s avatar"),
+      tr(
+        '${trData(avatar.nickname)}의 아바타를 저장했어요',
+        "Saved ${trData(avatar.nickname)}'s avatar",
+        '${trData(avatar.nickname)}のアバターを保存しました',
+      ),
     );
     Navigator.of(context).pop();
   }
@@ -349,6 +353,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                       tr(
                                         '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
                                         '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
+                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length}種',
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -367,6 +372,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                         return tr(
                                           '총 $totalLooks룩 · 앞·뒤',
                                           '$totalLooks looks in all · front and back',
+                                          '全$totalLooksルック · 前・後ろ',
                                         );
                                       }(),
                                       maxLines: 1,
@@ -412,6 +418,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                           : tr(
                                               '헤어스타일 · ${WcHairstyle.all.length + 1}종',
                                               'Hairstyles · ${WcHairstyle.all.length + 1}',
+                                              'ヘアスタイル · ${WcHairstyle.all.length + 1}種',
                                             ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -957,7 +964,9 @@ class _ViewRailButton extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                color: selected
+                    ? Colors.white
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.72),
               ),
             ),
           ),

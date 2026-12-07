@@ -221,6 +221,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         tr(
           '향수를 바꿔서 ${_nameOf(prev)}의 횟수를 초기화했어요 · 되돌리기로 복구할 수 있어요',
           'Switched perfume · ${_nameOf(prev)} sprays were cleared (Undo brings them back)',
+          '香水を切り替えたため${_nameOf(prev)}の回数をリセットしました · 「元に戻す」で復元できます',
         ),
         icon: Icons.restart_alt_rounded,
       );
@@ -247,6 +248,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       tr(
         '지금 뿌리는 향수: ${_nameOf(id)} · 부위를 탭하면 이 향수로 셉니다',
         'Now spraying ${_nameOf(id)} · taps count for this perfume',
+        '今つけている香水：${_nameOf(id)} · 部位をタップするとこの香水で数えます',
       ),
       icon: Icons.layers_rounded,
     );
@@ -289,7 +291,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     HapticFeedback.mediumImpact();
     showAppToast(
       context,
-      tr('내 조합에 저장했어요 · ${_comboLabel(saved)}', 'Saved to my combos · ${_comboLabel(saved)}'),
+      tr(
+        '내 조합에 저장했어요 · ${_comboLabel(saved)}',
+        'Saved to my combos · ${_comboLabel(saved)}',
+        'マイレイヤリングに保存しました · ${_comboLabel(saved)}',
+      ),
       icon: Icons.bookmark_added_rounded,
     );
   }
@@ -333,8 +339,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
           ? tr(
               '‘${_comboLabel(c)}’ 조합을 불러왔어요 · 부위·횟수도 채웠어요',
               'Loaded ‘${_comboLabel(c)}’ with its spray spots',
+              '「${_comboLabel(c)}」を読み込みました · 部位・回数も入力しました',
             )
-          : tr('‘${_comboLabel(c)}’ 조합을 불러왔어요', 'Loaded ‘${_comboLabel(c)}’'),
+          : tr(
+              '‘${_comboLabel(c)}’ 조합을 불러왔어요',
+              'Loaded ‘${_comboLabel(c)}’',
+              '「${_comboLabel(c)}」を読み込みました',
+            ),
       icon: Icons.layers_rounded,
     );
   }
@@ -419,7 +430,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         ref.read(layeringCombosProvider.notifier).remove(c.id);
         showAppToast(
           context,
-          tr('‘${_comboLabel(c)}’ 조합을 지웠어요', 'Deleted ‘${_comboLabel(c)}’'),
+          tr(
+            '‘${_comboLabel(c)}’ 조합을 지웠어요',
+            'Deleted ‘${_comboLabel(c)}’',
+            '「${_comboLabel(c)}」を削除しました',
+          ),
           icon: Icons.delete_outline_rounded,
         );
     }
@@ -456,6 +471,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         tr(
           '한 번에 최대 ${SprayLog.maxTotalSprays}회까지 기록할 수 있어요',
           'Up to ${SprayLog.maxTotalSprays} sprays per log',
+          '1回の記録は最大${SprayLog.maxTotalSprays}回までです',
         ),
         icon: Icons.info_outline_rounded,
       );
@@ -484,6 +500,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
           tr(
             '여기엔 ${_nameOf(_activeKey)} 뿌린 횟수가 없어요 · 위에서 향수를 바꿔 빼 주세요',
             'No ${_nameOf(_activeKey)} sprays here · switch the perfume above to remove',
+            'ここには${_nameOf(_activeKey)}の回数がありません · 上で香水を切り替えて減らしてください',
           ),
           icon: Icons.info_outline_rounded,
         );
@@ -642,7 +659,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
               '기록했어요 · ${perPerfume.map((e) => '${e.$1} ${e.$2}회').join(' · ')}',
               'Logged · ${perPerfume.map((e) => '${e.$1} ×${e.$2}').join(' · ')}',
             )
-          : tr('기록했어요 · $name ${log.total}회', 'Logged · $name ×${log.total}'),
+          : tr(
+              '기록했어요 · $name ${log.total}회',
+              'Logged · $name ×${log.total}',
+              '記録しました · $name ${log.total}回',
+            ),
     );
     Navigator.of(context).pop();
   }
@@ -944,7 +965,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: _RecordCategoryChip(
-                      label: tr('전체 ${searchedOwned.length}', 'All ${searchedOwned.length}'),
+                      label: tr(
+                        '전체 ${searchedOwned.length}',
+                        'All ${searchedOwned.length}',
+                        'すべて ${searchedOwned.length}',
+                      ),
                       selected: activeCategoryFilter == null,
                       accent: accent,
                       onTap: () {
@@ -1261,7 +1286,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
           ? tr('향수를 먼저 골라 주세요', 'Pick a perfume first')
           : (_total == 0
                 ? tr('부위를 탭해 횟수를 더하세요', 'Tap a spot to add sprays')
-                : tr('저장 · 총 $_total회', 'Save · $_total sprays')),
+                : tr('저장 · 총 $_total회', 'Save · $_total sprays', '保存 · 合計$_total回')),
       onTap: _save,
     );
 
@@ -1575,7 +1600,7 @@ class _SelectedSummary extends StatelessWidget {
             ),
           ),
           Text(
-            tr('권장 ${guide.rangeLabel}', 'Suggested ${guide.rangeLabel}'),
+            tr('권장 ${guide.rangeLabel}', 'Suggested ${guide.rangeLabel}', '目安 ${guide.rangeLabel}'),
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.primary,
               fontWeight: FontWeight.w700,
@@ -1795,6 +1820,7 @@ class _SprayingChip extends StatelessWidget {
       label: tr(
         '${entry.ordinal}번 ${entry.name}, ${entry.total}회',
         'Perfume ${entry.ordinal} ${entry.name}, ${entry.total} sprays',
+        '${entry.ordinal}番 ${entry.name}、${entry.total}回',
       ),
       excludeSemantics: true,
       child: Pressable(
@@ -1828,7 +1854,7 @@ class _SprayingChip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                tr('${entry.total}회', '×${entry.total}'),
+                tr('${entry.total}회', '×${entry.total}', '${entry.total}回'),
                 style: theme.textTheme.labelMedium?.copyWith(color: c, fontWeight: FontWeight.w800),
               ),
             ],
@@ -2060,7 +2086,11 @@ class _PartStepper extends StatelessWidget {
               canPlus ? onPlus : null,
               canPlus
                   ? tr('1회 더하기', 'One more spray')
-                  : tr('최대 ${SprayLog.maxTotalSprays}회', 'Max ${SprayLog.maxTotalSprays} sprays'),
+                  : tr(
+                      '최대 ${SprayLog.maxTotalSprays}회',
+                      'Max ${SprayLog.maxTotalSprays} sprays',
+                      '最大${SprayLog.maxTotalSprays}回',
+                    ),
             ),
           ],
         ),
@@ -2130,7 +2160,7 @@ class _ExtraCounter extends StatelessWidget {
               _CountSegments(segments: segments!)
             else
               Text(
-                on ? tr('$count회', '×$count') : '+',
+                on ? tr('$count회', '×$count', '$count回') : '+',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: accent,
                   fontWeight: FontWeight.w800,
@@ -2349,6 +2379,7 @@ class _DiaryStep extends StatelessWidget {
             hintText: tr(
               '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
               "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
+              '今日の香りの印象を${SprayLog.memoMaxLength}文字以内で残しましょう',
             ),
             filled: true,
             fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
@@ -2744,7 +2775,11 @@ class _MyCombosState extends State<_MyCombos> {
             for (final c in shown)
               Semantics(
                 button: true,
-                label: tr('내 조합 ${widget.labelOf(c)} 불러오기', 'Load my combo ${widget.labelOf(c)}'),
+                label: tr(
+                  '내 조합 ${widget.labelOf(c)} 불러오기',
+                  'Load my combo ${widget.labelOf(c)}',
+                  'マイレイヤリング ${widget.labelOf(c)} を読み込む',
+                ),
                 excludeSemantics: true,
                 child: Pressable(
                   onTap: () => widget.onApply(c),
@@ -2775,7 +2810,7 @@ class _MyCombosState extends State<_MyCombos> {
                         if (c.hasPattern) ...[
                           const SizedBox(width: 4),
                           Text(
-                            tr('${c.total}회', '×${c.total}'),
+                            tr('${c.total}회', '×${c.total}', '${c.total}回'),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: accent,
                               fontWeight: FontWeight.w800,
@@ -2791,7 +2826,7 @@ class _MyCombosState extends State<_MyCombos> {
               ActionChip(
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                label: Text(tr('$hidden개 더 보기', '$hidden more')),
+                label: Text(tr('$hidden개 더 보기', '$hidden more', 'あと$hidden件を表示')),
                 onPressed: () => setState(() => _expanded = true),
               ),
           ],
@@ -2889,6 +2924,7 @@ class _ComboNameDialogState extends State<_ComboNameDialog> {
                 tr(
                   '뿌린 부위·횟수도 함께 저장 (총 ${widget.sprayTotal}회)',
                   'Also save spray spots (${widget.sprayTotal} total)',
+                  'つけた部位・回数も一緒に保存（合計${widget.sprayTotal}回）',
                 ),
               ),
             ),

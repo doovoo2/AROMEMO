@@ -81,6 +81,37 @@ const _moodTemplatesEn = <String, String>{
   '피곤함': 'A tired but {adj} day, like {n}',
 };
 
+/// 일본어 화면용: 노트 계열마다 꾸밈말 두 가지('…な/…い' 꼴).
+const _kindWordsJa = <NoteKind, List<String>>{
+  NoteKind.citrus: ['爽やかな', 'みずみずしい'],
+  NoteKind.fruity: ['ジューシーな', '甘い'],
+  NoteKind.floral: ['華やかな', '上品な'],
+  NoteKind.green: ['みずみずしい', '若々しい'],
+  NoteKind.herbal: ['すっきりした', '清々しい'],
+  NoteKind.spicy: ['ぴりっとした', '刺激的な'],
+  NoteKind.woody: ['落ち着いた', '穏やかな'],
+  NoteKind.smoky: ['深みのある', '奥ゆかしい'],
+  NoteKind.amber: ['あたたかい', 'ぬくもりのある'],
+  NoteKind.sweet: ['甘い', 'とろける'],
+  NoteKind.musk: ['やわらかな', 'ふんわりした'],
+  NoteKind.aquatic: ['涼やかな', '澄んだ'],
+  NoteKind.leather: ['粋な', '凛とした'],
+  NoteKind.other: ['ほのかな', '穏やかな'],
+};
+
+/// 일본어 화면용 기분 태그 → 문장 틀. {n}=노트, {adj}=꾸밈말.
+const _moodTemplatesJa = <String, String>{
+  '설레임': '{adj}{n}にときめく日',
+  '행복함': '{adj}{n}で幸せな日',
+  '차분함': '{adj}{n}と静かな日',
+  '상쾌함': '{adj}{n}で爽快な日',
+  '자신감': '{adj}{n}で自信の日',
+  '힐링': '{adj}{n}でひと休みの日',
+  '우울함': '{n}がそっと寄り添う日',
+  '외로움': '{n}がそばにいる日',
+  '피곤함': 'お疲れでも{adj}{n}の日',
+};
+
 /// 하루치 기록 [logs]로 한 줄을 만듭니다. 향수를 찾을 수 없거나 기록이 없으면 null.
 DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfumeOf) {
   if (logs.isEmpty) return null;
@@ -113,6 +144,14 @@ DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfum
       }
     }
     if (mood != null) break;
+  }
+
+  if (L.isJa) {
+    final word = _kindWordsJa[kind]![(seed ~/ 2) % 2];
+    final text = (_moodTemplatesJa[mood] ?? '{adj}{n}の一日')
+        .replaceAll('{n}', trData(note))
+        .replaceAll('{adj}', word);
+    return DayPhrase(text: text, note: note, kind: kind, mood: mood);
   }
 
   if (L.isEn) {

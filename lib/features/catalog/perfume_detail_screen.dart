@@ -366,7 +366,8 @@ class _TitleBlock extends StatelessWidget {
             children: [
               _GenderBadge(gender: gender),
               _Tag(perfume.concentration.label),
-              if (perfume.year > 0) _Tag(tr('${perfume.year}년', '${perfume.year}')),
+              if (perfume.year > 0)
+                _Tag(tr('${perfume.year}년', '${perfume.year}', '${perfume.year}年')),
               if (perfume.family.isNotEmpty) _Tag(perfume.familyLocal),
               if (perfume.isCustom) _Tag(tr('직접 등록', 'Added by me'), subtle: true),
             ],
@@ -811,6 +812,7 @@ class _CustomActions extends ConsumerWidget {
               ? tr(
                   '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라지고 되돌릴 수 없어요.',
                   "'${perfume.nameLocal}' will be removed from the perfume list and your collection. This can't be undone.",
+                  '「${perfume.nameLocal}」が香水リストとコレクションから消え、元に戻せません。',
                 )
               : tr(
                   '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
@@ -943,6 +945,7 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                       tr(
                         '${widget.perfume.concentration.short} 권장',
                         '${widget.perfume.concentration.short} guide',
+                        '${widget.perfume.concentration.short}の目安',
                       ),
                       subtle: true,
                     ),
@@ -1157,6 +1160,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
       forecast = tr(
         '이 속도면 ${runOutDateLabel(runOut, now)} 다 써요 · ${runOutAfterLabel(runOut, now)}',
         'At this pace it runs out ${runOutDateLabel(runOut, now)} · ${runOutAfterLabel(runOut, now)}',
+        'このペースなら${runOutDateLabel(runOut, now)}に使い切ります · ${runOutAfterLabel(runOut, now)}',
       );
     } else if (supply.logCount == 0) {
       forecast = tr(
@@ -1213,6 +1217,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
               label: tr(
                 '남은 분사 약 ${supply.remaining}회, 전체 ${supply.total}회 중',
                 'About ${supply.remaining} of ${supply.total} sprays left',
+                '残り約${supply.remaining}回（全${supply.total}回中）',
               ),
               excludeSemantics: true,
               // 영어('About 1,000 sprays')처럼 길면 '남음 · ml'을 다음 줄로 내립니다.
@@ -1223,6 +1228,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                     tr(
                       '약 ${groupDigits(supply.remaining)}회',
                       'About ${groupDigits(supply.remaining)} sprays',
+                      '約${groupDigits(supply.remaining)}回',
                     ),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: accent,
@@ -1236,6 +1242,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                       tr(
                         '남음 · ${_times(supply.remainingMl)}ml',
                         'left · ${_times(supply.remainingMl)}ml',
+                        '残り · ${_times(supply.remainingMl)}ml',
                       ),
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                     ),
@@ -1261,8 +1268,16 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   perDay == null
                       ? '–'
                       : perDay >= 1
-                      ? tr('하루 ${_times(perDay)}회', '${_times(perDay)} a day')
-                      : tr('주 ${_times(perDay * 7)}회', '${_times(perDay * 7)} a week'),
+                      ? tr(
+                          '하루 ${_times(perDay)}회',
+                          '${_times(perDay)} a day',
+                          '1日${_times(perDay)}回',
+                        )
+                      : tr(
+                          '주 ${_times(perDay * 7)}회',
+                          '${_times(perDay * 7)} a week',
+                          '週${_times(perDay * 7)}回',
+                        ),
                 ),
               ],
             ),
@@ -1280,6 +1295,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
               tr(
                 '1회 ${mlPerSpray}ml 기준이에요. 분사구에 따라 조금씩 달라요.',
                 'Based on ${mlPerSpray}ml per spray. It varies a little by nozzle.',
+                '1回${mlPerSpray}mlで計算しています。ノズルによって少し変わります。',
               ),
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),

@@ -111,6 +111,7 @@ class ScentStatsReport {
       StatsRange.thisMonth => tr(
         '${anchorDate.year}년 ${anchorDate.month}월 향기 결산',
         '${_enMonth(anchorDate.month)} ${anchorDate.year} Scent Recap',
+        '${anchorDate.year}年${anchorDate.month}月の香りレポート',
       ),
       StatsRange.last3Months => tr('최근 3개월 향기 결산', 'Last 3 Months Scent Recap'),
       StatsRange.allTime => tr('전체 향기 아카이브 결산', 'All-Time Scent Recap'),
@@ -123,6 +124,7 @@ class ScentStatsReport {
     return tr(
       '최근 1주일 결산 (${start.month}/${start.day}–${end.month}/${end.day})',
       'Weekly Recap (${_enMonth(start.month)} ${start.day}–${_enMonth(end.month)} ${end.day})',
+      '直近1週間のレポート (${start.month}/${start.day}–${end.month}/${end.day})',
     );
   }
 
