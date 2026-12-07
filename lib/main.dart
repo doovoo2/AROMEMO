@@ -21,6 +21,16 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       tr('Nanum Pen Script · 다이어리 손글씨', 'Nanum Pen Script · diary handwriting'),
     ], ofl);
+    // 로고 글씨(Montserrat · Allura)도 SIL OFL이라 고지를 함께 올립니다.
+    for (final (name, file) in const [
+      ('Montserrat', 'Montserrat_OFL.txt'),
+      ('Allura', 'Allura_OFL.txt'),
+    ]) {
+      final fontLicense = await rootBundle.loadString('assets/licenses/$file');
+      yield LicenseEntryWithLineBreaks([
+        tr('$name · 로고 글씨', '$name · logo lettering'),
+      ], fontLicense);
+    }
     final photos = await rootBundle.loadString('assets/licenses/sample_photos_CREDITS.txt');
     yield LicenseEntryWithLineBreaks([
       tr(

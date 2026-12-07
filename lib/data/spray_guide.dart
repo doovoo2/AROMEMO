@@ -32,17 +32,21 @@ class SprayGuide {
   bool get hasExtraParts => spots.any((s) => s.isExtra);
 
   String get rangeLabel => min == max
-      ? tr('$min회', '$min ${min == 1 ? 'spray' : 'sprays'}')
-      : tr('$min~$max회', '$min–$max sprays');
+      ? tr('$min회', '$min ${min == 1 ? 'spray' : 'sprays'}', '$min回')
+      : tr('$min~$max회', '$min–$max sprays', '$min〜$max回');
 
   /// 날씨 Top 3 카드 등 좁은 공간용 짧은 추천 부위(최대 2부위, 예: '손목·귀뒤', '목옆·쇄골').
   String get compactParts {
+    // 좁은 칸이라 언어마다 짧은 이름을 따로 둡니다(영어·일본어 화면에 한국어가 남지 않게).
     String shorten(String s) => switch (s) {
-      '손목 안쪽' => '손목',
-      '목 옆' => '목옆',
-      '귀 뒤' => '귀뒤',
-      '목 뒤' => '목뒤',
-      _ => s,
+      '손목 안쪽' => tr('손목', 'wrists', '手首'),
+      '목 옆' => tr('목옆', 'neck', '首筋'),
+      '귀 뒤' => tr('귀뒤', 'ears', '耳裏'),
+      '목 뒤' => tr('목뒤', 'nape', 'うなじ'),
+      '쇄골' => tr('쇄골', 'collarbone', '鎖骨'),
+      '가슴' => tr('가슴', 'chest', '胸元'),
+      '옷' => tr('옷', 'clothes', '衣類'),
+      _ => trData(s),
     };
     return [for (final s in spots.take(2)) shorten(s.label)].join('·');
   }
