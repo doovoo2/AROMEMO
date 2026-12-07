@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/layering_combo.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -140,6 +141,7 @@ void main() {
 
     testWidgets('뿌리기 시트에서 레이어링을 조합으로 저장하고, 다음에 한 번에 불러온다', (tester) async {
       final (container, _) = await _container();
+      container.read(proProvider.notifier).activate(ProPlan.annual);
       container.read(collectionProvider.notifier).add(_aventus);
       await tester.binding.setSurfaceSize(const Size(390, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));

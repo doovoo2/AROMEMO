@@ -13,6 +13,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     this.subtitle,
     this.trailing,
     this.trailingWidth = 44,
+    this.showBrandHeader = false,
   });
 
   final String title;
@@ -23,8 +24,11 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double trailingWidth;
   final double topPadding;
 
+  /// true이면 확장 상태 상단 여백에 앱 아이콘 + `My Fragrance Diary` 브랜드 타이틀을 표시합니다.
+  final bool showBrandHeader;
+
   static const double _collapsed = 56;
-  static const double _expanded = 188;
+  static const double _expanded = 178;
 
   @override
   double get minExtent => topPadding + _collapsed;
@@ -40,6 +44,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     final barOpacity = Curves.easeIn.transform(clamp01((t - 0.55) / 0.45));
     final titleSize = lerpDouble(34, 19, Curves.easeOut.transform(t))!;
     final subtitleOpacity = clamp01(1 - t * 2.2);
+    final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * 2.4));
 
     return Stack(
       fit: StackFit.expand,
@@ -61,6 +66,116 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
+          ),
+        if (showBrandHeader && brandOpacity > 0.01)
+          Positioned(
+            left: 20,
+            right: 20,
+            top: topPadding + lerpDouble(20, 4, t)!,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: brandOpacity,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: const Color(0xFFB97D70).withValues(alpha: dark ? 0.36 : 0.28),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFB97D70).withValues(alpha: dark ? 0.24 : 0.18),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          'assets/app_icon.png',
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Flexible(
+                      child: IntrinsicWidth(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'MY FRAGRANCE',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w400,
+                                letterSpacing: 3.8,
+                                height: 1.12,
+                                color: dark
+                                    ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
+                                    : const Color(0xFF2B2428).withValues(alpha: 0.90),
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Row(
+                              mainAxisSize: MainAxisSize.max,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    height: 0.9,
+                                    margin: const EdgeInsets.only(right: 11),
+                                    color: (dark
+                                            ? const Color(0xFFE8B8AC)
+                                            : const Color(0xFFB97D70))
+                                        .withValues(alpha: 0.58),
+                                  ),
+                                ),
+                                Text(
+                                  'Diary',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontFamily: 'Allura',
+                                    fontSize: 31,
+                                    fontWeight: FontWeight.w400,
+                                    letterSpacing: 0.7,
+                                    height: 0.92,
+                                    color: dark
+                                        ? const Color(0xFFE8B8AC)
+                                        : const Color(0xFFB5786B),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Container(
+                                    height: 0.9,
+                                    margin: const EdgeInsets.only(left: 11),
+                                    color: (dark
+                                            ? const Color(0xFFE8B8AC)
+                                            : const Color(0xFFB97D70))
+                                        .withValues(alpha: 0.58),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -108,5 +223,6 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.subtitle != subtitle ||
       oldDelegate.topPadding != topPadding ||
       oldDelegate.trailingWidth != trailingWidth ||
-      oldDelegate.trailing != trailing;
+      oldDelegate.trailing != trailing ||
+      oldDelegate.showBrandHeader != showBrandHeader;
 }

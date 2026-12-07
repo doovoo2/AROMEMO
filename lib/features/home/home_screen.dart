@@ -75,6 +75,7 @@ class HomeScreen extends ConsumerWidget {
             subtitle: formatDateLong(now),
             topPadding: MediaQuery.paddingOf(context).top,
             trailingWidth: 96,
+            showBrandHeader: true,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -264,12 +265,14 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
               // 아바타 화풍에 맞춘 배경 장면(수채화 or 도트)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: dark ? 0.34 : 0.48,
-                    child: SceneBackdrop(
-                      spec: sceneSpec,
-                      watercolor: avatar.usesWatercolorScene,
-                      radius: AppRadii.card,
+                  child: RepaintBoundary(
+                    child: Opacity(
+                      opacity: dark ? 0.34 : 0.48,
+                      child: SceneBackdrop(
+                        spec: sceneSpec,
+                        watercolor: avatar.usesWatercolorScene,
+                        radius: AppRadii.card,
+                      ),
                     ),
                   ),
                 ),
@@ -904,7 +907,8 @@ class _WeatherPickTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    tr('${guide.rangeLabel} 추천', '${guide.rangeLabel} recommended'),
+                    // 좁은 칸이라 영어는 횟수만 씁니다('… recommended'는 잘려 보였음).
+                    tr('${guide.rangeLabel} 추천', guide.rangeLabel, '${guide.rangeLabel}推奨'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,

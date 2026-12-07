@@ -56,9 +56,10 @@ _BuiltScene _sceneFor(DiarySceneSpec spec) {
   return built;
 }
 
-/// 장소별 나노바나나 고화질 FFT 수채화 배경 일러스트 매핑(21개 장소 → 14종 일러스트).
+/// 장소별 나노바나나 고화질 FFT 수채화 배경 일러스트 매핑(21개 장소 → 19종 일러스트).
 String watercolorSceneAssetFor(DiaryPlace place) => switch (place) {
-  DiaryPlace.bedroom || DiaryPlace.myRoom => 'assets/scenes/scene_bedroom.jpg',
+  DiaryPlace.bedroom => 'assets/scenes/scene_bedroom_cozy.jpg',
+  DiaryPlace.myRoom => 'assets/scenes/scene_bedroom.jpg',
   DiaryPlace.cafe => 'assets/scenes/scene_cafe.jpg',
   DiaryPlace.park => 'assets/scenes/scene_park.jpg',
   DiaryPlace.sea => 'assets/scenes/scene_sea.jpg',
@@ -68,13 +69,14 @@ String watercolorSceneAssetFor(DiaryPlace place) => switch (place) {
   DiaryPlace.hotel => 'assets/scenes/scene_hotel.jpg',
   DiaryPlace.travel => 'assets/scenes/scene_travel.jpg',
   DiaryPlace.theater => 'assets/scenes/scene_theater.jpg',
-  DiaryPlace.vanity ||
-  DiaryPlace.dressRoom ||
-  DiaryPlace.bathroom ||
-  DiaryPlace.entrance => 'assets/scenes/scene_vanity.jpg',
+  DiaryPlace.vanity => 'assets/scenes/scene_vanity.jpg',
+  DiaryPlace.dressRoom => 'assets/scenes/scene_dressroom.jpg',
+  DiaryPlace.bathroom => 'assets/scenes/scene_bathroom.jpg',
+  DiaryPlace.entrance => 'assets/scenes/scene_entrance.jpg',
   DiaryPlace.restaurant => 'assets/scenes/scene_restaurant.jpg',
   DiaryPlace.gallery || DiaryPlace.office || DiaryPlace.mall => 'assets/scenes/scene_gallery.jpg',
-  DiaryPlace.stadium || DiaryPlace.gym => 'assets/scenes/scene_city.jpg',
+  DiaryPlace.gym => 'assets/scenes/scene_pilates.jpg',
+  DiaryPlace.stadium => 'assets/scenes/scene_city.jpg',
 };
 
 /// 시간대별 수채화 배경 조명 베일(아침·낮·노을·밤 분위기를 원화 배경 위에 자연스럽게 입힘).
@@ -340,8 +342,9 @@ class SceneBackdrop extends StatelessWidget {
                       errorBuilder: (_, _, _) =>
                           CustomPaint(painter: _WatercolorBackdropPainter(spec, wash)),
                     ),
-                    if (_phaseBackdropOverlay(spec.phase) case final veil?)
-                      DecoratedBox(decoration: BoxDecoration(color: veil)),
+                    if (spec.place != DiaryPlace.bedroom)
+                      if (_phaseBackdropOverlay(spec.phase) case final veil?)
+                        DecoratedBox(decoration: BoxDecoration(color: veil)),
                     DecoratedBox(decoration: BoxDecoration(color: wash.withValues(alpha: 0.14))),
                   ],
                 ),

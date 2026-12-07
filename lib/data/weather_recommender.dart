@@ -113,35 +113,72 @@ class WeatherPerfumePick {
   final String reason;
 }
 
+class _WeatherProfile {
+  const _WeatherProfile({
+    required this.isWarmDeep,
+    required this.isFreshCitrus,
+    required this.isCleanMusk,
+    required this.isFloral,
+    required this.isRainyWoody,
+    required this.isHeavySweet,
+  });
+
+  final bool isWarmDeep;
+  final bool isFreshCitrus;
+  final bool isCleanMusk;
+  final bool isFloral;
+  final bool isRainyWoody;
+  final bool isHeavySweet;
+}
+
+final Expando<_WeatherProfile> _weatherProfileCache = Expando<_WeatherProfile>('weatherProfile');
+
+const _kWarmDeepKws = ['우디', '오드', '앰버', '바닐라', '통카', '스파이시', '가죽', '샌달우드', '체리', '인센스'];
+const _kFreshCitrusKws = [
+  '시트러스',
+  '레몬',
+  '베르가못',
+  '씨 솔트',
+  '아로마틱',
+  '그린',
+  '무화과',
+  '배',
+  '파인애플',
+  '세이지',
+];
+const _kCleanMuskKws = ['머스크', '알데하이드', '비누', '린넨', '화이트', '아이리스', '코튼'];
+const _kFloralKws = ['플로럴', '장미', '프리지아', '자스민', '라벤더', '바이올렛', '꽃'];
+const _kRainyWoodyKws = ['우디', '샌달우드', '오드', '자작나무'];
+const _kHeavySweetKws = ['바닐라', '체리'];
+
+_WeatherProfile _profileOf(Perfume p) => _weatherProfileCache[p] ??= (() {
+  final text =
+      '${p.family} ${p.top.join(' ')} ${p.middle.join(' ')} ${p.base.join(' ')} ${p.description}';
+  return _WeatherProfile(
+    isWarmDeep: _kWarmDeepKws.any(text.contains),
+    isFreshCitrus: _kFreshCitrusKws.any(text.contains),
+    isCleanMusk: _kCleanMuskKws.any(text.contains),
+    isFloral: _kFloralKws.any(text.contains),
+    isRainyWoody: _kRainyWoodyKws.any(text.contains),
+    isHeavySweet: _kHeavySweetKws.any(text.contains),
+  );
+})();
+
 /// 현재 날씨(기온·습도·강수)를 분석해 보유 향수 중 가장 잘 어울리는 Top 3를 추천합니다.
 List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnapshot weather) {
   if (owned.isEmpty) return const [];
 
   final scored = <(Perfume, double, String, String)>[];
   for (final p in owned) {
-    final text =
-        '${p.family} ${p.top.join(' ')} ${p.middle.join(' ')} ${p.base.join(' ')} ${p.description}';
+    final profile = _profileOf(p);
     var score = 50.0;
     var tag = tr('오늘의 무드', "Today's mood");
     var reason = tr('오늘 날씨와 밸런스가 좋아요', "A good balance with today's weather");
 
-    bool hasAny(List<String> kws) => kws.any(text.contains);
-
-    final isWarmDeep = hasAny(['우디', '오드', '앰버', '바닐라', '통카', '스파이시', '가죽', '샌달우드', '체리', '인센스']);
-    final isFreshCitrus = hasAny([
-      '시트러스',
-      '레몬',
-      '베르가못',
-      '씨 솔트',
-      '아로마틱',
-      '그린',
-      '무화과',
-      '배',
-      '파인애플',
-      '세이지',
-    ]);
-    final isCleanMusk = hasAny(['머스크', '알데하이드', '비누', '린넨', '화이트', '아이리스', '코튼']);
-    final isFloral = hasAny(['플로럴', '장미', '프리지아', '자스민', '라벤더', '바이올렛', '꽃']);
+    final isWarmDeep = profile.isWarmDeep;
+    final isFreshCitrus = profile.isFreshCitrus;
+    final isCleanMusk = profile.isCleanMusk;
+    final isFloral = profile.isFloral;
 
     // 1) 기온별 농도(부향률) + 향조 매칭
     if (weather.isCold) {
@@ -233,7 +270,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
           '습한 비 오는 날, 눅눅함을 덜어 주는 깔끔한 향이에요',
           'A clean scent that lifts the damp on a humid, rainy day',
         );
-      } else if (hasAny(['우디', '샌달우드', '오드', '자작나무'])) {
+      } else if (profile.isRainyWoody) {
         score += 10;
         tag = tr('비 오는 우디', 'Rainy woods');
         reason = tr(
@@ -252,7 +289,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       }
     } else if (weather.isHumid) {
       if (isCleanMusk || isFreshCitrus) score += 8;
-      if (hasAny(['바닐라', '체리'])) score -= 6;
+      if (profile.isHeavySweet) score -= 6;
     } else if (weather.isDry) {
       if (isWarmDeep || isFloral) score += 5;
     }

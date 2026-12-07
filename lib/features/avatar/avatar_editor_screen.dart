@@ -827,10 +827,11 @@ class _LiveStudioStage extends StatelessWidget {
                         children: [
                           Text(
                             activePreset.label,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 10,
+                              fontSize: 9.8,
+                              height: 1.15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -840,10 +841,11 @@ class _LiveStudioStage extends StatelessWidget {
                               '✂️ ${activeHair?.label ?? '기본 헤어'}',
                               "✂️ ${activeHair?.label ?? 'Basic hair'}",
                             ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 9.2,
+                              fontSize: 9.0,
+                              height: 1.15,
                               fontWeight: FontWeight.w700,
                               color: tint,
                             ),
@@ -900,10 +902,11 @@ class _CategoryRailButton extends StatelessWidget {
             Expanded(
               child: Text(
                 category.label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
+                  fontSize: 10.2,
+                  height: 1.12,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
                 ),
@@ -936,7 +939,7 @@ class _ViewRailButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           color: selected ? accent : theme.colorScheme.surface.withValues(alpha: 0.78),
           borderRadius: BorderRadius.circular(11),
@@ -944,12 +947,19 @@ class _ViewRailButton extends StatelessWidget {
             color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.09),
           ),
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+              ),
+            ),
           ),
         ),
       ),
@@ -1057,15 +1067,21 @@ class _WcPresetCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              preset.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+            SizedBox(
+              height: 24,
+              child: Center(
+                child: Text(
+                  preset.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.8,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1122,15 +1138,21 @@ class _WcHairCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              hair?.label ?? tr('기본 헤어', 'Basic hair'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+            SizedBox(
+              height: 24,
+              child: Center(
+                child: Text(
+                  hair?.label ?? tr('기본 헤어', 'Basic hair'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.8,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ],

@@ -14,12 +14,14 @@ import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
+import '../../data/pro_membership.dart';
 import '../../data/spray_guide.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_placeholder.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
@@ -207,9 +209,19 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 label: tr('컬렉션', 'Collection'),
                 useOwnLayer: true,
                 quality: quality,
-                onTap: () {
+                onTap: () async {
                   HapticFeedback.lightImpact();
+                  final pro = ref.read(proProvider);
+                  final current = ref.read(collectionProvider);
+                  if (!owned && !pro.canAddToCollection(current, perfume.id)) {
+                    final unlocked = await showPaywallSheet(
+                      context,
+                      trigger: PaywallFeature.unlimitedCollection,
+                    );
+                    if (!unlocked || !context.mounted) return;
+                  }
                   final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
+                  if (!context.mounted) return;
                   showAppToast(
                     context,
                     added

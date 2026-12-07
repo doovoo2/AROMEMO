@@ -8,11 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/i18n.dart';
 import '../core/photo_picker.dart';
+import '../core/secure_storage_codec.dart';
 import '../core/theme/app_palette.dart';
+import '../data/auth_user.dart';
 import '../data/avatar.dart';
 import '../data/bottle_supply.dart';
 import '../data/layering_combo.dart';
 import '../data/models.dart';
+import '../data/pro_membership.dart';
+import '../data/remote_catalog_repository.dart';
 import '../data/sample_catalog.dart';
 
 /// main()에서 실제 인스턴스로 override 합니다.
@@ -582,9 +586,6 @@ class CollectionController extends Notifier<Set<String>> {
     'byredo_blanche',
     'creed_aventus',
     'tf_oud_wood',
-    'jm_wood_sage',
-    'lelabo_santal33',
-    'mm_lazy_sunday',
   ];
 
   @override
@@ -787,3 +788,126 @@ final perfumePhotoBytesProvider = Provider.family<Uint8List?, String>(
   (ref, perfumeId) =>
       decodePhotoBase64(ref.watch(perfumePhotosProvider.select((photos) => photos[perfumeId]))),
 );
+
+/// My Fragrance Diary PRO 구독·평생권 상태(로컬 암호화 저장).
+class ProMembershipController extends Notifier<ProState> {
+  static const storageKey = 'pro_membership_v1';
+
+  @override
+  ProState build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final raw = SecureStorageCodec.decryptString(prefs, prefs.getString(storageKey));
+    if (raw == null || raw.isEmpty) return const ProState();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return ProState.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {}
+    return const ProState();
+  }
+
+  void activate(ProPlan plan, {DateTime? now}) {
+    final next = plan.isPaid
+        ? ProState(plan: plan, activatedAt: now ?? DateTime.now())
+        : const ProState();
+    state = next;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
+    prefs.setString(storageKey, encrypted);
+  }
+
+  void resetToFree() => activate(ProPlan.free);
+}
+
+final proProvider = NotifierProvider<ProMembershipController, ProState>(
+  ProMembershipController.new,
+);
+
+/// 현재 사용자가 PRO 권한을 가지고 있는지(광고 삭제 · 무제한 컬렉션 · 레이어링 · 전체 통계 해금).
+final isProProvider = Provider<bool>((ref) => ref.watch(proProvider.select((s) => s.isPro)));
+
+/// 소셜 로그인(Google · Apple · 네이버 · 카카오) 및 게스트 세션 상태(암호화 저장).
+class AuthController extends Notifier<AuthState> {
+  static const storageKey = 'auth_session_v1';
+
+  @override
+  AuthState build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final raw = SecureStorageCodec.decryptString(prefs, prefs.getString(storageKey));
+    if (raw == null || raw.isEmpty) return const AuthState();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return AuthState.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {}
+    return const AuthState();
+  }
+
+  void signInWith(
+    SocialProvider provider, {
+    String? displayName,
+    String? email,
+    bool isPreviewSession = false,
+    DateTime? now,
+  }) {
+    final ts = now ?? DateTime.now();
+    final user = AuthUser(
+      uid: '${provider.code}_${ts.millisecondsSinceEpoch}',
+      provider: provider,
+      displayName: displayName ??
+          switch (provider) {
+            SocialProvider.google => 'Google Member',
+            SocialProvider.apple => 'Apple Member',
+            SocialProvider.naver => '네이버 회원',
+            SocialProvider.kakao => '카카오 회원',
+            SocialProvider.line => 'LINE ユーザー',
+            SocialProvider.facebook => 'Facebook Member',
+            SocialProvider.x => 'X Member',
+            SocialProvider.guest => 'Guest',
+          },
+      email: email,
+      signedInAt: ts,
+      isPreviewSession: isPreviewSession,
+    );
+    _persist(AuthState(user: user, onboardingDone: true));
+  }
+
+  void continueAsGuest({DateTime? now}) {
+    final ts = now ?? DateTime.now();
+    _persist(
+      AuthState(
+        user: AuthUser(
+          uid: 'guest_${ts.millisecondsSinceEpoch}',
+          provider: SocialProvider.guest,
+          displayName: 'Guest',
+          signedInAt: ts,
+        ),
+        onboardingDone: true,
+      ),
+    );
+  }
+
+  void signOut() {
+    _persist(const AuthState(user: null, onboardingDone: true));
+  }
+
+  void _persist(AuthState next) {
+    state = next;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
+    prefs.setString(storageKey, encrypted);
+  }
+}
+
+final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// 핵심 향수 DB·추천 로직의 백엔드 분리 & 암호화 로컬 캐시 리포지토리.
+final remoteCatalogRepositoryProvider = Provider<RemoteCatalogRepository>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return RemoteCatalogRepository(
+    config: const CatalogApiConfig(),
+    cache: EncryptedCatalogCache(prefs),
+  );
+});

@@ -6,10 +6,12 @@ import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models.dart';
 import '../../data/notes.dart';
+import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/bottle_art.dart';
 import '../../widgets/note_tile.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/sub_page.dart';
 import '../../widgets/surface_card.dart';
@@ -112,7 +114,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     );
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
       showAppToast(
         context,
@@ -122,6 +124,15 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       return;
     }
     final perfume = _buildPerfume('custom-${DateTime.now().microsecondsSinceEpoch}');
+    final pro = ref.read(proProvider);
+    final current = ref.read(collectionProvider);
+    if (!pro.canAddToCollection(current, perfume.id)) {
+      final unlocked = await showPaywallSheet(
+        context,
+        trigger: PaywallFeature.unlimitedCollection,
+      );
+      if (!unlocked || !mounted) return;
+    }
     ref.read(customPerfumesProvider.notifier).add(perfume);
     ref.read(collectionProvider.notifier).add(perfume.id);
     HapticFeedback.mediumImpact();

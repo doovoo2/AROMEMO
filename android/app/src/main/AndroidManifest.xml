@@ -4,7 +4,7 @@
     <!-- 대략적 위치(도시 단위, 선택 허용): 국내·해외 어디서나 현재 위치의 날씨 기반 향수 추천 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
-        android:label="Fragrance Diary"
+        android:label="My Fragrance Diary"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

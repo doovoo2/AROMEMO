@@ -65,6 +65,7 @@ flutter:
 
   # 노트 그림: Microsoft Fluent Emoji 3D (MIT). 고지는 assets/licenses에 둡니다.
   assets:
+    - assets/app_icon.png
     - assets/notes/
     - assets/avatars/
     - assets/avatars/wc/
@@ -80,6 +81,12 @@ flutter:
     - family: NanumPen
       fonts:
         - asset: assets/fonts/NanumPenScript-Regular.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Variable.ttf
+    - family: Allura
+      fonts:
+        - asset: assets/fonts/Allura-Regular.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -996,7 +996,7 @@ const catalogExpand750A = <Perfume>[
   Perfume(
     id: 'kilian_sacred_wood',
     brand: 'Kilian Paris',
-    brandKo: '킬리안 파리',
+    brandKo: '킬리안',
     name: 'Sacred Wood',
     nameKo: '세이크리드 우드',
     concentration: Concentration.edp,
@@ -1014,7 +1014,7 @@ const catalogExpand750A = <Perfume>[
   Perfume(
     id: 'kilian_princess',
     brand: 'Kilian Paris',
-    brandKo: '킬리안 파리',
+    brandKo: '킬리안',
     name: 'Princess',
     nameKo: '프린세스',
     concentration: Concentration.edp,
@@ -1032,7 +1032,7 @@ const catalogExpand750A = <Perfume>[
   Perfume(
     id: 'kilian_smoking_hot',
     brand: 'Kilian Paris',
-    brandKo: '킬리안 파리',
+    brandKo: '킬리안',
     name: 'Smoking Hot',
     nameKo: '스모킹 핫',
     concentration: Concentration.edp,
@@ -1050,7 +1050,7 @@ const catalogExpand750A = <Perfume>[
   Perfume(
     id: 'kilian_blue_moon',
     brand: 'Kilian Paris',
-    brandKo: '킬리안 파리',
+    brandKo: '킬리안',
     name: 'Blue Moon Ginger Dash',
     nameKo: '블루 문 진저 대쉬',
     concentration: Concentration.edp,

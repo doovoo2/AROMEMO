@@ -37,6 +37,81 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   static const viewModeKey = 'catalog_list_view_v1';
   late bool _listView = ref.read(sharedPreferencesProvider).getBool(viewModeKey) ?? false;
 
+  // 1,018종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
+  Object? _cachedKey;
+  late _CatalogComputed _cached;
+
+  _CatalogComputed _computeCatalog(List<Perfume> catalog, Set<String> collection) {
+    final key = (
+      catalog,
+      collection,
+      _query,
+      _filter,
+      _tierFilter,
+      _sort,
+      _ascending,
+      _categoryFilter,
+      L.current,
+    );
+    if (_cachedKey == key) return _cached;
+    var customCount = 0;
+    final catalogBrands = <String>{};
+    final scopedItems = <Perfume>[];
+    var nicheCount = 0;
+    var designerCount = 0;
+    var meAsiaCount = 0;
+    for (final p in catalog) {
+      if (p.isCustom) {
+        customCount++;
+      } else {
+        catalogBrands.add(p.brand);
+      }
+      if ((_filter == 0 || collection.contains(p.id)) && p.matches(_query)) {
+        scopedItems.add(p);
+        switch (p.brandTier) {
+          case BrandTier.niche:
+            nicheCount++;
+          case BrandTier.designer:
+            designerCount++;
+          case BrandTier.middleEastAsia:
+            meAsiaCount++;
+        }
+      }
+    }
+    final baseItems = _tierFilter == null
+        ? scopedItems
+        : [
+            for (final p in scopedItems)
+              if (p.brandTier == _tierFilter) p,
+          ];
+    final subFilters = categoryFiltersFor(baseItems, _sort, ascending: _ascending);
+    final activeCategory =
+        _categoryFilter != null && subFilters.any((f) => f.key == _categoryFilter)
+        ? _categoryFilter
+        : null;
+    final groups = organizeCatalog(
+      baseItems,
+      sort: _sort,
+      ascending: _ascending,
+      categoryFilter: activeCategory,
+    );
+    final shownCount = groups.fold<int>(0, (s, g) => s + g.items.length);
+    _cachedKey = key;
+    return _cached = _CatalogComputed(
+      customCount: customCount,
+      brandCount: catalogBrands.length,
+      scopedItems: scopedItems,
+      nicheCount: nicheCount,
+      designerCount: designerCount,
+      meAsiaCount: meAsiaCount,
+      baseItems: baseItems,
+      subFilters: subFilters,
+      activeCategory: activeCategory,
+      groups: groups,
+      shownCount: shownCount,
+    );
+  }
+
   void _toggleView() {
     HapticFeedback.selectionClick();
     setState(() => _listView = !_listView);
@@ -71,49 +146,18 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final collection = ref.watch(collectionProvider);
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
-    var customCount = 0;
-    final catalogBrands = <String>{};
-    final scopedItems = <Perfume>[];
-    var nicheCount = 0;
-    var designerCount = 0;
-    var meAsiaCount = 0;
-    for (final p in catalog) {
-      if (p.isCustom) {
-        customCount++;
-      } else {
-        catalogBrands.add(p.brand);
-      }
-      if ((_filter == 0 || collection.contains(p.id)) && p.matches(_query)) {
-        scopedItems.add(p);
-        switch (p.brandTier) {
-          case BrandTier.niche:
-            nicheCount++;
-          case BrandTier.designer:
-            designerCount++;
-          case BrandTier.middleEastAsia:
-            meAsiaCount++;
-        }
-      }
-    }
-    final brandCount = catalogBrands.length;
-    final baseItems = _tierFilter == null
-        ? scopedItems
-        : [
-            for (final p in scopedItems)
-              if (p.brandTier == _tierFilter) p,
-          ];
-    final subFilters = categoryFiltersFor(baseItems, _sort, ascending: _ascending);
-    final activeCategory =
-        _categoryFilter != null && subFilters.any((f) => f.key == _categoryFilter)
-        ? _categoryFilter
-        : null;
-    final groups = organizeCatalog(
-      baseItems,
-      sort: _sort,
-      ascending: _ascending,
-      categoryFilter: activeCategory,
-    );
-    final shownCount = groups.fold<int>(0, (s, g) => s + g.items.length);
+    final computed = _computeCatalog(catalog, collection);
+    final customCount = computed.customCount;
+    final brandCount = computed.brandCount;
+    final scopedItems = computed.scopedItems;
+    final nicheCount = computed.nicheCount;
+    final designerCount = computed.designerCount;
+    final meAsiaCount = computed.meAsiaCount;
+    final baseItems = computed.baseItems;
+    final subFilters = computed.subFilters;
+    final activeCategory = computed.activeCategory;
+    final groups = computed.groups;
+    final shownCount = computed.shownCount;
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -123,6 +167,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           pinned: true,
           delegate: LargeTitleHeaderDelegate(
             title: tr('향수', 'Perfumes'),
+            showBrandHeader: true,
             subtitle: _filter == 1
                 ? tr('내 컬렉션 ${scopedItems.length}종', '${scopedItems.length} in my collection')
                 : (customCount == 0
@@ -383,6 +428,34 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       ],
     );
   }
+}
+
+class _CatalogComputed {
+  const _CatalogComputed({
+    required this.customCount,
+    required this.brandCount,
+    required this.scopedItems,
+    required this.nicheCount,
+    required this.designerCount,
+    required this.meAsiaCount,
+    required this.baseItems,
+    required this.subFilters,
+    required this.activeCategory,
+    required this.groups,
+    required this.shownCount,
+  });
+
+  final int customCount;
+  final int brandCount;
+  final List<Perfume> scopedItems;
+  final int nicheCount;
+  final int designerCount;
+  final int meAsiaCount;
+  final List<Perfume> baseItems;
+  final List<CategoryFilterOption> subFilters;
+  final String? activeCategory;
+  final List<PerfumeGroup> groups;
+  final int shownCount;
 }
 
 class _SortChip extends StatelessWidget {

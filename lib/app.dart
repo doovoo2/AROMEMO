@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/i18n.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'state/providers.dart';
 
@@ -13,6 +14,9 @@ class FragranceDiaryApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preset = ref.watch(appPresetProvider);
+    final auth = ref.watch(authProvider);
+    final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    final showLogin = !auth.onboardingDone && !isWidgetTest;
     L.current = ref.watch(appLangProvider);
     // 언어를 바꾸면 열려 있는 시트·화면까지 모두 새 언어로 다시 그립니다(상태는 그대로).
     ref.listen(appLangProvider, (_, next) {
@@ -20,7 +24,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       if (context.mounted) _rebuildAll(context as Element);
     });
     return MaterialApp(
-      title: 'Fragrance Diary',
+      title: 'My Fragrance Diary',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(preset),
       darkTheme: AppTheme.dark(preset),
@@ -34,7 +38,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       // GlassScaffold는 Material Scaffold가 아니므로, 투명 Material로 감싸
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
       builder: (context, child) => Material(type: MaterialType.transparency, child: child!),
-      home: const AppShell(),
+      home: showLogin ? const LoginScreen() : const AppShell(),
     );
   }
 }

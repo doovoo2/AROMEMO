@@ -2158,7 +2158,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['시더우드', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b12_dior_homme_intense',
   ),
   Perfume(
     id: 'dior_fahrenheit',
@@ -2196,7 +2196,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['백합', '라벤더', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_goutal_gold',
+    bottleKey: 'b12_ysl_libre',
   ),
   Perfume(
     id: 'ysl_black_opium_over_red',
@@ -2215,7 +2215,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['체리', '커피', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b12_ysl_black_opium',
   ),
   Perfume(
     id: 'ysl_myslf_le_parfum',

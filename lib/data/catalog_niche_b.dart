@@ -410,7 +410,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF8C1D30),
     shape: BottleShape.square,
     signature: ['블랙체리', '비터 아몬드', '통카빈'],
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b12_tomford_lost_cherry',
   ),
   Perfume(
     id: 'tf_white_suede',

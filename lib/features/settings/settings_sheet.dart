@@ -11,8 +11,10 @@ import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
+import '../auth/login_screen.dart';
 import '../avatar/avatar_editor_screen.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
@@ -50,6 +52,9 @@ class _SettingsBody extends ConsumerWidget {
     final quality = ref.watch(glassQualityProvider);
     final avatar = ref.watch(avatarProvider);
     final lang = ref.watch(appLangProvider);
+    final pro = ref.watch(proProvider);
+    final auth = ref.watch(authProvider);
+    final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -58,7 +63,127 @@ class _SettingsBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(tr('설정', 'Settings'), style: theme.textTheme.titleLarge),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          // 계정 & 소셜 로그인 카드
+          SurfaceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: accent.withValues(alpha: 0.14),
+                  child: Icon(
+                    auth.isSignedIn ? Icons.verified_user_rounded : Icons.person_outline_rounded,
+                    color: accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.isSignedIn
+                            ? '${auth.user!.provider.label} · ${auth.user!.displayName}'
+                            : tr('게스트 모드', 'Guest Mode', 'ゲストモード'),
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        auth.isSignedIn
+                            ? (auth.user!.email ??
+                                tr(
+                                  '기기 내 암호화 세션으로 보호 중',
+                                  'Protected with on-device encryption',
+                                  '端末内暗号化セッションで保護中',
+                                ))
+                            : tr(
+                                'Google · Apple · 네이버 · 카카오 로그인',
+                                'Sign in with Google · Apple · Facebook · X',
+                                'Google・Apple・LINE・Xでサインイン',
+                              ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (auth.isSignedIn)
+                  TextButton(
+                    onPressed: () {
+                      ref.read(authProvider.notifier).signOut();
+                      showAppToast(
+                        context,
+                        tr('로그아웃했어요', 'Signed out', 'サインアウトしました'),
+                        icon: Icons.logout_rounded,
+                      );
+                    },
+                    child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
+                  )
+                else
+                  FilledButton.tonal(
+                    onPressed: () {
+                      final nav = Navigator.of(context);
+                      nav.pop();
+                      nav.push(LoginScreen.route());
+                    },
+                    child: Text(tr('로그인', 'Sign in', 'ログイン')),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // My Fragrance Diary PRO 멤버십 카드
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
+                  const Color(0xFFD4A34A).withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.16 : 0.08,
+                  ),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accent.withValues(alpha: 0.26)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  pro.isPro ? Icons.workspace_premium_rounded : Icons.auto_awesome_rounded,
+                  color: accent,
+                  size: 24,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pro.isPro
+                            ? 'My Fragrance Diary PRO · ${pro.plan.label}'
+                            : 'My Fragrance Diary PRO',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        pro.isPro
+                            ? tr('광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중', 'All PRO features unlocked')
+                            : tr('월 ₩4,900 · 연 ₩39,000 · 평생 ₩79,000', '\$3.99/mo · \$29.99/yr · \$59.99 lifetime'),
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: () => showPaywallSheet(context),
+                  child: Text(pro.isPro ? tr('관리', 'Manage') : tr('업그레이드', 'Upgrade')),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           Row(
             children: [
               SizedBox(
@@ -98,10 +223,10 @@ class _SettingsBody extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
-          // 잘못 고른 언어에서도 찾을 수 있게 두 언어로 씁니다.
-          Text(
-            tr('언어 · Language', 'Language · 언어'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          // 잘못 고른 언어에서도 찾을 수 있게 세 언어로 씁니다.
+          const Text(
+            '언어 · Language · 言語',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           PillToggle(

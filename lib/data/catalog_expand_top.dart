@@ -132,7 +132,7 @@ const catalogExpandTop = <Perfume>[
     description: '갓 빤 순백의 코튼 비누 향을 크리미한 머스크와 함께 오래도록 남기는 농축 버전.',
     color: Color(0xFFEAF0F6),
     shape: BottleShape.round,
-    bottleKey: 'b1_byredo_rose',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_sunday_cologne',
@@ -382,7 +382,7 @@ const catalogExpandTop = <Perfume>[
     description: '어벤투스의 카리스마에 청량한 만다린과 진저를 더해 사계절 데일리로 완벽한 향.',
     color: Color(0xFFDCE3E8),
     shape: BottleShape.classic,
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b11_creed_aventus',
   ),
   Perfume(
     id: 'creed_himalaya',
@@ -577,7 +577,7 @@ const catalogExpandTop = <Perfume>[
     description: '로스트 체리의 다크 체리에 모닥불 같은 스모키 우드와 가죽을 더한 매혹적인 향.',
     color: Color(0xFF6B1D2B),
     shape: BottleShape.square,
-    bottleKey: 'b2_tf_rose',
+    bottleKey: 'b12_tomford_lost_cherry',
   ),
   Perfume(
     id: 'tf_electric_cherry',

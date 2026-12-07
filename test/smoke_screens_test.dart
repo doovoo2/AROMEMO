@@ -57,7 +57,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        String t(String ko, String en) => lang == AppLang.ko ? ko : en;
+        String t(String ko, String en) => tr(ko, en);
         await settle();
 
         // 향수 탭 → 첫 향수 상세 → 뒤로

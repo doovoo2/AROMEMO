@@ -23,7 +23,7 @@ val hasUploadKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword
 android {
     namespace = "com.fragrancediary.fragrance_diary"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

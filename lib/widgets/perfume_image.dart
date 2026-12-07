@@ -165,6 +165,25 @@ const bundledBottleIds = <String>{
   'b10_montale_cafe',
   'b10_roja_elysium',
   'b10_vilhelm_polly',
+  // ── 1000종 고품격 실물 유사도 업그레이드 보틀 18종 ──
+  'b11_creed_aventus',
+  'b11_fa_liquid_brun',
+  'b11_fa_vulcan_feu',
+  'b11_fa_spectre',
+  'b11_fa_aether',
+  'b11_arabiyat_marwa',
+  'b11_arabiyat_nyla',
+  'b11_arabiyat_uhud',
+  'b11_azzaro_wanted',
+  'b12_chanel_coco_noir',
+  'b12_chanel_allure_blanche',
+  'b12_boss_bottled',
+  'b12_narciso_rouge',
+  'b12_ysl_libre',
+  'b12_ysl_black_opium',
+  'b12_dior_homme_intense',
+  'b12_tomford_lost_cherry',
+  'b12_byredo_blanche',
 };
 
 final Map<String, String> _bottleKeyByPerfumeId = {
@@ -190,7 +209,6 @@ class PerfumeImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final art = BottleArt(perfume: perfume, size: size);
     final bytes = ref.watch(perfumePhotoBytesProvider(perfume.id));
     final width = size * 0.72;
     final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -222,7 +240,7 @@ class PerfumeImage extends ConsumerWidget {
             fit: BoxFit.cover,
             gaplessPlayback: true,
             semanticLabel: tr('${perfume.name} 내 병 사진', 'Photo of my ${perfume.name} bottle'),
-            errorBuilder: (_, _, _) => art,
+            errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
           ),
         ),
       );
@@ -259,14 +277,14 @@ class PerfumeImage extends ConsumerWidget {
               child: Image.asset(
                 asset,
                 fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
+                filterQuality: FilterQuality.medium,
                 gaplessPlayback: true,
                 cacheWidth: (width * dpr * 1.25).ceil().clamp(96, 512),
                 semanticLabel: tr(
                   '${perfume.brandKo} ${perfume.nameKo} 향수병',
                   '${perfume.brand} ${perfume.name} perfume bottle',
                 ),
-                errorBuilder: (_, _, _) => art,
+                errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
               ),
             ),
           ],
@@ -275,6 +293,6 @@ class PerfumeImage extends ConsumerWidget {
     }
 
     // 3) 직접 등록한 커스텀 향수 기본 일러스트
-    return art;
+    return BottleArt(perfume: perfume, size: size);
   }
 }

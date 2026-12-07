@@ -6,16 +6,17 @@ import 'catalog_en.dart';
 
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
 enum Concentration {
-  extrait('엑스트레 드 퍼퓸', 'Extrait de Parfum', 'Extrait'),
-  parfum('퍼퓸', 'Parfum', 'Parfum'),
-  edp('오 드 퍼퓸', 'Eau de Parfum', 'EDP'),
-  edt('오 드 뚜왈렛', 'Eau de Toilette', 'EDT'),
-  edc('오 드 코롱', 'Eau de Cologne', 'EDC');
+  extrait('엑스트레 드 퍼퓸', 'Extrait de Parfum', 'エクストレ・ド・パルファン', 'Extrait'),
+  parfum('퍼퓸', 'Parfum', 'パルファン', 'Parfum'),
+  edp('오 드 퍼퓸', 'Eau de Parfum', 'オードパルファン', 'EDP'),
+  edt('오 드 뚜왈렛', 'Eau de Toilette', 'オードトワレ', 'EDT'),
+  edc('오 드 코롱', 'Eau de Cologne', 'オーデコロン', 'EDC');
 
-  const Concentration(this.labelKo, this.labelEn, this.short);
+  const Concentration(this.labelKo, this.labelEn, this.labelJa, this.short);
   final String labelKo;
   final String labelEn;
-  String get label => tr(labelKo, labelEn);
+  final String labelJa;
+  String get label => tr(labelKo, labelEn, labelJa);
   final String short;
 }
 
@@ -85,20 +86,26 @@ class Perfume {
   /// 보틀 에셋 키(null이면 id 자체를 사용). 동일 하우스·라인 보틀을 일관되게 매핑합니다.
   final String? bottleKey;
 
-  String get displayName => L.isEn
+  String get displayName => (L.isEn || L.isJa)
       ? (brand.isEmpty ? name : '$brand $name')
       : (brandKo.isEmpty ? nameKo : '$brandKo $nameKo');
 
-  /// 지금 언어의 향수 이름·브랜드(영어 화면은 원어 표기). 직접 등록한 향수는 영어 칸이 비어
-  /// 있을 수 있어 그때는 입력한 이름을 씁니다.
-  String get nameLocal => L.isEn && name.isNotEmpty ? name : nameKo;
-  String get brandLocal => L.isEn && brand.isNotEmpty ? brand : brandKo;
+  /// 지금 언어의 향수 이름·브랜드(영어·일본어 화면은 글로벌 원어 표기). 직접 등록한 향수는
+  /// 영어 칸이 비어 있을 수 있어 그때는 입력한 이름을 씁니다.
+  String get nameLocal => (L.isEn || L.isJa) && name.isNotEmpty ? name : nameKo;
+  String get brandLocal => (L.isEn || L.isJa) && brand.isNotEmpty ? brand : brandKo;
 
   /// 지금 언어의 향 계열 이름(저장값은 한국어 그대로).
   String get familyLocal => trFamily(family);
 
-  /// 지금 언어의 소개 글. 영어 번역이 없으면 계열·대표 노트로 짧게 소개합니다.
+  /// 지금 언어의 소개 글. 번역이 없으면 계열·대표 노트로 자연스럽게 소개합니다.
   String get descriptionLocal {
+    if (L.isJa) {
+      final notes = signatureNotes.map(trData).join('・');
+      final fam = familyLocal.trim();
+      if (fam.isEmpty) return notes.isEmpty ? description : '主なノート：$notes。';
+      return notes.isEmpty ? '$famの香り。' : '$famの香り。主なノート：$notes。';
+    }
     if (!L.isEn) return description;
     final en = kDescriptionEn[id];
     if (en != null) return en;

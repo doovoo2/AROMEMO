@@ -352,7 +352,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_dior_sauvage',
+    bottleKey: 'b12_dior_homme_intense',
   ),
   Perfume(
     id: 'dior_addict_edp',
@@ -995,7 +995,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '오렌지 블로썸', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_amber',
+    bottleKey: 'b12_ysl_libre',
   ),
   Perfume(
     id: 'ysl_black_opium',
@@ -1014,7 +1014,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '서양배', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_tamburins_black',
+    bottleKey: 'b12_ysl_black_opium',
   ),
   Perfume(
     id: 'ysl_mon_paris',
@@ -1052,7 +1052,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '라벤더', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_amber',
+    bottleKey: 'b12_ysl_libre',
   ),
   Perfume(
     id: 'ysl_y_edp',
@@ -1128,7 +1128,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['사프란', '바닐라', '오렌지 블로썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_mfk_amber',
+    bottleKey: 'b12_ysl_libre',
   ),
   Perfume(
     id: 'ysl_tuxedo',

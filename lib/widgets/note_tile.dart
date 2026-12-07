@@ -16,10 +16,13 @@ class NoteImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = noteInfo(note);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     return Image.asset(
       info.assetPath,
       width: size,
       height: size,
+      cacheWidth: (size * dpr).round().clamp(48, 192),
+      gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, _, _) =>
           Icon(Icons.local_florist_outlined, size: size * 0.8, color: info.kind.color),
@@ -48,16 +51,23 @@ class NoteTile extends StatelessWidget {
   static TextStyle? _style(BuildContext context) =>
       Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.15);
 
+  static final Map<String, double> _measureCache = {};
+
   static double _measure(BuildContext context, String text, TextStyle? style) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final key = '$text|${style?.fontSize}|${style?.fontWeight?.value}|${scaler.scale(14)}';
+    final cached = _measureCache[key];
+    if (cached != null) return cached;
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: scaler,
       maxLines: 1,
     )..layout();
-    final w = painter.width;
+    final w = painter.width.ceilToDouble() + 2;
     painter.dispose();
-    return w.ceilToDouble() + 2;
+    if (_measureCache.length < 1024) _measureCache[key] = w;
+    return w;
   }
 
   /// 이름이 한 줄에 들어가는 폭([baseWidth]~[maxWidth]). 한 줄이 안 되면 가장 긴 단어가 들어가는 폭.

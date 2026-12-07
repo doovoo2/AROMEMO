@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models.dart';
+import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
@@ -33,8 +35,17 @@ class AddPerfumeScreen extends ConsumerStatefulWidget {
 class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
   String _query = '';
 
-  void _add(Perfume p) {
+  Future<void> _add(Perfume p) async {
     HapticFeedback.lightImpact();
+    final pro = ref.read(proProvider);
+    final current = ref.read(collectionProvider);
+    if (!pro.canAddToCollection(current, p.id)) {
+      final unlocked = await showPaywallSheet(
+        context,
+        trigger: PaywallFeature.unlimitedCollection,
+      );
+      if (!unlocked || !mounted) return;
+    }
     ref.read(collectionProvider.notifier).add(p.id);
     if (widget.pickMode) {
       Navigator.of(context).pop(p.id);

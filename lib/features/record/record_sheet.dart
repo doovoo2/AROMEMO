@@ -17,6 +17,7 @@ import '../../data/catalog_sort.dart';
 import '../../data/diary_place.dart';
 import '../../data/layering_combo.dart';
 import '../../data/models.dart';
+import '../../data/pro_membership.dart';
 import '../../data/record_tags.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_service.dart';
@@ -26,6 +27,7 @@ import '../../widgets/avatar_painter.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/note_tile.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../avatar/avatar_editor_screen.dart';
@@ -767,6 +769,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final byId = ref.watch(catalogByIdProvider);
     final collection = ref.watch(collectionProvider);
     final avatar = ref.watch(avatarProvider);
+    final isPro = ref.watch(isProProvider);
     final combos = ref.watch(layeringCombosProvider);
     final savedCombo = _layering
         ? combos.where((c) => c.samePerfumes(_sprayIds)).firstOrNull
@@ -1025,7 +1028,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
             labelOf: _comboLabel,
             perfumesOf: (c) => [for (final id in c.perfumeIds) ?byId[id]],
             accent: accent,
-            onApply: _applyCombo,
+            onApply: (c) async {
+              if (!isPro) {
+                final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.layering);
+                if (!unlocked || !mounted) return;
+              }
+              _applyCombo(c);
+            },
             onManage: _manageCombo,
           ),
         ],
@@ -1038,8 +1047,15 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                 if (byId[lid] != null) byId[lid]!,
             ],
             canAddMore: _layeredIds.length < SprayLog.maxLayeredCount,
+            locked: !isPro,
             onRemove: _removeLayered,
-            onAddTap: () => _pickLayeredPerfume(catalog, collection),
+            onAddTap: () async {
+              if (!isPro) {
+                final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.layering);
+                if (!unlocked || !mounted) return;
+              }
+              _pickLayeredPerfume(catalog, collection);
+            },
             saved: savedCombo != null,
             onSaveCombo: _layering ? _saveCombo : null,
           ),
@@ -2578,6 +2594,7 @@ class _LayeringBar extends StatelessWidget {
     required this.canAddMore,
     required this.onRemove,
     required this.onAddTap,
+    this.locked = false,
     this.saved = false,
     this.onSaveCombo,
   });
@@ -2586,6 +2603,7 @@ class _LayeringBar extends StatelessWidget {
   final bool canAddMore;
   final ValueChanged<String> onRemove;
   final VoidCallback onAddTap;
+  final bool locked;
 
   /// 지금 구성이 이미 '내 조합'에 있는지.
   final bool saved;
@@ -2618,10 +2636,16 @@ class _LayeringBar extends StatelessWidget {
           ActionChip(
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            avatar: Icon(Icons.layers_outlined, size: 15, color: accent),
+            avatar: Icon(
+              locked ? Icons.lock_outline_rounded : Icons.layers_outlined,
+              size: 15,
+              color: accent,
+            ),
             label: Text(
               layeredPerfumes.isEmpty
-                  ? tr('레이어링 향수 추가', 'Add layered perfume')
+                  ? (locked
+                        ? '${tr('레이어링 향수 추가', 'Add layered perfume')} · PRO'
+                        : tr('레이어링 향수 추가', 'Add layered perfume'))
                   : tr('레이어링 +1', 'Add another layer'),
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w700,

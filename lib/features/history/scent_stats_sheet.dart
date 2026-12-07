@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/pro_membership.dart';
 import '../../data/scent_stats.dart';
 import '../../data/weather_service.dart';
 import '../../state/providers.dart';
+import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/scent_share_sheet.dart';
@@ -34,23 +36,26 @@ class _ScentStatsSheet extends ConsumerStatefulWidget {
 }
 
 class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
-  StatsRange _range = StatsRange.thisMonth;
+  late StatsRange _range = ref.read(isProProvider) ? StatsRange.thisMonth : StatsRange.lastWeek;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
+    final pro = ref.watch(proProvider);
     final logs = ref.watch(logsProvider);
     final byId = ref.watch(catalogByIdProvider);
     final owned = ref.watch(collectionProvider);
     final todayWeather = ref.watch(weatherProvider);
 
+    final activeRange = pro.isStatsLocked(_range) ? StatsRange.lastWeek : _range;
+
     final report = computeScentStats(
       logs: logs,
       catalogById: byId,
       ownedIds: owned,
-      range: _range,
+      range: activeRange,
       now: DateTime.now(),
       todayWeather: todayWeather,
     );
@@ -91,12 +96,26 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
               ),
               const SizedBox(height: 14),
               PillToggle(
-                labels: [for (final r in StatsRange.values) r.label],
-                index: StatsRange.values.indexOf(_range),
+                labels: [
+                  for (final r in StatsRange.values)
+                    pro.isStatsLocked(r) ? '${r.label} 🔒' : r.label,
+                ],
+                index: StatsRange.values.indexOf(activeRange),
                 width: double.infinity,
-                onChanged: (i) {
+                onChanged: (i) async {
+                  final next = StatsRange.values[i];
+                  if (pro.isStatsLocked(next)) {
+                    final unlocked = await showPaywallSheet(
+                      context,
+                      trigger: PaywallFeature.stats,
+                    );
+                    if (unlocked && mounted) {
+                      setState(() => _range = next);
+                    }
+                    return;
+                  }
                   HapticFeedback.selectionClick();
-                  setState(() => _range = StatsRange.values[i]);
+                  setState(() => _range = next);
                 },
               ),
               const SizedBox(height: 16),
@@ -166,7 +185,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 )
               else ...[
                 // 0) 1주일 탭 전용: 날짜별 날씨 · 향수 · 해시태그 간략 타임라인
-                if (_range == StatsRange.lastWeek && report.weeklyDays.isNotEmpty) ...[
+                if (activeRange == StatsRange.lastWeek && report.weeklyDays.isNotEmpty) ...[
                   SurfaceCard(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -176,10 +195,14 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           children: [
                             Icon(Icons.wb_sunny_outlined, size: 17, color: accent),
                             const SizedBox(width: 6),
-                            Text(
-                              tr('최근 1주일 날씨 · 해시태그', "This Week's Weather & Hashtags"),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
+                            Expanded(
+                              child: Text(
+                                tr('최근 1주일 날씨 · 해시태그', "This Week's Weather & Hashtags"),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ],

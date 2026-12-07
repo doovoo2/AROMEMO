@@ -2,6 +2,7 @@ import 'i18n.dart';
 
 const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 const _weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _weekdaysJa = ['月', '火', '水', '木', '金', '土', '日'];
 const _weekdaysLongEn = [
   'Monday',
   'Tuesday',
@@ -28,37 +29,47 @@ const _monthsEn = [
 
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// 월 / Mon
-String weekdayShort(DateTime d) => (L.isEn ? _weekdaysEn : _weekdays)[d.weekday - 1];
+/// 월 / Mon / 月
+String weekdayShort(DateTime d) {
+  if (L.isJa) return _weekdaysJa[d.weekday - 1];
+  return (L.isEn ? _weekdaysEn : _weekdays)[d.weekday - 1];
+}
 
 /// Dec (영어 화면용 달 이름)
 String monthShortEn(int month) => _monthsEn[month - 1];
 
-/// 12월 5일 / Dec 5
-String formatMonthDay(DateTime d) =>
-    L.isEn ? '${monthShortEn(d.month)} ${d.day}' : '${d.month}월 ${d.day}일';
+/// 12월 5일 / Dec 5 / 12月5日
+String formatMonthDay(DateTime d) {
+  if (L.isJa) return '${d.month}月${d.day}日';
+  return L.isEn ? '${monthShortEn(d.month)} ${d.day}' : '${d.month}월 ${d.day}일';
+}
 
-/// 예: 12월 1일 화요일 / Tuesday, Dec 1
-String formatDateLong(DateTime d) => L.isEn
-    ? '${_weekdaysLongEn[d.weekday - 1]}, ${formatMonthDay(d)}'
-    : '${d.month}월 ${d.day}일 ${weekdayShort(d)}요일';
+/// 예: 12월 1일 화요일 / Tuesday, Dec 1 / 12月1日 火曜日
+String formatDateLong(DateTime d) {
+  if (L.isJa) return '${d.month}月${d.day}日 ${weekdayShort(d)}曜日';
+  return L.isEn
+      ? '${_weekdaysLongEn[d.weekday - 1]}, ${formatMonthDay(d)}'
+      : '${d.month}월 ${d.day}일 ${weekdayShort(d)}요일';
+}
 
-/// 예: 오전 7:40 / 7:40 AM
+/// 예: 오전 7:40 / 7:40 AM / 午前 7:40
 String formatTime(DateTime d) {
   final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final mm = d.minute.toString().padLeft(2, '0');
   if (L.isEn) return '$h12:$mm ${d.hour < 12 ? 'AM' : 'PM'}';
+  if (L.isJa) return '${d.hour < 12 ? '午前' : '午後'} $h12:$mm';
   final ampm = d.hour < 12 ? '오전' : '오후';
   return '$ampm $h12:$mm';
 }
 
-/// 기록 화면의 날짜 머리글: 오늘 / 어제 / 11월 28일 (금)
+/// 기록 화면의 날짜 머리글: 오늘 / 어제 / 11월 28일 (금) / 11月28日 (金)
 String formatDayHeader(DateTime day, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final target = DateTime(day.year, day.month, day.day);
   final diff = today.difference(target).inDays;
   if (diff == 0) return tr('오늘', 'Today');
   if (diff == 1) return tr('어제', 'Yesterday');
+  if (L.isJa) return '${day.month}月${day.day}日 (${weekdayShort(day)})';
   return L.isEn
       ? '${weekdayShort(day)}, ${formatMonthDay(day)}'
       : '${day.month}월 ${day.day}일 (${weekdayShort(day)})';

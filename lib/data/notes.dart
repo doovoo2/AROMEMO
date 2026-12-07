@@ -585,6 +585,49 @@ const Map<String, NoteInfo> noteDictionary = {
   '건파우더': NoteInfo('nb_metallic_flint', NoteKind.smoky),
   '미네랄': NoteInfo('nb_metallic_flint', NoteKind.aquatic),
   '보석': NoteInfo('nb_aldehyde', NoteKind.other),
+  // ── 1,000종 카탈로그 확장 추가 노트 (전량 보태니컬 수채화 nb_* 직결) ──
+  '골든로드': NoteInfo('nb_mimosa', NoteKind.floral),
+  '구르준 발삼': NoteInfo('nb_amber_resin', NoteKind.amber),
+  '그린 리프': NoteInfo('nb_bamboo_green', NoteKind.green),
+  '덴마크 스프루스': NoteInfo('nb_cedarwood', NoteKind.woody),
+  '레진': NoteInfo('nb_amber_resin', NoteKind.amber),
+  '로열 젤리': NoteInfo('nb_honey', NoteKind.sweet),
+  '리몬첼로': NoteInfo('nb_lemon', NoteKind.citrus),
+  '린든 블로썸': NoteInfo('nb_honeysuckle', NoteKind.floral),
+  '마닌카': NoteInfo('nb_mango', NoteKind.fruity),
+  '마호니알': NoteInfo('nb_magnolia', NoteKind.floral),
+  '모카': NoteInfo('nb_coffee', NoteKind.sweet),
+  '미스티칼': NoteInfo('nb_incense', NoteKind.smoky),
+  '벨람브라': NoteInfo('nb_amber_resin', NoteKind.amber),
+  '브룸': NoteInfo('nb_mimosa', NoteKind.floral),
+  '블랙 잉크': NoteInfo('nb_metallic_flint', NoteKind.smoky),
+  '블랙 헴록': NoteInfo('nb_cedarwood', NoteKind.woody),
+  '선인장': NoteInfo('nb_prickly_pear', NoteKind.green),
+  '선인장 꽃': NoteInfo('nb_prickly_pear', NoteKind.floral),
+  '셀러리 씨': NoteInfo('nb_angelica', NoteKind.herbal),
+  '솔라 살리실레이트': NoteInfo('nb_aldehyde', NoteKind.amber),
+  '스위트 노트': NoteInfo('nb_caramel', NoteKind.sweet),
+  '스타프루트': NoteInfo('nb_mango', NoteKind.fruity),
+  '스티랙스': NoteInfo('nb_frankincense', NoteKind.amber),
+  '실콜라이드': NoteInfo('nb_musk_cotton', NoteKind.musk),
+  '아마': NoteInfo('nb_musk_cotton', NoteKind.herbal),
+  '아사포에티다': NoteInfo('nb_angelica', NoteKind.herbal),
+  '아이비': NoteInfo('nb_bamboo_green', NoteKind.green),
+  '아쿠오존': NoteInfo('nb_water_drop', NoteKind.aquatic),
+  '압생트': NoteInfo('nb_sage', NoteKind.herbal),
+  '얼그레이 티': NoteInfo('nb_tea', NoteKind.herbal),
+  '오지트': NoteInfo('nb_almond', NoteKind.sweet),
+  '월플라워': NoteInfo('nb_marigold', NoteKind.floral),
+  '이소 이 슈퍼': NoteInfo('nb_cedarwood', NoteKind.woody),
+  '체스트넛': NoteInfo('nb_almond', NoteKind.sweet),
+  '카로 카룬데': NoteInfo('nb_jasmine', NoteKind.floral),
+  '케이드 오일': NoteInfo('nb_birch', NoteKind.smoky),
+  '쿨피': NoteInfo('nb_milk_cream', NoteKind.sweet),
+  '타겟': NoteInfo('nb_marigold', NoteKind.floral),
+  '탕헤린': NoteInfo('nb_mandarin', NoteKind.citrus),
+  '플라타너스': NoteInfo('nb_cedarwood', NoteKind.woody),
+  '허브 노트': NoteInfo('nb_sage', NoteKind.herbal),
+  '호두': NoteInfo('nb_pistachio', NoteKind.sweet),
 };
 
 /// 사전에 없는 직접 입력 노트의 계열을 이름 속 단어로 추정합니다(앞에 있는 계열이 우선).
@@ -682,18 +725,27 @@ NoteKind guessNoteKind(String name) {
   return NoteKind.other;
 }
 
-/// 노트 그림·계열 찾기: 정확히 일치 → 이름 안의 가장 긴 사전 단어 → 계열 추정 순.
+final Map<String, NoteInfo> _noteInfoCache = {};
+
+/// 노트 그림·계열 찾기: 정확히 일치 → 이름 안의 가장 긴 사전 단어 → 계열 추정 순(결과 캐싱).
 NoteInfo noteInfo(String name) {
   final key = name.trim();
   final exact = noteDictionary[key];
   if (exact != null) return exact;
+  final cached = _noteInfoCache[key];
+  if (cached != null) return cached;
   String? best;
   for (final k in noteDictionary.keys) {
     if (k.length >= 2 && key.contains(k) && (best == null || k.length > best.length)) {
       best = k;
     }
   }
-  if (best != null) return noteDictionary[best]!;
-  final kind = guessNoteKind(key);
-  return NoteInfo(kind.fallbackAsset, kind);
+  final resolved = best != null
+      ? noteDictionary[best]!
+      : (() {
+          final kind = guessNoteKind(key);
+          return NoteInfo(kind.fallbackAsset, kind);
+        })();
+  if (_noteInfoCache.length < 1024) _noteInfoCache[key] = resolved;
+  return resolved;
 }
