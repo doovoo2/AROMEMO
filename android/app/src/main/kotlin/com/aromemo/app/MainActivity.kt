@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
@@ -15,6 +17,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.Locale
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -30,6 +33,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
+                    "reverseGeocode" -> handleReverseGeocode(
+                        call.argument<Double>("lat"),
+                        call.argument<Double>("lon"),
+                        call.argument<String>("lang") ?: "ko",
+                        result
+                    )
                     "sharePng" -> {
                         val bytes = call.argument<ByteArray>("bytes")
                         val filename = call.argument<String>("filename") ?: "fragrance_diary_card.png"
@@ -143,6 +152,62 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
             result.success(null)
         }
+    }
+
+    // 좌표 → 시·구 이름. 기기 운영체제의 주소 변환 기능만 쓰고, 외부 지명 서비스로 좌표를 보내지 않습니다.
+    private fun handleReverseGeocode(
+        lat: Double?,
+        lon: Double?,
+        lang: String,
+        result: MethodChannel.Result
+    ) {
+        if (lat == null || lon == null || !Geocoder.isPresent()) {
+            result.success(null)
+            return
+        }
+        try {
+            val geocoder = Geocoder(this, Locale.forLanguageTag(lang))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                var replied = false
+                geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: MutableList<Address>) {
+                        runOnUiThread {
+                            if (!replied) {
+                                replied = true
+                                result.success(regionName(addresses.firstOrNull()))
+                            }
+                        }
+                    }
+
+                    override fun onError(errorMessage: String?) {
+                        runOnUiThread {
+                            if (!replied) {
+                                replied = true
+                                result.success(null)
+                            }
+                        }
+                    }
+                })
+            } else {
+                Thread {
+                    val name = try {
+                        @Suppress("DEPRECATION")
+                        regionName(geocoder.getFromLocation(lat, lon, 1)?.firstOrNull())
+                    } catch (_: Exception) {
+                        null
+                    }
+                    runOnUiThread { result.success(name) }
+                }.start()
+            }
+        } catch (_: Exception) {
+            result.success(null)
+        }
+    }
+
+    private fun regionName(address: Address?): String? {
+        if (address == null) return null
+        return listOf(address.locality, address.subAdminArea, address.adminArea)
+            .firstOrNull { !it.isNullOrBlank() }
     }
 
     private fun sharePngBytes(bytes: ByteArray, filename: String, text: String): Boolean {

@@ -3,12 +3,18 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../core/i18n.dart';
 import 'weather_cities.dart';
 import 'weather_recommender.dart';
 
 const _nativeChannel = MethodChannel('com.fragrancediary/native');
 
 /// 모바일/데스크톱(IO)용 실시간 위치(GPS) + Open-Meteo 날씨 조회.
+///
+/// **위치 좌표는 기기에서 날씨 API(Open-Meteo)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
+/// 위치기반서비스사업 신고 대상에서 빠지는 구조(개인위치정보를 단말기에서만 활용)를 지키기 위한
+/// 규칙이며, `test/location_privacy_test.dart`가 지킵니다. 지역 이름은 외부 서비스가 아니라
+/// 기기 운영체제의 주소 변환 기능(Android `Geocoder`)으로 얻습니다.
 /// - [manualCity]가 지정되면 해당 도시 좌표로 바로 조회합니다.
 /// - [manualCity]가 null이면 Android 네이티브 GPS(`ACCESS_COARSE_LOCATION`)를 조회하고,
 ///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다.
@@ -52,44 +58,26 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
     final req = await client.getUrl(uri).timeout(const Duration(seconds: 4));
     final res = await req.close().timeout(const Duration(seconds: 4));
     if (res.statusCode != 200) return WeatherSnapshot.seasonalFallback(now);
-    final body = await res
-        .transform(utf8.decoder)
-        .join()
-        .timeout(const Duration(seconds: 5));
+    final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 5));
     final json = jsonDecode(body) as Map<String, dynamic>;
     final cur = (json['current'] as Map?)?.cast<String, dynamic>();
     if (cur == null) return WeatherSnapshot.seasonalFallback(now);
 
     var locationName = manualCity != null
-        ? (isEnglish ? manualCity.nameEn : manualCity.nameKo)
-        : (gotGps ? (isEnglish ? 'My location' : '내 위치') : (isEnglish ? 'Seoul' : '서울'));
+        ? tr(manualCity.nameKo, manualCity.nameEn)
+        : (gotGps ? tr('내 위치', 'My location', '現在地') : tr('서울', 'Seoul', 'ソウル'));
 
     if (gotGps) {
+      // 좌표 → 시·구 이름은 기기 운영체제가 바꿉니다(외부 지명 서비스로 좌표를 보내지 않음).
       try {
-        final geoUri = Uri.https('api.bigdatacloud.net', '/data/reverse-geocode-client', {
-          'latitude': lat.toStringAsFixed(2),
-          'longitude': lon.toStringAsFixed(2),
-          'localityLanguage': isEnglish ? 'en' : 'ko',
-        });
-        final gReq = await client.getUrl(geoUri).timeout(const Duration(seconds: 4));
-        final gRes = await gReq.close().timeout(const Duration(seconds: 4));
-        if (gRes.statusCode == 200) {
-          final gBody = await gRes
-              .transform(utf8.decoder)
-              .join()
-              .timeout(const Duration(seconds: 4));
-          final g = jsonDecode(gBody) as Map<String, dynamic>;
-          final locality = (g['locality'] as String?)?.trim() ?? '';
-          final city = (g['city'] as String?)?.trim() ?? '';
-          final sub = (g['principalSubdivision'] as String?)?.trim() ?? '';
-          if (city.isNotEmpty) {
-            locationName = city;
-          } else if (locality.isNotEmpty) {
-            locationName = locality;
-          } else if (sub.isNotEmpty) {
-            locationName = sub;
-          }
-        }
+        final name = await _nativeChannel
+            .invokeMethod<String>('reverseGeocode', {
+              'lat': double.parse(lat.toStringAsFixed(2)),
+              'lon': double.parse(lon.toStringAsFixed(2)),
+              'lang': L.current.name,
+            })
+            .timeout(const Duration(seconds: 4));
+        if (name != null && name.trim().isNotEmpty) locationName = name.trim();
       } catch (_) {}
     }
 

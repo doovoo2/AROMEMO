@@ -49,7 +49,8 @@
 | Google LLC (Firebase Crashlytics) | 충돌·오류 정보 | 오류 분석 | 미국 등 | 최대 90일 |
 | Google LLC (AdMob) | 광고 정보 | 광고 제공 | 미국 등 | Google 정책에 따름 |
 | RevenueCat, Inc. | 결제 정보, 이용자 식별자 | 구독 확인·복원 | 미국 | 계정 삭제 시 또는 법정 보유 기간까지 |
-| Open-Meteo, BigDataCloud | 위도·경도 | 날씨·지역 이름 조회 | 유럽·호주 등 | 각 사업자 정책에 따름 |
+| Open-Meteo | 위도·경도(약 1km 단위로 줄인 값) | 날씨 조회 | 유럽 등 | 사업자 정책에 따름 |
+| 기기 운영체제의 주소 변환 기능(Android: Google) | 위도·경도(약 1km 단위로 줄인 값) | 지역 이름(시·구) 표시 | 운영체제 제공자 정책에 따름 | 운영체제 제공자 정책에 따름 |
 
 로그인 제공자(Google, Apple, 카카오, 네이버, LINE)와 스토어(Google Play, App Store)는 각자의 방침에 따라 이용자 정보를 처리합니다.
 

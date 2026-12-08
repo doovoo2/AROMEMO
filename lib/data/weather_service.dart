@@ -49,8 +49,7 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   @override
   WeatherSnapshot build() {
     final city = ref.watch(weatherCityProvider);
-    final isEn = L.isEn;
-    final key = '${city?.id ?? 'auto'}|$isEn';
+    final key = '${city?.id ?? 'auto'}|${L.current.name}';
     final fallback = WeatherSnapshot.seasonalFallback(DateTime.now());
     if (_lastQueryKey != key) {
       _lastQueryKey = key;

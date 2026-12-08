@@ -109,6 +109,11 @@ class EncryptedCatalogCache {
 /// 서버 API(`MFD_API_BASE_URL`)가 연결되면:
 /// - `GET /v1/catalog` → 최신 향수 DB & 에셋 버전 동기화 (암호화 캐시 저장)
 /// - `POST /v1/recommendations/weather` → 날씨·계절·선호 노트 기반 서버 추천 호출
+///
+/// **지금은 서버로 보내는 코드가 없습니다**(캐시와 서명 헤더만 있음). 나중에 서버 추천을 붙이더라도
+/// **위도·경도는 절대 보내지 않습니다.** 보낼 수 있는 것은 기온·습도·날씨 종류·계절 같은 날씨 값뿐입니다.
+/// 좌표가 운영자 서버로 가는 순간 위치기반서비스사업 신고 대상이 됩니다
+/// (`docs/PHASE1_FOLLOWUP_2026-12-08.md` 11장, `test/location_privacy_test.dart`).
 class RemoteCatalogRepository {
   const RemoteCatalogRepository({required this.config, required this.cache});
 
@@ -118,8 +123,7 @@ class RemoteCatalogRepository {
   bool get isRemoteConfigured => config.isRemoteEnabled;
 
   /// 유효한 암호화 로컬 캐시에서 카탈로그 페이로드를 읽습니다.
-  Map<String, dynamic>? readCachedCatalog() =>
-      cache.loadCatalogPayload(maxAge: config.cacheTtl);
+  Map<String, dynamic>? readCachedCatalog() => cache.loadCatalogPayload(maxAge: config.cacheTtl);
 
   /// 서버에서 받은 카탈로그 페이로드를 암호화해 저장합니다.
   void writeCachedCatalog(Map<String, dynamic> payload, {DateTime? now}) =>

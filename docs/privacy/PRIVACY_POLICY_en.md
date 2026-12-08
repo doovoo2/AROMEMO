@@ -47,7 +47,8 @@ Camera and photo access are used only when you attach a photo to a log. Photos s
 | Google LLC (Firebase Crashlytics) | Crash data | Error analysis | USA and others | Up to 90 days |
 | Google LLC (AdMob) | Advertising data | Ads | USA and others | Google's policy |
 | RevenueCat, Inc. | Purchase data, user identifier | Subscription validation and restore | USA | Until account deletion or the legal retention period |
-| Open-Meteo, BigDataCloud | Latitude and longitude | Weather and place name | Europe, Australia and others | Each provider's policy |
+| Open-Meteo | Latitude and longitude (rounded to about 1 km) | Weather | Europe and others | The provider's policy |
+| Your device's built-in address lookup (Android: Google) | Latitude and longitude (rounded to about 1 km) | City or district name | Per the OS provider's policy | Per the OS provider's policy |
 
 Sign-in providers and the app stores process your data under their own policies.
 
