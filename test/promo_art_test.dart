@@ -29,7 +29,8 @@ import 'promo/promo_layouts.dart';
 /// 1단계: 실제 앱 화면을 390×844(3배 해상도)로 그려 `screens/`에 저장.
 /// 2단계: 그 화면을 문구·배경과 합쳐 App Store(1290×2796)·Play(1080×1920) 크기로 저장.
 ///
-/// 화면 속 향수는 타사 상표가 광고에 나오지 않도록 '직접 등록한 향수'(가상의 이름)만 씁니다.
+/// 화면 속 향수는 카탈로그의 실제 향수입니다(2026-12-08 사용자 결정). 타사 상표가 광고에
+/// 나오므로, 스토어 심사나 상표권자 요청이 있으면 `_promoIds`를 바꿔 다시 만듭니다.
 final _outDir = Platform.environment['PROMO_DIR'];
 final _onlyLang = Platform.environment['PROMO_LANG'] ?? 'ko';
 
@@ -90,77 +91,12 @@ String _t(AppLang lang, String ko, String en, String ja) => switch (lang) {
   AppLang.ja => ja,
 };
 
-/// 광고에 쓰는 가상의 향수(직접 등록한 향수로 저장).
-List<Perfume> _perfumes(AppLang lang) => [
-  Perfume(
-    id: 'promo_rose',
-    brand: 'My Atelier',
-    brandKo: _t(lang, '나의 아틀리에', 'My Atelier', 'マイアトリエ'),
-    name: 'Rose Lumière',
-    nameKo: _t(lang, '로즈 뤼미에르', 'Rose Lumière', 'ローズ ルミエール'),
-    concentration: Concentration.edp,
-    year: 2026,
-    family: '플로럴 머스크',
-    top: const ['베르가못', '핑크 페퍼'],
-    middle: const ['장미', '피오니', '자스민'],
-    base: const ['화이트 머스크', '샌달우드'],
-    description: '',
-    color: const Color(0xFFE8A6B8),
-    signature: const ['장미', '피오니', '머스크'],
-    isCustom: true,
-  ),
-  Perfume(
-    id: 'promo_fig',
-    brand: 'My Atelier',
-    brandKo: _t(lang, '나의 아틀리에', 'My Atelier', 'マイアトリエ'),
-    name: 'Green Fig',
-    nameKo: _t(lang, '그린 피그', 'Green Fig', 'グリーン フィグ'),
-    concentration: Concentration.edt,
-    year: 2026,
-    family: '그린 우디',
-    top: const ['무화과', '베르가못'],
-    middle: const ['그린 노트', '코코넛'],
-    base: const ['시더우드', '머스크'],
-    description: '',
-    color: const Color(0xFFA9C7A1),
-    shape: BottleShape.square,
-    signature: const ['무화과', '그린 노트', '시더우드'],
-    isCustom: true,
-  ),
-  Perfume(
-    id: 'promo_tea',
-    brand: 'My Atelier',
-    brandKo: _t(lang, '나의 아틀리에', 'My Atelier', 'マイアトリエ'),
-    name: 'White Tea',
-    nameKo: _t(lang, '화이트 티', 'White Tea', 'ホワイト ティー'),
-    concentration: Concentration.edc,
-    year: 2026,
-    family: '시트러스 티',
-    top: const ['레몬', '베르가못'],
-    middle: const ['화이트 티', '자스민'],
-    base: const ['머스크', '시더우드'],
-    description: '',
-    color: const Color(0xFFE9E1C6),
-    signature: const ['화이트 티', '레몬', '머스크'],
-    isCustom: true,
-  ),
-  Perfume(
-    id: 'promo_vanilla',
-    brand: 'My Atelier',
-    brandKo: _t(lang, '나의 아틀리에', 'My Atelier', 'マイアトリエ'),
-    name: 'Vanilla Night',
-    nameKo: _t(lang, '바닐라 나이트', 'Vanilla Night', 'バニラ ナイト'),
-    concentration: Concentration.parfum,
-    year: 2026,
-    family: '앰버 바닐라',
-    top: const ['카다멈', '만다린'],
-    middle: const ['바닐라', '통카빈'],
-    base: const ['앰버', '샌달우드', '머스크'],
-    description: '',
-    color: const Color(0xFFC9A07A),
-    signature: const ['바닐라', '앰버', '샌달우드'],
-    isCustom: true,
-  ),
+/// 화면에 나오는 향수: 앱에 병 그림이 들어 있는 널리 알려진 향수(카탈로그 그대로).
+const _promoIds = [
+  'chanel_coco_mademoiselle',
+  'dior_miss_dior_parfum',
+  'ysl_libre_edp',
+  'creed_aventus',
 ];
 
 List<SprayLog> _logs(AppLang lang, DateTime now) {
@@ -168,7 +104,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
   return [
     SprayLog(
       id: 'promo-1',
-      perfumeId: 'promo_rose',
+      perfumeId: 'chanel_coco_mademoiselle',
       sprayedAt: at(0, 8, 10),
       occasion: Occasion.beforeWork,
       points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
@@ -178,7 +114,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-2',
-      perfumeId: 'promo_fig',
+      perfumeId: 'dior_miss_dior_parfum',
       sprayedAt: at(1, 10, 30),
       occasion: Occasion.goingOut,
       points: const {BodyPart.collarboneL: 1, BodyPart.collarboneR: 1},
@@ -188,7 +124,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-3',
-      perfumeId: 'promo_tea',
+      perfumeId: 'ysl_libre_edp',
       sprayedAt: at(2, 17, 40),
       occasion: Occasion.goingOut,
       points: const {BodyPart.wristL: 1, BodyPart.neckR: 1, BodyPart.mist: 1},
@@ -198,7 +134,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-4',
-      perfumeId: 'promo_vanilla',
+      perfumeId: 'creed_aventus',
       sprayedAt: at(3, 22, 40),
       occasion: Occasion.bedtime,
       points: const {BodyPart.chest: 1, BodyPart.wristR: 1},
@@ -209,7 +145,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     for (var i = 4; i < 16; i++)
       SprayLog(
         id: 'promo-$i',
-        perfumeId: const ['promo_rose', 'promo_fig', 'promo_tea', 'promo_vanilla'][i % 4],
+        perfumeId: _promoIds[i % 4],
         sprayedAt: at(i, 8 + i % 9, 5 * (i % 6)),
         occasion: Occasion.values[i % 6],
         points: {BodyPart.neckL: 1, BodyPart.values[2 + i % 9]: 1 + i % 2},
@@ -232,8 +168,7 @@ void main() {
       final now = DateTime.now();
       SharedPreferences.setMockInitialValues({
         AppLangController.storageKey: lang.name,
-        'custom_perfumes_v1': jsonEncode([for (final p in _perfumes(lang)) p.toJson()]),
-        'collection_v1': [for (final p in _perfumes(lang)) p.id],
+        'collection_v1': _promoIds,
         LogsController.storageKey: jsonEncode([for (final l in _logs(lang, now)) l.toJson()]),
         diarySamplesSeededKey: true,
         diaryTwoMonthSeededKey: true,
@@ -347,10 +282,13 @@ void main() {
       await tester.tap(find.text(tr('향수', 'Perfumes')).last);
       await settle();
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
+      await settle();
+      // 병 그림이 두 줄 보이게 큰 제목을 접을 만큼 올립니다.
+      await tester.dragFrom(const Offset(195, 600), const Offset(0, -190));
       screens['collection'] = await shot('collection');
 
       // 6) 향수 상세(노트 피라미드)
-      await tester.tapAt(const Offset(100, 560));
+      await tester.tap(find.textContaining(RegExp('Chanel|샤넬')).first);
       screens['detail_top'] = await shot('detail_top');
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -296));
       screens['detail'] = await shot('detail');

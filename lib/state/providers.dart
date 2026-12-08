@@ -856,7 +856,8 @@ class AuthController extends Notifier<AuthState> {
     final user = AuthUser(
       uid: '${provider.code}_${ts.millisecondsSinceEpoch}',
       provider: provider,
-      displayName: displayName ??
+      displayName:
+          displayName ??
           switch (provider) {
             SocialProvider.google => 'Google Member',
             SocialProvider.apple => 'Apple Member',
@@ -891,6 +892,20 @@ class AuthController extends Notifier<AuthState> {
 
   void signOut() {
     _persist(const AuthState(user: null, onboardingDone: true));
+  }
+
+  /// 계정 삭제. 로그아웃과 달리 이 기기에 저장된 계정 정보(이름·이메일·로그인 수단)를 통째로 지웁니다.
+  /// 기록·사진·컬렉션은 계정이 아니라 기기에 있는 데이터라 그대로 둡니다.
+  ///
+  /// Phase 1에서 실제 인증 서버를 붙이면, 서버의 계정·구독 연결 삭제를 여기서 먼저 호출하고
+  /// 성공했을 때만 아래를 실행해야 합니다(실패하면 false를 돌려 화면에서 다시 시도하게).
+  Future<bool> deleteAccount() async {
+    if (!state.isSignedIn) return false;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.remove(storageKey);
+    // 화면은 게스트 상태로 이어 가고, 지운 흔적만 남깁니다(계정 정보는 저장하지 않음).
+    _persist(const AuthState(user: null, onboardingDone: true));
+    return true;
   }
 
   void _persist(AuthState next) {

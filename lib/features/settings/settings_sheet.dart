@@ -30,6 +30,67 @@ Future<void> showSettingsSheet(BuildContext context) {
 /// 이보다 긴 백업(사진이 든 백업)은 붙여넣기 칸에 그대로 넣지 않습니다(그리기만 몇 초 걸림).
 const _inlinePasteLimit = 20000;
 
+/// 계정 삭제 확인 창. 무엇이 지워지고 무엇이 남는지, 구독은 따로 해지해야 함을 알립니다.
+Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final theme = Theme.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(tr('계정을 삭제할까요?', 'Delete your account?', 'アカウントを削除しますか？')),
+      content: SingleChildScrollView(
+        child: Text(
+          tr(
+            '· 지워지는 것: 계정 정보(이름·이메일·로그인 연결)\n'
+                '· 남는 것: 이 기기에 저장된 기록·사진·컬렉션\n'
+                '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
+                'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
+                '삭제한 계정은 되돌릴 수 없어요.',
+            '· Deleted: your account details (name, email, sign-in link)\n'
+                '· Kept: the logs, photos and collection stored on this device\n'
+                '· An active subscription keeps billing after the account is deleted. '
+                'Cancel it in Google Play or App Store subscriptions.\n\n'
+                'A deleted account cannot be restored.',
+            '· 削除されるもの：アカウント情報（名前・メール・ログイン連携）\n'
+                '· 残るもの：この端末に保存された記録・写真・コレクション\n'
+                '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
+                'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
+                '削除したアカウントは元に戻せません。',
+          ),
+          style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(tr('취소', 'Cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(tr('계정 삭제', 'Delete account', 'アカウントを削除')),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final deleted = await ref.read(authProvider.notifier).deleteAccount();
+  if (!context.mounted) return;
+  showAppToast(
+    context,
+    deleted
+        ? tr('계정을 삭제했어요', 'Account deleted', 'アカウントを削除しました')
+        : tr(
+            '계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요',
+            'Could not delete the account. Please try again',
+            'アカウントを削除できませんでした。少ししてからもう一度お試しください',
+          ),
+    icon: deleted ? Icons.person_remove_rounded : Icons.error_outline_rounded,
+  );
+}
+
 class _SettingsBody extends ConsumerWidget {
   const _SettingsBody();
 
@@ -132,6 +193,19 @@ class _SettingsBody extends ConsumerWidget {
               ],
             ),
           ),
+          // 계정 삭제(양쪽 스토어 필수). 로그인한 계정이 있을 때만 보입니다.
+          if (auth.isSignedIn)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => _confirmDeleteAccount(context, ref),
+                child: Text(tr('계정 삭제', 'Delete account', 'アカウントを削除')),
+              ),
+            ),
           const SizedBox(height: 12),
           // My Fragrance Diary PRO 멤버십 카드
           Container(

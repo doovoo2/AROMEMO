@@ -179,7 +179,7 @@ class PromoPoster extends StatelessWidget {
     final text = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Logo(u: u, ink: design.ink, accent: design.accent),
+        _Logo(u: u),
         SizedBox(height: u * 4.2),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -323,48 +323,79 @@ class PromoPoster extends StatelessWidget {
   }
 }
 
+/// 앱 화면 상단의 공식 로고와 같은 모양: 아이콘 + MY FRAGRANCE + (줄) Diary (줄).
+/// 값은 `lib/widgets/large_title_header.dart`의 브랜드 헤더를 k배 한 것입니다.
 class _Logo extends StatelessWidget {
-  const _Logo({required this.u, required this.ink, required this.accent});
+  const _Logo({required this.u});
 
   final double u;
-  final Color ink;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
+    final k = u * 10 / 54;
+    const line = Color(0xFFB97D70);
+    Widget rule(EdgeInsets margin) => Expanded(
+      child: Container(height: 0.9 * k, margin: margin, color: line.withValues(alpha: 0.58)),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(u * 2.4),
-          child: Image.asset('assets/app_icon.png', width: u * 10, height: u * 10),
+        Container(
+          width: 54 * k,
+          height: 54 * k,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15 * k),
+            border: Border.all(color: line.withValues(alpha: 0.28), width: k),
+            boxShadow: [
+              BoxShadow(
+                color: line.withValues(alpha: 0.18),
+                blurRadius: 14 * k,
+                offset: Offset(0, 4 * k),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14 * k),
+            child: Image.asset('assets/app_icon.png', fit: BoxFit.cover),
+          ),
         ),
-        SizedBox(width: u * 2.4),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'MY FRAGRANCE',
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: u * 3.3,
-                fontWeight: FontWeight.w500,
-                letterSpacing: u * 0.7,
-                color: ink,
-                height: 1.1,
+        SizedBox(width: 14 * k),
+        IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'MY FRAGRANCE',
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 15.5 * k,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 3.8 * k,
+                  height: 1.12,
+                  color: const Color(0xFF2B2428).withValues(alpha: 0.90),
+                ),
               ),
-            ),
-            Text(
-              'Diary',
-              style: TextStyle(
-                fontFamily: 'Allura',
-                fontSize: u * 6.2,
-                color: accent,
-                height: 0.95,
+              SizedBox(height: k),
+              Row(
+                children: [
+                  rule(EdgeInsets.only(right: 11 * k)),
+                  Text(
+                    'Diary',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: 'Allura',
+                      fontSize: 31 * k,
+                      letterSpacing: 0.7 * k,
+                      height: 0.92,
+                      color: const Color(0xFFB5786B),
+                    ),
+                  ),
+                  rule(EdgeInsets.only(left: 11 * k)),
+                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
