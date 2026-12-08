@@ -4,7 +4,7 @@ import 'scent_stats.dart';
 /// 무료 사용자의 '내 컬렉션' 최대 보유 개수.
 const int kFreeCollectionLimit = 5;
 
-/// My Fragrance Diary PRO 요금제.
+/// Aromemo PRO 요금제.
 /// Google Play Billing / App Store Connect 상품 ID와 1:1 매핑됩니다.
 enum ProPlan {
   free(
@@ -111,14 +111,8 @@ enum PaywallFeature {
   stats;
 
   String get headline => switch (this) {
-    PaywallFeature.general => tr(
-      '나만의 향기 기록을 제한 없이 즐겨보세요',
-      'Unlock the full My Fragrance Diary experience',
-    ),
-    PaywallFeature.removeAds => tr(
-      '광고 없이 쾌적하게 향기를 감상하세요',
-      'Enjoy an ad-free fragrance diary',
-    ),
+    PaywallFeature.general => tr('나만의 향기 기록을 제한 없이 즐겨보세요', 'Unlock the full Aromemo experience'),
+    PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
     PaywallFeature.unlimitedCollection => tr(
       '내 컬렉션 5개 제한을 풀고 무제한으로 관리하세요',
       'Remove the 5-bottle limit and track your whole collection',

@@ -50,52 +50,30 @@ class DiaryBackupData {
   final Avatar? avatar;
   final AppPreset? appPreset;
 
-  /// 현재 저장된 상태를 한 덩어리 백업 객체로 모읍니다.
+  /// 현재 저장된 상태를 한 덩어리 백업 객체로 모읍니다(shared_preferences 저장 방식).
   factory DiaryBackupData.fromPrefs(SharedPreferences prefs, {DateTime? now}) {
-    final logs = <SprayLog>[];
-    for (final l in decodeStoredList(prefs, LogsController.storageKey, SprayLog.fromJson)) {
-      if (l.photoBase64 != null) {
-        logs.add(l);
-      } else {
-        logs.add(l.withPhoto(prefs.getString(LogsController.photoKeyFor(l.id))));
-      }
-    }
-    final collection = (prefs.getStringList('collection_v1') ?? const <String>[]).toSet();
+    final store = PrefsDiaryStore(prefs);
+    return DiaryBackupData._collect(store, prefs, store.readLogs(), now);
+  }
 
-    final bottleSettings = <String, BottleSetting>{};
-    final rawSettings = prefs.getString('bottle_settings_v1');
-    if (rawSettings != null) {
-      try {
-        final map = jsonDecode(rawSettings) as Map;
-        for (final e in map.entries) {
-          try {
-            bottleSettings['${e.key}'] = BottleSetting.fromJson(
-              Map<String, dynamic>.from(e.value as Map),
-            );
-          } catch (_) {}
-        }
-      } catch (_) {}
-    }
+  /// [store]에 저장된 상태를 백업 객체로 모읍니다. 파일로 저장된 사진까지 읽어 담습니다.
+  static Future<DiaryBackupData> fromStore(
+    DiaryStore store,
+    SharedPreferences prefs, {
+    DateTime? now,
+  }) async => DiaryBackupData._collect(store, prefs, await store.readLogsWithPhotoData(), now);
 
-    final customPerfumes = decodeStoredList(prefs, 'custom_perfumes_v1', Perfume.fromJson);
-    final archivedPerfumes = decodeStoredList(
-      prefs,
-      'custom_perfumes_archived_v1',
-      Perfume.fromJson,
-    );
-
-    final perfumePhotos = <String, String>{};
-    final rawPhotos = prefs.getString(PerfumePhotosController.storageKey);
-    if (rawPhotos != null) {
-      try {
-        final map = jsonDecode(rawPhotos) as Map;
-        for (final e in map.entries) {
-          if (e.value case final String v when v.isNotEmpty) {
-            perfumePhotos['${e.key}'] = v;
-          }
-        }
-      } catch (_) {}
-    }
+  factory DiaryBackupData._collect(
+    DiaryStore store,
+    SharedPreferences prefs,
+    List<SprayLog> logs,
+    DateTime? now,
+  ) {
+    final collection = store.readCollection() ?? const <String>{};
+    final bottleSettings = store.readBottleSettings();
+    final customPerfumes = store.readPerfumes(archived: false);
+    final archivedPerfumes = store.readPerfumes(archived: true);
+    final perfumePhotos = store.readPerfumePhotos();
 
     Avatar? avatar;
     final rawAvatar = prefs.getString('avatar_v1');
@@ -105,11 +83,7 @@ class DiaryBackupData {
       } catch (_) {}
     }
 
-    final layeringCombos = decodeStoredList(
-      prefs,
-      LayeringCombosController.storageKey,
-      LayeringCombo.fromJson,
-    );
+    final layeringCombos = store.readCombos();
 
     final presetName = prefs.getString('app_preset_v1');
     final appPreset = presetName == null ? null : AppPreset.fromName(presetName);
@@ -167,9 +141,7 @@ class DiaryBackupData {
       throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));
     }
     if (decoded['schema'] != schemaTag) {
-      throw FormatException(
-        tr('Fragrance Diary 백업 데이터가 아니에요.', 'This is not Fragrance Diary backup data.'),
-      );
+      throw FormatException(tr('Aromemo 백업 데이터가 아니에요.', 'This is not Aromemo backup data.'));
     }
     final version = decoded['version'];
     if (version is! int || version < 1 || version > currentVersion) {
@@ -278,50 +250,36 @@ class DiaryBackupData {
     );
   }
 
-  /// 검증된 백업 데이터를 [SharedPreferences]에 기록합니다.
+  /// 검증된 백업 데이터를 [SharedPreferences]에 기록합니다(shared_preferences 저장 방식).
+  Future<void> restoreToPrefs(SharedPreferences prefs) => restoreTo(PrefsDiaryStore(prefs), prefs);
+
+  /// 검증된 백업 데이터를 [store]에 기록합니다(아바타·컬러 프리셋은 [prefs]).
   /// 사진을 뺀 백업([photosIncluded]가 false)이면 기기에 있던 기록 사진·내 병 사진은 그대로 둡니다.
-  Future<void> restoreToPrefs(SharedPreferences prefs) async {
-    // 1) 기존 분리 저장 사진 키 정리 후 새 기록 + 사진 저장
-    final restoredIds = {for (final l in logs) l.id};
-    for (final key in prefs.getKeys().toList()) {
-      if (!key.startsWith(LogsController.photoKeyPrefix)) continue;
-      final logId = key.substring(LogsController.photoKeyPrefix.length);
-      if (photosIncluded || !restoredIds.contains(logId)) await prefs.remove(key);
+  Future<void> restoreTo(DiaryStore store, SharedPreferences prefs) async {
+    // 1) 기록 + 사진
+    var restored = logs;
+    if (!photosIncluded) {
+      final current = {for (final l in store.readLogs()) l.id: l};
+      restored = [
+        for (final l in logs)
+          if (l.photoBase64 != null)
+            l
+          else
+            l.withPhoto(current[l.id]?.photoBase64).withPhotoFile(current[l.id]?.photoFile),
+      ];
     }
-    for (final l in logs) {
-      final photo = l.photoBase64;
-      if (photo != null && photo.isNotEmpty) {
-        await prefs.setString(LogsController.photoKeyFor(l.id), photo);
-      }
-    }
-    await prefs.setString(
-      LogsController.storageKey,
-      jsonEncode([for (final l in logs) l.toJson()..remove('photo_base64')]),
-    );
+    store.writeLogs(restored);
     await prefs.setBool(diarySamplesSeededKey, true);
     await prefs.setBool(diaryTwoMonthSeededKey, true);
 
-    // 2) 내 컬렉션·병 설정·직접 등록 향수·내 병 사진
-    await prefs.setStringList('collection_v1', collection.toList());
-    await prefs.setString(
-      'bottle_settings_v1',
-      jsonEncode({for (final e in bottleSettings.entries) e.key: e.value.toJson()}),
-    );
-    await prefs.setString(
-      'custom_perfumes_v1',
-      jsonEncode([for (final p in customPerfumes) p.toJson()]),
-    );
-    await prefs.setString(
-      'custom_perfumes_archived_v1',
-      jsonEncode([for (final p in archivedPerfumes) p.toJson()]),
-    );
-    if (photosIncluded) {
-      await prefs.setString(PerfumePhotosController.storageKey, jsonEncode(perfumePhotos));
-    }
-    await prefs.setString(
-      LayeringCombosController.storageKey,
-      jsonEncode([for (final c in layeringCombos) c.toJson()]),
-    );
+    // 2) 내 컬렉션·병 설정·직접 등록 향수·내 병 사진·레이어링 조합
+    store.writeCollection(collection);
+    store.writeBottleSettings(bottleSettings);
+    store.writePerfumes(customPerfumes, archived: false);
+    store.writePerfumes(archivedPerfumes, archived: true);
+    if (photosIncluded) store.writePerfumePhotos(perfumePhotos);
+    store.writeCombos(layeringCombos);
+    await store.flush();
 
     // 3) 아바타·컬러 프리셋
     if (avatar != null) {
@@ -356,11 +314,14 @@ typedef CopiedBackup = ({DiaryBackupData data, bool photosIncluded});
 /// 넘어 실패하면, 사진만 뺀 백업으로 한 번 더 시도합니다. 둘 다 실패하면 null.
 Future<CopiedBackup?> copyBackupToClipboard(
   SharedPreferences prefs, {
+  DiaryStore? store,
   DateTime? now,
   Future<void> Function(String text)? write,
 }) async {
   final writer = write ?? (text) => Clipboard.setData(ClipboardData(text: text));
-  final backup = DiaryBackupData.fromPrefs(prefs, now: now);
+  final backup = store == null
+      ? DiaryBackupData.fromPrefs(prefs, now: now)
+      : await DiaryBackupData.fromStore(store, prefs, now: now);
   for (final includePhotos in const [true, false]) {
     try {
       await writer(backup.toJsonString(includePhotos: includePhotos));

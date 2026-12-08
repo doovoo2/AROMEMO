@@ -6,8 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import 'local_file_image.dart';
 
-/// 기록에 붙은 사진: 사용자가 첨부한 사진(base64) 또는 앱에 들어 있는 예시 사진(asset).
+/// 기록에 붙은 사진: 사용자가 첨부한 사진(base64 또는 기기에 저장된 파일) 또는 앱에 들어 있는 예시 사진(asset).
 ///
 /// 기록마다 한 번만 만들어 둡니다. 화면이 다시 그려질 때마다 base64를 풀면 새 바이트가 생겨
 /// 이미지 캐시가 맞지 않고, 사진을 매번 다시 디코딩하게 됩니다(스크롤·넘김이 버벅이는 원인).
@@ -18,6 +19,8 @@ ImageProvider? sprayPhotoImage(SprayLog log) {
   final bytes = decodePhotoBase64(log.photoBase64);
   if (bytes != null) {
     image = MemoryImage(bytes);
+  } else if (log.photoFile case final path?) {
+    image = localFileImage(path);
   } else if (log.photoAsset case final asset? when asset.isNotEmpty) {
     image = AssetImage(asset);
   }

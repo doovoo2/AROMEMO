@@ -317,6 +317,7 @@ class SprayLog {
     this.memo,
     this.photoBase64,
     this.photoAsset,
+    this.photoFile,
     this.weatherKind,
     this.weatherTempC,
   });
@@ -346,6 +347,9 @@ class SprayLog {
 
   /// 앱에 들어 있는 예시 사진 경로(assets/diary/...). 사용자가 첨부한 사진은 [photoBase64].
   final String? photoAsset;
+
+  /// 기기에 파일로 저장된 첨부 사진의 경로(SQLite 저장소에서 읽은 기록). 저장본 JSON에는 넣지 않습니다.
+  final String? photoFile;
 
   /// 기록 시점의 날씨 상태 이름(`WeatherKind.name`, 예: clear, rain)과 기온(°C).
   final String? weatherKind;
@@ -387,6 +391,27 @@ class SprayLog {
           memo: memo,
           photoBase64: photo,
           photoAsset: photoAsset,
+          photoFile: photoFile,
+          weatherKind: weatherKind,
+          weatherTempC: weatherTempC,
+        );
+
+  /// 파일로 저장된 첨부 사진 경로를 붙인 기록(경로가 없으면 그대로).
+  SprayLog withPhotoFile(String? path) => path == null || path.isEmpty
+      ? this
+      : SprayLog(
+          id: id,
+          perfumeId: perfumeId,
+          sprayedAt: sprayedAt,
+          occasion: occasion,
+          points: points,
+          layeredPerfumeIds: layeredPerfumeIds,
+          perfumePoints: perfumePoints,
+          tags: tags,
+          memo: memo,
+          photoBase64: photoBase64,
+          photoAsset: photoAsset,
+          photoFile: path,
           weatherKind: weatherKind,
           weatherTempC: weatherTempC,
         );

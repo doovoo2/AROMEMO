@@ -59,37 +59,40 @@ void main() {
   });
 
   group('RemoteCatalogRepository (암호화 로컬 캐시 & 서명 헤더)', () {
-    test('stores catalog & recommendation payloads encrypted and verifies signed headers', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final repo = RemoteCatalogRepository(
-        config: const CatalogApiConfig(
-          baseUrl: 'https://api.fragrancediary.example',
-          signingKey: 'test-secret-key',
-        ),
-        cache: EncryptedCatalogCache(prefs),
-      );
+    test(
+      'stores catalog & recommendation payloads encrypted and verifies signed headers',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final repo = RemoteCatalogRepository(
+          config: const CatalogApiConfig(
+            baseUrl: 'https://api.fragrancediary.example',
+            signingKey: 'test-secret-key',
+          ),
+          cache: EncryptedCatalogCache(prefs),
+        );
 
-      expect(repo.isRemoteConfigured, isTrue);
-      repo.writeCachedCatalog({'version': 2, 'count': 1018});
-      final rawStored = prefs.getString('mfd_remote_catalog_cache_v1');
-      expect(rawStored, isNotNull);
-      expect(rawStored!.startsWith(SecureStorageCodec.prefix), isTrue);
-      expect(rawStored.contains('1018'), isFalse);
+        expect(repo.isRemoteConfigured, isTrue);
+        repo.writeCachedCatalog({'version': 2, 'count': 1018});
+        final rawStored = prefs.getString('mfd_remote_catalog_cache_v1');
+        expect(rawStored, isNotNull);
+        expect(rawStored!.startsWith(SecureStorageCodec.prefix), isTrue);
+        expect(rawStored.contains('1018'), isFalse);
 
-      final loaded = repo.readCachedCatalog();
-      expect(loaded?['version'], 2);
-      expect(loaded?['count'], 1018);
+        final loaded = repo.readCachedCatalog();
+        expect(loaded?['version'], 2);
+        expect(loaded?['count'], 1018);
 
-      final headers = repo.config.buildSignedHeaders(
-        method: 'GET',
-        path: '/v1/catalog',
-        bearerToken: 'tok_123',
-      );
-      expect(headers['X-MFD-Timestamp'], isNotEmpty);
-      expect(headers['X-MFD-Signature'], hasLength(64));
-      expect(headers['Authorization'], 'Bearer tok_123');
-    });
+        final headers = repo.config.buildSignedHeaders(
+          method: 'GET',
+          path: '/v1/catalog',
+          bearerToken: 'tok_123',
+        );
+        expect(headers['X-MFD-Timestamp'], isNotEmpty);
+        expect(headers['X-MFD-Signature'], hasLength(64));
+        expect(headers['Authorization'], 'Bearer tok_123');
+      },
+    );
   });
 
   group('AuthController & LoginScreen (소셜 로그인)', () {
@@ -104,11 +107,9 @@ void main() {
 
       expect(container.read(authProvider).isSignedIn, isFalse);
 
-      container.read(authProvider.notifier).signInWith(
-        SocialProvider.kakao,
-        displayName: '민지',
-        email: 'minji@kakao.com',
-      );
+      container
+          .read(authProvider.notifier)
+          .signInWith(SocialProvider.kakao, displayName: '민지', email: 'minji@kakao.com');
 
       final state = container.read(authProvider);
       expect(state.isSignedIn, isTrue);
@@ -133,7 +134,9 @@ void main() {
       expect(reloaded.read(authProvider).isSignedIn, isFalse);
     });
 
-    testWidgets('LoginScreen renders Google, Apple, Naver, Kakao, and Guest buttons', (tester) async {
+    testWidgets('LoginScreen renders Google, Apple, Naver, Kakao, and Guest buttons', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
       final prefs = await SharedPreferences.getInstance();
       L.current = AppLang.ko;
@@ -141,10 +144,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: const LoginScreen(),
-          ),
+          child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
         ),
       );
 
@@ -170,10 +170,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: const LoginScreen(),
-          ),
+          child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
         ),
       );
       final container = ProviderScope.containerOf(tester.element(find.byType(LoginScreen)));
@@ -194,11 +191,13 @@ void main() {
       expect(find.byKey(const Key('login_btn_naver')), findsNothing);
       expect(find.byKey(const Key('login_btn_kakao')), findsNothing);
 
-      // 영어(미국·유럽): Google · Apple · Facebook · X
+      // 영어: Google · Apple만 (Facebook·X 없음)
       container.read(appLangProvider.notifier).select(AppLang.en);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('login_btn_facebook')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_x')), findsOneWidget);
+      expect(find.byKey(const Key('login_btn_google')), findsOneWidget);
+      expect(find.byKey(const Key('login_btn_apple')), findsOneWidget);
+      expect(find.byKey(const Key('login_btn_facebook')), findsNothing);
+      expect(find.byKey(const Key('login_btn_x')), findsNothing);
       expect(find.byKey(const Key('login_btn_line')), findsNothing);
       expect(find.byKey(const Key('login_btn_naver')), findsNothing);
     });

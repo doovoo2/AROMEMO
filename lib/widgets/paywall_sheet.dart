@@ -8,7 +8,7 @@ import '../data/pro_membership.dart';
 import '../state/providers.dart';
 import 'app_toast.dart';
 
-/// My Fragrance Diary PRO 구독/평생권 페이월 시트를 엽니다.
+/// Aromemo PRO 구독/평생권 페이월 시트를 엽니다.
 /// 결제가 완료되어 PRO가 활성화되면 `true`를 반환합니다.
 Future<bool> showPaywallSheet(
   BuildContext context, {
@@ -42,9 +42,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     showAppToast(
       context,
       tr(
-        'My Fragrance Diary PRO (${_selected.label})가 활성화되었어요!',
-        'My Fragrance Diary PRO (${_selected.label}) activated!',
-        'My Fragrance Diary PRO（${_selected.label}）が有効になりました！',
+        'Aromemo PRO (${_selected.label})가 활성화되었어요!',
+        'Aromemo PRO (${_selected.label}) activated!',
+        'Aromemo PRO（${_selected.label}）が有効になりました！',
       ),
     );
     Navigator.of(context).pop(true);
@@ -135,7 +135,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                           children: [
                             const Flexible(
                               child: Text(
-                                'My Fragrance Diary',
+                                'Aromemo',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

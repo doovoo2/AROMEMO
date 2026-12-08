@@ -1,11 +1,11 @@
 {
-    "name": "fragrance_diary",
-    "short_name": "fragrance_diary",
+    "name": "Aromemo: My Fragrance Diary",
+    "short_name": "Aromemo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Fragrance Diary - perfume spray diary",
+    "description": "Aromemo: My Fragrance Diary - perfume spray diary",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

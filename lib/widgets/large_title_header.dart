@@ -24,7 +24,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double trailingWidth;
   final double topPadding;
 
-  /// true이면 확장 상태 상단 여백에 앱 아이콘 + `My Fragrance Diary` 브랜드 타이틀을 표시합니다.
+  /// true이면 확장 상태 상단 여백에 앱 아이콘 + `AROMEMO — My Fragrance Diary —` 로고을 표시합니다.
   final bool showBrandHeader;
 
   static const double _collapsed = 56;
@@ -110,68 +110,72 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                     ),
                     const SizedBox(width: 14),
                     Flexible(
-                      child: IntrinsicWidth(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Text(
-                              'MY FRAGRANCE',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w400,
-                                letterSpacing: 3.8,
-                                height: 1.12,
-                                color: dark
-                                    ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
-                                    : const Color(0xFF2B2428).withValues(alpha: 0.90),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: IntrinsicWidth(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Text(
+                                'AROMEMO',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 5.4,
+                                  height: 1.12,
+                                  color: dark
+                                      ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
+                                      : const Color(0xFF2B2428).withValues(alpha: 0.90),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 1),
-                            Row(
-                              mainAxisSize: MainAxisSize.max,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: Container(
-                                    height: 0.9,
-                                    margin: const EdgeInsets.only(right: 11),
-                                    color: (dark
-                                            ? const Color(0xFFE8B8AC)
-                                            : const Color(0xFFB97D70))
-                                        .withValues(alpha: 0.58),
+                              const SizedBox(height: 1),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    child: Container(
+                                      height: 0.9,
+                                      margin: const EdgeInsets.only(right: 8),
+                                      color:
+                                          (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70))
+                                              .withValues(alpha: 0.58),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'Diary',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontFamily: 'Allura',
-                                    fontSize: 31,
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: 0.7,
-                                    height: 0.92,
-                                    color: dark
-                                        ? const Color(0xFFE8B8AC)
-                                        : const Color(0xFFB5786B),
+                                  Text(
+                                    'My Fragrance Diary',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontFamily: 'Allura',
+                                      fontSize: 23,
+                                      fontWeight: FontWeight.w400,
+                                      letterSpacing: 0.4,
+                                      height: 1.0,
+                                      color: dark
+                                          ? const Color(0xFFE8B8AC)
+                                          : const Color(0xFFB5786B),
+                                    ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: Container(
-                                    height: 0.9,
-                                    margin: const EdgeInsets.only(left: 11),
-                                    color: (dark
-                                            ? const Color(0xFFE8B8AC)
-                                            : const Color(0xFFB97D70))
-                                        .withValues(alpha: 0.58),
+                                  SizedBox(
+                                    width: 22,
+                                    child: Container(
+                                      height: 0.9,
+                                      margin: const EdgeInsets.only(left: 8),
+                                      color:
+                                          (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70))
+                                              .withValues(alpha: 0.58),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

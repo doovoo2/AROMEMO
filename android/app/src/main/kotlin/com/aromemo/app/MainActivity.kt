@@ -1,4 +1,4 @@
-package com.fragrancediary.fragrance_diary
+package com.aromemo.app
 
 import android.Manifest
 import android.content.Context

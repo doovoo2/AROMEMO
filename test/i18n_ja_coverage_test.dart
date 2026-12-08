@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n_data_en.dart';
 import 'package:fragrance_diary/core/i18n_data_ja.dart';
 import 'package:fragrance_diary/core/i18n_ja.dart';
+import 'package:fragrance_diary/core/i18n_outfits_en.dart';
+import 'package:fragrance_diary/core/i18n_outfits_ja.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/catalog_sort.dart';
@@ -16,6 +18,20 @@ import 'package:fragrance_diary/data/weather_recommender.dart';
 
 /// 일본어 화면에 영어·한국어가 섞여 나오지 않게 지키는 테스트.
 void main() {
+  test('아바타 옷차림·헤어 이름은 일본어가 있고 한글이 남아 있지 않다', () {
+    final missing = [
+      for (final ko in kOutfitsEn.keys)
+        if (!kOutfitsJa.containsKey(ko)) ko,
+    ];
+    expect(missing, isEmpty, reason: 'i18n_outfits_ja.dart에 없는 이름: ${missing.take(20).join(', ')}');
+    final hangul = RegExp('[가-힣]');
+    final leftover = [
+      for (final ja in kOutfitsJa.values)
+        if (hangul.hasMatch(ja)) ja,
+    ];
+    expect(leftover, isEmpty);
+  });
+
   test('영어 이름이 있는 노트·태그·계열은 일본어 이름도 있다', () {
     final missing = [
       for (final ko in kDataEn.keys)

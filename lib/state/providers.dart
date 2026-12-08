@@ -18,83 +18,32 @@ import '../data/models.dart';
 import '../data/pro_membership.dart';
 import '../data/remote_catalog_repository.dart';
 import '../data/sample_catalog.dart';
+import '../data/store/diary_store.dart';
+
+export '../data/store/diary_store.dart'
+    show DiaryStore, PrefsDiaryStore, corruptBackupKey, decodeStoredList;
 
 /// main()에서 실제 인스턴스로 override 합니다.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('override sharedPreferencesProvider in main()'),
 );
 
-/// 저장된 JSON 목록을 항목별로 읽습니다.
-///
-/// 망가진 항목만 건너뛰고 나머지는 살립니다. 하나라도 건너뛰었으면 원본 문자열을
-/// `<key>_corrupt_backup`에 한 번 보관해 나중에 되살릴 수 있게 합니다.
-/// 예전에는 한 항목만 망가져도 목록 전체가 비어 보였고, 다음 저장 때 빈 목록으로 덮어써
-/// 기록이 모두 사라질 수 있었습니다.
-List<T> decodeStoredList<T>(
-  SharedPreferences prefs,
-  String key,
-  T Function(Map<String, dynamic> json) parse,
-) {
-  final raw = prefs.getString(key);
-  if (raw == null) return [];
-  final out = <T>[];
-  var dropped = false;
-  Object? decoded;
-  try {
-    decoded = jsonDecode(raw);
-  } catch (_) {}
-  if (decoded is List) {
-    for (final e in decoded) {
-      try {
-        out.add(parse(Map<String, dynamic>.from(e as Map)));
-      } catch (_) {
-        dropped = true;
-      }
-    }
-  } else {
-    dropped = true;
-  }
-  if (dropped) {
-    final backupKey = corruptBackupKey(key);
-    if (prefs.getString(backupKey) == null) prefs.setString(backupKey, raw);
-  }
-  return out;
-}
+/// 다이어리 데이터 저장소. 기본은 shared_preferences 방식이고,
+/// 기기에서는 main()이 SQLite 저장소(`DriftDiaryStore`)로 override 합니다.
+final diaryStoreProvider = Provider<DiaryStore>(
+  (ref) => PrefsDiaryStore(ref.watch(sharedPreferencesProvider)),
+);
 
-/// 읽지 못한 저장본을 보관하는 자리.
-String corruptBackupKey(String key) => '${key}_corrupt_backup';
-
-/// 분사 기록(최신순). Phase 0은 기기 안(shared_preferences)에 JSON으로 저장하고,
-/// Phase 1에서 drift(SQLite)로 옮깁니다.
+/// 분사 기록(최신순). 읽고 쓰기는 [diaryStoreProvider]가 맡습니다
+/// (기기: SQLite + 사진 파일, 웹·테스트: shared_preferences).
 class LogsController extends Notifier<List<SprayLog>> {
-  static const storageKey = 'spray_logs_v1';
-  static const _key = storageKey;
+  static const storageKey = PrefsDiaryStore.logsKey;
+  static const photoKeyPrefix = PrefsDiaryStore.photoKeyPrefix;
 
-  /// 첨부 사진은 기록 목록 JSON과 따로, 기록마다 한 칸(`spray_photo_v1_<기록 id>`)에 저장합니다.
-  /// 사진을 목록 안에 넣어 두면 기록을 하나 더하거나 지울 때마다 모든 사진(장당 수백 KB)을
-  /// 다시 인코딩·전송·저장해야 해서, 사진이 쌓일수록 저장할 때 화면이 멈칫했습니다.
-  static const photoKeyPrefix = 'spray_photo_v1_';
-
-  static String photoKeyFor(String logId) => '$photoKeyPrefix$logId';
+  static String photoKeyFor(String logId) => PrefsDiaryStore.photoKeyFor(logId);
 
   @override
-  List<SprayLog> build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    final logs = <SprayLog>[];
-    var inlinePhotos = false;
-    for (final l in decodeStoredList(prefs, _key, SprayLog.fromJson)) {
-      if (l.photoBase64 != null) {
-        inlinePhotos = true;
-        logs.add(l);
-      } else {
-        logs.add(l.withPhoto(prefs.getString(photoKeyFor(l.id))));
-      }
-    }
-    final sorted = _sorted(logs);
-    // 사진이 목록 안에 들어 있던 예전 저장본은 한 번 나눠 저장합니다.
-    if (inlinePhotos) _persist(prefs, sorted);
-    return sorted;
-  }
+  List<SprayLog> build() => sortLogsNewestFirst(ref.watch(diaryStoreProvider).readLogs());
 
   void add(SprayLog log) => _save([log, ...state]);
 
@@ -176,29 +125,10 @@ class LogsController extends Notifier<List<SprayLog>> {
     ]);
   }
 
-  List<SprayLog> _sorted(Iterable<SprayLog> logs) =>
-      logs.toList()..sort((a, b) => b.sprayedAt.compareTo(a.sprayedAt));
-
   void _save(Iterable<SprayLog> logs) {
-    final prefs = ref.read(sharedPreferencesProvider);
-    final next = _sorted(logs);
-    final kept = {for (final l in next) l.id};
-    for (final l in state) {
-      if (l.photoBase64 != null && !kept.contains(l.id)) prefs.remove(photoKeyFor(l.id));
-    }
+    final next = sortLogsNewestFirst(logs);
     state = next;
-    _persist(prefs, next);
-  }
-
-  /// 바뀐 사진만 쓰고, 목록 JSON에는 사진을 빼고 저장합니다.
-  static void _persist(SharedPreferences prefs, List<SprayLog> logs) {
-    for (final l in logs) {
-      final photo = l.photoBase64;
-      if (photo == null) continue;
-      final key = photoKeyFor(l.id);
-      if (prefs.getString(key) != photo) prefs.setString(key, photo);
-    }
-    prefs.setString(_key, jsonEncode([for (final l in logs) l.toJson()..remove('photo_base64')]));
+    ref.read(diaryStoreProvider).writeLogs(next);
   }
 }
 
@@ -412,19 +342,48 @@ List<SprayLog> twoMonthExtraSampleLogs(DateTime now) {
 }
 
 /// 앱을 처음 열 때 한 번만 예시 다이어리 4건을 저장소에 넣습니다(main에서 호출).
-Future<void> seedDiarySamplesOnce(SharedPreferences prefs, {DateTime? now}) =>
-    _seedSamplesOnce(prefs, diarySamplesSeededKey, diarySampleLogs(now ?? DateTime.now()));
+Future<void> seedDiarySamplesOnce(SharedPreferences prefs, {DateTime? now, DiaryStore? store}) =>
+    _seedSamplesOnce(
+      prefs,
+      diarySamplesSeededKey,
+      diarySampleLogs(now ?? DateTime.now()),
+      store: store,
+    );
 
 /// 주차·월별 넘김을 바로 체험할 수 있도록 두 달치(주차별 2건) 샘플을 한 번만 추가합니다.
-Future<void> seedTwoMonthDiarySamplesOnce(SharedPreferences prefs, {DateTime? now}) =>
-    _seedSamplesOnce(prefs, diaryTwoMonthSeededKey, twoMonthExtraSampleLogs(now ?? DateTime.now()));
+Future<void> seedTwoMonthDiarySamplesOnce(
+  SharedPreferences prefs, {
+  DateTime? now,
+  DiaryStore? store,
+}) => _seedSamplesOnce(
+  prefs,
+  diaryTwoMonthSeededKey,
+  twoMonthExtraSampleLogs(now ?? DateTime.now()),
+  store: store,
+);
 
 Future<void> _seedSamplesOnce(
   SharedPreferences prefs,
   String flagKey,
-  List<SprayLog> samples,
-) async {
+  List<SprayLog> samples, {
+  DiaryStore? store,
+}) async {
   if (prefs.getBool(flagKey) ?? false) return;
+  // SQLite 저장소를 쓰는 기기에서는 저장소에 넣습니다(완료 표시만 shared_preferences).
+  if (store != null && store is! PrefsDiaryStore) {
+    final existing = store.readLogs();
+    final ids = {for (final l in existing) l.id};
+    store.writeLogs(
+      sortLogsNewestFirst([
+        ...existing,
+        for (final l in samples)
+          if (!ids.contains(l.id)) l,
+      ]),
+    );
+    await store.flush();
+    await prefs.setBool(flagKey, true);
+    return;
+  }
   final existing = <Object?>[];
   final raw = prefs.getString(LogsController.storageKey);
   if (raw != null) {
@@ -449,11 +408,13 @@ Future<void> _seedSamplesOnce(
 
 /// 사용자가 직접 등록한 향수(검색되지 않는 레어 향수 등).
 class CustomPerfumesController extends Notifier<List<Perfume>> {
-  String get storageKey => 'custom_perfumes_v1';
+  bool get archived => false;
+
+  String get storageKey =>
+      archived ? PrefsDiaryStore.archivedPerfumesKey : PrefsDiaryStore.customPerfumesKey;
 
   @override
-  List<Perfume> build() =>
-      decodeStoredList(ref.watch(sharedPreferencesProvider), storageKey, Perfume.fromJson);
+  List<Perfume> build() => ref.watch(diaryStoreProvider).readPerfumes(archived: archived);
 
   void add(Perfume perfume) => _save([
     for (final p in state)
@@ -468,9 +429,7 @@ class CustomPerfumesController extends Notifier<List<Perfume>> {
 
   void _save(List<Perfume> perfumes) {
     state = perfumes;
-    ref
-        .read(sharedPreferencesProvider)
-        .setString(storageKey, jsonEncode([for (final p in perfumes) p.toJson()]));
+    ref.read(diaryStoreProvider).writePerfumes(perfumes, archived: archived);
   }
 }
 
@@ -480,11 +439,10 @@ final customPerfumesProvider = NotifierProvider<CustomPerfumesController, List<P
 
 /// 내 레이어링 조합(최근에 저장한 것이 앞). 백업에 함께 담깁니다.
 class LayeringCombosController extends Notifier<List<LayeringCombo>> {
-  static const storageKey = 'layering_combos_v1';
+  static const storageKey = PrefsDiaryStore.combosKey;
 
   @override
-  List<LayeringCombo> build() =>
-      decodeStoredList(ref.watch(sharedPreferencesProvider), storageKey, LayeringCombo.fromJson);
+  List<LayeringCombo> build() => ref.watch(diaryStoreProvider).readCombos();
 
   /// 같은 향수 구성이 이미 있으면 그 조합을 새 이름·부위로 바꿔 맨 앞으로 옮깁니다.
   /// 저장한(또는 바뀐) 조합을 돌려줍니다.
@@ -534,9 +492,7 @@ class LayeringCombosController extends Notifier<List<LayeringCombo>> {
 
   void _save(List<LayeringCombo> combos) {
     state = combos;
-    ref
-        .read(sharedPreferencesProvider)
-        .setString(storageKey, jsonEncode([for (final c in combos) c.toJson()]));
+    ref.read(diaryStoreProvider).writeCombos(combos);
   }
 }
 
@@ -547,7 +503,7 @@ final layeringCombosProvider = NotifierProvider<LayeringCombosController, List<L
 /// 목록에서 지웠지만 기록이 남아 있는 직접 등록 향수. 기록에 이름·병이 계속 보이도록 보관합니다.
 class ArchivedPerfumesController extends CustomPerfumesController {
   @override
-  String get storageKey => 'custom_perfumes_archived_v1';
+  bool get archived => true;
 }
 
 final archivedPerfumesProvider = NotifierProvider<ArchivedPerfumesController, List<Perfume>>(
@@ -579,7 +535,6 @@ final catalogByIdProvider = Provider<Map<String, Perfume>>(
 
 /// 내 컬렉션(보유 향수 id).
 class CollectionController extends Notifier<Set<String>> {
-  static const _key = 'collection_v1';
   static const _defaults = [
     'mfk_br540_extrait',
     'dior_miss_dior_parfum',
@@ -589,8 +544,7 @@ class CollectionController extends Notifier<Set<String>> {
   ];
 
   @override
-  Set<String> build() =>
-      (ref.watch(sharedPreferencesProvider).getStringList(_key) ?? _defaults).toSet();
+  Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? _defaults.toSet();
 
   /// 추가되면 true, 빠지면 false.
   bool toggle(String id) {
@@ -613,7 +567,7 @@ class CollectionController extends Notifier<Set<String>> {
 
   void _save(Set<String> ids) {
     state = ids;
-    ref.read(sharedPreferencesProvider).setStringList(_key, ids.toList());
+    ref.read(diaryStoreProvider).writeCollection(ids);
   }
 }
 
@@ -623,35 +577,15 @@ final collectionProvider = NotifierProvider<CollectionController, Set<String>>(
 
 /// 향수별 병 설정(용량·시작 잔량). 설정하지 않은 향수는 100ml 새 병으로 봅니다.
 class BottleSettingsController extends Notifier<Map<String, BottleSetting>> {
-  static const _key = 'bottle_settings_v1';
-
   @override
-  Map<String, BottleSetting> build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(_key);
-    if (raw == null) return const {};
-    Object? decoded;
-    try {
-      decoded = jsonDecode(raw);
-    } catch (_) {}
-    if (decoded is! Map) return const {};
-    // 망가진 향수 하나 때문에 다른 향수의 병 설정까지 잃지 않도록 하나씩 읽습니다.
-    final out = <String, BottleSetting>{};
-    for (final e in decoded.entries) {
-      try {
-        out['${e.key}'] = BottleSetting.fromJson(Map<String, dynamic>.from(e.value as Map));
-      } catch (_) {}
-    }
-    return out;
-  }
+  Map<String, BottleSetting> build() => ref.watch(diaryStoreProvider).readBottleSettings();
 
   BottleSetting of(String perfumeId) => state[perfumeId] ?? const BottleSetting();
 
   void set(String perfumeId, BottleSetting setting) {
     final next = {...state, perfumeId: setting};
     state = next;
-    ref
-        .read(sharedPreferencesProvider)
-        .setString(_key, jsonEncode({for (final e in next.entries) e.key: e.value.toJson()}));
+    ref.read(diaryStoreProvider).writeBottleSettings(next);
   }
 }
 
@@ -753,29 +687,17 @@ final appLangProvider = NotifierProvider<AppLangController, AppLang>(AppLangCont
 /// 향수마다 사용자가 직접 찍거나 고른 '내 병 사진'(향수 id → base64).
 /// 브랜드 제품 사진은 저작권이 있어 앱에 넣지 않고, 내가 가진 병을 찍어 붙이게 합니다.
 class PerfumePhotosController extends Notifier<Map<String, String>> {
-  static const storageKey = 'perfume_photos_v1';
+  static const storageKey = PrefsDiaryStore.perfumePhotosKey;
 
   @override
-  Map<String, String> build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(storageKey);
-    if (raw == null) return const {};
-    try {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      return {
-        for (final e in map.entries)
-          if (e.value case final String photo when photo.isNotEmpty) e.key: photo,
-      };
-    } catch (_) {
-      return const {};
-    }
-  }
+  Map<String, String> build() => ref.watch(diaryStoreProvider).readPerfumePhotos();
 
   /// [base64]가 null이면 사진을 지우고 병 일러스트로 되돌립니다.
   void set(String perfumeId, String? base64) {
     final next = {...state}..remove(perfumeId);
     if (base64 != null && base64.isNotEmpty) next[perfumeId] = base64;
     state = next;
-    ref.read(sharedPreferencesProvider).setString(storageKey, jsonEncode(next));
+    ref.read(diaryStoreProvider).writePerfumePhotos(next);
   }
 }
 
@@ -789,7 +711,7 @@ final perfumePhotoBytesProvider = Provider.family<Uint8List?, String>(
       decodePhotoBase64(ref.watch(perfumePhotosProvider.select((photos) => photos[perfumeId]))),
 );
 
-/// My Fragrance Diary PRO 구독·평생권 상태(로컬 암호화 저장).
+/// Aromemo PRO 구독·평생권 상태(로컬 암호화 저장).
 class ProMembershipController extends Notifier<ProState> {
   static const storageKey = 'pro_membership_v1';
 

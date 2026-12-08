@@ -1,4 +1,4 @@
-# My Fragrance Diary Privacy Policy (draft)
+# Aromemo: My Fragrance Diary Privacy Policy (draft)
 
 > **Draft.** Fill in the items in `[ ]`. Sign-in, purchases, ads and crash reporting are described as planned for Phase 1 (Firebase, RevenueCat, AdMob, Crashlytics). Update this if the release build differs, and have it reviewed by a lawyer before publishing.
 

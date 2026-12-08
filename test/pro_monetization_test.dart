@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('My Fragrance Diary PRO 수익화 정책', () {
+  group('Aromemo PRO 수익화 정책', () {
     test('요금제 가격(월 4,900 / 연 39,000 / 평생 79,000)과 권한 규칙이 정확하다', () {
       expect(ProPlan.monthly.priceKrw, 4900);
       expect(ProPlan.annual.priceKrw, 39000);

@@ -21,7 +21,7 @@ val hasUploadKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword
     .all { !keystoreProperties.getProperty(it).isNullOrBlank() }
 
 android {
-    namespace = "com.fragrancediary.fragrance_diary"
+    namespace = "com.aromemo.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "30.0.16248370"
 
@@ -32,7 +32,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.fragrancediary.fragrance_diary"
+        applicationId = "com.aromemo.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

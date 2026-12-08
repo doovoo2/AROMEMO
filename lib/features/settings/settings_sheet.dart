@@ -160,7 +160,7 @@ class _SettingsBody extends ConsumerWidget {
                                   ))
                             : tr(
                                 'Google · Apple · 네이버 · 카카오 로그인',
-                                'Sign in with Google · Apple · Facebook · X',
+                                'Sign in with Google · Apple',
                                 'Google・Apple・LINE・Xでサインイン',
                               ),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
@@ -207,7 +207,7 @@ class _SettingsBody extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 12),
-          // My Fragrance Diary PRO 멤버십 카드
+          // Aromemo PRO 멤버십 카드
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -234,9 +234,7 @@ class _SettingsBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        pro.isPro
-                            ? 'My Fragrance Diary PRO · ${pro.plan.label}'
-                            : 'My Fragrance Diary PRO',
+                        pro.isPro ? 'Aromemo PRO · ${pro.plan.label}' : 'Aromemo PRO',
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
@@ -373,7 +371,10 @@ class _SettingsBody extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () async {
                   HapticFeedback.selectionClick();
-                  final copied = await copyBackupToClipboard(ref.read(sharedPreferencesProvider));
+                  final copied = await copyBackupToClipboard(
+                    ref.read(sharedPreferencesProvider),
+                    store: ref.read(diaryStoreProvider),
+                  );
                   if (!context.mounted) return;
                   if (copied == null) {
                     showAppToast(
@@ -454,7 +455,7 @@ class _SettingsBody extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => showLicensePage(
               context: context,
-              applicationName: 'Fragrance Diary',
+              applicationName: 'Aromemo',
               applicationVersion: tr('Phase 0 프로토타입', 'Phase 0 prototype'),
             ),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -466,8 +467,8 @@ class _SettingsBody extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             tr(
-              'Fragrance Diary · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
-              'Fragrance Diary · All bottle, note, and avatar illustrations are original in-house studio assets.',
+              'Aromemo · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
+              'Aromemo · All bottle, note, and avatar illustrations are original in-house studio assets.',
             ),
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
@@ -618,7 +619,10 @@ class _SettingsBody extends ConsumerWidget {
     controller.dispose();
     if (confirmed == null) return;
 
-    await confirmed.restoreToPrefs(container.read(sharedPreferencesProvider));
+    await confirmed.restoreTo(
+      container.read(diaryStoreProvider),
+      container.read(sharedPreferencesProvider),
+    );
     invalidateBackupProviders(container);
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();

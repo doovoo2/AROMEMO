@@ -1,4 +1,4 @@
-# My Fragrance Diary 개인정보처리방침 (초안)
+# Aromemo: My Fragrance Diary 개인정보처리방침 (초안)
 
 > **초안입니다.** 대괄호 `[ ]` 안은 운영자가 채워야 합니다. 로그인·결제·광고·충돌 수집은 Phase 1에서 붙일 예정인 구성(Firebase, RevenueCat, AdMob, Crashlytics)을 기준으로 썼습니다. 출시 빌드에 실제로 들어간 것과 다르면 고쳐야 하며, 공개 전에 법률 검토를 권합니다.
 

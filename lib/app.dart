@@ -24,7 +24,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       if (context.mounted) _rebuildAll(context as Element);
     });
     return MaterialApp(
-      title: 'My Fragrance Diary',
+      title: 'Aromemo: My Fragrance Diary',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(preset),
       darkTheme: AppTheme.dark(preset),

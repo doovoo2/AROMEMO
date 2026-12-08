@@ -323,7 +323,7 @@ class PromoPoster extends StatelessWidget {
   }
 }
 
-/// 앱 화면 상단의 공식 로고와 같은 모양: 아이콘 + MY FRAGRANCE + (줄) Diary (줄).
+/// 앱 화면 상단의 공식 로고와 같은 모양: 아이콘 + AROMEMO + (줄) My Fragrance Diary (줄).
 /// 값은 `lib/widgets/large_title_header.dart`의 브랜드 헤더를 k배 한 것입니다.
 class _Logo extends StatelessWidget {
   const _Logo({required this.u});
@@ -334,7 +334,8 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = u * 10 / 54;
     const line = Color(0xFFB97D70);
-    Widget rule(EdgeInsets margin) => Expanded(
+    Widget rule(EdgeInsets margin) => SizedBox(
+      width: 22 * k,
       child: Container(height: 0.9 * k, margin: margin, color: line.withValues(alpha: 0.58)),
     );
     return Row(
@@ -365,33 +366,34 @@ class _Logo extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'MY FRAGRANCE',
+                'AROMEMO',
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
-                  fontSize: 15.5 * k,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 3.8 * k,
+                  fontSize: 19 * k,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 5.4 * k,
                   height: 1.12,
                   color: const Color(0xFF2B2428).withValues(alpha: 0.90),
                 ),
               ),
               SizedBox(height: k),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  rule(EdgeInsets.only(right: 11 * k)),
+                  rule(EdgeInsets.only(right: 8 * k)),
                   Text(
-                    'Diary',
+                    'My Fragrance Diary',
                     maxLines: 1,
                     style: TextStyle(
                       fontFamily: 'Allura',
-                      fontSize: 31 * k,
-                      letterSpacing: 0.7 * k,
-                      height: 0.92,
+                      fontSize: 23 * k,
+                      letterSpacing: 0.4 * k,
+                      height: 1.0,
                       color: const Color(0xFFB5786B),
                     ),
                   ),
-                  rule(EdgeInsets.only(left: 11 * k)),
+                  rule(EdgeInsets.only(left: 8 * k)),
                 ],
               ),
             ],
@@ -456,6 +458,119 @@ class _Blob extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Google Play 그래픽 이미지(1024×500). 왼쪽에 로고와 한 줄, 오른쪽에 앱 화면 두 장.
+class PromoFeature extends StatelessWidget {
+  const PromoFeature({super.key, required this.lang, required this.front, required this.back});
+
+  static const size = Size(1024, 500);
+  static const _tagline = {
+    AppLang.ko: '오늘 뿌린 향기를\n다이어리로',
+    AppLang.en: 'Your daily\nperfume diary',
+    AppLang.ja: '今日の香りを\nダイアリーに',
+  };
+
+  final AppLang lang;
+  final Uint8List front;
+  final Uint8List back;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF4A2334);
+    const accent = Color(0xFFC0527A);
+    const phoneW = 232.0;
+    const phoneH = phoneW * 844 / 390;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(size: size),
+        child: SizedBox(
+          width: size.width,
+          height: size.height,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFFEEF1), Color(0xFFF7C9D4)],
+                      ),
+                    ),
+                  ),
+                ),
+                _Blob(left: -120, top: -160, size: 460, color: Colors.white.withValues(alpha: 0.6)),
+                _Blob(left: 560, top: 120, size: 560, color: accent.withValues(alpha: 0.16)),
+                for (final (i, note) in const ['nb_rose', 'nb_peony', 'nb_jasmine'].indexed)
+                  Positioned(
+                    left: const [28.0, 486.0, 396.0][i],
+                    top: const [386.0, 34.0, 392.0][i],
+                    child: Transform.rotate(
+                      angle: const [-0.25, 0.3, 0.18][i],
+                      child: Image.asset(
+                        'assets/notes/$note.png',
+                        width: const [84.0, 76.0, 70.0][i],
+                        errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: 64,
+                  top: 0,
+                  bottom: 0,
+                  width: 440,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const FittedBox(fit: BoxFit.scaleDown, child: _Logo(u: 7.4)),
+                      const SizedBox(height: 34),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _tagline[lang]!,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontFamily: lang == AppLang.en ? 'Montserrat' : promoBodyFamily,
+                            fontSize: 50,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: 560,
+                  top: 96,
+                  child: Transform.rotate(
+                    angle: -6 * math.pi / 180,
+                    child: _Phone(width: phoneW, height: phoneH, screen: back, u: 6),
+                  ),
+                ),
+                Positioned(
+                  left: 752,
+                  top: 44,
+                  child: Transform.rotate(
+                    angle: 5 * math.pi / 180,
+                    child: _Phone(width: phoneW, height: phoneH, screen: front, u: 6),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

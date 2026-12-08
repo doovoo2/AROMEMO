@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/i18n.dart';
+import 'data/store/open_diary_store.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
@@ -44,14 +45,19 @@ Future<void> main() async {
   final (_, prefs) = await (LiquidGlassWidgets.initialize(), SharedPreferences.getInstance()).wait;
   // 디버그·웹 미리보기에서는 주차·월별 넘김 체험용 두 달치 예시 다이어리를 1회 시딩하고,
   // 실제 스토어 출시용 네이티브 릴리스 빌드에서는 사용자의 실제 기록이 섞이지 않도록 깨끗하게 시작합니다.
+  // 기록 저장소: 기기는 SQLite + 사진 파일(예전 저장본은 처음 한 번 옮김), 웹은 예전 방식 그대로.
+  final store = await openDiaryStore(prefs);
   if (!kReleaseMode || kIsWeb) {
-    await seedDiarySamplesOnce(prefs);
-    await seedTwoMonthDiarySamplesOnce(prefs);
+    await seedDiarySamplesOnce(prefs, store: store);
+    await seedTwoMonthDiarySamplesOnce(prefs, store: store);
   }
 
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        diaryStoreProvider.overrideWithValue(store),
+      ],
       child: LiquidGlassWidgets.wrap(
         brightnessResolver: Theme.maybeBrightnessOf,
         child: const FragranceDiaryApp(),

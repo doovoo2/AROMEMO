@@ -89,8 +89,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         bytes: bytes,
         filename: filename,
         shareText: widget.log != null
-            ? tr('오늘의 향기 카드 · Fragrance Diary', "Today's Scent Card · Fragrance Diary")
-            : '${widget.report!.periodTitle} · Fragrance Diary',
+            ? tr('오늘의 향기 카드 · Aromemo', "Today's Scent Card · Aromemo")
+            : '${widget.report!.periodTitle} · Aromemo',
       );
       if (!mounted) return;
       HapticFeedback.mediumImpact();

@@ -24,11 +24,11 @@ enum SocialProvider {
   /// 언어·지역별 주요 로그인 수단을 반환합니다.
   /// - 한국(`ko`): Google · Apple · 네이버 · 카카오
   /// - 일본(`ja`): Google · Apple · LINE · X
-  /// - 미국·유럽(`en`): Google · Apple · Facebook · X
+  /// - 그 밖(`en`): Google · Apple (Facebook은 쓰지 않음 — 2026-12-08 결정)
   static List<SocialProvider> forLanguage(AppLang lang) => switch (lang) {
     AppLang.ko => const [google, apple, naver, kakao],
     AppLang.ja => const [google, apple, line, x],
-    AppLang.en => const [google, apple, facebook, x],
+    AppLang.en => const [google, apple],
   };
 
   static SocialProvider fromCode(String? code) =>

@@ -182,35 +182,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'MY FRAGRANCE',
+                      'AROMEMO',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
-                        fontSize: 20,
+                        fontSize: 26,
                         fontWeight: FontWeight.w500,
-                        letterSpacing: 3.4,
+                        letterSpacing: 7,
                         color: ink,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(width: 24, height: 1, color: gold.withValues(alpha: 0.65)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            'Diary',
-                            style: TextStyle(
-                              fontFamily: 'Allura',
-                              fontSize: 32,
-                              height: 1.0,
-                              color: gold,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(width: 24, height: 1, color: gold.withValues(alpha: 0.65)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'My Fragrance Diary',
+                              style: TextStyle(
+                                fontFamily: 'Allura',
+                                fontSize: 27,
+                                height: 1.0,
+                                color: gold,
+                              ),
                             ),
                           ),
-                        ),
-                        Container(width: 24, height: 1, color: gold.withValues(alpha: 0.65)),
-                      ],
+                          Container(width: 24, height: 1, color: gold.withValues(alpha: 0.65)),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(

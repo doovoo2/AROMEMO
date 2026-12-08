@@ -367,6 +367,24 @@ void main() {
               .writeAsBytesSync(data!.buffer.asUint8List());
         });
       }
+      // Google Play 그래픽 이미지(1024×500)
+      tester.view.physicalSize = PromoFeature.size;
+      final featureKey = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: featureKey,
+          child: PromoFeature(lang: lang, front: screens['record']!, back: screens['diary']!),
+        ),
+      );
+      await settle();
+      await tester.runAsync(() async {
+        final image =
+            await (featureKey.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+                .toImage();
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('${out.path}/play_feature_1024x500_${lang.name}.png')
+            .writeAsBytesSync(data!.buffer.asUint8List());
+      });
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     }, skip: _outDir == null || lang.name != _onlyLang);

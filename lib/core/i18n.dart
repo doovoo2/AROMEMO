@@ -4,6 +4,7 @@ import 'i18n_data_en.dart';
 import 'i18n_data_ja.dart';
 import 'i18n_ja.dart';
 import 'i18n_outfits_en.dart';
+import 'i18n_outfits_ja.dart';
 
 /// 앱 표시 언어(한국어 · English · 日本語). 설정 시트에서 고르고 기기에 저장합니다(`appLangProvider`).
 enum AppLang {
@@ -53,7 +54,12 @@ String tr(String ko, String en, [String? ja]) {
 /// 저장값은 그대로 두고 표시만 바꿉니다. 사전에 없으면 원문을 보여 줍니다.
 String trData(String ko) {
   if (L.isJa) {
-    return kDataJa[ko] ?? kDataJa[ko.trim()] ?? kDataEn[ko] ?? kOutfitsEn[ko] ?? ko;
+    return kDataJa[ko] ??
+        kDataJa[ko.trim()] ??
+        kOutfitsJa[ko] ??
+        kDataEn[ko] ??
+        kOutfitsEn[ko] ??
+        ko;
   }
   if (!L.isEn) return ko;
   return kDataEn[ko] ?? kOutfitsEn[ko] ?? kDataEn[ko.trim()] ?? ko;
