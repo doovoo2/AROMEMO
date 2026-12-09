@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'avatar_check/avatar_checks.dart';
+import 'avatar_check/mannequin_spec.dart';
 
 /// 아바타 에셋 검사.
 ///
@@ -113,12 +114,70 @@ void main() {
     });
   });
 
+  group('기준 마네킹 구역 지도', () {
+    for (final m in Mannequin.all) {
+      test('${m.id}: 구역이 모두 있고, 위아래 순서와 좌우 균형이 맞다', () async {
+        final body = await _read('tool/avatar/mannequin/source_${m.id}.png');
+        final zones = zoneMap(body, m);
+        final count = {for (final z in Zone.values) z: 0};
+        final sumY = {for (final z in Zone.values) z: 0};
+        var left = 0, right = 0;
+        for (var i = 0; i < zones.length; i++) {
+          final z = Zone.values.where((z) => z.code == zones[i]).firstOrNull;
+          if (z == null) continue;
+          count[z] = count[z]! + 1;
+          sumY[z] = sumY[z]! + i ~/ 512;
+          if (z == Zone.forearm || z == Zone.hand) {
+            if (i % 512 < 256) {
+              left++;
+            } else {
+              right++;
+            }
+          }
+        }
+        for (final z in Zone.values) {
+          expect(count[z], greaterThan(300), reason: '${z.name} 구역이 비었음');
+        }
+        double cy(Zone z) => sumY[z]! / count[z]!;
+        expect(cy(Zone.head), lessThan(cy(Zone.neck)));
+        expect(cy(Zone.neck), lessThan(cy(Zone.torso)));
+        expect(cy(Zone.upperArm), lessThan(cy(Zone.forearm)));
+        expect(cy(Zone.forearm), lessThan(cy(Zone.hand)));
+        expect(cy(Zone.thigh), lessThan(cy(Zone.shin)));
+        expect(cy(Zone.shin), lessThan(cy(Zone.foot)));
+        // 왼팔·오른팔 아래쪽(전완+손) 넓이가 비슷해야 팔 추적이 한쪽으로 새지 않은 것입니다.
+        expect(left / right, inInclusiveRange(0.8, 1.25));
+        // 몸 픽셀은 모두 어떤 구역에 들어갑니다.
+        var unlabeled = 0;
+        for (var y = 0; y < 1024; y++) {
+          for (var x = 0; x < 512; x++) {
+            if (body.on(x, y) && zones[y * 512 + x] == 0) unlabeled++;
+          }
+        }
+        expect(unlabeled, 0);
+      });
+    }
+  });
+
   test(
     '실제 아바타 에셋 전체 검사',
     () async {
       final out = Directory(_outDir!)..createSync(recursive: true);
       final overlays = Directory('${out.path}/overlays')..createSync(recursive: true);
-      const root = 'assets/avatars';
+      // 다른 브랜치의 에셋을 검사하려면 AVATAR_ASSET_ROOT로 폴더를 줍니다.
+      final root = Platform.environment['AVATAR_ASSET_ROOT'] ?? 'assets/avatars';
+      List<File> pngs(String dir) => Directory(dir).existsSync()
+          ? [
+              for (final f in Directory(dir).listSync().whereType<File>())
+                if (f.path.endsWith('.png')) f,
+            ]
+          : const [];
+
+      // 기준 마네킹 구역 지도(의상 덮임 검사용).
+      final zoneMaps = <String, Uint8List>{};
+      for (final m in Mannequin.all) {
+        zoneMaps[m.id] = zoneMap(await _read('tool/avatar/mannequin/source_${m.id}.png'), m);
+      }
       final report = _Report();
 
       // 같은 그림을 여러 번 읽지 않게 기억해 둡니다.
@@ -176,9 +235,8 @@ void main() {
 
       // ── 2) 의상 ──────────────────────────────────────────────────────
       final garmentIds = {
-        for (final f in Directory('$root/garments').listSync().whereType<File>())
-          if (f.path.endsWith('.png'))
-            f.uri.pathSegments.last.replaceAll(RegExp(r'_(front|back)\.png$'), ''),
+        for (final f in pngs('$root/garments'))
+          f.uri.pathSegments.last.replaceAll(RegExp(r'_(front|back)\.png$'), ''),
       }.toList()..sort();
       for (final id in garmentIds) {
         final male = id.startsWith('masc_');
@@ -237,6 +295,20 @@ void main() {
               issues.add('색 바꾸기 레이어가 옷과 안 맞음($part ${(out * 100).toStringAsFixed(0)}% 밖)');
             }
           }
+          // 선언한 구역을 빈틈없이 덮는지(규칙이 있는 의상만)
+          final rule = garmentCovers[id];
+          final missHits = <(int, int)>[];
+          if (rule == null) {
+            issues.add('덮는 구역 규칙 없음');
+          } else {
+            final zones = zoneMaps['${gender}_$v']!;
+            for (final zone in rule) {
+              final cov = zoneCoverage(zones, img, zone, misses: missHits);
+              if (cov < zoneCoverageMin) {
+                issues.add('${zone.name} 덜 덮음 ${(cov * 100).toStringAsFixed(1)}%');
+              }
+            }
+          }
           report.add('의상', '$id ($v)', issues);
 
           if (issues.isNotEmpty) {
@@ -244,7 +316,7 @@ void main() {
             await _overlay(
               '${overlays.path}/garment_${id}_$v.png',
               [?base, img],
-              red: sliverHits,
+              red: [...sliverHits, ...missHits],
               blue: [...whiteHits, ...rimHits],
             );
           }
@@ -260,7 +332,7 @@ void main() {
 
       // ── 3) 헤어 ──────────────────────────────────────────────────────
       final hairIds = {
-        for (final f in Directory('$root/hairs').listSync().whereType<File>())
+        for (final f in pngs('$root/hairs'))
           if (f.path.endsWith('_front_over.png'))
             f.uri.pathSegments.last.replaceAll('_front_over.png', ''),
       }.toList()..sort();
@@ -319,6 +391,12 @@ void main() {
         }
       }
 
+      // 구역 지도: 미리보기(결과 폴더)와 생성 마스크용 번호 지도(tool/avatar/mannequin/zones_*.png).
+      for (final m in Mannequin.all) {
+        final zones = zoneMaps[m.id]!;
+        await _writeZones('${out.path}/zones_preview_${m.id}.png', zones, preview: true);
+        await _writeZones('tool/avatar/mannequin/zones_${m.id}.png', zones, preview: false);
+      }
       File('${out.path}/report.md').writeAsStringSync(report.markdown());
       // ignore: avoid_print
       print(report.summary());
@@ -326,6 +404,34 @@ void main() {
     skip: _outDir == null,
     timeout: const Timeout(Duration(minutes: 10)),
   );
+}
+
+/// 구역 지도를 PNG로 씁니다. 미리보기는 구역마다 색을, 번호 지도는 빨강 채널에 구역 번호를 넣습니다.
+Future<void> _writeZones(String path, Uint8List zones, {required bool preview}) async {
+  final bytes = Uint8List(zones.length * 4);
+  final byCode = {for (final z in Zone.values) z.code: z};
+  for (var i = 0; i < zones.length; i++) {
+    final z = byCode[zones[i]];
+    if (z == null) continue;
+    if (preview) {
+      bytes[i * 4] = (z.color >> 16) & 0xFF;
+      bytes[i * 4 + 1] = (z.color >> 8) & 0xFF;
+      bytes[i * 4 + 2] = z.color & 0xFF;
+    } else {
+      bytes[i * 4] = z.code;
+    }
+    bytes[i * 4 + 3] = 255;
+  }
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+  final desc = ui.ImageDescriptor.raw(
+    buffer,
+    width: 512,
+    height: zones.length ~/ 512,
+    pixelFormat: ui.PixelFormat.rgba8888,
+  );
+  final frame = await (await desc.instantiateCodec()).getNextFrame();
+  final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
 }
 
 /// 겹친 그림 위에 문제 위치를 표시합니다(빨강: 맨살 삐져나옴·초록 번짐, 파랑: 흰 테두리·흰 덩어리).

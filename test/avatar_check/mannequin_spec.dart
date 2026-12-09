@@ -1,0 +1,285 @@
+import 'dart:typed_data';
+
+import 'avatar_checks.dart';
+
+/// 기준 마네킹 규격과 신체 구역 지도.
+///
+/// 마네킹은 여/남 × 앞/뒤 4장뿐이고(`tool/avatar/mannequin/source_*.png`), 모든 피부톤 베이스·의상·헤어가
+/// 이 4장의 윤곽을 기준으로 만들어집니다. 관절 높이(y)는 마네킹의 줄별 폭을 재서 정했습니다.
+/// 구역 경계는 관절 근처에서 몇 px 오차가 있어도 되도록, 덮임 검사에서는 구역을 안쪽으로 줄여 씁니다.
+
+enum Zone {
+  head(1, 0xFFE57373),
+  neck(2, 0xFFFFB74D),
+  torso(3, 0xFFFFF176),
+  pelvis(4, 0xFFAED581),
+  upperArm(5, 0xFF4DB6AC),
+  forearm(6, 0xFF4FC3F7),
+  hand(7, 0xFF7986CB),
+  thigh(8, 0xFFBA68C8),
+  shin(9, 0xFFF06292),
+  foot(10, 0xFF8D6E63);
+
+  const Zone(this.code, this.color);
+
+  /// 구역 지도 PNG에서 쓰는 번호(빨강 채널에 기록).
+  final int code;
+
+  /// 미리보기 색.
+  final int color;
+}
+
+/// 한 마네킹의 관절 높이(y, 512×1024 캔버스 기준).
+class Mannequin {
+  const Mannequin({
+    required this.id,
+    required this.chin,
+    required this.shoulder,
+    required this.armpit,
+    required this.elbow,
+    required this.wrist,
+    required this.waist,
+    required this.crotch,
+    required this.knee,
+    required this.ankle,
+  });
+
+  /// `female_front` 같은 이름. 원본은 `tool/avatar/mannequin/source_<id>.png`.
+  final String id;
+  final int chin;
+  final int shoulder;
+
+  /// 팔과 몸통이 처음 떨어지는 높이.
+  final int armpit;
+  final int elbow;
+  final int wrist;
+  final int waist;
+
+  /// 두 다리가 처음 떨어지는 높이.
+  final int crotch;
+  final int knee;
+  final int ankle;
+
+  static const femaleFront = Mannequin(
+    id: 'female_front',
+    chin: 162,
+    shoulder: 222,
+    armpit: 322,
+    elbow: 410,
+    wrist: 505,
+    waist: 380,
+    crotch: 566,
+    knee: 705,
+    ankle: 878,
+  );
+
+  static const femaleBack = Mannequin(
+    id: 'female_back',
+    chin: 165,
+    shoulder: 225,
+    armpit: 330,
+    elbow: 415,
+    wrist: 512,
+    waist: 384,
+    crotch: 574,
+    knee: 705,
+    ankle: 880,
+  );
+
+  static const maleFront = Mannequin(
+    id: 'male_front',
+    chin: 170,
+    shoulder: 205,
+    armpit: 395,
+    elbow: 470,
+    wrist: 535,
+    waist: 470,
+    crotch: 586,
+    knee: 720,
+    ankle: 915,
+  );
+
+  static const maleBack = Mannequin(
+    id: 'male_back',
+    chin: 170,
+    shoulder: 205,
+    armpit: 395,
+    elbow: 470,
+    wrist: 540,
+    waist: 470,
+    crotch: 586,
+    knee: 720,
+    ankle: 915,
+  );
+
+  static const all = [femaleFront, femaleBack, maleFront, maleBack];
+
+  static Mannequin of({required bool male, required bool back}) =>
+      male ? (back ? maleBack : maleFront) : (back ? femaleBack : femaleFront);
+}
+
+/// 손목에서 손끝까지의 길이(px). 이보다 아래는 팔로 보지 않습니다.
+const handLength = 75;
+
+/// 마네킹 윤곽과 관절 높이로 픽셀마다 구역을 정합니다(0 = 몸 밖).
+///
+/// - 팔: 겨드랑이 아래에서는 몸통과 떨어진 덩어리, 위에서는 겨드랑이 높이의 몸통 가장자리 바깥.
+/// - 다리: 사타구니 아래의 두 덩어리. 손이 허벅지 옆에 붙어 있어도 팔 덩어리로 따라갑니다.
+Uint8List zoneMap(Rgba body, Mannequin m) {
+  final w = body.width, h = body.height;
+  final zones = Uint8List(w * h);
+
+  // 겨드랑이 높이에서 몸통(가운데 덩어리)의 좌우 끝.
+  final mid = w ~/ 2;
+  final torsoRun = _runAt(body, m.armpit + 2, mid);
+  final torsoL = torsoRun?.$1 ?? mid - 60;
+  final torsoR = torsoRun?.$2 ?? mid + 60;
+
+  // 겨드랑이 아래: 줄마다 덩어리를 이어 가며 팔/몸통을 구분합니다.
+  // 앞 줄의 팔 범위와 겹치는 덩어리는 팔(손 포함), 나머지는 몸통·다리.
+  var leftArm = (0, torsoL - 1);
+  var rightArm = (torsoR + 1, w - 1);
+  for (var y = 0; y < h; y++) {
+    final runs = _runs(body, y);
+    if (y < m.armpit) {
+      for (final (a, b) in runs) {
+        for (var x = a; x <= b; x++) {
+          zones[y * w + x] = _upperZone(m, y, x, torsoL, torsoR).code;
+        }
+      }
+      continue;
+    }
+    (int, int)? nextLeft, nextRight;
+    // 손끝 아래로는 팔이 없습니다(손이 허벅지에 붙어도 다리를 팔로 따라가지 않게).
+    final armsHere = y < m.wrist + handLength;
+    for (final (a, b) in runs) {
+      var bodyFrom = a, bodyTo = b;
+      final armZone = y < m.elbow ? Zone.upperArm : (y < m.wrist ? Zone.forearm : Zone.hand);
+      // 왼팔: 앞 줄 팔 범위와 겹치는 덩어리. 허벅지와 붙어 한 덩어리면 앞 줄 팔 끝에서 자릅니다.
+      if (armsHere && a < torsoL && a <= leftArm.$2 + 2 && b >= leftArm.$1 - 2) {
+        final end = b < leftArm.$2 + 2 ? b : leftArm.$2 + 2;
+        for (var x = a; x <= end; x++) {
+          zones[y * w + x] = armZone.code;
+        }
+        nextLeft = nextLeft == null ? (a, end) : (nextLeft.$1, end);
+        bodyFrom = end + 1;
+      }
+      if (armsHere && b > torsoR && b >= rightArm.$1 - 2 && a <= rightArm.$2 + 2) {
+        final start = a > rightArm.$1 - 2 ? a : rightArm.$1 - 2;
+        final from = start > bodyFrom ? start : bodyFrom;
+        for (var x = from; x <= b; x++) {
+          zones[y * w + x] = armZone.code;
+        }
+        nextRight = nextRight == null ? (from, b) : (nextRight.$1 < from ? nextRight.$1 : from, b);
+        bodyTo = from - 1;
+      }
+      for (var x = bodyFrom; x <= bodyTo; x++) {
+        final Zone zone;
+        if (y < m.waist) {
+          zone = Zone.torso;
+        } else if (y < m.crotch) {
+          zone = Zone.pelvis;
+        } else if (y < m.knee) {
+          zone = Zone.thigh;
+        } else if (y < m.ankle) {
+          zone = Zone.shin;
+        } else {
+          zone = Zone.foot;
+        }
+        zones[y * w + x] = zone.code;
+      }
+    }
+    if (nextLeft != null) leftArm = nextLeft;
+    if (nextRight != null) rightArm = nextRight;
+  }
+  return zones;
+}
+
+Zone _upperZone(Mannequin m, int y, int x, int torsoL, int torsoR) {
+  if (y < m.chin) return Zone.head;
+  if (y < m.shoulder) return Zone.neck;
+  if (x < torsoL || x > torsoR) return Zone.upperArm;
+  return Zone.torso;
+}
+
+List<(int, int)> _runs(Rgba img, int y) {
+  final out = <(int, int)>[];
+  int? s;
+  for (var x = 0; x < img.width; x++) {
+    final on = img.on(x, y);
+    if (on && s == null) s = x;
+    if (!on && s != null) {
+      out.add((s, x - 1));
+      s = null;
+    }
+  }
+  if (s != null) out.add((s, img.width - 1));
+  return out;
+}
+
+(int, int)? _runAt(Rgba img, int y, int x) {
+  for (final r in _runs(img, y)) {
+    if (r.$1 <= x && x <= r.$2) return r;
+  }
+  return null;
+}
+
+/// 구역을 [inset]px 안쪽으로 줄인 픽셀 목록(가장자리 흐림·관절 경계 오차를 빼고 재기 위함).
+List<int> zonePixels(Uint8List zones, int width, Zone zone, {int inset = 3}) {
+  final h = zones.length ~/ width;
+  final out = <int>[];
+  for (var y = inset; y < h - inset; y++) {
+    for (var x = inset; x < width - inset; x++) {
+      final i = y * width + x;
+      if (zones[i] != zone.code) continue;
+      var inside = true;
+      for (final (dx, dy) in [(inset, 0), (-inset, 0), (0, inset), (0, -inset)]) {
+        if (zones[(y + dy) * width + x + dx] != zone.code) {
+          inside = false;
+          break;
+        }
+      }
+      if (inside) out.add(i);
+    }
+  }
+  return out;
+}
+
+/// 의상이 선언한 구역을 얼마나 덮는지(0~1). 덮지 못한 픽셀은 [misses]에 담습니다.
+double zoneCoverage(Uint8List zones, Rgba garment, Zone zone, {List<(int, int)>? misses}) {
+  final px = zonePixels(zones, garment.width, zone);
+  if (px.isEmpty) return 1;
+  var covered = 0;
+  for (final i in px) {
+    if (garment.bytes[i * 4 + 3] > 128) {
+      covered++;
+    } else {
+      misses?.add((i % garment.width, i ~/ garment.width));
+    }
+  }
+  return covered / px.length;
+}
+
+/// 의상 규칙: 어느 구역을 반드시 덮는지. 앞·뒤 같은 규칙을 씁니다.
+///
+/// 새 의상을 만들 때 여기에 먼저 적고, 생성 마스크도 이 구역으로 만듭니다.
+/// 맨살이 보이는 신발(샌들)은 발을 덮는 구역에 넣지 않고 신발 그림 안에 발을 함께 그립니다.
+const garmentCovers = <String, Set<Zone>>{
+  // 긴팔 가디건 + 무릎 플리츠 + 양말·로퍼
+  'fem_knee_pleats': {Zone.torso, Zone.pelvis, Zone.upperArm, Zone.forearm, Zone.thigh, Zone.foot},
+  // 플러터 소매 랩 원피스 + 스트랩 샌들. V넥이라 가슴 위쪽 맨살은 디자인이므로 몸통은 넣지 않습니다.
+  'gst_knee_wrap': {Zone.pelvis, Zone.thigh},
+  // 긴팔 셔츠 + 긴 바지 + 구두
+  'masc_shirt': {
+    Zone.torso,
+    Zone.pelvis,
+    Zone.upperArm,
+    Zone.forearm,
+    Zone.thigh,
+    Zone.shin,
+    Zone.foot,
+  },
+};
+
+/// 덮임 판정 기준: 선언한 구역을 이 비율 이상 덮어야 합격.
+const zoneCoverageMin = 0.995;
