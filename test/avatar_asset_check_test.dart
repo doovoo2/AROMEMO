@@ -1,0 +1,430 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'avatar_check/avatar_checks.dart';
+
+/// 아바타 에셋 검사.
+///
+/// - 검사 함수 자체가 맞게 재는지는 늘 확인합니다(가짜 그림으로).
+/// - 실제 에셋 전체 검사는 결과 폴더를 줄 때만 돌립니다(아직 대부분 탈락이라 기본 테스트를 막지 않게):
+///   `AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.dart`
+///   → `report.md`(합격·탈락 목록)와 `overlays/`(문제 위치를 빨갛게 표시한 그림).
+final _outDir = Platform.environment['AVATAR_CHECK_DIR'];
+
+Rgba _blank() => Rgba(512, 1024, Uint8List(512 * 1024 * 4));
+
+void _paint(Rgba img, Rect r, Color c) {
+  for (var y = r.top.toInt(); y < r.bottom; y++) {
+    for (var x = r.left.toInt(); x < r.right; x++) {
+      final i = (y * 512 + x) * 4;
+      img.bytes
+        ..[i] = (c.r * 255).round()
+        ..[i + 1] = (c.g * 255).round()
+        ..[i + 2] = (c.b * 255).round()
+        ..[i + 3] = (c.a * 255).round();
+    }
+  }
+}
+
+Future<Rgba> _read(String path) async {
+  final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
+  final image = (await codec.getNextFrame()).image;
+  final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+  return Rgba(image.width, image.height, data!.buffer.asUint8List());
+}
+
+void main() {
+  group('검사 함수', () {
+    const skin = Color(0xFFE8B89A);
+    const cloth = Color(0xFF8A9BC8);
+
+    test('옷 옆으로 비친 얇은 맨살은 잡고, 원래 드러난 넓은 팔은 잡지 않는다', () {
+      final base = _blank();
+      final garment = _blank();
+      _paint(base, const Rect.fromLTWH(100, 300, 40, 200), skin); // 팔
+      _paint(garment, const Rect.fromLTWH(108, 300, 60, 100), cloth); // 소매가 8px 안쪽으로 밀림
+      final hits = <(int, int)>[];
+      expect(slivers(base, garment, hits: hits), 8 * 100);
+      expect(hits.every((p) => p.$1 >= 100 && p.$1 < 108), isTrue);
+
+      // 민소매: 팔 전체(폭 40)가 드러나도 삐져나옴이 아니다.
+      final sleeveless = _blank();
+      _paint(sleeveless, const Rect.fromLTWH(140, 300, 60, 100), cloth);
+      expect(slivers(base, sleeveless), 0);
+    });
+
+    test('구두 앞코 아래로 나온 발가락을 잡는다', () {
+      final base = _blank();
+      final garment = _blank();
+      _paint(base, const Rect.fromLTWH(200, 900, 30, 50), skin); // 발
+      _paint(garment, const Rect.fromLTWH(196, 900, 38, 44), cloth); // 구두가 6px 짧음
+      expect(slivers(base, garment), 30 * 6);
+    });
+
+    test('크로마키 잔여, 초록 번짐, 평평한 흰 덩어리, 흰 테두리를 잰다', () {
+      final img = _blank();
+      _paint(img, const Rect.fromLTWH(10, 10, 5, 5), const Color(0xFF00FF00));
+      _paint(img, const Rect.fromLTWH(30, 10, 4, 4), const Color(0xFFFF00FF));
+      expect(chromaPixels(img), 25 + 16);
+
+      final hair = _blank();
+      _paint(hair, const Rect.fromLTWH(100, 100, 10, 10), const Color(0xFF8A5A3C)); // 갈색
+      _paint(
+        hair,
+        const Rect.fromLTWH(120, 100, 3, 3),
+        const Color(0xFF82824F),
+      ); // 올리브 번짐(실제 앞머리에서 잰 색)
+      _paint(hair, const Rect.fromLTWH(140, 100, 3, 3), const Color(0xFFD9B98A)); // 금발은 번짐이 아님
+      expect(greenSpill(hair), 9);
+
+      final white = _blank();
+      _paint(white, const Rect.fromLTWH(200, 200, 20, 20), const Color(0xFFFFFFFF));
+      expect(flatWhite(white), 16 * 16);
+      expect(whiteRim(white), 1.0);
+
+      final inked = _blank();
+      _paint(inked, const Rect.fromLTWH(200, 200, 20, 20), const Color(0xFF5A4030));
+      _paint(inked, const Rect.fromLTWH(201, 201, 18, 18), const Color(0xFFFFFFFF));
+      expect(whiteRim(inked), 0);
+    });
+
+    test('뒷면은 앞면을 좌우로 뒤집어 윤곽을 비교한다', () {
+      final front = _blank();
+      final back = _blank();
+      _paint(front, const Rect.fromLTWH(100, 100, 50, 300), cloth);
+      _paint(back, const Rect.fromLTWH(512 - 150, 100, 50, 300), cloth);
+      expect(silhouetteIoU(silhouette(front), silhouette(back, mirror: true)), 1.0);
+      final shorter = _blank();
+      _paint(shorter, const Rect.fromLTWH(512 - 150, 100, 50, 150), cloth);
+      expect(
+        silhouetteIoU(silhouette(front), silhouette(shorter, mirror: true)),
+        closeTo(0.5, 0.01),
+      );
+    });
+
+    test('가장자리에 닿아 잘린 그림을 잡는다', () {
+      final img = _blank();
+      _paint(img, const Rect.fromLTWH(200, 0, 10, 5), cloth);
+      expect(edgeTouch(img), 10);
+    });
+  });
+
+  test(
+    '실제 아바타 에셋 전체 검사',
+    () async {
+      final out = Directory(_outDir!)..createSync(recursive: true);
+      final overlays = Directory('${out.path}/overlays')..createSync(recursive: true);
+      const root = 'assets/avatars';
+      final report = _Report();
+
+      // 같은 그림을 여러 번 읽지 않게 기억해 둡니다.
+      final cache = <String, Rgba?>{};
+      Future<Rgba?> load(String path) async {
+        if (cache.containsKey(path)) return cache[path];
+        final f = File(path);
+        return cache[path] = f.existsSync() ? await _read(path) : null;
+      }
+
+      // ── 1) 베이스 몸(마네킹) ─────────────────────────────────────────
+      const ethnicities = ['asian', 'western', 'black'];
+      for (final g in ['female', 'male']) {
+        for (final v in ['front', 'back']) {
+          for (final e in ethnicities) {
+            final id = '${g}_${e}_$v';
+            final img = await load('$root/bases/$id.png');
+            if (img == null) {
+              report.add('베이스', id, ['파일 없음']);
+              continue;
+            }
+            report.add('베이스', id, [
+              if (!sizeOk(img)) '크기 ${img.width}×${img.height}',
+              if (edgeTouch(img) > 0) '가장자리에 닿음(잘림) ${edgeTouch(img)}px',
+              if (greenSpill(img) > AvatarCheckLimits.greenSpill) '초록 번짐 ${greenSpill(img)}px',
+              if (chromaPixels(img) > AvatarCheckLimits.chroma) '크로마키 잔여 ${chromaPixels(img)}px',
+              if (whiteRim(img) > AvatarCheckLimits.whiteRim)
+                '흰 테두리 ${(whiteRim(img) * 100).toStringAsFixed(0)}%',
+            ]);
+          }
+          // 같은 성별·방향은 하나의 마네킹이어야 합니다.
+          final ref = await load('$root/bases/${g}_asian_$v.png');
+          for (final e in ethnicities.skip(1)) {
+            final other = await load('$root/bases/${g}_${e}_$v.png');
+            if (ref == null || other == null) continue;
+            final diff = alphaMismatch(ref, other);
+            if (diff > AvatarCheckLimits.baseMismatch) {
+              report.add('베이스 일치', '${g}_$v: asian ↔ $e', ['윤곽이 다름 ${diff}px']);
+            } else {
+              report.add('베이스 일치', '${g}_$v: asian ↔ $e', []);
+            }
+          }
+        }
+        // 뒷면 윤곽 = 앞면 좌우 반전
+        for (final e in ethnicities) {
+          final f = await load('$root/bases/${g}_${e}_front.png');
+          final b = await load('$root/bases/${g}_${e}_back.png');
+          if (f == null || b == null) continue;
+          final iou = silhouetteIoU(silhouette(f), silhouette(b, mirror: true));
+          report.add('베이스 앞뒤', '${g}_$e', [
+            if (iou < AvatarCheckLimits.mirrorIoU) '앞뒤 윤곽 겹침 ${(iou * 100).toStringAsFixed(1)}%',
+          ]);
+        }
+      }
+
+      // ── 2) 의상 ──────────────────────────────────────────────────────
+      final garmentIds = {
+        for (final f in Directory('$root/garments').listSync().whereType<File>())
+          if (f.path.endsWith('.png'))
+            f.uri.pathSegments.last.replaceAll(RegExp(r'_(front|back)\.png$'), ''),
+      }.toList()..sort();
+      for (final id in garmentIds) {
+        final male = id.startsWith('masc_');
+        final gender = male ? 'male' : 'female';
+        Rgba? front, back;
+        for (final v in ['front', 'back']) {
+          final img = await load('$root/garments/${id}_$v.png');
+          if (v == 'front') {
+            front = img;
+          } else {
+            back = img;
+          }
+          if (img == null) {
+            report.add('의상', '$id ($v)', ['파일 없음']);
+            continue;
+          }
+          final issues = <String>[];
+          if (!sizeOk(img)) issues.add('크기 ${img.width}×${img.height}');
+          final chroma = chromaPixels(img);
+          if (chroma > AvatarCheckLimits.chroma) issues.add('크로마키 잔여 ${chroma}px');
+          final whiteHits = <(int, int)>[];
+          final flat = flatWhite(img, hits: whiteHits);
+          if (flat > AvatarCheckLimits.flatWhite) issues.add('평평한 흰 덩어리 ${flat}px');
+          final rimHits = <(int, int)>[];
+          final rim = whiteRim(img, hits: rimHits);
+          if (rim > AvatarCheckLimits.whiteRim) {
+            issues.add('흰 테두리 ${(rim * 100).toStringAsFixed(0)}%');
+          }
+          if (edgeTouch(img) > 0) issues.add('가장자리에 닿음 ${edgeTouch(img)}px');
+
+          // 세 피부톤 베이스 모두에 입혀 봅니다.
+          final sliverHits = <(int, int)>[];
+          final perBase = <String>[];
+          final holes = <String>[];
+          for (final e in ethnicities) {
+            final base = await load('$root/bases/${gender}_${e}_$v.png');
+            if (base == null) continue;
+            final hits = e == 'asian' ? sliverHits : null;
+            final n = slivers(base, img, hits: hits);
+            if (n > AvatarCheckLimits.sliver) perBase.add('$e ${n}px');
+            final u = underwearShowing(base, img, hits: e == 'asian' ? whiteHits : null);
+            if (u > AvatarCheckLimits.underwear) holes.add('$e ${u}px');
+          }
+          if (perBase.isNotEmpty) issues.add('맨살 삐져나옴 ${perBase.join(', ')}');
+          if (holes.isNotEmpty) issues.add('옷 구멍으로 흰 속옷이 비침 ${holes.join(', ')}');
+
+          // 색 바꾸기 레이어
+          for (final part in ['top', 'bottom']) {
+            final tint = await load('$root/wc/${id}_${v}_$part.png');
+            if (tint == null) {
+              issues.add('색 바꾸기 레이어 없음($part)');
+              continue;
+            }
+            final out = tintOutside(tint, img);
+            if (out > AvatarCheckLimits.tintOutside) {
+              issues.add('색 바꾸기 레이어가 옷과 안 맞음($part ${(out * 100).toStringAsFixed(0)}% 밖)');
+            }
+          }
+          report.add('의상', '$id ($v)', issues);
+
+          if (issues.isNotEmpty) {
+            final base = await load('$root/bases/${gender}_asian_$v.png');
+            await _overlay(
+              '${overlays.path}/garment_${id}_$v.png',
+              [?base, img],
+              red: sliverHits,
+              blue: [...whiteHits, ...rimHits],
+            );
+          }
+        }
+        if (front != null && back != null) {
+          final iou = silhouetteIoU(silhouette(front), silhouette(back, mirror: true));
+          report.add('의상 앞뒤', id, [
+            if (iou < AvatarCheckLimits.mirrorIoU)
+              '앞뒤 윤곽 겹침 ${(iou * 100).toStringAsFixed(1)}% (앞뒤 디자인이 다를 가능성)',
+          ]);
+        }
+      }
+
+      // ── 3) 헤어 ──────────────────────────────────────────────────────
+      final hairIds = {
+        for (final f in Directory('$root/hairs').listSync().whereType<File>())
+          if (f.path.endsWith('_front_over.png'))
+            f.uri.pathSegments.last.replaceAll('_front_over.png', ''),
+      }.toList()..sort();
+      for (final id in hairIds) {
+        for (final layer in ['front_behind', 'front_over', 'back']) {
+          final img = await load('$root/hairs/${id}_$layer.png');
+          if (img == null) {
+            report.add('헤어', '$id ($layer)', ['파일 없음']);
+            continue;
+          }
+          final issues = <String>[];
+          if (!sizeOk(img)) issues.add('크기 ${img.width}×${img.height}');
+          final spillHits = <(int, int)>[];
+          final spill = greenSpill(img, hits: spillHits);
+          if (spill > AvatarCheckLimits.greenSpill) issues.add('초록 번짐 ${spill}px');
+          final chroma = chromaPixels(img);
+          if (chroma > AvatarCheckLimits.chroma) issues.add('크로마키 잔여 ${chroma}px');
+          final rimHits = <(int, int)>[];
+          final rim = whiteRim(img, hits: rimHits);
+          if (rim > AvatarCheckLimits.whiteRim) {
+            issues.add('흰 테두리 ${(rim * 100).toStringAsFixed(0)}%');
+          }
+          final edge = edgeTouch(img);
+          if (edge > 0) issues.add('가장자리에 닿음(잘림) ${edge}px');
+          final whiteHits = <(int, int)>[];
+          final flat = flatWhite(img, hits: whiteHits);
+          if (flat > AvatarCheckLimits.flatWhite) {
+            issues.add('헤어 파일에 흰 덩어리(머리가 아닌 조각) ${flat}px');
+          }
+          rimHits.addAll(whiteHits);
+          final below = opaqueBelow(img, AvatarCheckLimits.hairMaxY);
+          if (below > AvatarCheckLimits.hairBelowWaist) {
+            issues.add('헤어 파일에 몸이 들어 있음(허리 아래 ${below}px)');
+          }
+          final mask = await load('$root/hairs/${id}_${layer}_mask.png');
+          if (mask == null) {
+            issues.add('색 바꾸기 마스크 없음');
+          } else {
+            final iou = alphaIoU(img, mask);
+            if (iou < AvatarCheckLimits.hairMaskIoU) {
+              issues.add('색 바꾸기 마스크가 헤어와 다름(겹침 ${(iou * 100).toStringAsFixed(0)}%)');
+            }
+          }
+          report.add('헤어', '$id ($layer)', issues);
+          if (issues.isNotEmpty) {
+            final base = await load(
+              '$root/bases/female_asian_${layer == 'back' ? 'back' : 'front'}.png',
+            );
+            await _overlay(
+              '${overlays.path}/hair_${id}_$layer.png',
+              [?base, img],
+              red: spillHits,
+              blue: rimHits,
+            );
+          }
+        }
+      }
+
+      File('${out.path}/report.md').writeAsStringSync(report.markdown());
+      // ignore: avoid_print
+      print(report.summary());
+    },
+    skip: _outDir == null,
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
+}
+
+/// 겹친 그림 위에 문제 위치를 표시합니다(빨강: 맨살 삐져나옴·초록 번짐, 파랑: 흰 테두리·흰 덩어리).
+Future<void> _overlay(
+  String path,
+  List<Rgba> layers, {
+  List<(int, int)> red = const [],
+  List<(int, int)> blue = const [],
+}) async {
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec);
+  c.drawRect(const Rect.fromLTWH(0, 0, 512, 1024), Paint()..color = const Color(0xFFFFFFFF));
+  for (final l in layers) {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(l.bytes);
+    final desc = ui.ImageDescriptor.raw(
+      buffer,
+      width: l.width,
+      height: l.height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    final frame = await (await desc.instantiateCodec()).getNextFrame();
+    c.drawImage(frame.image, Offset.zero, Paint());
+  }
+  final r = Paint()..color = const Color(0xDDFF0000);
+  final b = Paint()..color = const Color(0xDD0066FF);
+  for (final (x, y) in red) {
+    c.drawRect(Rect.fromLTWH(x - 1.0, y - 1.0, 3, 3), r);
+  }
+  for (final (x, y) in blue) {
+    c.drawRect(Rect.fromLTWH(x - 1.0, y - 1.0, 3, 3), b);
+  }
+  final img = await rec.endRecording().toImage(512, 1024);
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+class _Report {
+  final _rows = <(String, String, List<String>)>[];
+
+  void add(String kind, String id, List<String> issues) => _rows.add((kind, id, issues));
+
+  String summary() {
+    final buf = StringBuffer('아바타 에셋 검사\n');
+    for (final kind in {for (final r in _rows) r.$1}) {
+      final rows = _rows.where((r) => r.$1 == kind);
+      final pass = rows.where((r) => r.$3.isEmpty).length;
+      buf.writeln('$kind: 합격 $pass / ${rows.length}');
+    }
+    return buf.toString();
+  }
+
+  String markdown() {
+    final buf = StringBuffer()
+      ..writeln('# 아바타 에셋 검사 결과')
+      ..writeln()
+      ..writeln(
+        '기준은 `test/avatar_check/avatar_checks.dart`의 `AvatarCheckLimits`. 문제 위치 그림은 `overlays/`.',
+      )
+      ..writeln()
+      ..writeln('| 구분 | 합격 | 전체 |')
+      ..writeln('| --- | --- | --- |');
+    final kinds = {for (final r in _rows) r.$1};
+    for (final kind in kinds) {
+      final rows = _rows.where((r) => r.$1 == kind);
+      buf.writeln('| $kind | ${rows.where((r) => r.$3.isEmpty).length} | ${rows.length} |');
+    }
+    // 문제 종류별 건수
+    final counts = <String, int>{};
+    for (final r in _rows) {
+      for (final i in r.$3) {
+        final key = i
+            .replaceAll(RegExp(r'(asian|western|black)'), '')
+            .replaceAll(RegExp(r'[\d.,%]+(px)?'), '')
+            .replaceAll(RegExp(r'\(.*?\)'), '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    buf
+      ..writeln()
+      ..writeln('## 문제 종류별 건수')
+      ..writeln()
+      ..writeln('| 문제 | 건수 |')
+      ..writeln('| --- | --- |');
+    for (final e in counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))) {
+      buf.writeln('| ${e.key} | ${e.value} |');
+    }
+    for (final kind in kinds) {
+      buf
+        ..writeln()
+        ..writeln('## $kind')
+        ..writeln()
+        ..writeln('| 대상 | 결과 | 문제 |')
+        ..writeln('| --- | --- | --- |');
+      for (final r in _rows.where((r) => r.$1 == kind)) {
+        buf.writeln('| ${r.$2} | ${r.$3.isEmpty ? '합격' : '**탈락**'} | ${r.$3.join(' · ')} |');
+      }
+    }
+    return buf.toString();
+  }
+}
