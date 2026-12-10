@@ -390,3 +390,7 @@ Set<int> shoulderCapPixels(Uint8List zones, int width, Mannequin m) {
 /// 검사기가 잡았지만 눈으로 확인해 디자인으로 판정한 항목. views: "<의상>_<front|back>" → {문제 앞부분: 이유},
 /// pairs: "<의상>" → 앞뒤 윤곽 차이가 괜찮은 이유. 새 의상을 넣을 때 탈락 항목을 직접 보고 판정해 적습니다.
 const garmentCheckExceptionsPath = 'tool/avatar/garment_check_exceptions.json';
+
+/// 색 바꾸기 레이어를 자동 판정 대신 정해서 나눌 의상. "<의상>" → {onePiece, split(앞 줄), backSplit,
+/// maxRow, backMaxRow(이 줄부터 아래는 바꾸지 않음: 바지와 색이 같은 신발)}. 앱 화면에서 확인해 정합니다.
+const garmentTintOverridesPath = 'tool/avatar/garment_tint_overrides.json';

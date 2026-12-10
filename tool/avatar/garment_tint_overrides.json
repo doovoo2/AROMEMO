@@ -1,0 +1,11 @@
+{
+  "_설명": "색 바꾸기 레이어 나누기를 정해 둔 의상(2026-12-10 앱 위젯 렌더로 확인). split·backSplit은 나눌 줄(그 위는 상의 색), maxRow·backMaxRow부터 아래는 색을 바꾸지 않습니다.",
+  "boy_cargo_mini": {"onePiece": false, "split": 425},
+  "boy_denim_knee": {"backSplit": 585},
+  "boy_hoodie_mini": {"onePiece": true},
+  "date_trench_mini": {"split": 560, "backSplit": 700},
+  "gst_mini_pearl": {"onePiece": true},
+  "masc_trench": {"backMaxRow": 915},
+  "off_mini_set": {"onePiece": true},
+  "off_vest": {"onePiece": false, "split": 460}
+}

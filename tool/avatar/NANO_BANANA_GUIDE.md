@@ -194,7 +194,7 @@ Keep the body and canvas unchanged, paint only inside the mask, no text, white b
    GARMENT_STEP=covers GARMENT_OUT=<작업> flutter test test/avatar_tools/garment_refit_test.dart --plain-name "덮는 구역 규칙"
    GARMENT_STEP=tint GARMENT_SRC=<src_clean> GARMENT_OUT=<작업> flutter test test/avatar_tools/garment_refit_test.dart --plain-name "색 바꾸기 레이어"
    ```
-   - `tint_sheet_*.png`에서 상의(빨강)와 하의(파랑)가 맞게 나뉘었는지 눈으로 봅니다.
+   - `tint_sheet_*.png`에서 상의(빨강)와 하의(파랑)가 맞게 나뉘었는지 눈으로 봅니다. 자동 판정이 틀리면 `garment_tint_overrides.json`에 적습니다(§10-3).
    - 덮는 구역 규칙(`garment_covers.json`)은 새 의상 항목만 더해집니다. 기존 항목이 바뀌면 이유를 확인합니다.
 4. 검사기를 돌립니다.
    ```
@@ -204,7 +204,7 @@ Keep the body and canvas unchanged, paint only inside the mask, no text, white b
    - 탈락은 `overlays/`의 그림을 **하나씩 확대해 보고** 판정합니다. 디자인이면 이유와 함께 `garment_check_exceptions.json`에 적고, 아니면 고치거나 다시 그립니다.
 5. 합격한 것만 [build_doll_assets.py](build_doll_assets.py)로 앱 에셋에 넣습니다. 앞뒤 색이 다르게 나왔으면 `UNIFY`에 적고, 기본 헤어는 `HAIR_OVERRIDES`에 적습니다. 렌더러 설명은 [MANNEQUIN_SPEC.md](MANNEQUIN_SPEC.md) §10에 있습니다.
 
-**다시 그려야 할 예전 의상 뒷모습 21벌:** ath_ballet_mini, ath_jogger, ath_pilates, date_chiffon_mini, lavender, masc_cargo, ath_tennis, ath_tennis_pink, ballet, boy_cargo, boy_cargo_mini, date_blue_lace, date_bolero_slip, date_burgundy_tweed, fem_shirt_dress, gst_cape, gst_lace, gst_mini_pearl, gst_navy, gst_tweed, knit. 요청 묶음은 `D:\ComfyUI_dl\nano_banana_requests` 02~22번 폴더입니다. 앞모습과 디자인이 다릅니다([MANNEQUIN_SPEC.md](MANNEQUIN_SPEC.md) §10). 앞모습 그림을 참고 그림으로 넣고 4-2로 뒷모습만 새로 만듭니다.
+**다시 그려야 할 예전 의상 뒷모습 22벌:** ath_ballet_mini, ath_jogger, ath_pilates, date_chiffon_mini, lavender, masc_cargo, ath_tennis, ath_tennis_pink, ballet, boy_cargo, boy_cargo_mini, date_blue_lace, date_bolero_slip, date_burgundy_tweed, fem_shirt_dress, gst_cape, gst_lace, gst_mini_pearl, gst_navy, gst_tweed, knit, off_vest. 요청 묶음은 `D:\ComfyUI_dl\nano_banana_requests` 02~23번 폴더입니다. 앞모습과 디자인이 다릅니다([MANNEQUIN_SPEC.md](MANNEQUIN_SPEC.md) §10). 앞모습 그림을 참고 그림으로 넣고 4-2로 뒷모습만 새로 만듭니다.
 
 **아직 없는 도구(첫 신규 제작 때 만들 것):** 4-3의 레이어 나누기가 기대대로 안 될 때 쓸 도구입니다. 입힌 그림과 기준 그림의 차이로 옷 픽셀을 꺼내는 단계(`GARMENT_STEP=extract`)입니다.
 

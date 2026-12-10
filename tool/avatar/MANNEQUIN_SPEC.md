@@ -258,7 +258,7 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - **색만 다른 10벌**: 뒷모습의 해당 부분을 앞모습 평균 색으로 물들입니다(`UNIFY` → `unifyTop/unifyBottom`).
   - ath_golf_mini, ath_tennis, blazer, boy_denim_knee, date_burgundy_tweed, gst_lace, masc_shirt, masc_varsity, masc_trench, off_silk
   - date_trench_mini는 뒷모습에서 코트가 치마를 덮고 있어서 뺐습니다.
-- **디자인 자체가 다른 21벌**(처음 6벌 + 12-10 전수 확인에서 찾은 15벌): 색으로는 맞출 수 없어 **뒷모습을 다시 그려야** 합니다([NANO_BANANA_GUIDE.md](NANO_BANANA_GUIDE.md) 4-2, 앞모습을 참고 그림으로).
+- **디자인 자체가 다른 22벌**(처음 6벌 + 12-10 전수 확인에서 찾은 15벌 + 앱 화면 점검에서 찾은 off_vest): 색으로는 맞출 수 없어 **뒷모습을 다시 그려야** 합니다([NANO_BANANA_GUIDE.md](NANO_BANANA_GUIDE.md) 4-2, 앞모습을 참고 그림으로).
 
   | 의상 | 앞모습 | 뒷모습 |
   | --- | --- | --- |
@@ -283,8 +283,9 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
   | gst_navy | 반소매 원피스 | 긴 소매 코트 |
   | gst_tweed | 민소매 미디 + 회색 타이츠 | 반소매 미니 |
   | knit | 카디건 + 미디 플리츠 | 스웨터 + 짧은 치마 |
+  | off_vest | 네이비 조끼, 네이비 바지 | 베이지 꽈배기 조끼, 청바지 |
 
-  요청 묶음은 `D:\ComfyUI_dl\nano_banana_requests`의 02~22번 폴더입니다. ath_tennis·date_burgundy_tweed·gst_lace는 다시 그릴 때까지 `UNIFY` 색 맞춤을 그대로 둡니다.
+  요청 묶음은 `D:\ComfyUI_dl\nano_banana_requests`의 02~23번 폴더입니다. ath_tennis·date_burgundy_tweed·gst_lace는 다시 그릴 때까지 `UNIFY` 색 맞춤을 그대로 둡니다.
 
 ### 10-1. 2026-12-10 점검에서 정한 것
 
@@ -316,3 +317,23 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - **디자인 예외**: [garment_check_exceptions.json](garment_check_exceptions.json)에 이유와 함께 적습니다. 대상은 흰 양말·운동화·티셔츠·레이스와 리본·샌들 끈 사이 맨살이고, 보고서에 "합격(디자인 확인)"과 이유가 남습니다. **새 의상은 탈락 그림을 직접 보고 판정한 뒤에만** 예외에 넣습니다.
 - **헤어 검사**: 검사 폴더에 `hairs/female`·`hairs/male`이 있으면 각자 자기 마네킹 두피로 잽니다. 이전 "두피 덜 덮음 남" 12건은 여성용 헤어를 남성 두피에 댄 것이라 실제 문제가 아니었습니다.
 - **남은 작은 것**: ath_golf_mini 뒷모습 소매 끝 흰 띠, 치마 단의 옅은 선은 눈에 거의 띄지 않아 두었습니다.
+
+### 10-3. 앱 화면 점검: 색 바꾸기 레이어 (2026-12-10)
+
+`PaperDollSprite` 위젯을 테스트 안에서 PNG로 렌더했습니다. 55벌 × 앞뒤를 두 가지 조건으로 보았습니다.
+- 원래 색 + 동양 피부
+- 고른 색(상의 노랑, 하의 연보라) + 흑인 피부 + 금발
+
+파일 검사기로는 안 보이는 문제가 나왔습니다.
+- **앞뒤 판정이 따로 놀던 문제**: 같은 옷인데도 앞뒤를 각자 판정해서 "원래 색 고정"(여러 색 무늬)이 달라지는 옷이 있었습니다.
+  - boy_varsity: 앞은 그대로인데 뒤만 물듦
+  - boy_denim_knee: 뒤 줄무늬가 하의 색으로 물듦
+  - 고친 방법: 지금은 뒷모습이 앞모습의 한 벌 여부를 따르고, 원래 색 고정은 한쪽이라도 그러면 둘 다 고정합니다.
+  - 나눌 줄까지 앞을 따르게 해 보았지만, 뒷모습 기장이 다르게 그려진 옷(후디·니트·카디건)이 망가져서 되돌렸습니다.
+- **의상별 지정** [garment_tint_overrides.json](garment_tint_overrides.json):
+  - 한 벌로: gst_mini_pearl, off_mini_set, boy_hoodie_mini(후디 단이 치마와 겹쳐 줄로 못 나눔)
+  - 나눌 줄 지정: boy_cargo_mini, off_vest, date_trench_mini(뒤는 코트만 보임), boy_denim_knee 뒤
+  - 신발 제외 줄: masc_trench 뒤(검정 신발이 검정 바지와 같은 색이라 물들던 것)
+- 남은 것:
+  - gst_mini_pearl 앞은 진주 장식 때문에 고른 색이 조금 어둡게 나옵니다. 뒷모습을 다시 그리면 다시 봅니다.
+  - 앞뒤 신발 색이 다른 의상이 몇 벌 있습니다(대부분 다시 그리기 목록).

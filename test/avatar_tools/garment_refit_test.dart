@@ -784,6 +784,8 @@ _TintPlan _tintPlan(
   Uint8List zones,
   Mannequin m, {
   bool? forceOnePiece,
+  int? forceSplit,
+  int? maxRow,
 }) {
   const w = 512, h = 1024;
   zones = _spreadZones(zones);
@@ -832,7 +834,9 @@ _TintPlan _tintPlan(
       split = y;
     }
   }
+  if (forceSplit != null) split = forceSplit;
   final onePiece = forceOnePiece ?? best < 12;
+  if (maxRow != null) labs.removeWhere((i, _) => i ~/ w >= maxRow);
   final top = <int>{}, bottom = <int>{};
   for (final i in labs.keys) {
     final isArm = !body(i) && zones[i] != 0;
@@ -907,11 +911,19 @@ void main() {
         zoneMaps[m.id] = zoneMap(src, m);
         under[m.id] = _underwear(src, m);
       }
+      // 의상별로 정한 나누기(tool/avatar/garment_tint_overrides.json). 없으면 자동 판정.
+      final overrides = File(garmentTintOverridesPath).existsSync()
+          ? jsonDecode(File(garmentTintOverridesPath).readAsStringSync()) as Map<String, dynamic>
+          : const <String, dynamic>{};
       final report = <String, Map<String, Object>>{};
       final previews = <String, ui.Image>{};
       for (final id in ids) {
         final male = id.startsWith('masc_');
-        bool? onePiece;
+        final o = (overrides[id] ?? const <String, dynamic>{}) as Map<String, dynamic>;
+        // 앞뒤는 같은 옷이라 뒷모습도 앞모습의 한 벌 여부를 따르고, 원래 색 고정(여러 색 무늬)은 한쪽이라도
+        // 그러면 둘 다 고정합니다. 나눌 줄은 뒷모습 기장이 앞과 다르게 그려진 옷이 많아 각자 찾습니다.
+        bool? onePiece = o['onePiece'] as bool?;
+        final plans = <bool, (_TintPlan, Rgba)>{};
         for (final back in [false, true]) {
           final m = Mannequin.of(male: male, back: back);
           final view = back ? 'back' : 'front';
@@ -924,17 +936,26 @@ void main() {
             zoneMaps[m.id]!,
             m,
             forceOnePiece: onePiece,
+            forceSplit: o[back ? 'backSplit' : 'split'] as int?,
+            maxRow: o[back ? 'backMaxRow' : 'maxRow'] as int?,
           );
           onePiece ??= plan.onePiece;
-          final topSet = plan.fixedTop ? <int>{} : plan.top;
-          final bottomSet = plan.fixedBottom ? <int>{} : plan.bottom;
+          plans[back] = (plan, g);
+        }
+        final fixedTop = plans.values.any((p) => p.$1.fixedTop);
+        final fixedBottom = plans.values.any((p) => p.$1.fixedBottom);
+        for (final back in [false, true]) {
+          final view = back ? 'back' : 'front';
+          final (plan, g) = plans[back]!;
+          final topSet = fixedTop ? <int>{} : plan.top;
+          final bottomSet = fixedBottom ? <int>{} : plan.bottom;
           await _png('${wc.path}/${id}_${view}_top.png', await _image(_tintLayer(g, topSet)));
           await _png('${wc.path}/${id}_${view}_bottom.png', await _image(_tintLayer(g, bottomSet)));
           report['${id}_$view'] = {
             'split': plan.split,
             'onePiece': plan.onePiece,
-            'fixedTop': plan.fixedTop,
-            'fixedBottom': plan.fixedBottom,
+            'fixedTop': fixedTop,
+            'fixedBottom': fixedBottom,
           };
           if (!back) {
             // 확인용: 상의 영역은 빨강, 하의는 파랑으로 살짝 물들이고, 색을 안 바꾸는 곳은 그대로.
