@@ -32,7 +32,7 @@
     "foot": 0.997
   },
   "ath_tennis_pink": {
-    "torso": 0.96,
+    "torso": 0.957,
     "foot": 0.997
   },
   "ath_zipup": {
@@ -75,7 +75,7 @@
   "boy_preppy_mini": {
     "torso": 0.98,
     "pelvis": 0.998,
-    "upperArm": 0.998,
+    "upperArm": 0.996,
     "forearm": 0.998,
     "foot": 0.997
   },
@@ -96,7 +96,7 @@
   },
   "date_burgundy_tweed": {
     "torso": 0.995,
-    "upperArm": 0.998,
+    "upperArm": 0.977,
     "foot": 0.996
   },
   "date_chiffon_mini": {

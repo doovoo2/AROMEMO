@@ -268,3 +268,10 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
   | date_chiffon_mini | 핑크 랩 원피스 | 모브 티어드 튜브 원피스 |
   | lavender | 블라우스와 치마 | 등 파인 드레이프 원피스 |
   | masc_cargo | 그린 가디건, 베이지 바지 | 검정 재킷, 그린 카고 |
+
+### 10-1. 2026-12-10 점검에서 정한 것
+
+- **향수 뿌린 자리 좌표**: 귀·팔꿈치·손목·머리카락·목 뒤·허리 뒤·무릎 뒤·발목은 종이인형 마네킹 구역 지도(`mannequin/zones_*.png`)에서 잰 값을 씁니다(`lib/data/avatar.dart`의 `_dollFemale`/`_dollMale`). 체형 공식은 도트 아바타에만 씁니다. 마네킹을 바꾸면 이 표도 다시 재세요.
+- **어깨 늘리기 금지**: 맞춤 도구는 겨드랑이 + 8px 위(어깨)에서 4px 이하 틈만 메웁니다. 민소매 옷의 드러난 어깨는 디자인이라, 늘리면 없던 소매 조각이 생깁니다. 검사기도 이 자리(`shoulderCapPixels`)의 맨살은 세지 않습니다.
+- **새 사용자 기본 아바타**: 종이인형 "로즈 퍼프 원피스"(`defaultWcStyleId = 'fem_rose_orig'`). 예전 통짜 그림(AvatarPreset)은 `style: AvatarStyle.preset`을 저장한 사용자에게만 보입니다.
+- **디코딩 크기**: `PaperDollSprite`는 폭이 없으면 부모가 준 폭으로 풉니다. 레이어 캐시는 장수가 아니라 메모리(48MB)로 자릅니다.

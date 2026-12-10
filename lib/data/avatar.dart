@@ -280,12 +280,15 @@ const avatarOutfitColors = <Color>[
 
 const Object _sentinel = Object();
 
+/// 새 사용자의 기본 룩(종이인형 "로즈 퍼프 원피스"). 편집기에서 처음 보이는 모습과 같습니다.
+const defaultWcStyleId = 'fem_rose_orig';
+
 /// 뿌리기 기록에 쓰는 '나만의 아바타'.
 /// 체형은 슬림을 기본으로 하며, FFT 수채화 커스텀 · 나노바나나 시그니처 · 도트 직접 꾸미기를 지원합니다.
 class Avatar {
   const Avatar({
     this.nickname = '나',
-    this.style = AvatarStyle.preset,
+    this.style = AvatarStyle.watercolor,
     this.preset = AvatarPreset.roseBlossom,
     this.silhouette = AvatarSilhouette.feminine,
     this.build = AvatarBuild.slim,
@@ -293,10 +296,10 @@ class Avatar {
     this.hair = HairStyle.wave,
     this.hairColor = 1,
     this.outfit = AvatarOutfit.puffDress,
-    this.topColor = 1,
+    this.topColor = 2,
     this.bottomColor = 0,
     this.accessories = const {},
-    this.wcStyleId,
+    this.wcStyleId = defaultWcStyleId,
     this.wcHairId,
   });
 
@@ -514,6 +517,7 @@ class AvatarGeometry {
     required this.neckHalf,
     required this.armWidth,
     required this.legWidth,
+    this.male = false,
   });
 
   /// 도트 직접 꾸미기(48×96 꼬마 체형) 전용 치수: 머리(y≈41, r≈22)와 몸통(y=69.5)이 자연스럽게 이어집니다.
@@ -621,10 +625,14 @@ class AvatarGeometry {
       neckHalf: nh,
       armWidth: aw,
       legWidth: lw,
+      male: a.silhouette == AvatarSilhouette.masculine,
     );
   }
 
   final AvatarStyle style;
+
+  /// 종이인형 남성 마네킹인지(분사 부위 실측 좌표를 고를 때).
+  final bool male;
   final AvatarPreset? preset;
   final double buildShift;
   final Offset headCenter;
@@ -701,6 +709,9 @@ class AvatarGeometry {
         BodyPart.clothes || BodyPart.mist => const Offset(50, 100),
       };
     }
+    // 종이인형 마네킹에서 실측한 자리(팔·다리·귀·머리·등). 나머지는 아래 공식.
+    final measured = (male ? _dollMale : _dollFemale)[p];
+    if (measured != null) return measured;
     // FFT 수채화 커스텀(5.5등신)
     return switch (p) {
       BodyPart.earL => Offset(50 - headRx - 0.8, 27.5),
@@ -725,6 +736,41 @@ class AvatarGeometry {
       BodyPart.clothes || BodyPart.mist => const Offset(50, 100),
     };
   }
+
+  /// 종이인형 마네킹(512×1024, tool/avatar/mannequin/zones_*.png)에서 잰 분사 부위(100×200 좌표).
+  /// 귀: 머리 구역 좌우 끝, 머리 위끝~턱의 68% 높이. 팔꿈치·손목: 그 높이에서 팔 구역 가운데.
+  /// 무릎 뒤·발목: 다리 구역 가운데(발목은 발목선 12px 위). 머리카락·목 뒤·허리 뒤: 가운데.
+  /// 좌우는 잰 값의 가운데(50)를 기준으로 맞춰 대칭으로 둡니다(차이 0.2 이하).
+  static const _dollFemale = <BodyPart, Offset>{
+    BodyPart.earL: Offset(50 - 9.9, 24.4),
+    BodyPart.earR: Offset(50 + 9.9, 24.4),
+    BodyPart.elbowL: Offset(50 - 19.8, 75.2),
+    BodyPart.elbowR: Offset(50 + 19.8, 75.2),
+    BodyPart.wristL: Offset(50 - 28.1, 97.1),
+    BodyPart.wristR: Offset(50 + 28.1, 97.1),
+    BodyPart.hair: Offset(50, 18.3),
+    BodyPart.nape: Offset(50, 38.9),
+    BodyPart.lowerBack: Offset(50, 76.6),
+    BodyPart.kneeBackL: Offset(50 - 7.5, 142.2),
+    BodyPart.kneeBackR: Offset(50 + 7.5, 142.2),
+    BodyPart.ankleL: Offset(50 - 5.7, 175),
+    BodyPart.ankleR: Offset(50 + 5.7, 175),
+  };
+  static const _dollMale = <BodyPart, Offset>{
+    BodyPart.earL: Offset(50 - 9.9, 25.5),
+    BodyPart.earR: Offset(50 + 9.9, 25.5),
+    BodyPart.elbowL: Offset(50 - 21.4, 76.2),
+    BodyPart.elbowR: Offset(50 + 21.4, 76.2),
+    BodyPart.wristL: Offset(50 - 22.1, 97.7),
+    BodyPart.wristR: Offset(50 + 22.1, 97.7),
+    BodyPart.hair: Offset(50, 18.7),
+    BodyPart.nape: Offset(50, 37.4),
+    BodyPart.lowerBack: Offset(50, 80.5),
+    BodyPart.kneeBackL: Offset(50 - 8.5, 142.6),
+    BodyPart.kneeBackR: Offset(50 + 8.5, 142.6),
+    BodyPart.ankleL: Offset(50 - 7.6, 174.4),
+    BodyPart.ankleR: Offset(50 + 7.6, 174.4),
+  };
 
   static double mathMax(double a, double b) => a > b ? a : b;
 

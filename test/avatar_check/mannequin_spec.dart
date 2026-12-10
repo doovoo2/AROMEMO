@@ -376,3 +376,13 @@ Set<int> handPixels(Uint8List zones, int width, {int grow = 6}) {
       if (m[i] == 1) i,
   };
 }
+
+/// 어깨 자리: 겨드랑이 + 8 위의 위팔 구역. 민소매 옷이면 맨살이 드러나는 게 디자인이라
+/// "맨살 삐져나옴"에서 세지 않습니다.
+Set<int> shoulderCapPixels(Uint8List zones, int width, Mannequin m) {
+  final bottom = m.armpit + 8;
+  return {
+    for (var i = 0; i < zones.length && i ~/ width <= bottom; i++)
+      if (zones[i] == Zone.upperArm.code) i,
+  };
+}

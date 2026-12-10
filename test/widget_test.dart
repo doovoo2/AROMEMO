@@ -219,9 +219,10 @@ void main() {
       }
     });
 
-    test('체형이 넓을수록 손목 부위도 바깥으로 간다', () {
-      final slim = AvatarGeometry.of(const Avatar(build: AvatarBuild.slim));
-      final sturdy = AvatarGeometry.of(const Avatar(build: AvatarBuild.sturdy));
+    test('도트 아바타는 체형이 넓을수록 손목 부위도 바깥으로 간다(종이인형은 마네킹 실측 고정)', () {
+      const px = Avatar(style: AvatarStyle.pixel);
+      final slim = AvatarGeometry.of(px.copyWith(build: AvatarBuild.slim));
+      final sturdy = AvatarGeometry.of(px.copyWith(build: AvatarBuild.sturdy));
       expect(sturdy.anchorOf(BodyPart.wristR).dx, greaterThan(slim.anchorOf(BodyPart.wristR).dx));
     });
 
@@ -230,7 +231,7 @@ void main() {
         expect(File(preset.frontAsset).existsSync(), isTrue, reason: preset.frontAsset);
         expect(File(preset.backAsset).existsSync(), isTrue, reason: preset.backAsset);
 
-        final a = Avatar(nickname: preset.label, preset: preset);
+        final a = Avatar(nickname: preset.label, style: AvatarStyle.preset, preset: preset);
         expect(Avatar.fromJson(jsonDecode(jsonEncode(a.toJson())) as Map<String, dynamic>), a);
 
         final g = AvatarGeometry.of(a);
@@ -249,7 +250,7 @@ void main() {
         }
       }
       // 도트 직접 꾸미기(preset: null) 모드도 JSON으로 저장·복원됩니다.
-      const custom = Avatar(preset: null, nickname: '도트');
+      const custom = Avatar(style: AvatarStyle.pixel, preset: null, nickname: '도트');
       expect(
         Avatar.fromJson(jsonDecode(jsonEncode(custom.toJson())) as Map<String, dynamic>),
         custom,
@@ -274,8 +275,13 @@ void main() {
 
       const px = Avatar(style: AvatarStyle.pixel, silhouette: AvatarSilhouette.masculine);
       expect(px.usesWatercolorScene, isFalse);
-      expect(const Avatar(preset: AvatarPreset.honeyBob).usesWatercolorScene, isFalse);
-      expect(const Avatar(preset: AvatarPreset.lavenderMist).usesWatercolorScene, isTrue);
+      const honey = Avatar(style: AvatarStyle.preset, preset: AvatarPreset.honeyBob);
+      expect(honey.usesWatercolorScene, isFalse);
+      const lav = Avatar(style: AvatarStyle.preset, preset: AvatarPreset.lavenderMist);
+      expect(lav.usesWatercolorScene, isTrue);
+      // 새 사용자 기본은 종이인형 로즈 룩
+      expect(def.effectiveStyle, AvatarStyle.watercolor);
+      expect(def.wcStyleId, defaultWcStyleId);
 
       // 도트 꾸미기 목이 기린처럼 길어지지 않고 꼬마 비율로 자연스럽게 이어짐
       final pg = AvatarGeometry.pixelOf(px);

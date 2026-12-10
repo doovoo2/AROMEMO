@@ -182,7 +182,11 @@ void main() {
         final src = await _read('tool/avatar/mannequin/source_${m.id}.png');
         zoneMaps[m.id] = zoneMap(src, m);
         modesty[m.id] = modestyPixels(src, m);
-        hands[m.id] = handPixels(zoneMaps[m.id]!, src.width);
+        // 손(소매 끝에서 나오는 자리)과 어깨(민소매의 드러난 어깨)는 맨살 띠로 세지 않습니다.
+        hands[m.id] = {
+          ...handPixels(zoneMaps[m.id]!, src.width),
+          ...shoulderCapPixels(zoneMaps[m.id]!, src.width, m),
+        };
       }
       // 의상마다 덮어야 하는 구역과 최소 비율.
       final coversFile = File(garmentCoversPath);

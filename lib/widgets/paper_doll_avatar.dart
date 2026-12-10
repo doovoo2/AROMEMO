@@ -175,13 +175,16 @@ class _DollFrame {
 
 /// 디코딩한 레이어와 색 바꾼 레이어를 기억해 둡니다(최근 것 위주로 [_max]개).
 abstract final class _DollImages {
-  static const _max = 64;
+  /// 풀어 둔 레이어의 메모리 상한(대략 RGBA 바이트). 512×1024 한 장이 2MB라 큰 그림 24장 정도입니다.
+  static const _maxBytes = 48 << 20;
   static final _cache = <String, Future<ui.Image?>>{};
+  static final _bytes = <String, int>{};
+  static var _total = 0;
 
   static Future<ui.Image?> _remember(String key, Future<ui.Image?> Function() make) {
     final hit = _cache.remove(key);
     if (hit != null) {
-      _cache[key] = hit;
+      _cache[key] = hit; // 최근에 쓴 것으로
       return hit;
     }
     final future = () async {
@@ -192,10 +195,18 @@ abstract final class _DollImages {
       }
     }();
     _cache[key] = future;
-    // 실패(없는 레이어)는 기억하되, 넘치면 오래된 것부터 버립니다.
-    while (_cache.length > _max) {
-      _cache.remove(_cache.keys.first);
-    }
+    future.then((img) {
+      if (img == null || !_cache.containsKey(key)) return;
+      final b = img.width * img.height * 4;
+      _bytes[key] = b;
+      _total += b;
+      // 오래된 것부터 버립니다(지금 그리는 그림은 위젯이 들고 있어서 그대로 보입니다).
+      while (_total > _maxBytes && _cache.length > 1) {
+        final old = _cache.keys.first;
+        _cache.remove(old);
+        _total -= _bytes.remove(old) ?? 0;
+      }
+    });
     return future;
   }
 
@@ -345,9 +356,10 @@ class _PaperDollSpriteState extends State<PaperDollSprite> {
   int _width = 0;
   _DollFrame? _frame;
 
-  void _resolve() {
+  /// [logicalWidth]: 그릴 폭(지정이 없으면 부모가 준 폭). 같은 그림·같은 디코딩 폭이면 아무것도 안 합니다.
+  void _resolve(double? logicalWidth) {
     final spec = PaperDollSpec.of(widget.avatar, widget.view);
-    final width = _decodeWidth(widget.width, MediaQuery.maybeDevicePixelRatioOf(context) ?? 2);
+    final width = _decodeWidth(logicalWidth, MediaQuery.maybeDevicePixelRatioOf(context) ?? 2);
     if (spec == _spec && width == _width) return;
     _spec = spec;
     _width = width;
@@ -359,23 +371,22 @@ class _PaperDollSpriteState extends State<PaperDollSprite> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(PaperDollSprite oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _resolve();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: widget.width,
       height: widget.height,
-      child: CustomPaint(painter: _DollPainter(_frame)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 폭이 정해지지 않은 자리(편집기 카드 등)도 실제 그려지는 폭에 맞춰 작게 풉니다.
+          _resolve(widget.width ?? (constraints.hasBoundedWidth ? constraints.maxWidth : null));
+          // 처음 그림이 풀릴 때만 짧게 페이드인(바꿔 입힐 때는 앞 그림을 두었다가 바로 바꿉니다).
+          return AnimatedOpacity(
+            opacity: _frame == null ? 0 : 1,
+            duration: const Duration(milliseconds: 160),
+            child: CustomPaint(size: constraints.biggest, painter: _DollPainter(_frame)),
+          );
+        },
+      ),
     );
   }
 }

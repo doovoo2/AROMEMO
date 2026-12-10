@@ -172,7 +172,7 @@ const dollGarments = <String, DollGarment>{
       onePiece: true,
       fixedTop: false,
       fixedBottom: false,
-      unifyTop: 0xFF313B4F,
+      unifyTop: 0xFF303A4E,
     ),
   ),
   'ath_tennis_pink': DollGarment(

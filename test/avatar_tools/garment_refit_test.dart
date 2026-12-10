@@ -112,6 +112,8 @@ int _solid(
 int _widen(Uint8List px, Rgba body, Mannequin m) {
   // 발목 − 30 아래(신발)는 늘이지 않습니다(굽·리본·샌들 끈이 번짐). 신발 옆으로 나온 발은 _hideMask로 가립니다. 끈 사이 틈 메우기와 세로 늘리기는 하지 않습니다(샌들·리본 끈 사이 맨살은 디자인).
   final footTop = m.ankle - 30;
+  // 겨드랑이 + 8 위(어깨)는 4px 이하 틈만 메웁니다. 민소매 옷의 드러난 어깨는 디자인이라, 늘리면 없던 소매 조각이 생깁니다.
+  final capBottom = m.armpit + 8;
   const w = 512, h = 1024;
   var fixed = 0;
   bool skin(int i) => body.bytes[i * 4 + 3] > 128 && !_on(px, i);
@@ -139,7 +141,9 @@ int _widen(Uint8List px, Rgba body, Mannequin m) {
       }
       if (l > a && l <= b) {
         final run = l - a;
-        if (y < footTop && run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
+        if (y < footTop &&
+            run <= (y <= capBottom ? 4 : 32) &&
+            run <= span * (span <= 60 ? 0.7 : 0.45)) {
           final k = _solid(src, (t) => y * w + t, l, 1, limit: w - 1, want: _want(run));
           if (k >= 4) {
             _stretch(
@@ -184,7 +188,9 @@ int _widen(Uint8List px, Rgba body, Mannequin m) {
       }
       if (r < b && r >= a && r > l) {
         final run = b - r;
-        if (y < footTop && run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
+        if (y < footTop &&
+            run <= (y <= capBottom ? 4 : 32) &&
+            run <= span * (span <= 60 ? 0.7 : 0.45)) {
           final k = _solid(src, (t) => y * w + t, r, -1, want: _want(run));
           if (k >= 4) {
             _stretch(
