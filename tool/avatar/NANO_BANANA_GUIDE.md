@@ -20,7 +20,7 @@ Gemini 앱, AI Studio, Gemini API에서 쓸 수 있습니다.
 | 레이어 나누기 | 한 장을 캔버스 전체 크기의 레이어 3~6장으로 나눕니다. | 입힌 그림에서 몸, 옷, 신발 또는 앞머리, 뒷머리를 분리합니다. |
 | 참고 그림 | 한 번에 최대 14장까지 보낼 수 있습니다. | 그림체 참고(합격한 기존 의상 2~3장)와 앞모습을 참고로 뒷모습 그리기에 씁니다. |
 | 여러 번 고치기 | Interactions API에서 `store=True`와 `previous_interaction_id`를 씁니다. | 앞모습을 만든 다음 "같은 옷의 뒷모습"을 그리게 하고, 고칠 점을 이어서 요청합니다. |
-| 크기 | 1K, 2K, 4K, 8K. API에서는 `WIDTHxHEIGHT`(약 512~2048)로 직접 정할 수 있고, 이때는 `aspectRatio`와 같이 쓸 수 없습니다. | **1024×2048**(우리 512×1024의 2배)로 받습니다. 1:2가 정해진 비율 목록에 있는지는 확인되지 않았습니다. |
+| 크기 | 1K, 2K, 4K, 8K. | **2026-12-10 실제 확인**: Interactions API(v1beta)는 `image_size="1024x2048"`을 400으로 거부합니다. `image_size="2K"`에 `aspect_ratio`를 빼고 BASE_IMAGE·MASK를 보내면 기준 그림과 같은 1024×2048로 나옵니다. |
 | 색 지정 | 프롬프트에 HEX 색을 씁니다(예: `#8FA7C9`). | 기본 색을 정확히 맞출 때 씁니다. |
 
 - 그림 한 장 값: 2K 기준 약 $0.05입니다(Batch API로 보내면 약 $0.025). 무료 사용량은 없습니다.
@@ -186,6 +186,11 @@ Keep the body and canvas unchanged, paint only inside the mask, no text, white b
 
 1. 512×1024로 줄입니다.
    - 의상은 `<작업>/src/garments/<id>_<front|back>.png`, 헤어는 `<작업>/src/hairs/`에 둡니다.
+   - 마스크 편집으로 입힌 그림(기준 그림 위에 옷을 그린 것)은 [extract_garment_edits.py](extract_garment_edits.py)로 옷만 꺼내며 줄입니다.
+     기준 그림과 달라진 외곽선 안쪽을 옷으로 잡고, 밑단 아래 맨살 그림자 띠는 뺍니다.
+     ```
+     python -I tool/avatar/extract_garment_edits.py <요청 폴더> result_back.png <src/garments>/<id>_back.png
+     ```
 2. 헤어는 헤어 맞춤 도구(`test/avatar_tools/hair_refit_test.dart`)로 처리합니다. 순서: 맞추기 → `HAIR_STEP=tex_prep` → ComfyUI → `tex_compose` → `final`. 자세한 내용은 [MANNEQUIN_SPEC.md](MANNEQUIN_SPEC.md) §8.
 3. 의상은 아래 순서로 처리합니다(§9, §10-2). 먼저 원본 정리 도구로 그림 밖 그림자·초록 번짐을 지웁니다(설정: `garment_source_cleanup.json`).
    ```

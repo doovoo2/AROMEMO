@@ -776,6 +776,90 @@ class _TintPlan {
 
 const _armZones = {Zone.upperArm, Zone.forearm, Zone.hand};
 
+/// 8-이웃 연결 덩어리 번호(0 = 없음)와 덩어리별 크기.
+(Int32List, List<int>) _components(Uint8List rgba) {
+  const w = 512, h = 1024;
+  final lab = Int32List(w * h);
+  final sizes = <int>[0];
+  final stack = <int>[];
+  for (var s = 0; s < w * h; s++) {
+    if (lab[s] != 0 || rgba[s * 4 + 3] == 0) continue;
+    final n = sizes.length;
+    var count = 0;
+    lab[s] = n;
+    stack.add(s);
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      count++;
+      final x = i % w, y = i ~/ w;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          final j = yy * w + xx;
+          if (lab[j] == 0 && rgba[j * 4 + 3] != 0) {
+            lab[j] = n;
+            stack.add(j);
+          }
+        }
+      }
+    }
+    sizes.add(count);
+  }
+  return (lab, sizes);
+}
+
+/// 다듬다가 큰 옷 덩어리에서 떨어져 나온 작은 조각(40px 미만)을 지웁니다(발목 날개·손 구역 되돌리기의
+/// 남은 자투리 등). 원래 그림에서도 따로 떨어진 작은 조각(진주·단추·레이스 무늬)과, 큰 덩어리에서 3px 안에 있는
+/// 조각(잘린 끈·리본 끝), 절반 이상이 몸 위에 있는 조각(발목 끈 등 맨살을 가리는 것)도 둡니다.
+/// 지우는 것은 몸 밖 배경에 떠 있는 점뿐입니다.
+int _dropFragments(Uint8List px, Uint8List original, Uint8List body) {
+  const minPart = 40;
+  final (lab, sizes) = _components(px);
+  final (srcLab, srcSizes) = _components(original);
+  final drop = List<bool>.filled(sizes.length, false);
+  for (var n = 1; n < sizes.length; n++) {
+    drop[n] = sizes[n] < minPart;
+  }
+  // 원래 그림에서 작은 덩어리였던 픽셀이 하나라도 있으면 디자인 조각으로 보고 둡니다.
+  for (var i = 0; i < lab.length; i++) {
+    final n = lab[i];
+    if (n != 0 && drop[n] && srcLab[i] != 0 && srcSizes[srcLab[i]] < minPart) drop[n] = false;
+  }
+  final onBody = List<int>.filled(sizes.length, 0);
+  for (var i = 0; i < lab.length; i++) {
+    if (lab[i] != 0 && body[i * 4 + 3] > 128) onBody[lab[i]]++;
+  }
+  for (var n = 1; n < sizes.length; n++) {
+    if (drop[n] && onBody[n] * 2 >= sizes[n]) drop[n] = false;
+  }
+  const w = 512, h = 1024, near = 3;
+  for (var i = 0; i < lab.length; i++) {
+    final n = lab[i];
+    if (n == 0 || !drop[n]) continue;
+    final x = i % w, y = i ~/ w;
+    for (var dy = -near; dy <= near && drop[n]; dy++) {
+      for (var dx = -near; dx <= near; dx++) {
+        final xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        final m = lab[yy * w + xx];
+        if (m != 0 && m != n && sizes[m] >= minPart) {
+          drop[n] = false;
+          break;
+        }
+      }
+    }
+  }
+  var removed = 0;
+  for (var i = 0; i < lab.length; i++) {
+    if (lab[i] != 0 && drop[lab[i]]) {
+      px.fillRange(i * 4, i * 4 + 4, 0);
+      removed++;
+    }
+  }
+  return removed;
+}
+
 /// 상의·하의 영역 나누기. [forceOnePiece]가 있으면 앞모습의 판정을 뒷모습에도 씁니다.
 _TintPlan _tintPlan(
   Rgba g,
@@ -1091,13 +1175,16 @@ void main() {
           for (var i = 0; i < z.length; i++) {
             if (z[i] == Zone.hand.code && !_on(g.bytes, i)) px.fillRange(i * 4, i * 4 + 4, 0);
           }
+          final fragments = _env['GARMENT_NO_FRAGMENTS'] != null
+              ? 0
+              : _dropFragments(px, g.bytes, body.bytes);
           final result = Rgba(512, 1024, px);
           final hide = _hideMask(px, body, m);
           final hideDir = Directory('$_out/hide')..createSync(recursive: true);
           await _png('${hideDir.path}/${id}_$view.png', await _image(hide));
           final after = slivers(_applyHide(body, hide), result);
           report.writeln(
-            '$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid, 흰 덩어리 지움 $dropped, 발목 날개 지움 $wings)',
+            '$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid, 흰 덩어리 지움 $dropped, 발목 날개 지움 $wings, 떨어진 조각 지움 $fragments)',
           );
           await _png('${out.path}/${id}_$view.png', await _image(result));
           final base = await _read('tool/avatar/mannequin/base_asian_${m.id}.png');
