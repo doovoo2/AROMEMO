@@ -174,6 +174,19 @@ void main() {
             out[i + k] = (to[k] * rel).round().clamp(0, 255);
           }
         }
+        // 윤곽 가장자리(투명과 맞닿은 픽셀)는 밝아지지 않게 둡니다. 밝은 톤에서는 가장자리가
+        // 거의 흰색이 되어 흰 배경 위에서 윤곽이 흐려집니다(검사기 "흰 테두리").
+        for (var y = 1; y < 1023; y++) {
+          for (var x = 1; x < 511; x++) {
+            final i = (y * 512 + x) * 4;
+            if (out[i + 3] <= 128) continue;
+            final edge = [i - 4, i + 4, i - 2048, i + 2048].any((j) => bald.bytes[j + 3] <= 128);
+            if (!edge) continue;
+            for (var k = 0; k < 3; k++) {
+              out[i + k] = math.min(out[i + k], bald.bytes[i + k]);
+            }
+          }
+        }
         if (_faces != null && tone != 'asian' && !m.id.endsWith('back')) {
           _transplantFace(out, await _readScaled('$_faces/${tone}_${gender}_front.png'), gender);
         }

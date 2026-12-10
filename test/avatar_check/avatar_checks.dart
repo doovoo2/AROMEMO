@@ -45,9 +45,6 @@ class AvatarCheckLimits {
   /// 같은 성별·방향 베이스끼리 윤곽 차이 허용 픽셀 수(가장자리 흐림 정도만 허용).
   static const baseMismatch = 200;
 
-  /// 옷 구멍으로 비치는 흰 속옷 픽셀 허용 수.
-  static const underwear = 50;
-
   /// 옷 가장자리 옆으로 삐져나온 맨살 픽셀 허용 수.
   static const sliver = 40;
 
@@ -315,25 +312,6 @@ int opaqueBelow(Rgba img, int fromY) {
   for (var y = fromY; y < img.height; y++) {
     for (var x = 0; x < img.width; x++) {
       if (img.on(x, y)) n++;
-    }
-  }
-  return n;
-}
-
-/// 옷에 뚫린 구멍으로 베이스의 흰 속옷이 비치는 픽셀 수.
-///
-/// 지금 베이스 몸에는 흰 속옷이 그려져 있어서, 옷 안쪽이 투명하게 뚫려 있으면 흰 띠로 보입니다.
-/// 머리(눈 흰자 등)는 빼고 [fromY] 줄 아래만 셉니다.
-int underwearShowing(Rgba base, Rgba garment, {int fromY = 250, List<(int, int)>? hits}) {
-  var n = 0;
-  for (var y = fromY; y < base.height; y++) {
-    for (var x = 0; x < base.width; x++) {
-      if (!base.on(x, y) || garment.on(x, y)) continue;
-      final r = base.r(x, y), g = base.g(x, y), b = base.b(x, y);
-      if (r >= 235 && g >= 235 && b >= 235) {
-        n++;
-        hits?.add((x, y));
-      }
     }
   }
   return n;

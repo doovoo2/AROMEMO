@@ -304,3 +304,64 @@ List<int> scalpPixels(Rgba bald, Mannequin m) {
 
 /// 헤어가 두피를 덮어야 하는 비율.
 const scalpCoverageMin = 0.97;
+
+/// 반드시 가려야 하는 자리: 원래 마네킹(`source_*.png`)에 흰 속옷이 그려져 있던 곳.
+/// 민머리 베이스에는 속옷이 없으므로, 어떤 의상이든 이 자리를 빈틈없이 덮어야 합니다.
+/// 흰색(가장 어두운 채널 ≥ 215, r−b ≤ 14)이면서 목 아래인 픽셀을 모으고, 400px보다 작은 조각
+/// (눈 흰자·하이라이트)은 버린 뒤, 가장자리 2px을 깎아 윤곽 번짐은 봐줍니다.
+List<int> modestyPixels(Rgba source, Mannequin m) {
+  final w = source.width, h = source.height;
+  final white = Uint8List(w * h);
+  for (var y = m.chin + 30; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      if (source.a(x, y) <= 128) continue;
+      final r = source.r(x, y), g = source.g(x, y), b = source.b(x, y);
+      final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      if (lo >= 215 && r - b <= 14) white[y * w + x] = 1;
+    }
+  }
+  // 작은 조각 버리기
+  final seen = Uint8List(w * h);
+  for (var s = 0; s < w * h; s++) {
+    if (white[s] == 0 || seen[s] == 1) continue;
+    final comp = [s];
+    seen[s] = 1;
+    for (var k = 0; k < comp.length; k++) {
+      final x = comp[k] % w, y = comp[k] ~/ w;
+      for (final (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        final j = ny * w + nx;
+        if (white[j] == 0 || seen[j] == 1) continue;
+        seen[j] = 1;
+        comp.add(j);
+      }
+    }
+    if (comp.length < 400) {
+      for (final i in comp) {
+        white[i] = 0;
+      }
+    }
+  }
+  // 가장자리 2px 깎기
+  var cur = white;
+  for (var step = 0; step < 2; step++) {
+    final next = Uint8List.fromList(cur);
+    for (var y = 1; y < h - 1; y++) {
+      for (var x = 1; x < w - 1; x++) {
+        final i = y * w + x;
+        if (cur[i] == 1 &&
+            (cur[i - 1] == 0 || cur[i + 1] == 0 || cur[i - w] == 0 || cur[i + w] == 0)) {
+          next[i] = 0;
+        }
+      }
+    }
+    cur = next;
+  }
+  return [
+    for (var i = 0; i < w * h; i++)
+      if (cur[i] == 1) i,
+  ];
+}
+
+/// 반드시 가려야 하는 자리 중 의상이 덮지 않은 픽셀 수가 이보다 많으면 탈락.
+const modestyExposedMax = 20;

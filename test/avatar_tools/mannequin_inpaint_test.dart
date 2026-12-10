@@ -543,6 +543,12 @@ void main() {
     for (final p in _plans) {
       final body = await _read('tool/avatar/mannequin/source_${p.m.id}.png');
       final (hair, cloth) = _masks(body, p);
+      if (Platform.environment['MANNEQUIN_DEBUG'] != null) {
+        await _writePng(
+          '${out.path}/${p.m.id}_clothmask.png',
+          await _toImage(_maskImage(cloth, 512, 1024)),
+        );
+      }
       for (final seed in seeds) {
         final px = Uint8List.fromList(body.bytes);
         for (final job in jobs.where((j) => j['mannequin'] == p.m.id)) {
@@ -593,6 +599,7 @@ void main() {
             }
           }
         }
+        _harmonize(px, cloth);
         _defringeWhite(px);
         await _writePng('${out.path}/${p.m.id}_s$seed.png', await _toImage(Rgba(512, 1024, px)));
       }
@@ -635,6 +642,108 @@ void _defringeWhite(Uint8List px) {
             ..[i + 2] = src[from + 2];
           break;
         }
+      }
+    }
+  }
+}
+
+/// 속옷을 지운 자리(몸 마스크)를 둘레 맨살에 자연스럽게 맞춥니다.
+/// ① 가로로 살짝 흐리게 해 세로 줄무늬를 없애고 종이 결(±4)을 다시 입힙니다.
+/// ② 경계마다 바깥 맨살(1~5px)과 안쪽 채운 색(경계에서 8~14px, 원본과 섞는 6px 띠 너머)의 차이를 재서
+/// 거리 가중(1/d³)으로 안쪽 전체에 퍼뜨려 더합니다. 섞는 띠(0~6px)에서는 깊이에 비례해 서서히.
+/// 윤곽(알파)은 건드리지 않습니다.
+void _harmonize(Uint8List px, Uint8List mask) {
+  const w = 512, h = 1024;
+  bool on(int i) => px[i * 4 + 3] == 255;
+  bool inM(int i) => mask[i] == 1 && px[i * 4 + 3] > 0;
+  final depth = _insideDistance(mask, w, h, 16);
+  // ① 가로 흐림 + 결
+  final src = Uint8List.fromList(px);
+  final rnd = math.Random(7);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final i = y * w + x;
+      if (!inM(i) || !on(i) || depth[i] < 6) continue;
+      final acc = [0.0, 0.0, 0.0];
+      var n = 0;
+      for (var dx = -4; dx <= 4; dx++) {
+        final nx = x + dx;
+        if (nx < 0 || nx >= w) continue;
+        final j = y * w + nx;
+        if (src[j * 4 + 3] != 255) continue;
+        for (var k = 0; k < 3; k++) {
+          acc[k] += src[j * 4 + k];
+        }
+        n++;
+      }
+      final grain = rnd.nextInt(9) - 4;
+      for (var k = 0; k < 3; k++) {
+        px[i * 4 + k] = (acc[k] / n + grain).round().clamp(0, 255);
+      }
+    }
+  }
+  // ② 경계 표본(3px 간격)
+  List<double>? avg(int x, int y, int r, bool Function(int j) take) {
+    final acc = [0.0, 0.0, 0.0];
+    var n = 0;
+    for (var dy = -r; dy <= r; dy++) {
+      for (var dx = -r; dx <= r; dx++) {
+        final nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        final j = ny * w + nx;
+        if (!on(j) || !take(j)) continue;
+        for (var k = 0; k < 3; k++) {
+          acc[k] += px[j * 4 + k];
+        }
+        n++;
+      }
+    }
+    return n < 6 ? null : [for (final a in acc) a / n];
+  }
+
+  final samples = <(int, int, List<double>)>[];
+  var nth = 0;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final i = y * w + x;
+      if (!inM(i) || !on(i) || depth[i] != 1) continue;
+      if (nth++ % 3 != 0) continue;
+      final outside = avg(x, y, 5, (j) {
+        if (mask[j] == 1) return false;
+        return (px[j * 4] + px[j * 4 + 1] + px[j * 4 + 2]) / 3 >= 120; // 윤곽선 제외
+      });
+      final inside = avg(x, y, 14, (j) => mask[j] == 1 && depth[j] >= 8 && depth[j] <= 14);
+      if (outside == null || inside == null) continue;
+      samples.add((x, y, [for (var k = 0; k < 3; k++) outside[k] - inside[k]]));
+    }
+  }
+  if (Platform.environment['MANNEQUIN_DEBUG'] != null && samples.isNotEmpty) {
+    final mean = [
+      for (var k = 0; k < 3; k++)
+        samples.map((s) => s.$3[k]).reduce((a, b) => a + b) / samples.length,
+    ];
+    // ignore: avoid_print
+    print('harmonize 표본 ${samples.length}개, 평균 차이 $mean');
+  }
+  if (samples.isEmpty) return;
+  // ③ 퍼뜨리기
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final i = y * w + x;
+      if (!inM(i)) continue;
+      final acc = [0.0, 0.0, 0.0];
+      var ws = 0.0;
+      for (final (sx, sy, o) in samples) {
+        final d2 = ((x - sx) * (x - sx) + (y - sy) * (y - sy)).toDouble() + 1;
+        final wgt = 1 / (d2 * math.sqrt(d2));
+        ws += wgt;
+        for (var k = 0; k < 3; k++) {
+          acc[k] += o[k] * wgt;
+        }
+      }
+      final ramp = (depth[i] / 6).clamp(0.0, 1.0);
+      for (var k = 0; k < 3; k++) {
+        px[i * 4 + k] = (px[i * 4 + k] + acc[k] / ws * ramp).round().clamp(0, 255);
       }
     }
   }

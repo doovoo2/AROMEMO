@@ -173,10 +173,13 @@ void main() {
             ]
           : const [];
 
-      // 기준 마네킹 구역 지도(의상 덮임 검사용).
+      // 기준 마네킹 구역 지도(의상 덮임 검사용)와 반드시 가려야 할 자리(예전 속옷 자리).
       final zoneMaps = <String, Uint8List>{};
+      final modesty = <String, List<int>>{};
       for (final m in Mannequin.all) {
-        zoneMaps[m.id] = zoneMap(await _read('tool/avatar/mannequin/source_${m.id}.png'), m);
+        final src = await _read('tool/avatar/mannequin/source_${m.id}.png');
+        zoneMaps[m.id] = zoneMap(src, m);
+        modesty[m.id] = modestyPixels(src, m);
       }
       final report = _Report();
 
@@ -270,18 +273,23 @@ void main() {
           // 세 피부톤 베이스 모두에 입혀 봅니다.
           final sliverHits = <(int, int)>[];
           final perBase = <String>[];
-          final holes = <String>[];
           for (final e in ethnicities) {
             final base = await load('$root/bases/${gender}_${e}_$v.png');
             if (base == null) continue;
             final hits = e == 'asian' ? sliverHits : null;
             final n = slivers(base, img, hits: hits);
             if (n > AvatarCheckLimits.sliver) perBase.add('$e ${n}px');
-            final u = underwearShowing(base, img, hits: e == 'asian' ? whiteHits : null);
-            if (u > AvatarCheckLimits.underwear) holes.add('$e ${u}px');
           }
           if (perBase.isNotEmpty) issues.add('맨살 삐져나옴 ${perBase.join(', ')}');
-          if (holes.isNotEmpty) issues.add('옷 구멍으로 흰 속옷이 비침 ${holes.join(', ')}');
+          // 베이스에는 속옷이 없으므로, 예전 속옷 자리는 옷이 빈틈없이 덮어야 합니다.
+          final exposedHits = <(int, int)>[];
+          for (final i in modesty['${gender}_$v']!) {
+            if (img.bytes[i * 4 + 3] <= 128) exposedHits.add((i % img.width, i ~/ img.width));
+          }
+          if (exposedHits.length > modestyExposedMax) {
+            issues.add('가려야 할 자리 드러남 ${exposedHits.length}px');
+            sliverHits.addAll(exposedHits);
+          }
 
           // 색 바꾸기 레이어
           for (final part in ['top', 'bottom']) {
