@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -108,7 +109,9 @@ int _solid(
 }
 
 /// ① 넓히기. 고친 맨살 픽셀 수를 돌려줍니다.
-int _widen(Uint8List px, Rgba body) {
+int _widen(Uint8List px, Rgba body, Mannequin m) {
+  // 발목 − 30 아래(신발)는 늘이지 않습니다(굽·리본·샌들 끈이 번짐). 신발 옆으로 나온 발은 _hideMask로 가립니다. 끈 사이 틈 메우기와 세로 늘리기는 하지 않습니다(샌들·리본 끈 사이 맨살은 디자인).
+  final footTop = m.ankle - 30;
   const w = 512, h = 1024;
   var fixed = 0;
   bool skin(int i) => body.bytes[i * 4 + 3] > 128 && !_on(px, i);
@@ -136,7 +139,7 @@ int _widen(Uint8List px, Rgba body) {
       }
       if (l > a && l <= b) {
         final run = l - a;
-        if (run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
+        if (y < footTop && run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
           final k = _solid(src, (t) => y * w + t, l, 1, limit: w - 1, want: _want(run));
           if (k >= 4) {
             _stretch(
@@ -151,8 +154,8 @@ int _widen(Uint8List px, Rgba body) {
           }
         }
       }
-      // 안쪽 틈: 양쪽이 옷인 10px 이하 맨살 틈은 양쪽 옷을 반씩 늘려 가운데서 만나게.
-      if (l <= b) {
+      // 안쪽 틈: 양쪽이 옷인 10px 이하 맨살 틈은 양쪽 옷을 반씩 늘려 가운데서 만나게(발 쪽은 끈 사이라 제외).
+      if (l <= b && y < footTop) {
         var t = l;
         while (t <= b) {
           if (_on(src, y * w + t) || body.bytes[(y * w + t) * 4 + 3] <= 128) {
@@ -168,7 +171,7 @@ int _widen(Uint8List px, Rgba body) {
           final mid = gs + gap ~/ 2;
           final kl = _solid(src, (u) => y * w + u, gs - 1, -1, want: 12);
           final kr = _solid(src, (u) => y * w + u, ge + 1, 1, limit: w - 1, want: 12);
-          if (kl < 4 || kr < 4) continue;
+          if (kl < 8 || kr < 8) continue; // 레이스처럼 실이 가는 곳의 틈은 디자인
           _stretch(px, src, (u) => y * w + u, gs - kl, gs - 1, mid);
           _stretch(px, src, (u) => y * w + u, ge + kr, ge + 1, mid + 1);
           fixed += gap;
@@ -181,7 +184,7 @@ int _widen(Uint8List px, Rgba body) {
       }
       if (r < b && r >= a && r > l) {
         final run = b - r;
-        if (run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
+        if (y < footTop && run <= 32 && run <= span * (span <= 60 ? 0.7 : 0.45)) {
           final k = _solid(src, (t) => y * w + t, r, -1, want: _want(run));
           if (k >= 4) {
             _stretch(
@@ -214,7 +217,7 @@ int _widen(Uint8List px, Rgba body) {
         y++;
       }
       final e = y - 1, run = e - s + 1;
-      if (run > _maxRun || s == 0 || e == h - 1) continue;
+      if (run > _maxRun || s == 0 || e == h - 1 || e >= footTop) continue;
       final topG = _on(src, (s - 1) * w + x);
       final bottomBg = body.bytes[((e + 1) * w + x) * 4 + 3] <= 128;
       if (!topG || !bottomBg) continue;
@@ -263,6 +266,46 @@ void _smoothChanged(Uint8List px, Uint8List before) {
   }
 }
 
+/// 가림 마스크: 신발 옆으로 삐져나온 베이스 발(발목 − 30 아래, 몸 구간 끝의 16px 이하 맨살 띠)을 앱이
+/// 베이스를 그릴 때 가리도록 표시합니다. 신발 그림을 늘이면 굽·리본·끈이 번지므로 신발은 그대로 두고
+/// 발을 신발 윤곽에 맞춥니다. 샌들 끈 사이 맨살(양쪽이 신발)은 가리지 않습니다.
+Rgba _hideMask(Uint8List g, Rgba body, Mannequin m) {
+  const w = 512, h = 1024;
+  final out = Uint8List(w * h * 4);
+  void mark(int y, int from, int to) {
+    for (var x = from; x <= to; x++) {
+      out.fillRange((y * w + x) * 4, (y * w + x) * 4 + 4, 255);
+    }
+  }
+
+  for (var y = m.ankle - 30; y < h; y++) {
+    var x = 0;
+    while (x < w) {
+      if (body.bytes[(y * w + x) * 4 + 3] <= 128) {
+        x++;
+        continue;
+      }
+      final a = x;
+      while (x < w && body.bytes[(y * w + x) * 4 + 3] > 128) {
+        x++;
+      }
+      final b = x - 1;
+      var l = a;
+      while (l <= b && !_on(g, y * w + l)) {
+        l++;
+      }
+      if (l > b) continue; // 이 줄엔 신발이 없음(맨발 디자인이거나 발목 위)
+      var r = b;
+      while (r >= a && !_on(g, y * w + r)) {
+        r--;
+      }
+      if (l > a && l - a <= 16) mark(y, a, l - 1);
+      if (r < b && b - r <= 16) mark(y, r + 1, b);
+    }
+  }
+  return Rgba(w, h, out);
+}
+
 /// 예전 마네킹의 흰 속옷 레이어(윤곽선 포함): 반드시 가려야 할 자리를 5px 넓힌 범위의 원본 픽셀,
 /// 단 몸 윤곽에서 6px 안쪽만.
 Rgba _underwear(Rgba source, Mannequin m) {
@@ -309,6 +352,57 @@ Rgba _underwear(Rgba source, Mannequin m) {
   return Rgba(w, h, px);
 }
 
+/// 몸 밖(배경 위)에 남은 평평한 흰 덩어리(예전 그림의 배경 찌꺼기, 예: 다리 사이 흰 띠)를 지웁니다.
+// 거의 흰(≥240) 픽셀끼리 이은 덩어리 가운데, 200px 이상이고 40% 이상이 "5×5가 모두 순백(≥248)"인
+/// 평평한 것이면서 절반 이상이 몸 밖에 있는 것만 지웁니다(다리 사이 흰 띠는 허벅지 위까지 이어져 있음). 레이스·튤처럼 결이 있는 흰 천과 신발(발목 − 20 아래)은 건드리지 않습니다.
+/// 몸 위의 흰 덩어리는 지우면 맨살이 드러나므로 두고, 검사기에 맡깁니다. 지운 픽셀 수를 돌려줍니다.
+int _dropFlatWhite(Uint8List px, Rgba body, Mannequin m) {
+  const w = 512, h = 1024;
+  bool white(int i) =>
+      px[i * 4 + 3] > 0 && px[i * 4] >= 240 && px[i * 4 + 1] >= 240 && px[i * 4 + 2] >= 240;
+  bool pure(int i) =>
+      px[i * 4 + 3] == 255 && px[i * 4] >= 248 && px[i * 4 + 1] >= 248 && px[i * 4 + 2] >= 248;
+  bool cand(int i) => i ~/ w < m.ankle - 20 && white(i);
+  bool outside(int i) => body.bytes[i * 4 + 3] <= 128;
+  bool flat(int i) {
+    final x = i % w, y = i ~/ w;
+    if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) return false;
+    for (var dy = -2; dy <= 2; dy++) {
+      for (var dx = -2; dx <= 2; dx++) {
+        final j = i + dy * w + dx;
+        if (!pure(j)) return false;
+      }
+    }
+    return true;
+  }
+
+  final seen = Uint8List(w * h);
+  final drop = <int>[];
+  for (var s = 0; s < w * h; s++) {
+    if (seen[s] == 1 || !cand(s)) continue;
+    final comp = [s];
+    seen[s] = 1;
+    for (var k = 0; k < comp.length; k++) {
+      final x = comp[k] % w, y = comp[k] ~/ w;
+      for (final (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        final j = ny * w + nx;
+        if (seen[j] == 1 || !cand(j)) continue;
+        seen[j] = 1;
+        comp.add(j);
+      }
+    }
+    if (comp.length < 200) continue;
+    final flats = comp.where(flat).length;
+    final out = comp.where(outside).length;
+    if (flats >= comp.length * 0.4 && out >= comp.length * 0.5) drop.addAll(comp);
+  }
+  for (final i in drop) {
+    px.fillRange(i * 4, i * 4 + 4, 0);
+  }
+  return drop.length;
+}
+
 /// ② 옷이 덮는 범위(줄마다 왼끝~오른끝) 안에서 속옷을 옷 아래에 깝니다. 바뀐 픽셀 수를 돌려줍니다.
 int _underlay(Uint8List px, Rgba under) {
   const w = 512, h = 1024;
@@ -339,7 +433,384 @@ int _underlay(Uint8List px, Rgba under) {
   return n;
 }
 
+// ── 색 바꾸기 레이어 ──────────────────────────────────────────────────────────
+// 예전 wc/ 레이어(384×768 통짜 아바타용)는 새 512×1024 의상과 맞지 않아, 고친 의상 그림에서 직접 뽑습니다.
+// 레이어 = 영역 마스크(알파) + 의상 밝기(회색). 앱은 이 영역의 픽셀을 명암은 그대로 두고 색상만 바꿉니다.
+
+/// sRGB → CIE Lab.
+List<double> _lab(int r, int g, int b) {
+  double lin(int c) {
+    final v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  final rl = lin(r), gl = lin(g), bl = lin(b);
+  final x = (0.4124 * rl + 0.3576 * gl + 0.1805 * bl) / 0.95047;
+  final y = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+  final z = (0.0193 * rl + 0.1192 * gl + 0.9505 * bl) / 1.08883;
+  double f(double t) => t > 0.008856 ? math.pow(t, 1 / 3).toDouble() : 7.787 * t + 16 / 116;
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+}
+
+double _de(List<double> a, List<double> b) =>
+    math.sqrt(math.pow(a[0] - b[0], 2) + math.pow(a[1] - b[1], 2) + math.pow(a[2] - b[2], 2));
+
+List<double> _mean(Iterable<List<double>> xs) {
+  final s = [0.0, 0.0, 0.0];
+  var n = 0;
+  for (final x in xs) {
+    for (var k = 0; k < 3; k++) {
+      s[k] += x[k];
+    }
+    n++;
+  }
+  return n == 0 ? s : [for (final v in s) v / n];
+}
+
+/// 여러 색이 섞인 무늬인지: 색이 있는 픽셀(채도 > 15)이 영역의 20% 이상이고, 그중 주된 색상각에서 40° 넘게
+/// 떨어진 픽셀이 15%를 넘으면 여러 색 디자인(체크·배색 등)으로 봅니다. 회색 옷에 갈색 벨트·구두만 있는
+/// 경우는 색 있는 픽셀이 적어서 해당하지 않습니다.
+bool _multiColor(List<List<double>> labs) {
+  final chroma = [
+    for (final l in labs)
+      if (math.sqrt(l[1] * l[1] + l[2] * l[2]) > 15) math.atan2(l[2], l[1]),
+  ];
+  if (labs.isEmpty || chroma.length < labs.length * 0.2 || chroma.length < 200) return false;
+  var sx = 0.0, sy = 0.0;
+  for (final a in chroma) {
+    sx += math.cos(a);
+    sy += math.sin(a);
+  }
+  final main = math.atan2(sy, sx);
+  var far = 0;
+  for (final a in chroma) {
+    var d = (a - main).abs();
+    if (d > math.pi) d = 2 * math.pi - d;
+    if (d > 40 * math.pi / 180) far++;
+  }
+  return far > chroma.length * 0.15;
+}
+
+/// 몸 밖(배경) 픽셀에 가장 가까운 몸 구역을 줍니다(60px까지). 엉덩이 옆으로 늘어진 소매가 팔 구역,
+/// 퍼진 치마 자락이 다리 구역으로 잡히게.
+Uint8List _spreadZones(Uint8List zones) {
+  const w = 512, h = 1024;
+  final out = Uint8List.fromList(zones);
+  var frontier = [
+    for (var i = 0; i < w * h; i++)
+      if (zones[i] != 0) i,
+  ];
+  for (var step = 0; step < 60 && frontier.isNotEmpty; step++) {
+    final next = <int>[];
+    for (final i in frontier) {
+      final x = i % w, y = i ~/ w;
+      for (final (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        final j = ny * w + nx;
+        if (out[j] != 0) continue;
+        out[j] = out[i];
+        next.add(j);
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
+
+void _keepMain(Set<int> region) {
+  const w = 512, h = 1024;
+  final seen = <int>{};
+  final comps = <List<int>>[];
+  for (final s in region) {
+    if (seen.contains(s)) continue;
+    final comp = [s];
+    seen.add(s);
+    for (var k = 0; k < comp.length; k++) {
+      final x = comp[k] % w, y = comp[k] ~/ w;
+      for (final (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        final j = ny * w + nx;
+        if (!region.contains(j) || seen.contains(j)) continue;
+        seen.add(j);
+        comp.add(j);
+      }
+    }
+    comps.add(comp);
+  }
+  if (comps.isEmpty) return;
+  comps.sort((a, b) => b.length - a.length);
+  final main = comps.first;
+  final mainBottom = main.map((i) => i ~/ w).reduce(math.max);
+  for (final c in comps.skip(1)) {
+    final top = c.map((i) => i ~/ w).reduce(math.min);
+    // 작은 조각, 또는 큰 덩어리 아래 끝보다 완전히 아래에 떨어진 조각(치마 아래 양말 등)
+    if (c.length < main.length * 0.3 || top > mainBottom) region.removeAll(c);
+  }
+}
+
+class _TintPlan {
+  _TintPlan(this.split, this.onePiece, this.top, this.bottom, this.fixedTop, this.fixedBottom);
+  final int split;
+  final bool onePiece;
+  final Set<int> top, bottom;
+  final bool fixedTop, fixedBottom;
+}
+
+const _armZones = {Zone.upperArm, Zone.forearm, Zone.hand};
+
+/// 상의·하의 영역 나누기. [forceOnePiece]가 있으면 앞모습의 판정을 뒷모습에도 씁니다.
+_TintPlan _tintPlan(
+  Rgba g,
+  Rgba original,
+  Rgba under,
+  Uint8List zones,
+  Mannequin m, {
+  bool? forceOnePiece,
+}) {
+  const w = 512, h = 1024;
+  zones = _spreadZones(zones);
+  final labs = <int, List<double>>{};
+  final skip = <int>{}; // 받친 속옷
+  for (var i = 0; i < w * h; i++) {
+    if (g.bytes[i * 4 + 3] <= 128) continue;
+    if (original.bytes[i * 4 + 3] <= 128 && under.bytes[i * 4 + 3] > 0) {
+      skip.add(i);
+      continue;
+    }
+    labs[i] = _lab(g.bytes[i * 4], g.bytes[i * 4 + 1], g.bytes[i * 4 + 2]);
+  }
+  bool body(int i) {
+    final z = zones[i];
+    return z != 0 && !_armZones.any((a) => a.code == z);
+  }
+
+  // 나눌 줄: 겨드랑이~사타구니+40 사이에서 위(겨드랑이−40부터)·아래(120줄) 평균 색(팔 제외) 차이가 가장 큰 줄.
+  final rs = List.generate(h + 1, (_) => [0.0, 0.0, 0.0, 0.0]); // 줄까지 누적 L,a,b,개수
+  final rowSum = List.generate(h, (_) => [0.0, 0.0, 0.0, 0.0]);
+  for (final e in labs.entries) {
+    if (!body(e.key)) continue;
+    final r = rowSum[e.key ~/ w];
+    for (var k = 0; k < 3; k++) {
+      r[k] += e.value[k];
+    }
+    r[3] += 1;
+  }
+  for (var y = 0; y < h; y++) {
+    for (var k = 0; k < 4; k++) {
+      rs[y + 1][k] = rs[y][k] + rowSum[y][k];
+    }
+  }
+  List<double> range(int a, int b) => [for (var k = 0; k < 4; k++) rs[b][k] - rs[a][k]];
+  var best = 0.0, split = m.waist;
+  for (var y = m.armpit; y <= m.crotch + 40; y += 2) {
+    final above = range(m.armpit - 40, y), below = range(y, math.min(h, y + 120));
+    if (above[3] < 300 || below[3] < 300) continue;
+    final d = _de(
+      [for (var k = 0; k < 3; k++) above[k] / above[3]],
+      [for (var k = 0; k < 3; k++) below[k] / below[3]],
+    );
+    if (d > best) {
+      best = d;
+      split = y;
+    }
+  }
+  final onePiece = forceOnePiece ?? best < 12;
+  final top = <int>{}, bottom = <int>{};
+  for (final i in labs.keys) {
+    final isArm = !body(i) && zones[i] != 0;
+    if (onePiece || isArm || i ~/ w < split || zones[i] == 0 && i ~/ w < split) {
+      top.add(i);
+    } else {
+      bottom.add(i);
+    }
+  }
+  // (e) 위아래 색이 뚜렷이 다른 두 벌이면, 나눌 줄 아래라도 상의 색에 확실히 가까운 픽셀은 상의로
+  // (엉덩이 위로 늘어진 소매 등).
+  if (!onePiece) {
+    final tm = _mean([for (final i in top) labs[i]!]);
+    final bm = _mean([for (final i in bottom) labs[i]!]);
+    if (_de(tm, bm) >= 20) {
+      for (final i in [...bottom]) {
+        if (_de(labs[i]!, tm) + 10 < _de(labs[i]!, bm)) {
+          bottom.remove(i);
+          top.add(i);
+        }
+      }
+    }
+  }
+  // (d) 영역마다 가장 큰 덩어리의 30%보다 작은 따로 떨어진 조각(양말·신발 등)은 빼기.
+  _keepMain(top);
+  _keepMain(bottom);
+  // 신발·양말: 발목 − 15 아래는 바지 끝이 이어진 것(바로 위 40줄의 같은 영역 평균 색과 ΔE < 12)만 바꿉니다.
+  final mainSet = onePiece ? top : bottom;
+  final legMean = _mean([
+    for (final i in mainSet)
+      if (i ~/ w >= m.ankle - 60 && i ~/ w < m.ankle - 20) labs[i]!,
+  ]);
+  final hasLeg = mainSet.any((i) => i ~/ w >= m.ankle - 60 && i ~/ w < m.ankle - 20);
+  for (final i in [...mainSet]) {
+    if (i ~/ w >= m.ankle - 15 && (!hasLeg || _de(labs[i]!, legMean) > 12)) mainSet.remove(i);
+  }
+  // 자리 밖(배경 위로 나온 옷)은 위치로: 나눌 줄 위는 상의.
+  final fixedTop = _multiColor([for (final i in top) labs[i]!]);
+  final fixedBottom = _multiColor([for (final i in bottom) labs[i]!]);
+  return _TintPlan(split, onePiece, top, bottom, fixedTop, fixedBottom);
+}
+
+Rgba _tintLayer(Rgba g, Set<int> region) {
+  final px = Uint8List(g.bytes.length);
+  for (final i in region) {
+    final l = (0.3 * g.bytes[i * 4] + 0.59 * g.bytes[i * 4 + 1] + 0.11 * g.bytes[i * 4 + 2])
+        .round();
+    px
+      ..[i * 4] = l
+      ..[i * 4 + 1] = l
+      ..[i * 4 + 2] = l
+      ..[i * 4 + 3] = g.bytes[i * 4 + 3];
+  }
+  return Rgba(512, 1024, px);
+}
+
 void main() {
+  test(
+    '색 바꾸기 레이어 만들기',
+    () async {
+      // 고친 의상(<GARMENT_OUT>/garments)에서 <GARMENT_OUT>/wc/<id>_<view>_top|bottom.png와
+      // 판정 요약(<GARMENT_OUT>/tint_report.json), 확인용 모음 그림(<GARMENT_OUT>/tint_sheet_*.png)을 만듭니다.
+      final dir = Directory('$_out/garments');
+      final wc = Directory('$_out/wc')..createSync(recursive: true);
+      final ids = {
+        for (final f in dir.listSync())
+          if (f.path.endsWith('_front.png')) f.uri.pathSegments.last.replaceAll('_front.png', ''),
+      }.toList()..sort();
+      final zoneMaps = <String, Uint8List>{}, under = <String, Rgba>{};
+      for (final m in Mannequin.all) {
+        final src = await _read('tool/avatar/mannequin/source_${m.id}.png');
+        zoneMaps[m.id] = zoneMap(src, m);
+        under[m.id] = _underwear(src, m);
+      }
+      final report = <String, Map<String, Object>>{};
+      final previews = <String, ui.Image>{};
+      for (final id in ids) {
+        final male = id.startsWith('masc_');
+        bool? onePiece;
+        for (final back in [false, true]) {
+          final m = Mannequin.of(male: male, back: back);
+          final view = back ? 'back' : 'front';
+          final g = await _read('${dir.path}/${id}_$view.png');
+          final original = await _read('$_src/${id}_$view.png');
+          final plan = _tintPlan(
+            g,
+            original,
+            under[m.id]!,
+            zoneMaps[m.id]!,
+            m,
+            forceOnePiece: onePiece,
+          );
+          onePiece ??= plan.onePiece;
+          final topSet = plan.fixedTop ? <int>{} : plan.top;
+          final bottomSet = plan.fixedBottom ? <int>{} : plan.bottom;
+          await _png('${wc.path}/${id}_${view}_top.png', await _image(_tintLayer(g, topSet)));
+          await _png('${wc.path}/${id}_${view}_bottom.png', await _image(_tintLayer(g, bottomSet)));
+          report['${id}_$view'] = {
+            'split': plan.split,
+            'onePiece': plan.onePiece,
+            'fixedTop': plan.fixedTop,
+            'fixedBottom': plan.fixedBottom,
+          };
+          if (!back) {
+            // 확인용: 상의 영역은 빨강, 하의는 파랑으로 살짝 물들이고, 색을 안 바꾸는 곳은 그대로.
+            final px = Uint8List.fromList(g.bytes);
+            void tint(Set<int> set, List<int> c) {
+              for (final i in set) {
+                for (var k = 0; k < 3; k++) {
+                  px[i * 4 + k] = (px[i * 4 + k] * 0.6 + c[k] * 0.4).round();
+                }
+              }
+            }
+
+            tint(topSet, [255, 32, 64]);
+            tint(bottomSet, [32, 80, 255]);
+            previews[id] = await _stack([Rgba(512, 1024, px)]);
+          }
+        }
+      }
+      File('$_out/tint_report.json')
+          .writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(report)}\n');
+      // 모음 그림: 한 장에 14벌(7×2), 몸통 부분만.
+      final keys = previews.keys.toList();
+      for (var p = 0; p * 14 < keys.length; p++) {
+        final rec = ui.PictureRecorder();
+        final c = Canvas(rec);
+        c.drawRect(const Rect.fromLTWH(0, 0, 1400, 760), Paint()..color = const Color(0xFFFFFFFF));
+        for (var k = 0; k < 14 && p * 14 + k < keys.length; k++) {
+          final id = keys[p * 14 + k];
+          final r = Rect.fromLTWH(200.0 * (k % 7), 380.0 * (k ~/ 7), 200, 380);
+          c.drawImageRect(
+            previews[id]!,
+            const Rect.fromLTWH(96, 160, 320, 800),
+            r.deflate(4),
+            Paint()..filterQuality = FilterQuality.high,
+          );
+          final tp = TextPainter(
+            text: TextSpan(
+              text: id,
+              style: const TextStyle(color: Color(0xFF000000), fontSize: 10),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          tp.paint(c, r.topLeft + const Offset(4, 2));
+        }
+        await _png('$_out/tint_sheet_${p + 1}.png', await rec.endRecording().toImage(1400, 760));
+      }
+    },
+    skip: _env['GARMENT_STEP'] != 'tint' || _out == null || _src == null,
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
+
+  test('덮는 구역 규칙 뽑기', () async {
+    // 고친 의상이 앞·뒤 모두에서 95% 이상 덮는 구역을, 지금 덮는 비율 − 0.2%를 최소치로 저장합니다.
+    // 나중에 옷을 다시 그리거나 고쳐서 덮는 범위가 조금이라도 줄면 검사기가 잡습니다.
+    final dir = Directory('$_out/garments');
+    final zoneMaps = {
+      for (final m in Mannequin.all)
+        m.id: zoneMap(await _read('tool/avatar/mannequin/source_${m.id}.png'), m),
+    };
+    const candidates = [
+      Zone.neck,
+      Zone.torso,
+      Zone.pelvis,
+      Zone.upperArm,
+      Zone.forearm,
+      Zone.thigh,
+      Zone.shin,
+      Zone.foot,
+    ];
+    final ids = {
+      for (final f in dir.listSync())
+        if (f.path.endsWith('_front.png')) f.uri.pathSegments.last.replaceAll('_front.png', ''),
+    }.toList()..sort();
+    final rules = <String, Map<String, double>>{};
+    for (final id in ids) {
+      final male = id.startsWith('masc_');
+      final low = {for (final z in candidates) z: 1.0};
+      for (final back in [false, true]) {
+        final m = Mannequin.of(male: male, back: back);
+        final g = await _read('${dir.path}/${id}_${back ? 'back' : 'front'}.png');
+        for (final z in candidates) {
+          final cov = zoneCoverage(zoneMaps[m.id]!, g, z);
+          if (cov < low[z]!) low[z] = cov;
+        }
+      }
+      rules[id] = {
+        for (final z in candidates)
+          if (low[z]! >= 0.95) z.name: ((low[z]! - 0.002) * 1000).floor() / 1000,
+      };
+    }
+    File('tool/avatar/garment_covers.json')
+        .writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(rules)}\n');
+  }, skip: _env['GARMENT_STEP'] != 'covers' || _out == null);
+
   test(
     '의상을 민머리 마네킹에 맞추기',
     () async {
@@ -368,16 +839,25 @@ void main() {
           final before = slivers(body, g);
           final px = Uint8List.fromList(g.bytes);
           // 두 번: 넓힌 뒤 새로 생긴 짧은 띠까지
+          final dropped = _dropFlatWhite(px, body, m);
           final widened = _env['GARMENT_NO_WIDEN'] != null
               ? 0
-              : _widen(px, body) + _widen(px, body);
+              : _widen(px, body, m) + _widen(px, body, m);
           final laid = _env['GARMENT_NO_UNDERLAY'] != null ? 0 : _underlay(px, under[m.id]!);
           final result = Rgba(512, 1024, px);
-          final after = slivers(body, result);
-          report.writeln('$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid)');
+          final hide = _hideMask(px, body, m);
+          final hideDir = Directory('$_out/hide')..createSync(recursive: true);
+          await _png('${hideDir.path}/${id}_$view.png', await _image(hide));
+          final after = slivers(_applyHide(body, hide), result);
+          report.writeln(
+            '$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid, 흰 덩어리 지움 $dropped)',
+          );
           await _png('${out.path}/${id}_$view.png', await _image(result));
           final base = await _read('tool/avatar/mannequin/base_asian_${m.id}.png');
-          await _png('${preview.path}/${id}_$view.png', await _stack([base, result]));
+          await _png(
+            '${preview.path}/${id}_$view.png',
+            await _stack([_applyHide(base, hide), result]),
+          );
         }
       }
       // ignore: avoid_print
@@ -386,4 +866,13 @@ void main() {
     skip: _src == null || _out == null,
     timeout: const Timeout(Duration(minutes: 20)),
   );
+}
+
+/// 가림 마스크가 켜진 픽셀을 투명하게 한 베이스(앱이 베이스를 그릴 때와 같게).
+Rgba _applyHide(Rgba base, Rgba hide) {
+  final px = Uint8List.fromList(base.bytes);
+  for (var i = 0; i < px.length; i += 4) {
+    if (hide.bytes[i + 3] > 0) px.fillRange(i, i + 4, 0);
+  }
+  return Rgba(base.width, base.height, px);
 }

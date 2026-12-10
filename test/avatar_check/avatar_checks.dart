@@ -227,7 +227,8 @@ double alphaIoU(Rgba a, Rgba b) {
 /// 옷이 덮지 못한 베이스 몸 픽셀이 가로(또는 세로)로 [AvatarCheckLimits.sliverMaxRun] 이하의 얇은 조각이고,
 /// 한쪽은 옷, 반대쪽은 빈 배경에 닿아 있으면 "옷 옆으로 비친 팔·발가락"으로 봅니다.
 /// 원래 드러나는 팔·다리는 폭이 넓어서, 샌들 끈 사이 맨살은 양쪽이 옷이라서 제외됩니다.
-int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits}) {
+/// [ignore]에 든 픽셀(손 구역 등 원래 드러나는 자리)은 세지 않습니다.
+int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits, Set<int>? ignore}) {
   final maxRun = AvatarCheckLimits.sliverMaxRun;
   final w = base.width, h = base.height;
   bool skin(int x, int y) => base.on(x, y) && !garment.on(x, y);
@@ -287,6 +288,7 @@ int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits}) {
       }
     }
   }
+  if (ignore != null) marked.removeAll(ignore);
   if (hits != null) {
     for (final i in marked) {
       hits.add((i % w, i ~/ w));
@@ -331,4 +333,13 @@ Uint8List premultiplied(Uint8List straight) {
       ..[i + 2] = (out[i + 2] * a / 255).round();
   }
   return out;
+}
+
+/// 가림 마스크(알파가 있는 픽셀)를 투명하게 한 베이스. 앱은 의상의 가림 마스크로 베이스 발 등을 가립니다.
+Rgba withHidden(Rgba base, Rgba hide) {
+  final px = Uint8List.fromList(base.bytes);
+  for (var i = 0; i < px.length; i += 4) {
+    if (hide.bytes[i + 3] > 0) px.fillRange(i, i + 4, 0);
+  }
+  return Rgba(base.width, base.height, px);
 }

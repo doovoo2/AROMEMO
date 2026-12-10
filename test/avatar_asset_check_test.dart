@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -176,11 +177,24 @@ void main() {
       // 기준 마네킹 구역 지도(의상 덮임 검사용)와 반드시 가려야 할 자리(예전 속옷 자리).
       final zoneMaps = <String, Uint8List>{};
       final modesty = <String, List<int>>{};
+      final hands = <String, Set<int>>{};
       for (final m in Mannequin.all) {
         final src = await _read('tool/avatar/mannequin/source_${m.id}.png');
         zoneMaps[m.id] = zoneMap(src, m);
         modesty[m.id] = modestyPixels(src, m);
+        hands[m.id] = handPixels(zoneMaps[m.id]!, src.width);
       }
+      // 의상마다 덮어야 하는 구역과 최소 비율.
+      final coversFile = File(garmentCoversPath);
+      final garmentCovers = <String, Map<Zone, double>>{
+        if (coversFile.existsSync())
+          for (final MapEntry(:key, :value)
+              in (jsonDecode(coversFile.readAsStringSync()) as Map<String, dynamic>).entries)
+            key: {
+              for (final MapEntry(key: z, value: min) in (value as Map<String, dynamic>).entries)
+                Zone.values.byName(z): (min as num).toDouble(),
+            },
+      };
       final report = _Report();
 
       // 같은 그림을 여러 번 읽지 않게 기억해 둡니다.
@@ -271,13 +285,16 @@ void main() {
           if (edgeTouch(img) > 0) issues.add('가장자리에 닿음 ${edgeTouch(img)}px');
 
           // 세 피부톤 베이스 모두에 입혀 봅니다.
+          // 가림 마스크(신발 옆으로 나온 발을 앱이 가리는 자리)가 있으면 베이스에 적용해서 잽니다.
+          final hide = await load('$root/hide/${id}_$v.png');
           final sliverHits = <(int, int)>[];
           final perBase = <String>[];
           for (final e in ethnicities) {
-            final base = await load('$root/bases/${gender}_${e}_$v.png');
-            if (base == null) continue;
+            final raw = await load('$root/bases/${gender}_${e}_$v.png');
+            if (raw == null) continue;
+            final base = hide == null ? raw : withHidden(raw, hide);
             final hits = e == 'asian' ? sliverHits : null;
-            final n = slivers(base, img, hits: hits);
+            final n = slivers(base, img, hits: hits, ignore: hands['${gender}_$v']);
             if (n > AvatarCheckLimits.sliver) perBase.add('$e ${n}px');
           }
           if (perBase.isNotEmpty) issues.add('맨살 삐져나옴 ${perBase.join(', ')}');
@@ -310,9 +327,9 @@ void main() {
             issues.add('덮는 구역 규칙 없음');
           } else {
             final zones = zoneMaps['${gender}_$v']!;
-            for (final zone in rule) {
+            for (final MapEntry(key: zone, value: min) in rule.entries) {
               final cov = zoneCoverage(zones, img, zone, misses: missHits);
-              if (cov < zoneCoverageMin) {
+              if (cov < min) {
                 issues.add('${zone.name} 덜 덮음 ${(cov * 100).toStringAsFixed(1)}%');
               }
             }

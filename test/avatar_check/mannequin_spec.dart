@@ -30,6 +30,9 @@ enum Zone {
 }
 
 /// 한 마네킹의 관절 높이(y, 512×1024 캔버스 기준).
+/// 2026-12-10에 민머리 마네킹에서 다시 쟀습니다: 겨드랑이 = 팔이 몸통과 처음 떨어지는 줄, 사타구니 = 가운데(x 256)가
+/// 처음 비는 줄, 손목·발목 = 팔·다리 폭이 가장 좁은 곳, 팔꿈치 = 위팔이 가늘어진 곳과 아래팔이 굵어지는 곳의
+/// 가운데, 허리 = 몸통 폭이 가장 좁은 곳(남자는 거의 일자라 배꼽 쪽으로 조금 내림).
 class Mannequin {
   const Mannequin({
     required this.id,
@@ -64,52 +67,52 @@ class Mannequin {
     id: 'female_front',
     chin: 162,
     shoulder: 222,
-    armpit: 322,
-    elbow: 410,
-    wrist: 505,
-    waist: 380,
-    crotch: 566,
-    knee: 705,
-    ankle: 878,
+    armpit: 324,
+    elbow: 385,
+    wrist: 497,
+    waist: 378,
+    crotch: 523,
+    knee: 713,
+    ankle: 885,
   );
 
   static const femaleBack = Mannequin(
     id: 'female_back',
     chin: 165,
     shoulder: 225,
-    armpit: 330,
-    elbow: 415,
-    wrist: 512,
-    waist: 384,
-    crotch: 574,
-    knee: 705,
-    ankle: 880,
+    armpit: 321,
+    elbow: 390,
+    wrist: 503,
+    waist: 380,
+    crotch: 530,
+    knee: 728,
+    ankle: 908,
   );
 
   static const maleFront = Mannequin(
     id: 'male_front',
     chin: 170,
     shoulder: 205,
-    armpit: 395,
-    elbow: 470,
-    wrist: 535,
-    waist: 470,
-    crotch: 586,
+    armpit: 336,
+    elbow: 390,
+    wrist: 500,
+    waist: 395,
+    crotch: 535,
     knee: 720,
-    ankle: 915,
+    ankle: 878,
   );
 
   static const maleBack = Mannequin(
     id: 'male_back',
     chin: 170,
     shoulder: 205,
-    armpit: 395,
-    elbow: 470,
-    wrist: 540,
-    waist: 470,
-    crotch: 586,
-    knee: 720,
-    ankle: 915,
+    armpit: 341,
+    elbow: 392,
+    wrist: 505,
+    waist: 400,
+    crotch: 546,
+    knee: 730,
+    ankle: 905,
   );
 
   static const all = [femaleFront, femaleBack, maleFront, maleBack];
@@ -119,7 +122,7 @@ class Mannequin {
 }
 
 /// 손목에서 손끝까지의 길이(px). 이보다 아래는 팔로 보지 않습니다.
-const handLength = 75;
+const handLength = 85;
 
 /// 마네킹 윤곽과 관절 높이로 픽셀마다 구역을 정합니다(0 = 몸 밖).
 ///
@@ -260,29 +263,11 @@ double zoneCoverage(Uint8List zones, Rgba garment, Zone zone, {List<(int, int)>?
   return covered / px.length;
 }
 
-/// 의상 규칙: 어느 구역을 반드시 덮는지. 앞·뒤 같은 규칙을 씁니다.
-///
-/// 새 의상을 만들 때 여기에 먼저 적고, 생성 마스크도 이 구역으로 만듭니다.
+/// 의상 규칙: 옷마다 어느 구역을 얼마 이상 덮어야 하는지(앞·뒤 같은 규칙).
+/// `tool/avatar/garment_covers.json`에 있습니다. 의상 맞춤 도구(`GARMENT_STEP=covers`)가 고친 옷이 앞·뒤
+/// 모두에서 95% 이상 덮는 구역을 '지금 비율 − 0.2%'로 적어 둡니다. 새 의상은 이 파일에 먼저 적습니다.
 /// 맨살이 보이는 신발(샌들)은 발을 덮는 구역에 넣지 않고 신발 그림 안에 발을 함께 그립니다.
-const garmentCovers = <String, Set<Zone>>{
-  // 긴팔 가디건 + 무릎 플리츠 + 양말·로퍼
-  'fem_knee_pleats': {Zone.torso, Zone.pelvis, Zone.upperArm, Zone.forearm, Zone.thigh, Zone.foot},
-  // 플러터 소매 랩 원피스 + 스트랩 샌들. V넥이라 가슴 위쪽 맨살은 디자인이므로 몸통은 넣지 않습니다.
-  'gst_knee_wrap': {Zone.pelvis, Zone.thigh},
-  // 긴팔 셔츠 + 긴 바지 + 구두
-  'masc_shirt': {
-    Zone.torso,
-    Zone.pelvis,
-    Zone.upperArm,
-    Zone.forearm,
-    Zone.thigh,
-    Zone.shin,
-    Zone.foot,
-  },
-};
-
-/// 덮임 판정 기준: 선언한 구역을 이 비율 이상 덮어야 합격.
-const zoneCoverageMin = 0.995;
+const garmentCoversPath = 'tool/avatar/garment_covers.json';
 
 /// 헤어가 덮어야 하는 두피의 아래 끝(y). 앞모습은 이마선, 뒷모습은 귀 높이쯤.
 /// 이 위의 민머리(`tool/avatar/mannequin/bald_*.png`) 머리 픽셀은 어떤 헤어든 덮어야 합니다.
@@ -365,3 +350,29 @@ List<int> modestyPixels(Rgba source, Mannequin m) {
 
 /// 반드시 가려야 하는 자리 중 의상이 덮지 않은 픽셀 수가 이보다 많으면 탈락.
 const modestyExposedMax = 20;
+
+/// 손 구역을 [grow]px 넓힌 픽셀(소매 끝에서 손·손목이 나오는 자리). 맨살 띠 검사에서 뺍니다.
+Set<int> handPixels(Uint8List zones, int width, {int grow = 6}) {
+  final h = zones.length ~/ width;
+  var m = Uint8List(zones.length);
+  for (var i = 0; i < zones.length; i++) {
+    if (zones[i] == Zone.hand.code) m[i] = 1;
+  }
+  for (var step = 0; step < grow; step++) {
+    final next = Uint8List.fromList(m);
+    for (var y = 1; y < h - 1; y++) {
+      for (var x = 1; x < width - 1; x++) {
+        final i = y * width + x;
+        if (m[i] == 0 &&
+            (m[i - 1] == 1 || m[i + 1] == 1 || m[i - width] == 1 || m[i + width] == 1)) {
+          next[i] = 1;
+        }
+      }
+    }
+    m = next;
+  }
+  return {
+    for (var i = 0; i < m.length; i++)
+      if (m[i] == 1) i,
+  };
+}
