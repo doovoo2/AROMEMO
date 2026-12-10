@@ -471,7 +471,7 @@ Future<void> _overlay(
   final c = Canvas(rec);
   c.drawRect(const Rect.fromLTWH(0, 0, 512, 1024), Paint()..color = const Color(0xFFFFFFFF));
   for (final l in layers) {
-    final buffer = await ui.ImmutableBuffer.fromUint8List(l.bytes);
+    final buffer = await ui.ImmutableBuffer.fromUint8List(premultiplied(l.bytes));
     final desc = ui.ImageDescriptor.raw(
       buffer,
       width: l.width,

@@ -71,7 +71,7 @@ Future<Rgba> _read(String path) async {
 }
 
 Future<ui.Image> _toImage(Rgba img) async {
-  final buffer = await ui.ImmutableBuffer.fromUint8List(img.bytes);
+  final buffer = await ui.ImmutableBuffer.fromUint8List(premultiplied(img.bytes));
   final desc = ui.ImageDescriptor.raw(
     buffer,
     width: img.width,
@@ -593,8 +593,49 @@ void main() {
             }
           }
         }
+        _defringeWhite(px);
         await _writePng('${out.path}/${p.m.id}_s$seed.png', await _toImage(Rgba(512, 1024, px)));
       }
     }
   }, skip: _step != 'compose' || _work == null);
+}
+
+/// 반투명 가장자리 픽셀이 흰색(생성 그림의 흰 배경)이면 가장 가까운 꽉 찬 이웃 색으로 바꿉니다.
+/// 알파는 그대로라 윤곽은 바뀌지 않습니다.
+void _defringeWhite(Uint8List px) {
+  final src = Uint8List.fromList(px);
+  bool white(int i) => src[i] > 240 && src[i + 1] > 235 && src[i + 2] > 228;
+  for (var y = 1; y < 1023; y++) {
+    for (var x = 1; x < 511; x++) {
+      final i = (y * 512 + x) * 4;
+      final a = src[i + 3];
+      if (a == 0 || a >= 250 || !white(i)) continue;
+      for (var d = 1; d <= 4; d++) {
+        int? from;
+        for (final (dx, dy) in [
+          (-d, 0),
+          (d, 0),
+          (0, -d),
+          (0, d),
+          (-d, -d),
+          (d, -d),
+          (-d, d),
+          (d, d),
+        ]) {
+          final j = ((y + dy) * 512 + x + dx) * 4;
+          if (j >= 0 && j < src.length && src[j + 3] == 255 && !white(j)) {
+            from = j;
+            break;
+          }
+        }
+        if (from != null) {
+          px
+            ..[i] = src[from]
+            ..[i + 1] = src[from + 1]
+            ..[i + 2] = src[from + 2];
+          break;
+        }
+      }
+    }
+  }
 }

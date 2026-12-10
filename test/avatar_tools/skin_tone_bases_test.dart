@@ -104,7 +104,7 @@ Future<Rgba> _read(String path) async {
 }
 
 Future<void> _write(String path, Rgba img) async {
-  final buffer = await ui.ImmutableBuffer.fromUint8List(img.bytes);
+  final buffer = await ui.ImmutableBuffer.fromUint8List(premultiplied(img.bytes));
   final desc = ui.ImageDescriptor.raw(
     buffer,
     width: img.width,

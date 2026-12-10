@@ -338,3 +338,19 @@ int underwearShowing(Rgba base, Rgba garment, {int fromY = 250, List<(int, int)>
   }
   return n;
 }
+
+/// 곧은(straight) RGBA를 미리 곱한(premultiplied) RGBA로 바꿉니다.
+/// `ui.ImageDescriptor.raw`는 픽셀을 미리 곱한 값으로 받아들이므로, 곧은 값을 그대로 넘기면
+/// 반투명 픽셀이 1/알파 배만큼 밝아집니다(예: (100,50,20,a128) → (199,100,40)). 쓰기 전에 꼭 거칩니다.
+Uint8List premultiplied(Uint8List straight) {
+  final out = Uint8List.fromList(straight);
+  for (var i = 0; i < out.length; i += 4) {
+    final a = out[i + 3];
+    if (a == 255) continue;
+    out
+      ..[i] = (out[i] * a / 255).round()
+      ..[i + 1] = (out[i + 1] * a / 255).round()
+      ..[i + 2] = (out[i + 2] * a / 255).round();
+  }
+  return out;
+}
