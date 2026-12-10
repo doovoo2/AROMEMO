@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/models.dart';
+import 'paper_doll_avatar.dart';
 
 /// 의상 스타일 카테고리 10종:
 /// - 여성 6종(페미닌·출근룩·애슬레저·보이쉬·하객룩·데이트룩, 각 20종 = 120룩)
@@ -42,8 +43,8 @@ enum WcStyleCategory {
   ];
 }
 
-/// 나노바나나 시그니처 수채화 일러스트의 페이퍼돌 레이어 세트(고유 실루엣 45종, 앞·뒤 완비).
-/// 기존 25종 + 신규 20종(미니스커트·테니스 스커트·무릎 기장 치마 등) 모두 10종 나노바나나 헤어와 자유 조합됩니다.
+/// 의상 55벌(여성 51 · 남성 4)의 이름·카테고리·기본 색. 그림은 종이인형 에셋(assets/avatars/doll)에 있고
+/// [id]가 의상 파일 이름입니다(lib/data/paper_doll_manifest.dart).
 class SignatureWatercolorLayerSet {
   const SignatureWatercolorLayerSet({
     required this.id,
@@ -52,19 +53,10 @@ class SignatureWatercolorLayerSet {
     required this.category,
     required this.silhouette,
     required this.outfitKey,
-    required this.baseFront,
-    required this.baseBack,
-    required this.topFront,
-    required this.topBack,
-    required this.bottomFront,
-    required this.bottomBack,
-    required this.hairFront,
-    required this.hairBack,
     required this.defaultTopColor,
     required this.defaultBottomColor,
     required this.defaultHairColor,
     this.defaultHairId,
-    this.fallbackHairId = 'layered_ccurl',
   });
 
   final String id;
@@ -75,33 +67,12 @@ class SignatureWatercolorLayerSet {
   final WcStyleCategory category;
   final AvatarSilhouette silhouette;
   final AvatarOutfit outfitKey;
-  final String baseFront;
-  final String baseBack;
-  final String topFront;
-  final String topBack;
-  final String bottomFront;
-  final String bottomBack;
-  final String hairFront;
-  final String hairBack;
   final int defaultTopColor;
   final int defaultBottomColor;
   final int defaultHairColor;
 
-  /// 신규 슬릭 전용 20종처럼 기본 상태에서도 모듈러 헤어를 함께 얹는 경우의 기본 헤어 ID.
+  /// 이 의상의 기본 헤어(없으면 paper_doll_manifest의 dollDefaultHairs).
   final String? defaultHairId;
-
-  /// 기존 25종에서 의상 컬러를 바꿀 때 슬릭 베이스 위에 얹어 머리카락 겹침을 방지하는 대표 헤어 ID.
-  final String fallbackHairId;
-
-  bool get isSlickOnly => defaultHairId != null;
-
-  String baseFor(BodyView view) => view == BodyView.back ? baseBack : baseFront;
-  String slickFor(BodyView view) => view == BodyView.back
-      ? 'assets/avatars/wc/${id}_slick_back.png'
-      : 'assets/avatars/wc/${id}_slick_front.png';
-  String topFor(BodyView view) => view == BodyView.back ? topBack : topFront;
-  String bottomFor(BodyView view) => view == BodyView.back ? bottomBack : bottomFront;
-  String hairFor(BodyView view) => view == BodyView.back ? hairBack : hairFront;
 
   /// 신규 20종 슬릭 전용 실루엣을 간결하게 선언하기 위한 헬퍼 생성자.
   const SignatureWatercolorLayerSet.slick({
@@ -114,17 +85,8 @@ class SignatureWatercolorLayerSet {
     required this.defaultTopColor,
     required this.defaultBottomColor,
     required String defaultHair,
-  }) : baseFront = 'assets/avatars/wc/${id}_slick_front.png',
-       baseBack = 'assets/avatars/wc/${id}_slick_back.png',
-       topFront = 'assets/avatars/wc/${id}_front_top.png',
-       topBack = 'assets/avatars/wc/${id}_back_top.png',
-       bottomFront = 'assets/avatars/wc/${id}_front_bottom.png',
-       bottomBack = 'assets/avatars/wc/${id}_back_bottom.png',
-       hairFront = 'assets/avatars/hairs/${defaultHair}_front_over_mask.png',
-       hairBack = 'assets/avatars/hairs/${defaultHair}_back_mask.png',
-       defaultHairColor = WcHairstyle.defaultColorIndex,
-       defaultHairId = defaultHair,
-       fallbackHairId = defaultHair;
+  }) : defaultHairColor = WcHairstyle.defaultColorIndex,
+       defaultHairId = defaultHair;
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. 페미닌 (여성스러운 스타일) — 고유 실루엣 9종
@@ -136,18 +98,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.feminine,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.puffDress,
-    baseFront: 'assets/avatars/rose_front.png',
-    baseBack: 'assets/avatars/rose_back.png',
-    topFront: 'assets/avatars/wc/rose_front_top.png',
-    topBack: 'assets/avatars/wc/rose_back_top.png',
-    bottomFront: 'assets/avatars/wc/rose_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/rose_back_bottom.png',
-    hairFront: 'assets/avatars/wc/rose_front_hair.png',
-    hairBack: 'assets/avatars/wc/rose_back_hair.png',
     defaultTopColor: 2,
     defaultBottomColor: 0,
     defaultHairColor: 1,
-    fallbackHairId: 'long_scurl',
   );
 
   static const lavender = SignatureWatercolorLayerSet(
@@ -157,18 +110,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.feminine,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.officeBlouse,
-    baseFront: 'assets/avatars/lavender_front.png',
-    baseBack: 'assets/avatars/lavender_back.png',
-    topFront: 'assets/avatars/wc/lavender_front_top.png',
-    topBack: 'assets/avatars/wc/lavender_back_top.png',
-    bottomFront: 'assets/avatars/wc/lavender_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/lavender_back_bottom.png',
-    hairFront: 'assets/avatars/wc/lavender_front_hair.png',
-    hairBack: 'assets/avatars/wc/lavender_back_hair.png',
     defaultTopColor: 0,
     defaultBottomColor: 3,
     defaultHairColor: 2,
-    fallbackHairId: 'half_up',
   );
 
   static const knit = SignatureWatercolorLayerSet(
@@ -178,18 +122,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.feminine,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.knitDress,
-    baseFront: 'assets/avatars/wc/knit_front.png',
-    baseBack: 'assets/avatars/wc/knit_back.png',
-    topFront: 'assets/avatars/wc/knit_front_top.png',
-    topBack: 'assets/avatars/wc/knit_back_top.png',
-    bottomFront: 'assets/avatars/wc/knit_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/knit_back_bottom.png',
-    hairFront: 'assets/avatars/wc/knit_front_hair.png',
-    hairBack: 'assets/avatars/wc/knit_back_hair.png',
     defaultTopColor: 0,
     defaultBottomColor: 2,
     defaultHairColor: 2,
-    fallbackHairId: 'ccurl_bob',
   );
 
   static const ballet = SignatureWatercolorLayerSet(
@@ -199,18 +134,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.feminine,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.balletCore,
-    baseFront: 'assets/avatars/wc/ballet_front.png',
-    baseBack: 'assets/avatars/wc/ballet_back.png',
-    topFront: 'assets/avatars/wc/ballet_front_top.png',
-    topBack: 'assets/avatars/wc/ballet_back_top.png',
-    bottomFront: 'assets/avatars/wc/ballet_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ballet_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ballet_front_hair.png',
-    hairBack: 'assets/avatars/wc/ballet_back_hair.png',
     defaultTopColor: 1,
     defaultBottomColor: 0,
     defaultHairColor: 1,
-    fallbackHairId: 'low_bun',
   );
 
   static const femFloral = SignatureWatercolorLayerSet(
@@ -220,18 +146,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.feminine,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.sweatPleats,
-    baseFront: 'assets/avatars/wc/fem_floral_front.png',
-    baseBack: 'assets/avatars/wc/fem_floral_back.png',
-    topFront: 'assets/avatars/wc/fem_floral_front_top.png',
-    topBack: 'assets/avatars/wc/fem_floral_back_top.png',
-    bottomFront: 'assets/avatars/wc/fem_floral_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/fem_floral_back_bottom.png',
-    hairFront: 'assets/avatars/wc/fem_floral_front_hair.png',
-    hairBack: 'assets/avatars/wc/fem_floral_back_hair.png',
     defaultTopColor: 1,
     defaultBottomColor: 1,
     defaultHairColor: 2,
-    fallbackHairId: 'long_scurl',
   );
 
   static const femMiniTweed = SignatureWatercolorLayerSet.slick(
@@ -292,18 +209,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.office,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.oversizedBlazer,
-    baseFront: 'assets/avatars/wc/blazer_front.png',
-    baseBack: 'assets/avatars/wc/blazer_back.png',
-    topFront: 'assets/avatars/wc/blazer_front_top.png',
-    topBack: 'assets/avatars/wc/blazer_back_top.png',
-    bottomFront: 'assets/avatars/wc/blazer_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/blazer_back_bottom.png',
-    hairFront: 'assets/avatars/wc/blazer_front_hair.png',
-    hairBack: 'assets/avatars/wc/blazer_back_hair.png',
     defaultTopColor: 7,
     defaultBottomColor: 0,
     defaultHairColor: 1,
-    fallbackHairId: 'high_ponytail',
   );
 
   static const offTrench = SignatureWatercolorLayerSet(
@@ -313,18 +221,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.office,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.trenchJeans,
-    baseFront: 'assets/avatars/wc/off_trench_front.png',
-    baseBack: 'assets/avatars/wc/off_trench_back.png',
-    topFront: 'assets/avatars/wc/off_trench_front_top.png',
-    topBack: 'assets/avatars/wc/off_trench_back_top.png',
-    bottomFront: 'assets/avatars/wc/off_trench_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/off_trench_back_bottom.png',
-    hairFront: 'assets/avatars/wc/off_trench_front_hair.png',
-    hairBack: 'assets/avatars/wc/off_trench_back_hair.png',
     defaultTopColor: 7,
     defaultBottomColor: 9,
     defaultHairColor: 1,
-    fallbackHairId: 'ccurl_bob',
   );
 
   static const offTweed = SignatureWatercolorLayerSet(
@@ -334,18 +233,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.office,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.tweedSet,
-    baseFront: 'assets/avatars/wc/off_tweed_front.png',
-    baseBack: 'assets/avatars/wc/off_tweed_back.png',
-    topFront: 'assets/avatars/wc/off_tweed_front_top.png',
-    topBack: 'assets/avatars/wc/off_tweed_back_top.png',
-    bottomFront: 'assets/avatars/wc/off_tweed_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/off_tweed_back_bottom.png',
-    hairFront: 'assets/avatars/wc/off_tweed_front_hair.png',
-    hairBack: 'assets/avatars/wc/off_tweed_back_hair.png',
     defaultTopColor: 0,
     defaultBottomColor: 2,
     defaultHairColor: 1,
-    fallbackHairId: 'half_up',
   );
 
   static const offSilk = SignatureWatercolorLayerSet(
@@ -355,18 +245,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.office,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.oversizedShirt,
-    baseFront: 'assets/avatars/wc/off_silk_front.png',
-    baseBack: 'assets/avatars/wc/off_silk_back.png',
-    topFront: 'assets/avatars/wc/off_silk_front_top.png',
-    topBack: 'assets/avatars/wc/off_silk_back_top.png',
-    bottomFront: 'assets/avatars/wc/off_silk_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/off_silk_back_bottom.png',
-    hairFront: 'assets/avatars/wc/off_silk_front_hair.png',
-    hairBack: 'assets/avatars/wc/off_silk_back_hair.png',
     defaultTopColor: 4,
     defaultBottomColor: 0,
     defaultHairColor: 1,
-    fallbackHairId: 'long_straight',
   );
 
   static const offVest = SignatureWatercolorLayerSet(
@@ -376,18 +257,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.office,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.preppyVest,
-    baseFront: 'assets/avatars/wc/off_vest_front.png',
-    baseBack: 'assets/avatars/wc/off_vest_back.png',
-    topFront: 'assets/avatars/wc/off_vest_front_top.png',
-    topBack: 'assets/avatars/wc/off_vest_back_top.png',
-    bottomFront: 'assets/avatars/wc/off_vest_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/off_vest_back_bottom.png',
-    hairFront: 'assets/avatars/wc/off_vest_front_hair.png',
-    hairBack: 'assets/avatars/wc/off_vest_back_hair.png',
     defaultTopColor: 7,
     defaultBottomColor: 8,
     defaultHairColor: 1,
-    fallbackHairId: 'low_bun',
   );
 
   static const offKneePencil = SignatureWatercolorLayerSet.slick(
@@ -448,18 +320,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.athleisure,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.athleisure,
-    baseFront: 'assets/avatars/wc/ath_zipup_front.png',
-    baseBack: 'assets/avatars/wc/ath_zipup_back.png',
-    topFront: 'assets/avatars/wc/ath_zipup_front_top.png',
-    topBack: 'assets/avatars/wc/ath_zipup_back_top.png',
-    bottomFront: 'assets/avatars/wc/ath_zipup_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ath_zipup_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ath_zipup_front_hair.png',
-    hairBack: 'assets/avatars/wc/ath_zipup_back_hair.png',
     defaultTopColor: 5,
     defaultBottomColor: 9,
     defaultHairColor: 1,
-    fallbackHairId: 'high_ponytail',
   );
 
   static const athTennis = SignatureWatercolorLayerSet(
@@ -469,18 +332,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.athleisure,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.blokecore,
-    baseFront: 'assets/avatars/wc/ath_tennis_front.png',
-    baseBack: 'assets/avatars/wc/ath_tennis_back.png',
-    topFront: 'assets/avatars/wc/ath_tennis_front_top.png',
-    topBack: 'assets/avatars/wc/ath_tennis_back_top.png',
-    bottomFront: 'assets/avatars/wc/ath_tennis_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ath_tennis_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ath_tennis_front_hair.png',
-    hairBack: 'assets/avatars/wc/ath_tennis_back_hair.png',
     defaultTopColor: 6,
     defaultBottomColor: 0,
     defaultHairColor: 1,
-    fallbackHairId: 'high_ponytail',
   );
 
   static const athPilates = SignatureWatercolorLayerSet(
@@ -490,18 +344,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.athleisure,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.sweatSet,
-    baseFront: 'assets/avatars/wc/ath_pilates_front.png',
-    baseBack: 'assets/avatars/wc/ath_pilates_back.png',
-    topFront: 'assets/avatars/wc/ath_pilates_front_top.png',
-    topBack: 'assets/avatars/wc/ath_pilates_back_top.png',
-    bottomFront: 'assets/avatars/wc/ath_pilates_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ath_pilates_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ath_pilates_front_hair.png',
-    hairBack: 'assets/avatars/wc/ath_pilates_back_hair.png',
     defaultTopColor: 2,
     defaultBottomColor: 7,
     defaultHairColor: 1,
-    fallbackHairId: 'low_bun',
   );
 
   static const athHoodie = SignatureWatercolorLayerSet(
@@ -511,18 +356,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.athleisure,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.hoodieWide,
-    baseFront: 'assets/avatars/wc/ath_hoodie_front.png',
-    baseBack: 'assets/avatars/wc/ath_hoodie_back.png',
-    topFront: 'assets/avatars/wc/ath_hoodie_front_top.png',
-    topBack: 'assets/avatars/wc/ath_hoodie_back_top.png',
-    bottomFront: 'assets/avatars/wc/ath_hoodie_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ath_hoodie_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ath_hoodie_front_hair.png',
-    hairBack: 'assets/avatars/wc/ath_hoodie_back_hair.png',
     defaultTopColor: 3,
     defaultBottomColor: 9,
     defaultHairColor: 2,
-    fallbackHairId: 'hippie_perm',
   );
 
   static const athJogger = SignatureWatercolorLayerSet(
@@ -532,18 +368,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.athleisure,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.hoodieJogger,
-    baseFront: 'assets/avatars/wc/ath_jogger_front.png',
-    baseBack: 'assets/avatars/wc/ath_jogger_back.png',
-    topFront: 'assets/avatars/wc/ath_jogger_front_top.png',
-    topBack: 'assets/avatars/wc/ath_jogger_back_top.png',
-    bottomFront: 'assets/avatars/wc/ath_jogger_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/ath_jogger_back_bottom.png',
-    hairFront: 'assets/avatars/wc/ath_jogger_front_hair.png',
-    hairBack: 'assets/avatars/wc/ath_jogger_back_hair.png',
     defaultTopColor: 4,
     defaultBottomColor: 0,
     defaultHairColor: 2,
-    fallbackHairId: 'layered_ccurl',
   );
 
   static const athTennisPink = SignatureWatercolorLayerSet.slick(
@@ -604,18 +431,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.boyish,
     silhouette: AvatarSilhouette.neutral,
     outfitKey: AvatarOutfit.varsity,
-    baseFront: 'assets/avatars/wc/boy_varsity_front.png',
-    baseBack: 'assets/avatars/wc/boy_varsity_back.png',
-    topFront: 'assets/avatars/wc/boy_varsity_front_top.png',
-    topBack: 'assets/avatars/wc/boy_varsity_back_top.png',
-    bottomFront: 'assets/avatars/wc/boy_varsity_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/boy_varsity_back_bottom.png',
-    hairFront: 'assets/avatars/wc/boy_varsity_front_hair.png',
-    hairBack: 'assets/avatars/wc/boy_varsity_back_hair.png',
     defaultTopColor: 5,
     defaultBottomColor: 4,
     defaultHairColor: 2,
-    fallbackHairId: 'leaf_short',
   );
 
   static const boyCargo = SignatureWatercolorLayerSet(
@@ -625,18 +443,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.boyish,
     silhouette: AvatarSilhouette.neutral,
     outfitKey: AvatarOutfit.graphicCargo,
-    baseFront: 'assets/avatars/wc/boy_cargo_front.png',
-    baseBack: 'assets/avatars/wc/boy_cargo_back.png',
-    topFront: 'assets/avatars/wc/boy_cargo_front_top.png',
-    topBack: 'assets/avatars/wc/boy_cargo_back_top.png',
-    bottomFront: 'assets/avatars/wc/boy_cargo_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/boy_cargo_back_bottom.png',
-    hairFront: 'assets/avatars/wc/boy_cargo_front_hair.png',
-    hairBack: 'assets/avatars/wc/boy_cargo_back_hair.png',
     defaultTopColor: 0,
     defaultBottomColor: 5,
     defaultHairColor: 1,
-    fallbackHairId: 'short_straight',
   );
 
   static const denim = SignatureWatercolorLayerSet(
@@ -646,18 +455,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.boyish,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.denimMini,
-    baseFront: 'assets/avatars/wc/denim_front.png',
-    baseBack: 'assets/avatars/wc/denim_back.png',
-    topFront: 'assets/avatars/wc/denim_front_top.png',
-    topBack: 'assets/avatars/wc/denim_back_top.png',
-    bottomFront: 'assets/avatars/wc/denim_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/denim_back_bottom.png',
-    hairFront: 'assets/avatars/wc/denim_front_hair.png',
-    hairBack: 'assets/avatars/wc/denim_back_hair.png',
     defaultTopColor: 4,
     defaultBottomColor: 8,
     defaultHairColor: 1,
-    fallbackHairId: 'hippie_perm',
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -670,18 +470,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.maleBizCasual,
     silhouette: AvatarSilhouette.masculine,
     outfitKey: AvatarOutfit.shirtSlacks,
-    baseFront: 'assets/avatars/wc/masc_shirt_front.png',
-    baseBack: 'assets/avatars/wc/masc_shirt_back.png',
-    topFront: 'assets/avatars/wc/masc_shirt_front_top.png',
-    topBack: 'assets/avatars/wc/masc_shirt_back_top.png',
-    bottomFront: 'assets/avatars/wc/masc_shirt_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/masc_shirt_back_bottom.png',
-    hairFront: 'assets/avatars/wc/masc_shirt_front_hair.png',
-    hairBack: 'assets/avatars/wc/masc_shirt_back_hair.png',
     defaultTopColor: 4,
     defaultBottomColor: 9,
     defaultHairColor: 0,
-    fallbackHairId: 'leaf_short',
   );
 
   static const mascCargo = SignatureWatercolorLayerSet(
@@ -691,18 +482,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.maleCasual,
     silhouette: AvatarSilhouette.masculine,
     outfitKey: AvatarOutfit.graphicCargo,
-    baseFront: 'assets/avatars/wc/masc_cargo_front.png',
-    baseBack: 'assets/avatars/wc/masc_cargo_back.png',
-    topFront: 'assets/avatars/wc/masc_cargo_front_top.png',
-    topBack: 'assets/avatars/wc/masc_cargo_back_top.png',
-    bottomFront: 'assets/avatars/wc/masc_cargo_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/masc_cargo_back_bottom.png',
-    hairFront: 'assets/avatars/wc/masc_cargo_front_hair.png',
-    hairBack: 'assets/avatars/wc/masc_cargo_back_hair.png',
     defaultTopColor: 5,
     defaultBottomColor: 7,
     defaultHairColor: 1,
-    fallbackHairId: 'leaf_short',
   );
 
   static const mascVarsity = SignatureWatercolorLayerSet(
@@ -712,18 +494,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.maleSporty,
     silhouette: AvatarSilhouette.masculine,
     outfitKey: AvatarOutfit.varsity,
-    baseFront: 'assets/avatars/wc/masc_varsity_front.png',
-    baseBack: 'assets/avatars/wc/masc_varsity_back.png',
-    topFront: 'assets/avatars/wc/masc_varsity_front_top.png',
-    topBack: 'assets/avatars/wc/masc_varsity_back_top.png',
-    bottomFront: 'assets/avatars/wc/masc_varsity_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/masc_varsity_back_bottom.png',
-    hairFront: 'assets/avatars/wc/masc_varsity_front_hair.png',
-    hairBack: 'assets/avatars/wc/masc_varsity_back_hair.png',
     defaultTopColor: 8,
     defaultBottomColor: 9,
     defaultHairColor: 1,
-    fallbackHairId: 'leaf_short',
   );
 
   static const mascTrench = SignatureWatercolorLayerSet(
@@ -733,18 +506,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.maleDandy,
     silhouette: AvatarSilhouette.masculine,
     outfitKey: AvatarOutfit.trenchCoat,
-    baseFront: 'assets/avatars/wc/masc_trench_front.png',
-    baseBack: 'assets/avatars/wc/masc_trench_back.png',
-    topFront: 'assets/avatars/wc/masc_trench_front_top.png',
-    topBack: 'assets/avatars/wc/masc_trench_back_top.png',
-    bottomFront: 'assets/avatars/wc/masc_trench_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/masc_trench_back_bottom.png',
-    hairFront: 'assets/avatars/wc/masc_trench_front_hair.png',
-    hairBack: 'assets/avatars/wc/masc_trench_back_hair.png',
     defaultTopColor: 7,
     defaultBottomColor: 8,
     defaultHairColor: 1,
-    fallbackHairId: 'leaf_short',
   );
 
   static const boyCargoMini = SignatureWatercolorLayerSet.slick(
@@ -805,18 +569,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.guest,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.longCoat,
-    baseFront: 'assets/avatars/wc/gst_tweed_front.png',
-    baseBack: 'assets/avatars/wc/gst_tweed_back.png',
-    topFront: 'assets/avatars/wc/gst_tweed_front_top.png',
-    topBack: 'assets/avatars/wc/gst_tweed_back_top.png',
-    bottomFront: 'assets/avatars/wc/gst_tweed_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/gst_tweed_back_bottom.png',
-    hairFront: 'assets/avatars/wc/gst_tweed_front_hair.png',
-    hairBack: 'assets/avatars/wc/gst_tweed_back_hair.png',
     defaultTopColor: 1,
     defaultBottomColor: 1,
     defaultHairColor: 1,
-    fallbackHairId: 'long_scurl',
   );
 
   static const gstSatin = SignatureWatercolorLayerSet(
@@ -826,18 +581,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.guest,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.slipCardigan,
-    baseFront: 'assets/avatars/wc/gst_satin_front.png',
-    baseBack: 'assets/avatars/wc/gst_satin_back.png',
-    topFront: 'assets/avatars/wc/gst_satin_front_top.png',
-    topBack: 'assets/avatars/wc/gst_satin_back_top.png',
-    bottomFront: 'assets/avatars/wc/gst_satin_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/gst_satin_back_bottom.png',
-    hairFront: 'assets/avatars/wc/gst_satin_front_hair.png',
-    hairBack: 'assets/avatars/wc/gst_satin_back_hair.png',
     defaultTopColor: 6,
     defaultBottomColor: 6,
     defaultHairColor: 1,
-    fallbackHairId: 'low_bun',
   );
 
   static const gstCape = SignatureWatercolorLayerSet(
@@ -847,18 +593,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.guest,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.campShirt,
-    baseFront: 'assets/avatars/wc/gst_cape_front.png',
-    baseBack: 'assets/avatars/wc/gst_cape_back.png',
-    topFront: 'assets/avatars/wc/gst_cape_front_top.png',
-    topBack: 'assets/avatars/wc/gst_cape_back_top.png',
-    bottomFront: 'assets/avatars/wc/gst_cape_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/gst_cape_back_bottom.png',
-    hairFront: 'assets/avatars/wc/gst_cape_front_hair.png',
-    hairBack: 'assets/avatars/wc/gst_cape_back_hair.png',
     defaultTopColor: 0,
     defaultBottomColor: 4,
     defaultHairColor: 1,
-    fallbackHairId: 'ccurl_bob',
   );
 
   static const gstNavy = SignatureWatercolorLayerSet(
@@ -868,18 +605,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.guest,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.shortCoatMuffler,
-    baseFront: 'assets/avatars/wc/gst_navy_front.png',
-    baseBack: 'assets/avatars/wc/gst_navy_back.png',
-    topFront: 'assets/avatars/wc/gst_navy_front_top.png',
-    topBack: 'assets/avatars/wc/gst_navy_back_top.png',
-    bottomFront: 'assets/avatars/wc/gst_navy_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/gst_navy_back_bottom.png',
-    hairFront: 'assets/avatars/wc/gst_navy_front_hair.png',
-    hairBack: 'assets/avatars/wc/gst_navy_back_hair.png',
     defaultTopColor: 8,
     defaultBottomColor: 8,
     defaultHairColor: 1,
-    fallbackHairId: 'half_up',
   );
 
   static const gstLace = SignatureWatercolorLayerSet(
@@ -889,18 +617,9 @@ class SignatureWatercolorLayerSet {
     category: WcStyleCategory.guest,
     silhouette: AvatarSilhouette.feminine,
     outfitKey: AvatarOutfit.paddingWide,
-    baseFront: 'assets/avatars/wc/gst_lace_front.png',
-    baseBack: 'assets/avatars/wc/gst_lace_back.png',
-    topFront: 'assets/avatars/wc/gst_lace_front_top.png',
-    topBack: 'assets/avatars/wc/gst_lace_back_top.png',
-    bottomFront: 'assets/avatars/wc/gst_lace_front_bottom.png',
-    bottomBack: 'assets/avatars/wc/gst_lace_back_bottom.png',
-    hairFront: 'assets/avatars/wc/gst_lace_front_hair.png',
-    hairBack: 'assets/avatars/wc/gst_lace_back_hair.png',
     defaultTopColor: 3,
     defaultBottomColor: 3,
     defaultHairColor: 2,
-    fallbackHairId: 'long_scurl',
   );
 
   static const gstKneeFlare = SignatureWatercolorLayerSet.slick(
@@ -2580,7 +2299,7 @@ class WcStylePreset {
   }
 }
 
-/// 나노바나나로 제작한 20~30대 인기 헤어스타일 10종 (50종 스타일 × 10종+ 헤어 = 500+ 조합!).
+/// 20~30대 인기 헤어스타일 15종. 여성·남성 마네킹에 각각 맞춘 레이어가 있습니다(assets/avatars/doll/hairs).
 class WcHairstyle {
   const WcHairstyle({required this.id, required this._label, required this._caption});
 
@@ -2592,13 +2311,6 @@ class WcHairstyle {
 
   /// 기본 체스트넛 브라운 원화 인덱스 (`avatarHairColors[1]`).
   static const int defaultColorIndex = 1;
-
-  String get frontOver => 'assets/avatars/hairs/${id}_front_over.png';
-  String get frontOverMask => 'assets/avatars/hairs/${id}_front_over_mask.png';
-  String get frontBehind => 'assets/avatars/hairs/${id}_front_behind.png';
-  String get frontBehindMask => 'assets/avatars/hairs/${id}_front_behind_mask.png';
-  String get back => 'assets/avatars/hairs/${id}_back.png';
-  String get backMask => 'assets/avatars/hairs/${id}_back_mask.png';
 
   static const longStraight = WcHairstyle(id: 'long_straight', label: '긴 생머리', caption: '청순 실키 롱');
   static const longScurl = WcHairstyle(id: 'long_scurl', label: '긴 S컬', caption: '여신 볼륨 웨이브');
@@ -2622,6 +2334,27 @@ class WcHairstyle {
   );
   static const lowBun = WcHairstyle(id: 'low_bun', label: '로우번', caption: '단아한 업스타일');
   static const leafShort = WcHairstyle(id: 'leaf_short', label: '리프 숏컷', caption: '세련된 보이쉬 숏컷');
+  static const frenchBob = WcHairstyle(
+    id: 'french_bob',
+    label: '프렌치 웨이브 단발',
+    caption: '파리지앵 볼륨 웨이브',
+  );
+  static const hushMedium = WcHairstyle(
+    id: 'hush_medium',
+    label: '허쉬컷 미디엄',
+    caption: '쇄골 레이어드 허쉬컷',
+  );
+  static const highBun = WcHairstyle(id: 'high_bun', label: '하이번', caption: '깔끔한 올림 똥머리');
+  static const sideBraid = WcHairstyle(
+    id: 'side_braid',
+    label: '사이드 브레이드',
+    caption: '로맨틱 한쪽 땋은 머리',
+  );
+  static const twinBraids = WcHairstyle(
+    id: 'twin_braids',
+    label: '양갈래 브레이드',
+    caption: '청순 트윈 브레이드',
+  );
 
   static const List<WcHairstyle> all = [
     longStraight,
@@ -2634,7 +2367,33 @@ class WcHairstyle {
     highPonytail,
     lowBun,
     leafShort,
+    frenchBob,
+    hushMedium,
+    highBun,
+    sideBraid,
+    twinBraids,
   ];
+
+  /// 남성 실루엣에서 보여 줄 순서(짧은 머리부터). 남성 마네킹에 따로 맞춘 같은 15종입니다.
+  static const List<WcHairstyle> forMale = [
+    leafShort,
+    shortStraight,
+    hushMedium,
+    layeredCcurl,
+    hippiePerm,
+    ccurlBob,
+    frenchBob,
+    longStraight,
+    longScurl,
+    lowBun,
+    highBun,
+    highPonytail,
+    halfUp,
+    sideBraid,
+    twinBraids,
+  ];
+
+  static List<WcHairstyle> forGender({required bool male}) => male ? forMale : all;
 
   static WcHairstyle? byId(String? id) {
     if (id == null || id.isEmpty || id == 'original') return null;
@@ -2664,93 +2423,8 @@ class SignatureWatercolorSprite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final set = SignatureWatercolorLayerSet.of(avatar);
-    final customTop = avatar.topColor != set.defaultTopColor;
-    final customBottom = avatar.bottomColor != set.defaultBottomColor;
-
-    // 남성 실루엣은 짧은 댄디컷이라 어깨/칼라 겹침이 없으므로 기본 남성 헤어를 그대로 유지하면서
-    // 상·하의·헤어 컬러를 깔끔하게 합성합니다(여성 긴 머리 오합성 방지!).
-    final isMasculine = set.silhouette == AvatarSilhouette.masculine;
-    final explicitHair = isMasculine ? null : WcHairstyle.byId(avatar.wcHairId);
-    final WcHairstyle? activeModularHair = isMasculine
-        ? null
-        : (explicitHair ??
-              WcHairstyle.byId(set.defaultHairId) ??
-              ((customTop || customBottom) ? WcHairstyle.byId(set.fallbackHairId) : null));
-
-    final topColor = Color.lerp(avatar.top, Colors.white, 0.08)!;
-    final bottomColor = Color.lerp(avatar.bottom, Colors.white, 0.06)!;
-    final hairColor = Color.lerp(avatar.hairTone, Colors.white, 0.04)!;
-
-    final w = width;
-    // 작은 카드 썸네일(<96px)만 살짝 다운샘플링하고, 고해상도(3배) 폰에서도 선명하도록 상한을 384px로 넉넉히 둡니다.
-    // 다이어리·오늘·아바타 편집의 실크기 캐릭터는 원본 고해상도 그대로 디코딩합니다.
-    final cacheWidth = (w != null && w < 96)
-        ? (w * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(192, 384)
-        : null;
-    Widget img(String asset, {Color? tint}) {
-      return Image.asset(
-        asset,
-        width: width,
-        height: height,
-        cacheWidth: cacheWidth,
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.high,
-        gaplessPlayback: true,
-        color: tint,
-        colorBlendMode: tint == null ? null : BlendMode.modulate,
-      );
-    }
-
-    Widget stacked;
-    if (activeModularHair == null) {
-      // 오리지널 의상 원화 렌더링 (남성 실루엣은 짧은 헤어라 의상 컬러 변경도 원화 위에 바로 무손실 합성)
-      final customHair = avatar.hairColor != set.defaultHairColor;
-      stacked = Stack(
-        fit: StackFit.passthrough,
-        children: [
-          img(set.baseFor(view)),
-          if (isMasculine && customTop) img(set.topFor(view), tint: topColor),
-          if (isMasculine && customBottom) img(set.bottomFor(view), tint: bottomColor),
-          if (customHair) img(set.hairFor(view), tint: hairColor),
-        ],
-      );
-    } else {
-      // 나노바나나 10종 모듈러 헤어 × 슬릭 베이스 의상 합성 (어깨 잔상·목선 구멍 0%!)
-      final dyeHair = avatar.hairColor != WcHairstyle.defaultColorIndex;
-      if (view == BodyView.back) {
-        stacked = Stack(
-          fit: StackFit.passthrough,
-          children: [
-            img(set.slickFor(BodyView.back)),
-            if (customTop) img(set.topBack, tint: topColor),
-            if (customBottom) img(set.bottomBack, tint: bottomColor),
-            img(
-              dyeHair ? activeModularHair.backMask : activeModularHair.back,
-              tint: dyeHair ? hairColor : null,
-            ),
-          ],
-        );
-      } else {
-        stacked = Stack(
-          fit: StackFit.passthrough,
-          children: [
-            img(
-              dyeHair ? activeModularHair.frontBehindMask : activeModularHair.frontBehind,
-              tint: dyeHair ? hairColor : null,
-            ),
-            img(set.slickFor(BodyView.front)),
-            if (customTop) img(set.topFront, tint: topColor),
-            if (customBottom) img(set.bottomFront, tint: bottomColor),
-            img(
-              dyeHair ? activeModularHair.frontOverMask : activeModularHair.frontOver,
-              tint: dyeHair ? hairColor : null,
-            ),
-          ],
-        );
-      }
-    }
-
+    // 종이인형 방식(피부톤 베이스 + 의상 + 헤어 레이어, lib/widgets/paper_doll_avatar.dart).
+    Widget stacked = PaperDollSprite(avatar: avatar, view: view, width: width, height: height);
     if (ambientTint != null && ambientTint != const Color(0xFFFFFFFF)) {
       stacked = ColorFiltered(
         colorFilter: ColorFilter.mode(ambientTint!, BlendMode.modulate),

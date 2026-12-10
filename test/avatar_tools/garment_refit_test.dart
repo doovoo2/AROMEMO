@@ -866,6 +866,129 @@ void main() {
     skip: _src == null || _out == null,
     timeout: const Timeout(Duration(minutes: 20)),
   );
+
+  test('생성 도구 묶음 만들기(Nano Banana용 기준 그림·마스크)', () async {
+    // tool/avatar/NANO_BANANA_GUIDE.md 참고. 결과: <GARMENT_OUT>/gen_kit/
+    final dir = Directory('$_out/gen_kit')..createSync(recursive: true);
+    for (final m in Mannequin.all) {
+      final source = await _read('tool/avatar/mannequin/source_${m.id}.png');
+      final base = await _read('tool/avatar/mannequin/base_asian_${m.id}.png');
+      final zones = zoneMap(source, m);
+      // 기준 그림: 민머리 베이스 + 예전 흰 속옷(맨몸을 보내지 않도록), 흰 배경, 2배 크기.
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      c.drawRect(const Rect.fromLTWH(0, 0, 1024, 2048), Paint()..color = const Color(0xFFFFFFFF));
+      c.scale(2);
+      final hq = Paint()..filterQuality = FilterQuality.high;
+      c.drawImage(await _image(base), Offset.zero, hq);
+      c.drawImage(await _image(_underwear(source, m)), Offset.zero, hq);
+      await _png('${dir.path}/base_${m.id}_2x.png', await rec.endRecording().toImage(1024, 2048));
+      final masks = _genMasks(zones, m);
+      for (final MapEntry(key: name, value: mask) in masks.entries) {
+        await _png('${dir.path}/mask_${name}_${m.id}_2x.png', await _image(_mask2x(mask)));
+        // 확인용: 베이스 위에 편집 가능 영역을 붉게
+        final px = Uint8List.fromList(base.bytes);
+        for (var i = 0; i < 512 * 1024; i++) {
+          if (mask[i] == 0) continue;
+          px[i * 4] = (px[i * 4] + 255) ~/ 2;
+          px[i * 4 + 1] = px[i * 4 + 1] ~/ 2;
+          px[i * 4 + 2] = px[i * 4 + 2] ~/ 2;
+          px[i * 4 + 3] = math.max(px[i * 4 + 3], 140);
+        }
+        await _png('${dir.path}/check_${name}_${m.id}.png', await _image(Rgba(512, 1024, px)));
+      }
+    }
+  }, skip: _env['GARMENT_STEP'] != 'kit' || _out == null);
+}
+
+/// 체스판 거리(8방향 BFS): 집합에서 각 픽셀까지의 거리, `limit`보다 멀면 255.
+Uint8List _distance(bool Function(int i) inSet, int limit) {
+  const w = 512, h = 1024;
+  final d = Uint8List(w * h)..fillRange(0, w * h, 255);
+  var frontier = <int>[];
+  for (var i = 0; i < w * h; i++) {
+    if (inSet(i)) {
+      d[i] = 0;
+      frontier.add(i);
+    }
+  }
+  for (var step = 1; step <= limit && frontier.isNotEmpty; step++) {
+    final next = <int>[];
+    for (final i in frontier) {
+      final x = i % w, y = i ~/ w;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          final j = ny * w + nx;
+          if (d[j] != 255) continue;
+          d[j] = step;
+          next.add(j);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return d;
+}
+
+/// Nano Banana 마스크 편집용 영역(1 = 고쳐도 되는 곳). 512×1024 기준.
+/// - garment: 머리를 뺀 몸에서 24px까지(딱 붙는 옷·보통 옷).
+/// - garment_wide: 70px까지(코트·퍼지는 치마·볼륨 소매). 머리와 그 둘레 6px는 뺌.
+/// - hair: 머리에서 70px까지 + 허리 위 몸 둘레 60px(어깨·등으로 내려오는 머리). 앞모습은 얼굴을 뺌.
+Map<String, Uint8List> _genMasks(Uint8List zones, Mannequin m) {
+  const w = 512, h = 1024;
+  final head = Zone.head.code, neck = Zone.neck.code, torso = Zone.torso.code;
+  final dBody = _distance((i) => zones[i] != 0 && zones[i] != head, 70);
+  final dHead = _distance((i) => zones[i] == head, 70);
+  final dUpper = _distance(
+    (i) =>
+        zones[i] == head || zones[i] == neck || zones[i] == torso || zones[i] == Zone.upperArm.code,
+    60,
+  );
+  // 얼굴: 머리 위끝~턱의 아래 58%부터 턱 끝(chin + 18)까지, 가로 가운데 80% (앞모습만). 머리 구역은 턱 위에서
+  // 끝나므로 구역과 상관없이 자릅니다.
+  var top = h, left = w, right = 0;
+  for (var i = 0; i < w * h; i++) {
+    if (zones[i] != head) continue;
+    top = math.min(top, i ~/ w);
+    left = math.min(left, i % w);
+    right = math.max(right, i % w);
+  }
+  final faceTop = top + ((m.chin - top) * 0.42).round();
+  final cx = (left + right) / 2, faceHalf = (right - left) / 2 * 0.8;
+  final front = m.id.endsWith('front');
+  bool face(int i) =>
+      front && i ~/ w >= faceTop && i ~/ w <= m.chin + 18 && (i % w - cx).abs() <= faceHalf;
+
+  final garment = Uint8List(w * h), wide = Uint8List(w * h), hair = Uint8List(w * h);
+  for (var i = 0; i < w * h; i++) {
+    final y = i ~/ w;
+    // m.chin은 턱 옆선 높이라 턱 끝은 약 16px 아래: 얼굴 폭 안쪽은 chin + 18부터.
+    final jaw = (i % w - cx).abs() <= faceHalf;
+    if (dHead[i] > 6 && y >= m.chin + (jaw ? 18 : 2)) {
+      if (dBody[i] <= 24) garment[i] = 1;
+      if (dBody[i] <= 70) wide[i] = 1;
+    }
+    if (!face(i) && (dHead[i] <= 70 || (y <= m.waist && dUpper[i] <= 60))) hair[i] = 1;
+  }
+  return {'garment': garment, 'garment_wide': wide, 'hair': hair};
+}
+
+/// 0/1 마스크를 1024×2048 흑백(흰색 = 고칠 곳) 그림으로.
+Rgba _mask2x(Uint8List mask) {
+  final px = Uint8List(1024 * 2048 * 4);
+  for (var y = 0; y < 2048; y++) {
+    for (var x = 0; x < 1024; x++) {
+      final v = mask[(y ~/ 2) * 512 + x ~/ 2] == 1 ? 255 : 0;
+      final o = (y * 1024 + x) * 4;
+      px[o] = v;
+      px[o + 1] = v;
+      px[o + 2] = v;
+      px[o + 3] = 255;
+    }
+  }
+  return Rgba(1024, 2048, px);
 }
 
 /// 가림 마스크가 켜진 픽셀을 투명하게 한 베이스(앱이 베이스를 그릴 때와 같게).

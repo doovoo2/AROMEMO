@@ -9,9 +9,11 @@ import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import '../../data/paper_doll_manifest.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
+import '../../widgets/paper_doll_avatar.dart';
 import '../../widgets/signature_watercolor_avatar.dart';
 import '../../widgets/sub_page.dart';
 import '../../widgets/surface_card.dart';
@@ -47,7 +49,7 @@ enum _WcTab {
   outfits('스타일', 'Style', Icons.checkroom_rounded),
   hairstyle('헤어', 'Hair', Icons.content_cut_rounded),
   outfitColor('의상 컬러', 'Outfit color', Icons.palette_outlined),
-  hairColor('헤어 컬러', 'Hair color', Icons.face_retouching_natural_rounded);
+  hairColor('헤어·피부', 'Hair & skin', Icons.face_retouching_natural_rounded);
 
   const _WcTab(this.labelKo, this.labelEn, this.icon);
   final String labelKo;
@@ -63,7 +65,6 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
   BodyView _view = BodyView.front;
   _WcTab _wcTab = _WcTab.outfits;
   final Set<WcStyleCategory> _precachedCategories = {};
-  bool _precachedHairs = false;
   late final AnimationController _idle = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
@@ -86,21 +87,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     );
   }
 
+  /// 카테고리를 처음 열 때 앞쪽 몇 벌의 레이어를 미리 풀어 둡니다(종이인형 레이어 캐시).
   void _precacheCategory(WcStyleCategory cat) {
     if (!_precachedCategories.add(cat)) return;
-    for (final s in SignatureWatercolorLayerSet.forCategory(cat)) {
-      precacheImage(AssetImage(s.baseFront), context);
-      precacheImage(AssetImage(s.baseBack), context);
-    }
-  }
-
-  void _precacheHairs() {
-    if (_precachedHairs) return;
-    _precachedHairs = true;
-    for (final h in WcHairstyle.all) {
-      precacheImage(AssetImage(h.frontOver), context);
-      precacheImage(AssetImage(h.frontBehind), context);
-      precacheImage(AssetImage(h.back), context);
+    for (final p in WcStylePreset.forCategory(cat).take(4)) {
+      PaperDollSprite.precache(p.toPreviewAvatar().copyWith(skinTone: _draft.skinTone), width: 96);
     }
   }
 
@@ -150,7 +141,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final legacyPreset = set == SignatureWatercolorLayerSet.lavender
         ? AvatarPreset.lavenderMist
         : AvatarPreset.roseBlossom;
-    final isMalePreset = stylePreset.category.isMale;
+    final genderChanged = stylePreset.category.isMale != WcStylePreset.of(_draft).category.isMale;
     _update(
       _draft.copyWith(
         style: AvatarStyle.watercolor,
@@ -159,22 +150,20 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
         outfit: set.outfitKey,
         topColor: stylePreset.topColor,
         bottomColor: stylePreset.bottomColor,
-        hairColor: (isMalePreset || _draft.wcHairId == null)
+        hairColor: (genderChanged || _draft.wcHairId == null)
             ? stylePreset.hairColor
             : _draft.hairColor,
         wcStyleId: stylePreset.id,
-        wcHairId: isMalePreset ? null : _draft.wcHairId,
+        wcHairId: genderChanged ? null : _draft.wcHairId,
       ),
     );
   }
 
   void _selectHairstyle(String? hairId) {
-    _precacheHairs();
-    final set = SignatureWatercolorLayerSet.of(_draft);
     _update(
       _draft.copyWith(
         wcHairId: hairId,
-        hairColor: hairId == null ? set.defaultHairColor : _draft.hairColor,
+        hairColor: hairId == null ? WcStylePreset.of(_draft).hairColor : _draft.hairColor,
       ),
     );
   }
@@ -183,15 +172,13 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final r = math.Random();
     final pool = WcStylePreset.all.where((p) => p.category.isMale == _category.isMale).toList();
     final pick = pool[r.nextInt(pool.length)];
-    final hairPick = pick.category.isMale
-        ? null
-        : WcHairstyle.all[r.nextInt(WcHairstyle.all.length)];
+    final hairs = WcHairstyle.forGender(male: pick.category.isMale);
+    final hairPick = hairs[r.nextInt(hairs.length)];
     final set = pick.layerSet;
     final legacyPreset = set == SignatureWatercolorLayerSet.lavender
         ? AvatarPreset.lavenderMist
         : AvatarPreset.roseBlossom;
     _precacheCategory(pick.category);
-    if (!pick.category.isMale) _precacheHairs();
     HapticFeedback.selectionClick();
     setState(() {
       _category = pick.category;
@@ -205,7 +192,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
           bottomColor: pick.bottomColor,
           hairColor: r.nextInt(avatarHairColors.length),
           wcStyleId: pick.id,
-          wcHairId: hairPick?.id,
+          wcHairId: hairPick.id,
         ),
       );
     });
@@ -263,6 +250,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final activePreset = WcStylePreset.of(_draft);
     final activeSet = activePreset.layerSet;
     final activeHair = WcHairstyle.byId(_draft.wcHairId);
+    final hairList = WcHairstyle.forGender(male: _category.isMale);
+    final doll = dollGarments[PaperDollSpec.of(_draft, BodyView.front).garment]!;
+    final topFixed = doll.front.fixedTop && doll.back.fixedTop;
+    final bottomFixed = doll.front.fixedBottom && doll.back.fixedBottom;
+    final onePiece = !doll.front.bottom && !doll.back.bottom;
     final categoryPresets = WcStylePreset.forCategory(_category);
 
     return SubPage(
@@ -332,7 +324,6 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 accent: uiAccent,
                                 onTap: () {
                                   HapticFeedback.selectionClick();
-                                  if (_WcTab.values[i] == _WcTab.hairstyle) _precacheHairs();
                                   setState(() => _wcTab = _WcTab.values[i]);
                                 },
                               ),
@@ -397,6 +388,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     return _WcPresetCard(
                                       preset: preset,
                                       activeHairId: _draft.wcHairId,
+                                      skinTone: _draft.skinTone,
                                       selected: activePreset.id == preset.id,
                                       accent: uiAccent,
                                       onTap: () => _selectStylePreset(preset),
@@ -413,13 +405,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      _category.isMale
-                                          ? tr('남성 댄디 헤어 · 기본컷', "Men's dandy hair · basic cut")
-                                          : tr(
-                                              '헤어스타일 · ${WcHairstyle.all.length + 1}종',
-                                              'Hairstyles · ${WcHairstyle.all.length + 1}',
-                                              'ヘアスタイル · ${WcHairstyle.all.length + 1}種',
-                                            ),
+                                      tr(
+                                        '헤어스타일 · ${hairList.length}종',
+                                        'Hairstyles · ${hairList.length}',
+                                        'ヘアスタイル · ${hairList.length}種',
+                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.labelLarge?.copyWith(
@@ -429,9 +419,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    _category.isMale
-                                        ? tr('컬러 탭에서 염색 가능', 'Dye it in the Color tab')
-                                        : tr('전 의상 조합', 'Works with every outfit'),
+                                    tr('전 의상 조합', 'Works with every outfit'),
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
                                     ),
@@ -444,11 +432,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                   key: PageStorageKey('wc-hairs-list-${_category.isMale}'),
                                   scrollDirection: Axis.horizontal,
                                   physics: const BouncingScrollPhysics(),
-                                  itemCount: _category.isMale ? 1 : WcHairstyle.all.length + 1,
+                                  itemCount: hairList.length + 1,
                                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                                   itemBuilder: (context, i) {
                                     final isOrig = i == 0;
-                                    final hair = isOrig ? null : WcHairstyle.all[i - 1];
+                                    final hair = isOrig ? null : hairList[i - 1];
                                     final selected = isOrig
                                         ? _draft.wcHairId == null
                                         : _draft.wcHairId == hair!.id;
@@ -497,24 +485,53 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 8),
-                                SwatchPicker(
-                                  colors: avatarOutfitColors,
-                                  index: _draft.topColor,
-                                  onChanged: (i) => _update(_draft.copyWith(topColor: i)),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  tr('하의 · 포인트 컬러', 'Bottom · accent color'),
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                                if (topFixed)
+                                  _ColorNote(
+                                    tr(
+                                      '무늬가 있는 옷이라 원래 색으로 입어요',
+                                      'This piece has a pattern, so it keeps its original colors',
+                                      '柄のある服なので元の色のまま着ます',
+                                    ),
+                                  )
+                                else
+                                  SwatchPicker(
+                                    colors: avatarOutfitColors,
+                                    index: _draft.topColor,
+                                    onChanged: (i) => _update(_draft.copyWith(topColor: i)),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                SwatchPicker(
-                                  colors: avatarOutfitColors,
-                                  index: _draft.bottomColor,
-                                  onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
-                                ),
+                                if (!onePiece) ...[
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    tr('하의 · 포인트 컬러', 'Bottom · accent color'),
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (bottomFixed)
+                                    _ColorNote(
+                                      tr(
+                                        '무늬가 있는 옷이라 원래 색으로 입어요',
+                                        'This piece has a pattern, so it keeps its original colors',
+                                        '柄のある服なので元の色のまま着ます',
+                                      ),
+                                    )
+                                  else
+                                    SwatchPicker(
+                                      colors: avatarOutfitColors,
+                                      index: _draft.bottomColor,
+                                      onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
+                                    ),
+                                ] else ...[
+                                  const SizedBox(height: 10),
+                                  _ColorNote(
+                                    tr(
+                                      '한 벌로 이어진 옷이라 위 색 하나로 바뀌어요',
+                                      'This is a one-piece, so the color above changes all of it',
+                                      'ひと続きの服なので上の色ひとつで変わります',
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -523,6 +540,21 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Text(
+                                  tr('피부톤', 'Skin tone', '肌の色'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SwatchPicker(
+                                  colors: [for (final t in DollTone.values) t.swatch],
+                                  index: DollTone.of(_draft.skinTone).index,
+                                  onChanged: (i) => _update(
+                                    _draft.copyWith(skinTone: DollTone.values[i].skinTone),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
                                 Row(
                                   children: [
                                     Text(
@@ -534,11 +566,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     const Spacer(),
                                     GestureDetector(
                                       onTap: () => _update(
-                                        _draft.copyWith(
-                                          hairColor: activeHair == null
-                                              ? activeSet.defaultHairColor
-                                              : WcHairstyle.defaultColorIndex,
-                                        ),
+                                        _draft.copyWith(hairColor: activePreset.hairColor),
                                       ),
                                       child: Text(
                                         tr('원본 색', 'Original'),
@@ -559,8 +587,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 const SizedBox(height: 12),
                                 Text(
                                   tr(
-                                    '현재 조합: ${activePreset.label} · ${activeHair?.label ?? '기본 헤어'}',
-                                    "Current look: ${activePreset.label} · ${activeHair?.label ?? 'Basic hair'}",
+                                    '현재 조합: ${activePreset.label} · ${_hairName(_draft)}',
+                                    "Current look: ${activePreset.label} · ${_hairName(_draft)}",
                                   ),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -844,10 +872,7 @@ class _LiveStudioStage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            tr(
-                              '✂️ ${activeHair?.label ?? '기본 헤어'}',
-                              "✂️ ${activeHair?.label ?? 'Basic hair'}",
-                            ),
+                            tr('✂️ ${_hairName(draft)}', "✂️ ${_hairName(draft)}"),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1039,6 +1064,7 @@ class _WcPresetCard extends StatelessWidget {
   const _WcPresetCard({
     required this.preset,
     required this.activeHairId,
+    required this.skinTone,
     required this.selected,
     required this.accent,
     required this.onTap,
@@ -1046,6 +1072,7 @@ class _WcPresetCard extends StatelessWidget {
 
   final WcStylePreset preset;
   final String? activeHairId;
+  final int skinTone;
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
@@ -1053,7 +1080,9 @@ class _WcPresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final preview = preset.toPreviewAvatar(overrideHairId: activeHairId);
+    final preview = preset
+        .toPreviewAvatar(overrideHairId: activeHairId)
+        .copyWith(skinTone: skinTone);
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
@@ -1151,7 +1180,7 @@ class _WcHairCard extends StatelessWidget {
               height: 24,
               child: Center(
                 child: Text(
-                  hair?.label ?? tr('기본 헤어', 'Basic hair'),
+                  hair?.label ?? _hairName(draft.copyWith(wcHairId: null)),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -1169,4 +1198,30 @@ class _WcHairCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 색을 고를 수 없을 때 보여 주는 짧은 안내.
+class _ColorNote extends StatelessWidget {
+  const _ColorNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+      ),
+    );
+  }
+}
+
+/// 지금 헤어 이름. 룩의 기본 헤어면 "기본 · 이름"(민머리 베이스라 기본 헤어도 실제 스타일 중 하나).
+String _hairName(Avatar a) {
+  final chosen = WcHairstyle.byId(a.wcHairId);
+  if (chosen != null) return chosen.label;
+  final d = WcHairstyle.byId(PaperDollSpec.of(a, BodyView.front).hair)?.label ?? '';
+  return tr('기본 · $d', 'Default · $d', 'デフォルト · $d');
 }

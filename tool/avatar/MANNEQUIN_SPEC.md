@@ -225,3 +225,46 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - 맨살 삐져나옴 38: 대부분 40~150px로 치마 밑단 모서리·샌들 끈 사이.
 - 흰 테두리 7: 흰 옷 외곽.
 결과는 아직 작업 폴더(`D:\ComfyUI_dl\garment_all`)에만 있습니다.
+
+## 10. 앱 종이인형 렌더러 (2026-12-10)
+
+앱 아바타는 예전의 "의상마다 몸까지 그려진 한 장" 방식에서 **피부톤 베이스 + 의상 + 헤어를 겹치는 종이인형 방식**으로 바뀌었습니다.
+
+에셋은 [build_doll_assets.py](build_doll_assets.py)로 만듭니다.
+- 손실 없는 WebP로, 위치는 `assets/avatars/doll/`, 크기는 22.9MB입니다(예전 `wc/`·`hairs/`는 58MB였고 지웠습니다).
+- 목록 코드 `lib/data/paper_doll_manifest.dart`도 같이 만듭니다. 내용은 의상별 레이어 유무, 원피스·무늬 판정, 앞뒤 색 맞춤, 기본 헤어, 헤어 목록입니다.
+- `bases/<tone>_<gender>_<view>.webp`: tone은 western, asian, black입니다. 앱의 피부색 6단계를 가장 가까운 베이스로 맞춥니다(0 → western, 1~3 → asian, 4~5 → black).
+- `garments/<id>_<view>[_top|_bottom|_hide].webp`
+- `hairs/<female|male>/<id>_<front_over|front_behind|back>[_mask].webp`: 남녀 마네킹에 따로 맞춘 15종입니다.
+
+렌더러는 `lib/widgets/paper_doll_avatar.dart`입니다(`SignatureWatercolorSprite`가 이것을 씁니다).
+- **그리는 순서**
+  - 앞모습: 뒤로 흐르는 머리 → 베이스(가림 마스크로 신발 옆 발을 지우고, 옷 아래 옅은 그림자를 맨살 위에만) → 의상 → 상의·하의 색 → 앞머리
+  - 뒷모습: 베이스 → 의상 → 색 → 뒷머리
+- **색 바꾸기**: 회색 명도 레이어의 평균 밝기를 고른 색에 맞춥니다.
+  - 어두운 곳은 같은 비율로 어둡게 합니다.
+  - 밝은 곳은 흰색 쪽으로 올리는데, 어두운 색일수록 덜 올립니다.
+  - 썸네일은 작게 디코딩하고, 레이어는 최근 64개까지 기억합니다.
+- **헤어는 늘 고른 색으로 물들입니다.** 원본 그림은 앞뒤 머리색이 조금씩 달라서(앞은 회갈색, 뒤는 주황빛) 그대로 쓰면 돌려 볼 때 색이 바뀝니다.
+- **기본 헤어**는 다음 순서로 정합니다: 고른 헤어 → 룩의 짝 헤어 → 의상의 기본 헤어 → `dollDefaultHairs` → 남 `leaf_short` / 여 `layered_ccurl`.
+  - `dollDefaultHairs`는 예전 그림을 눈으로 보고 정했습니다(`HAIR_OVERRIDES`).
+- **편집기**
+  - 헤어 15종(남성도 전부)을 고를 수 있습니다.
+  - "헤어·피부" 탭에 피부톤 3종이 있습니다.
+  - 무늬 옷이나 원피스는 색 고르기 대신 안내 문구를 보여 줍니다.
+
+### 앞뒤가 다르게 그려진 예전 의상
+55벌을 앞뒤로 놓고 확인한 결과입니다.
+- **색만 다른 10벌**: 뒷모습의 해당 부분을 앞모습 평균 색으로 물들입니다(`UNIFY` → `unifyTop/unifyBottom`).
+  - ath_golf_mini, ath_tennis, blazer, boy_denim_knee, date_burgundy_tweed, gst_lace, masc_shirt, masc_varsity, masc_trench, off_silk
+  - date_trench_mini는 뒷모습에서 코트가 치마를 덮고 있어서 뺐습니다.
+- **디자인 자체가 다른 6벌**: 색으로는 맞출 수 없어 **뒷모습을 다시 그려야** 합니다([NANO_BANANA_GUIDE.md](NANO_BANANA_GUIDE.md) 4-2, 앞모습을 참고 그림으로).
+
+  | 의상 | 앞모습 | 뒷모습 |
+  | --- | --- | --- |
+  | ath_ballet_mini | 크림 랩 상의, 핑크 치마 | 하늘색 상의, 회색 치마 |
+  | ath_jogger | 회색 조거 세트 | 하늘색 재킷, 크림 바지 |
+  | ath_pilates | 라벤더 세트 | 핑크 랩 상의, 갈색 플레어 바지 |
+  | date_chiffon_mini | 핑크 랩 원피스 | 모브 티어드 튜브 원피스 |
+  | lavender | 블라우스와 치마 | 등 파인 드레이프 원피스 |
+  | masc_cargo | 그린 가디건, 베이지 바지 | 검정 재킷, 그린 카고 |

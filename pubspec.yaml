@@ -73,8 +73,10 @@ flutter:
     - assets/app_icon.png
     - assets/notes/
     - assets/avatars/
-    - assets/avatars/wc/
-    - assets/avatars/hairs/
+    - assets/avatars/doll/bases/
+    - assets/avatars/doll/garments/
+    - assets/avatars/doll/hairs/female/
+    - assets/avatars/doll/hairs/male/
     - assets/bottles/
     - assets/scenes/
     - assets/accords/

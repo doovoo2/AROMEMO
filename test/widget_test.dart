@@ -8,6 +8,7 @@ import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/notes.dart';
+import 'package:fragrance_diary/data/paper_doll_manifest.dart';
 import 'package:fragrance_diary/data/record_tags.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/spray_guide.dart';
@@ -20,6 +21,7 @@ import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/record/spray_effect.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
+import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
 import 'package:fragrance_diary/widgets/perfume_image.dart';
 import 'package:fragrance_diary/widgets/diary_scene_view.dart';
 import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
@@ -309,7 +311,7 @@ void main() {
       expect(find.text('체형'), findsNothing);
       expect(find.text('액세서리'), findsNothing);
 
-      // 5대 스타일 카테고리 & 4개 하단 독 탭(스타일·헤어·의상 컬러·헤어 컬러) 확인
+      // 5대 스타일 카테고리 & 4개 하단 독 탭(스타일·헤어·의상 컬러·헤어·피부) 확인
       expect(find.text('페미닌'), findsOneWidget);
       expect(find.text('출근룩'), findsOneWidget);
       expect(find.text('애슬레저'), findsOneWidget);
@@ -318,9 +320,9 @@ void main() {
       expect(find.text('스타일'), findsOneWidget);
       expect(find.text('헤어'), findsOneWidget);
       expect(find.text('의상 컬러'), findsOneWidget);
-      expect(find.text('헤어 컬러'), findsOneWidget);
+      expect(find.text('헤어·피부'), findsOneWidget);
 
-      // 출근룩·데이트룩 전환 + 헤어 탭에서 나노바나나 10종 헤어 선택 테스트
+      // 출근룩·데이트룩 전환 + 헤어 탭에서 15종 헤어 선택 + 피부톤 탭
       await tester.tap(find.text('출근룩'));
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.textContaining('출근룩 · 20종'), findsOneWidget);
@@ -331,20 +333,24 @@ void main() {
 
       await tester.tap(find.text('헤어'));
       await tester.pump(const Duration(milliseconds: 250));
-      expect(find.text('헤어스타일 · 11종'), findsOneWidget);
+      expect(find.text('헤어스타일 · 15종'), findsOneWidget);
       expect(find.text('긴 생머리'), findsOneWidget);
       expect(find.text('긴 S컬'), findsOneWidget);
 
       await tester.tap(find.text('긴 S컬'));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('✂️ 긴 S컬'), findsOneWidget);
+
+      await tester.tap(find.text('헤어·피부'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('피부톤'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     test('나노바나나 55종 실루엣(여성 6카테고리 120룩·남성 12룩)·10종 헤어·수채화 배경 14종·98개 브랜드 1,017종 향수 에셋이 모두 존재한다', () {
       expect(SignatureWatercolorLayerSet.all.length, 55);
       expect(WcStylePreset.all.length, 132);
-      expect(WcHairstyle.all.length, 10);
+      expect(WcHairstyle.all.length, 15);
       expect(WcStyleCategory.femaleCategories.length, 6);
       expect(sampleCatalog.length, 1017);
       expect(sampleCatalog.map((p) => p.id).toSet().length, 1017);
@@ -365,32 +371,43 @@ void main() {
         maleTotal += list.length;
       }
       expect(maleTotal, 12);
+      // 종이인형 에셋: 의상마다 앞뒤 그림과 목록에 적힌 레이어가 있고, 헤어 15종이 남녀 모두 있어야 합니다.
+      expect(dollGarments.length, SignatureWatercolorLayerSet.all.length);
       for (final s in SignatureWatercolorLayerSet.all) {
-        for (final path in [
-          s.baseFront,
-          s.baseBack,
-          s.slickFor(BodyView.front),
-          s.slickFor(BodyView.back),
-          s.topFront,
-          s.topBack,
-          s.bottomFront,
-          s.bottomBack,
-          s.hairFront,
-          s.hairBack,
-        ]) {
-          expect(File(path).existsSync(), isTrue, reason: path);
+        expect(dollGarments.containsKey(s.id), isTrue, reason: s.id);
+        expect(dollGarments[s.id]!.male, s.silhouette == AvatarSilhouette.masculine, reason: s.id);
+      }
+      const dir = 'assets/avatars/doll';
+      for (final MapEntry(key: id, value: g) in dollGarments.entries) {
+        for (final (v, layers) in [('front', g.front), ('back', g.back)]) {
+          final paths = [
+            '$dir/garments/${id}_$v.webp',
+            if (layers.top) '$dir/garments/${id}_${v}_top.webp',
+            if (layers.bottom) '$dir/garments/${id}_${v}_bottom.webp',
+            if (layers.hide) '$dir/garments/${id}_${v}_hide.webp',
+          ];
+          for (final path in paths) {
+            expect(File(path).existsSync(), isTrue, reason: path);
+          }
         }
       }
-      for (final h in WcHairstyle.all) {
-        for (final path in [
-          h.frontOver,
-          h.frontOverMask,
-          h.frontBehind,
-          h.frontBehindMask,
-          h.back,
-          h.backMask,
-        ]) {
-          expect(File(path).existsSync(), isTrue, reason: path);
+      for (final tone in DollTone.values) {
+        for (final g in ['female', 'male']) {
+          for (final v in ['front', 'back']) {
+            final path = '$dir/bases/${tone.file}_${g}_$v.webp';
+            expect(File(path).existsSync(), isTrue, reason: path);
+          }
+        }
+      }
+      expect(dollHairsFemale.toSet(), {for (final h in WcHairstyle.all) h.id});
+      expect(dollHairsMale.toSet(), {for (final h in WcHairstyle.all) h.id});
+      expect(WcHairstyle.forMale.toSet(), WcHairstyle.all.toSet());
+      for (final g in ['female', 'male']) {
+        for (final h in WcHairstyle.all) {
+          for (final part in ['front_over', 'back']) {
+            final path = '$dir/hairs/$g/${h.id}_${part}_mask.webp';
+            expect(File(path).existsSync(), isTrue, reason: path);
+          }
         }
       }
       for (final p in sampleCatalog) {
