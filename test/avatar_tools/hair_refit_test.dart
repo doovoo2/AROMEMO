@@ -128,6 +128,7 @@ class _Fix {
 
 _Fix _fit(Rgba hair, Rgba bald, Mannequin m, {required bool fillGaps}) {
   final px = Uint8List.fromList(hair.bytes);
+  _dropWhiteChunks(px);
   var despilled = 0;
   final filledPx = <int>{};
   // ② 테두리 색 고치기
@@ -412,6 +413,85 @@ void main() {
       }
     }
   }, skip: _env['HAIR_STEP'] != 'tex_compose' || _out == null);
+
+  // ── 최종본: 스타일·성별·레이어마다 결 입힌 후보 중 하나를 고르고(올리브 기운이 가장 적고 주변 머리와
+  // 색이 가장 가까운 것), 가장자리를 한 번 더 정리해 <HAIR_OUT>/final/<성별>/hairs/<id>_<레이어>.png로.
+  // 이 폴더는 AVATAR_ASSET_ROOT로 에셋 검사기에 그대로 넣을 수 있습니다.
+  test('최종본 고르기', () async {
+    final out = Directory(_out!);
+    final report = StringBuffer();
+    for (final f in Directory(out.path).listSync().whereType<File>()) {
+      final name = f.uri.pathSegments.last;
+      final m = RegExp(r'^(.+)_(female|male)_(front_behind|front_over|back)\.png$')
+          .firstMatch(name);
+      if (m == null) continue;
+      final (id, gender, layer) = (m[1]!, m[2]!, m[3]!);
+      final stem = '${id}_${gender}_$layer';
+      var pick = await _read(f.path);
+      var chosen = '메우기만';
+      final fillFile = File('${out.path}/fill/$stem.png');
+      if (fillFile.existsSync()) {
+        final region = _texRegion(await _read(fillFile.path), pick);
+        double? best;
+        for (final seed in ['101', '102']) {
+          final c = File('${out.path}/textured/${stem}_s$seed.png');
+          if (!c.existsSync()) continue;
+          final img = await _read(c.path);
+          final score = _pickScore(img, region);
+          if (best == null || score < best) {
+            best = score;
+            pick = img;
+            chosen = 's$seed';
+          }
+        }
+      }
+      final mannequin = Mannequin.of(male: gender == 'male', back: layer == 'back');
+      final bald = await _read('tool/avatar/mannequin/bald_${mannequin.id}.png');
+      final cleaned = _fit(pick, bald, mannequin, fillGaps: false).result;
+      final dir = Directory('${out.path}/final/$gender/hairs')..createSync(recursive: true);
+      await _png('${dir.path}/${id}_$layer.png', await _image(cleaned));
+      await _png('${dir.path}/${id}_${layer}_mask.png', await _image(_grayMask(cleaned)));
+      if (layer != 'front_behind') report.writeln('$stem: $chosen');
+    }
+    // ignore: avoid_print
+    print(report);
+  }, skip: _env['HAIR_STEP'] != 'final' || _out == null);
+}
+
+/// 후보 점수(낮을수록 좋음): 결 입힌 자리의 올리브 기운 픽셀 수 × 3 + 둘레 머리카락과의 평균 색 차이.
+double _pickScore(Rgba img, Set<int> region) {
+  var olive = 0;
+  final inner = [0.0, 0.0, 0.0];
+  for (final i in region) {
+    final r = img.bytes[i * 4], g = img.bytes[i * 4 + 1], b = img.bytes[i * 4 + 2];
+    if (_greenish(r, g, b)) olive++;
+    inner[0] += r;
+    inner[1] += g;
+    inner[2] += b;
+  }
+  // 둘레: 자리에서 4~8px 떨어진 머리카락
+  final ring = [0.0, 0.0, 0.0];
+  var n = 0;
+  for (final i in region) {
+    final x = i % 512, y = i ~/ 512;
+    for (final (dx, dy) in [(-6, 0), (6, 0), (0, -6)]) {
+      final nx = x + dx, ny = y + dy;
+      if (nx < 0 || nx >= 512 || ny < 0 || ny >= 1024) continue;
+      final j = ny * 512 + nx;
+      if (region.contains(j) || img.bytes[j * 4 + 3] < 250) continue;
+      ring[0] += img.bytes[j * 4];
+      ring[1] += img.bytes[j * 4 + 1];
+      ring[2] += img.bytes[j * 4 + 2];
+      n++;
+    }
+  }
+  var diff = 0.0;
+  if (n > 0 && region.isNotEmpty) {
+    for (var k = 0; k < 3; k++) {
+      diff += (inner[k] / region.length - ring[k] / n).abs();
+    }
+  }
+  return olive * 3 + diff;
 }
 
 /// 결을 입힐 자리: 메운 픽셀을 3px 넓히되 헤어가 있는 곳만(얼굴로 번지지 않게).
@@ -464,4 +544,48 @@ Future<ui.Image> _scale(ui.Image src, Rect from, int w, int h, {bool white = tru
     Paint()..filterQuality = FilterQuality.high,
   );
   return rec.endRecording().toImage(w, h);
+}
+
+/// 헤어 파일에 남아 있는 흰 조각(예전 그림의 속옷 등)을 지웁니다. 머리카락과 이어져 있어도
+/// 흰 픽셀끼리 이어진 덩어리가 300px 이상이면 머리 하이라이트가 아니라 조각으로 보고 지우고,
+/// 그 둘레 3px 안의 채도 낮은 회색 윤곽선도 함께 지웁니다.
+void _dropWhiteChunks(Uint8List px) {
+  bool white(int i) =>
+      px[i * 4 + 3] > 20 && 0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2] > 215;
+  final seen = Uint8List(512 * 1024);
+  final drop = <int>[];
+  for (var start = 0; start < 512 * 1024; start++) {
+    if (seen[start] == 1 || !white(start)) continue;
+    final comp = <int>[start];
+    seen[start] = 1;
+    for (var k = 0; k < comp.length; k++) {
+      final x = comp[k] % 512, y = comp[k] ~/ 512;
+      for (final (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+        if (nx < 0 || nx >= 512 || ny < 0 || ny >= 1024) continue;
+        final j = ny * 512 + nx;
+        if (seen[j] == 1 || !white(j)) continue;
+        seen[j] = 1;
+        comp.add(j);
+      }
+    }
+    if (comp.length >= 300) drop.addAll(comp);
+  }
+  final rim = <int>{};
+  for (final i in drop) {
+    final x = i % 512, y = i ~/ 512;
+    for (var dy = -3; dy <= 3; dy++) {
+      for (var dx = -3; dx <= 3; dx++) {
+        final nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= 512 || ny < 0 || ny >= 1024) continue;
+        final j = ny * 512 + nx;
+        final r = px[j * 4], g = px[j * 4 + 1], b = px[j * 4 + 2];
+        final hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        if (hi - lo < 30) rim.add(j);
+      }
+    }
+  }
+  for (final i in [...drop, ...rim]) {
+    px.fillRange(i * 4, i * 4 + 4, 0);
+  }
 }

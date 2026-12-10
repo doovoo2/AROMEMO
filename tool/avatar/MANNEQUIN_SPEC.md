@@ -102,3 +102,13 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 
 `ui.ImageDescriptor.raw`는 픽셀을 미리 곱한(premultiplied) 값으로 받습니다. 곧은 값을 그대로 넘겨서 반투명 픽셀이 1/알파 배 밝게 저장되고 있었습니다(예: (100,50,20,a128) → (199,100,40)). 헤어 가장자리의 흰 후광이 이 때문이었습니다.
 `premultiplied()`(avatar_checks.dart)를 모든 쓰기 도구에 넣었고, 민머리 마네킹 4장(ComfyUI 결과에서 다시 합성 + 반투명 흰 가장자리 정리)과 피부톤 베이스 12장을 다시 만들었습니다. 목 아래 윤곽은 여전히 원본과 0px 차이입니다.
+
+### 최종본 (2026-12-10)
+
+`HAIR_STEP=final HAIR_OUT=<결과> flutter test test/avatar_tools/hair_refit_test.dart --plain-name "최종본 고르기"`
+→ `<결과>/final/<female|male>/hairs/<id>_<레이어>.png`(+ `_mask.png`). 이 폴더를 `AVATAR_ASSET_ROOT`로 에셋 검사기에 바로 넣을 수 있습니다.
+
+- 후보 고르기: 결 입힌 후보 2장 중 올리브 기운 픽셀이 적고 둘레 머리와 색이 가까운 것(점수 = 올리브 × 3 + 평균 색 차이).
+- 흰 조각 지우기: 흰 픽셀끼리 이어진 덩어리가 300px 이상이면 머리카락이 아닌 조각(예전 그림의 속옷)으로 보고, 둘레 3px의 회색 윤곽선과 함께 지움. 테두리 정리보다 먼저 해야 함(먼저 정리하면 흰 조각이 머리색 줄무늬로 바뀌어 남음).
+- 다시 만드는 순서: 맞추기 → (ComfyUI 결 생성은 메운 자리가 같으면 재사용) → `tex_compose` → `final`.
+- 검사 결과: 남녀 각 45개 중 탈락은 뒷모습 6개(half_up, high_ponytail, hush_medium, layered_ccurl, long_straight, twin_braids)뿐. 이유는 모두 "가장자리에 닿음": 예전 그림이 머리 꼭대기를 캔버스 맨 위에서 잘라 그렸습니다. 원본 문제라 다시 그려야 합니다. (여자용 묶음의 "두피 덜 덮음 남" 12건은 남자 마네킹에 대본 값이라 해당 없음.)
