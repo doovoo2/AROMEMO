@@ -336,6 +336,11 @@ void main() {
           if (f.path.endsWith('_front_over.png'))
             f.uri.pathSegments.last.replaceAll('_front_over.png', ''),
       }.toList()..sort();
+      // 두피: 민머리 기준 마네킹의 이마선(뒷모습은 귀 높이) 위 머리 픽셀.
+      final bald = {
+        for (final m in Mannequin.all) m.id: await _read('tool/avatar/mannequin/bald_${m.id}.png'),
+      };
+      final scalps = {for (final m in Mannequin.all) m.id: scalpPixels(bald[m.id]!, m)};
       for (final id in hairIds) {
         for (final layer in ['front_behind', 'front_over', 'back']) {
           final img = await load('$root/hairs/${id}_$layer.png');
@@ -376,15 +381,36 @@ void main() {
               issues.add('색 바꾸기 마스크가 헤어와 다름(겹침 ${(iou * 100).toStringAsFixed(0)}%)');
             }
           }
+          // 두피 덮임: 앞모습은 머리 위에 그려지는 front_over만, 뒷모습은 back. 헤어는 남녀 공용이라 둘 다 잽니다.
+          final scalpHits = <(int, int)>[];
+          if (layer != 'front_behind') {
+            final view = layer == 'back' ? 'back' : 'front';
+            final parts = <String>[];
+            for (final gender in ['female', 'male']) {
+              final px = scalps['${gender}_$view']!;
+              var covered = 0;
+              for (final i in px) {
+                final x = i % img.width, y = i ~/ img.width;
+                if (img.on(x, y)) {
+                  covered++;
+                } else if (gender == 'female') {
+                  scalpHits.add((x, y));
+                }
+              }
+              final ratio = covered / px.length;
+              if (ratio < scalpCoverageMin) {
+                parts.add('${gender == 'female' ? '여' : '남'} ${(ratio * 100).toStringAsFixed(0)}%');
+              }
+            }
+            if (parts.isNotEmpty) issues.add('두피 덜 덮음 ${parts.join(' · ')}');
+          }
           report.add('헤어', '$id ($layer)', issues);
           if (issues.isNotEmpty) {
-            final base = await load(
-              '$root/bases/female_asian_${layer == 'back' ? 'back' : 'front'}.png',
-            );
+            final base = bald['female_${layer == 'back' ? 'back' : 'front'}'];
             await _overlay(
               '${overlays.path}/hair_${id}_$layer.png',
               [?base, img],
-              red: spillHits,
+              red: [...spillHits, ...scalpHits],
               blue: rimHits,
             );
           }

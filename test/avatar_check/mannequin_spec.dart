@@ -283,3 +283,24 @@ const garmentCovers = <String, Set<Zone>>{
 
 /// 덮임 판정 기준: 선언한 구역을 이 비율 이상 덮어야 합격.
 const zoneCoverageMin = 0.995;
+
+/// 헤어가 덮어야 하는 두피의 아래 끝(y). 앞모습은 이마선, 뒷모습은 귀 높이쯤.
+/// 이 위의 민머리(`tool/avatar/mannequin/bald_*.png`) 머리 픽셀은 어떤 헤어든 덮어야 합니다.
+int scalpBottom(Mannequin m) => switch (m.id) {
+  'female_front' => 80,
+  'male_front' => 88,
+  _ => m.chin - 25,
+};
+
+/// 두피 픽셀(민머리 마네킹 기준, 가장자리 2px 안쪽).
+List<int> scalpPixels(Rgba bald, Mannequin m) {
+  final zones = zoneMap(bald, m);
+  final bottom = scalpBottom(m);
+  return [
+    for (final i in zonePixels(zones, bald.width, Zone.head, inset: 2))
+      if (i ~/ bald.width < bottom) i,
+  ];
+}
+
+/// 헤어가 두피를 덮어야 하는 비율.
+const scalpCoverageMin = 0.97;
