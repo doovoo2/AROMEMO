@@ -95,6 +95,7 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - 테두리 정리: 초록·올리브 번짐(색상 방향 (g−b)/(r−b) > 0.66)과, 반투명 가장자리의 옅은 금빛·흰 후광을 바로 안쪽 머리카락 색으로(투명도 유지).
 - 결과: 예전 헤어 15종 × 남녀 × 앞·뒤 60개 모두 두피 100% 덮음.
 - 남은 점: 남자 이마의 메운 자리가 네모난 카키색 덩어리로 보이는 곳이 있습니다(특히 low_bun). 메운 자리에 머리 결을 입히는 처리(낮은 강도의 생성)가 필요합니다. 아직 앱 에셋으로 옮기지 않았습니다.
+- 결 입히기(같은 날): 메운 자리(+3px, 헤어 안쪽만)에 ComfyUI로 머리카락 결을 강도 0.5로 입힘(`HAIR_STEP=tex_prep` → `mannequin_inpaint.py <HAIR_OUT>/tex 2` → `HAIR_STEP=tex_compose`). 34곳 × 후보 2. 남자 이마의 네모 덩어리는 머리 결로 바뀜(low_bun이 가장 좋아짐). 일부 앞머리 끝(french_bob, twin_braids)에 옅은 올리브 자국이 남음. 스타일별 후보 고르기와 앱 에셋 반영은 아직.
 - ComfyUI 인페인트(강도 1)로 틈을 메우는 시험은 주변이 흰 배경뿐인 좁은 틈을 흰색으로 그려서 쓰지 않았습니다.
 
 ### 쓰기 버그 수정 (중요)

@@ -23,6 +23,9 @@ NEGATIVE = (
     "nipples, genitals, text, watermark, blurry, extra limbs, deformed"
 )
 PROMPTS = {
+    # 헤어 결 입히기: 메운 자리(단색 덩어리)에 머리카락 결만 낮은 강도로.
+    ("hair", "front"): "soft brown hair strands, fine hair texture, natural hairline, " + STYLE,
+    ("hair", "back"): "rear view, back of head, soft brown hair strands, fine hair texture, " + STYLE,
     ("head", "front"): "(bald:1.5), (completely hairless smooth scalp:1.4), shaved head, mannequin head, "
     + STYLE,
     ("head", "back"): "rear view, (back of a bald head:1.5), (smooth hairless scalp:1.4), nape, no face, "
@@ -32,6 +35,7 @@ PROMPTS = {
     + STYLE,
 }
 NEGATIVE_EXTRA = {
+    "hair": "bald, scalp, skin, green, olive, flat color block, text, watermark, blurry",
     "head": "(hair:1.6), (dark hair:1.5), bangs, sideburns",
     "back": "(face:1.6), eyes, nose, mouth, lips, front view",
     "body": "(white cloth:1.5), (shorts:1.5), (underwear:1.5), briefs, waistband, seams, glossy, shiny",
@@ -60,6 +64,9 @@ def upload(file_path, name):
 
 def graph(image, mask, part, view, seed):
     negative = ", ".join([NEGATIVE, NEGATIVE_EXTRA[part]] + ([NEGATIVE_EXTRA["back"]] if view == "back" else []))
+    if part == "hair":
+        # 기본 부정어에는 "hair"가 있어서 헤어 작업에는 쓰지 않습니다.
+        negative = NEGATIVE_EXTRA["hair"]
     g = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
         "2": {"class_type": "VAELoader", "inputs": {"vae_name": "sdxl_vae_fp16_fix.safetensors"}},
@@ -72,14 +79,14 @@ def graph(image, mask, part, view, seed):
         "13": {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": "mq/gen"}},
     }
     sampler = {"seed": seed, "steps": 30, "cfg": 6.0, "sampler_name": "dpmpp_2m_sde", "scheduler": "karras"}
-    if part == "body" or view == "back" and part == "head":
+    if part in ("body", "hair") or view == "back" and part == "head":
         # 속옷 자리: 준비 단계에서 이미 주변 피부로 메운 그림이 옵니다. 그 위에, 수채화 결만 살짝 입힙니다(새로 그리지 않음).
         g["8"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["2", 0]}}
         g["9"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["8", 0], "mask": ["6", 0]}}
         g["11"] = {
             "class_type": "KSampler",
             "inputs": {"model": ["1", 0], "positive": ["3", 0], "negative": ["4", 0], "latent_image": ["9", 0],
-                       "denoise": 0.25 if part == "body" else 0.45, **sampler},
+                       "denoise": {"body": 0.25, "hair": 0.5}.get(part, 0.45), **sampler},
         }
     else:
         g["8"] = {

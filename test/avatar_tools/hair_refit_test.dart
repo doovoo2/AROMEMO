@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -116,15 +117,19 @@ Set<int> _holes(Rgba hair, Rgba bald, Mannequin m) {
 }
 
 class _Fix {
-  _Fix(this.result, this.filled, this.despilled);
+  _Fix(this.result, this.filledPx, this.despilled);
   final Rgba result;
-  final int filled;
+
+  /// 메운 픽셀(결 입히기 단계가 이 자리만 다시 그립니다).
+  final Set<int> filledPx;
+  int get filled => filledPx.length;
   final int despilled;
 }
 
 _Fix _fit(Rgba hair, Rgba bald, Mannequin m, {required bool fillGaps}) {
   final px = Uint8List.fromList(hair.bytes);
-  var despilled = 0, filled = 0;
+  var despilled = 0;
+  final filledPx = <int>{};
   // ② 테두리 색 고치기
   for (var y = 0; y < 1024; y++) {
     for (var x = 0; x < 512; x++) {
@@ -216,11 +221,11 @@ _Fix _fit(Rgba hair, Rgba bald, Mannequin m, {required bool fillGaps}) {
         ..[i * 4 + 1] = c[1]
         ..[i * 4 + 2] = c[2]
         ..[i * 4 + 3] = 255;
-      filled++;
+      filledPx.add(i);
     }
-    return _Fix(Rgba(512, 1024, copy), filled, despilled);
+    return _Fix(Rgba(512, 1024, copy), filledPx, despilled);
   }
-  return _Fix(Rgba(512, 1024, px), filled, despilled);
+  return _Fix(Rgba(512, 1024, px), filledPx, despilled);
 }
 
 Rgba _grayMask(Rgba hair) {
@@ -266,6 +271,17 @@ void main() {
             '${out.path}/${id}_${gender}_${layer}_mask.png',
             await _image(_grayMask(fix.result)),
           );
+          if (fix.filledPx.isNotEmpty) {
+            final fillDir = Directory('${out.path}/fill')..createSync();
+            final mask = Uint8List(512 * 1024 * 4);
+            for (final i in fix.filledPx) {
+              mask.fillRange(i * 4, i * 4 + 4, 255);
+            }
+            await _png(
+              '${fillDir.path}/${id}_${gender}_$layer.png',
+              await _image(Rgba(512, 1024, mask)),
+            );
+          }
           if (layer != 'front_behind') {
             final scalp = scalpPixels(bald, m);
             final covered = scalp.where((i) => fix.result.on(i % 512, i ~/ 512)).length;
@@ -292,4 +308,160 @@ void main() {
     // ignore: avoid_print
     print(report);
   }, skip: _src == null || _out == null);
+
+  // ── 결 입히기: 메운 자리(네모난 단색 덩어리)에 ComfyUI로 머리카락 결만 낮은 강도로 입힙니다 ──
+  // HAIR_STEP=tex_prep → python_embeded\python.exe -I tool/avatar/mannequin_inpaint.py <HAIR_OUT>/tex 2
+  // → HAIR_STEP=tex_compose. 결과: <HAIR_OUT>/textured/<id>_<성별>_<레이어>_s<시드>.png, preview/
+  test('결 입히기 준비', () async {
+    final out = Directory(_out!);
+    final tex = Directory('${out.path}/tex')..createSync(recursive: true);
+    final jobs = <Map<String, Object>>[];
+    for (final f in Directory('${out.path}/fill').listSync().whereType<File>()) {
+      final stem = f.uri.pathSegments.last.replaceAll('.png', '');
+      final (layerMask, layer) = (await _read(f.path), await _read('${out.path}/$stem.png'));
+      final region = _texRegion(layerMask, layer);
+      if (region.length < 40) continue;
+      final p = stem.split('_');
+      final gender = p[p.length - (stem.endsWith('back') ? 2 : 3)];
+      final view = stem.endsWith('back') ? 'back' : 'front';
+      final id = stem.substring(0, stem.indexOf('_$gender'));
+      final stack = await _stack([
+        if (view == 'front') await _read('${out.path}/${id}_${gender}_front_behind.png'),
+        await _read('tool/avatar/mannequin/bald_${gender}_$view.png'),
+        layer,
+      ]);
+      final box = _squareBox(region);
+      await _png('${tex.path}/$stem.png', await _scale(stack, box, 1024, 1024));
+      final m = Uint8List(512 * 1024 * 4);
+      for (var i = 0; i < 512 * 1024; i++) {
+        final v = region.contains(i) ? 255 : 0;
+        m
+          ..[i * 4] = v
+          ..[i * 4 + 1] = v
+          ..[i * 4 + 2] = v
+          ..[i * 4 + 3] = 255;
+      }
+      await _png(
+        '${tex.path}/${stem}_mask.png',
+        await _scale(await _image(Rgba(512, 1024, m)), box, 1024, 1024, white: false),
+      );
+      jobs.add({
+        'name': stem,
+        'mannequin': '${gender}_$view',
+        'part': 'hair',
+        'box': [box.left, box.top, box.width, box.height],
+      });
+    }
+    File('${tex.path}/jobs.json')
+        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(jobs));
+  }, skip: _env['HAIR_STEP'] != 'tex_prep' || _out == null);
+
+  test('결 입히기 합성', () async {
+    final out = Directory(_out!);
+    final tex = Directory('${out.path}/tex');
+    final done = Directory('${out.path}/textured')..createSync(recursive: true);
+    final preview = Directory('${done.path}/preview')..createSync(recursive: true);
+    final jobs = (jsonDecode(File('${tex.path}/jobs.json').readAsStringSync()) as List)
+        .cast<Map<String, dynamic>>();
+    for (final job in jobs) {
+      final stem = job['name'] as String;
+      final layer = await _read('${out.path}/$stem.png');
+      final fill = await _read('${out.path}/fill/$stem.png');
+      final region = _texRegion(fill, layer);
+      final core = {
+        for (var i = 0; i < 512 * 1024; i++)
+          if (fill.bytes[i * 4] > 128) i,
+      };
+      final b = (job['box'] as List).cast<num>();
+      final box = Rect.fromLTWH(b[0].toDouble(), b[1].toDouble(), b[2].toDouble(), b[3].toDouble());
+      for (final f in Directory('${tex.path}/results').listSync().whereType<File>()) {
+        final seed = RegExp('${RegExp.escape(stem)}_s(\\d+)\\.png\$').firstMatch(f.path)?[1];
+        if (seed == null) continue;
+        final gen = await _image(await _read(f.path));
+        final rec = ui.PictureRecorder();
+        Canvas(rec).drawImageRect(
+          gen,
+          Rect.fromLTWH(0, 0, gen.width.toDouble(), gen.height.toDouble()),
+          box,
+          Paint()..filterQuality = FilterQuality.high,
+        );
+        final full = await rec.endRecording().toImage(512, 1024);
+        final g = (await full.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!.buffer
+            .asUint8List();
+        final px = Uint8List.fromList(layer.bytes);
+        for (final i in region) {
+          // 메운 자리는 생성 결 그대로, 둘레(원래 머리)는 반만 섞어 경계가 안 보이게. 투명도는 그대로.
+          final t = core.contains(i) ? 1.0 : 0.5;
+          for (var k = 0; k < 3; k++) {
+            px[i * 4 + k] = (px[i * 4 + k] + (g[i * 4 + k] - px[i * 4 + k]) * t).round();
+          }
+        }
+        final result = Rgba(512, 1024, px);
+        await _png('${done.path}/${stem}_s$seed.png', await _image(result));
+        final view = stem.endsWith('back') ? 'back' : 'front';
+        final gender = (job['mannequin'] as String).split('_')[0];
+        final id = stem.substring(0, stem.indexOf('_$gender'));
+        await _png(
+          '${preview.path}/${id}_${gender}_${view}_s$seed.png',
+          await _stack([
+            if (view == 'front') await _read('${out.path}/${id}_${gender}_front_behind.png'),
+            await _read('tool/avatar/mannequin/bald_${gender}_$view.png'),
+            result,
+          ]),
+        );
+      }
+    }
+  }, skip: _env['HAIR_STEP'] != 'tex_compose' || _out == null);
+}
+
+/// 결을 입힐 자리: 메운 픽셀을 3px 넓히되 헤어가 있는 곳만(얼굴로 번지지 않게).
+Set<int> _texRegion(Rgba fill, Rgba layer) {
+  final out = <int>{};
+  for (var y = 0; y < 1024; y++) {
+    for (var x = 0; x < 512; x++) {
+      if (fill.bytes[(y * 512 + x) * 4] < 128) continue;
+      for (var dy = -3; dy <= 3; dy++) {
+        for (var dx = -3; dx <= 3; dx++) {
+          final nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx >= 512 || ny < 0 || ny >= 1024) continue;
+          if (layer.a(nx, ny) > 0) out.add(ny * 512 + nx);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/// 정사각형 자르기 상자(최소 160px, 여백 48px).
+Rect _squareBox(Set<int> px) {
+  var x0 = 512, y0 = 1024, x1 = 0, y1 = 0;
+  for (final i in px) {
+    x0 = x0 < i % 512 ? x0 : i % 512;
+    x1 = x1 > i % 512 ? x1 : i % 512;
+    y0 = y0 < i ~/ 512 ? y0 : i ~/ 512;
+    y1 = y1 > i ~/ 512 ? y1 : i ~/ 512;
+  }
+  var side = (x1 - x0 > y1 - y0 ? x1 - x0 : y1 - y0) + 96;
+  if (side < 160) side = 160;
+  final left = ((x0 + x1) / 2 - side / 2).clamp(0.0, 512.0 - side);
+  final top = ((y0 + y1) / 2 - side / 2).clamp(0.0, 1024.0 - side);
+  return Rect.fromLTWH(left, top, side.toDouble(), side.toDouble());
+}
+
+Future<ui.Image> _scale(ui.Image src, Rect from, int w, int h, {bool white = true}) async {
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec);
+  if (white) {
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+  }
+  c.drawImageRect(
+    src,
+    from,
+    Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+    Paint()..filterQuality = FilterQuality.high,
+  );
+  return rec.endRecording().toImage(w, h);
 }
