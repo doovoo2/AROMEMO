@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show sqrt;
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -260,12 +261,11 @@ void main() {
         for (final layer in ['front_behind', 'front_over', 'back']) {
           final m = Mannequin.of(male: male, back: layer == 'back');
           final bald = await _read('tool/avatar/mannequin/bald_${m.id}.png');
-          final fix = _fit(
-            await _read('$_src/${id}_$layer.png'),
-            bald,
-            m,
-            fillGaps: layer != 'front_behind',
-          );
+          var source = await _read('$_src/${id}_$layer.png');
+          if (layer == 'back') {
+            source = _roundCrown(source, _topRow(await _read('$_src/${id}_front_over.png')));
+          }
+          final fix = _fit(source, bald, m, fillGaps: layer != 'front_behind');
           layers[layer] = fix.result;
           await _png('${out.path}/${id}_${gender}_$layer.png', await _image(fix.result));
           await _png(
@@ -588,4 +588,69 @@ void _dropWhiteChunks(Uint8List px) {
   for (final i in [...drop, ...rim]) {
     px.fillRange(i * 4, i * 4 + 4, 0);
   }
+}
+
+int _topRow(Rgba h) {
+  for (var y = 0; y < 1024; y++) {
+    for (var x = 0; x < 512; x++) {
+      if (h.a(x, y) > 128) return y;
+    }
+  }
+  return 1024;
+}
+
+/// 뒷모습 헤어가 캔버스 맨 위에서 잘려 있으면(맨 윗줄에 20px 넘게 걸침) 위쪽 [_crownRows]줄을
+/// 아래로 눌러 정수리를 둥글게 만듭니다. 가운데 꼭대기는 앞모습 꼭대기 높이(-6px)에, 양옆은 더
+/// 아래에 오도록 줄마다 세로로 다시 뽑습니다. [_crownRows] 아래는 그대로라 목·어깨 위치는 안 바뀝니다.
+const _crownRows = 170;
+
+Rgba _roundCrown(Rgba hair, int frontTop) {
+  var a = 512, b = -1;
+  for (var x = 0; x < 512; x++) {
+    if (hair.a(x, 0) > 128) {
+      if (x < a) a = x;
+      b = x;
+    }
+  }
+  if (b - a < 20) return hair;
+  // 둥근 지붕의 폭: 위쪽 80줄 중 가장 넓은 곳(어깨처럼 튀어나온 데까지 매끈하게 덮도록).
+  for (var y = 1; y < 80; y++) {
+    for (var x = 0; x < 512; x++) {
+      if (hair.a(x, y) > 128) {
+        if (x < a) a = x;
+        if (x > b) b = x;
+      }
+    }
+  }
+  final cx = (a + b) / 2, hw = (b - a) / 2 + 1;
+  final s = (frontTop - 6).clamp(6, 30).toDouble();
+  final depth = hw * 0.9;
+  final px = Uint8List.fromList(hair.bytes);
+  for (var x = 0; x < 512; x++) {
+    final u = ((x - cx) / hw).abs().clamp(0.0, 1.0);
+    final t = s + depth * (1 - sqrt(1 - u * u)); // 이 열의 새 꼭대기(타원)
+    for (var y = 0; y < _crownRows; y++) {
+      final i = (y * 512 + x) * 4;
+      if (y + 1 <= t) {
+        px.fillRange(i, i + 4, 0);
+        continue;
+      }
+      // y ∈ [t, _crownRows) → 원본 [0, _crownRows)
+      final sy = (y - t) / (_crownRows - t) * _crownRows;
+      final y0 = sy.floor().clamp(0, _crownRows - 1), y1 = (y0 + 1).clamp(0, _crownRows - 1);
+      final f = sy - y0;
+      final j0 = (y0 * 512 + x) * 4, j1 = (y1 * 512 + x) * 4;
+      // 미리 곱한 값으로 섞어야 투명 쪽 색이 번지지 않습니다.
+      final a0 = hair.bytes[j0 + 3] * (1 - f), a1 = hair.bytes[j1 + 3] * f;
+      var alpha = a0 + a1;
+      for (var k = 0; k < 3; k++) {
+        px[i + k] = alpha == 0
+            ? 0
+            : ((hair.bytes[j0 + k] * a0 + hair.bytes[j1 + k] * a1) / alpha).round();
+      }
+      if (y < t) alpha *= 1 - (t - y); // 새 꼭대기 줄은 걸친 만큼만(계단 방지)
+      px[i + 3] = alpha.round().clamp(0, 255);
+    }
+  }
+  return Rgba(512, 1024, px);
 }
