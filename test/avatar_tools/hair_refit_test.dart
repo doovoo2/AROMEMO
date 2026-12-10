@@ -262,7 +262,11 @@ void main() {
           final m = Mannequin.of(male: male, back: layer == 'back');
           final bald = await _read('tool/avatar/mannequin/bald_${m.id}.png');
           var source = await _read('$_src/${id}_$layer.png');
-          if (layer == 'back') {
+          if (layer == 'back' && _backGraft.containsKey(id)) {
+            final donor = await _read('$_src/${_graftDonor[id]}_back.png');
+            _dropWhiteChunks(donor.bytes);
+            source = _backGraft[id]!(source, donor);
+          } else if (layer == 'back') {
             source = _roundCrown(source, _topRow(await _read('$_src/${id}_front_over.png')));
           }
           final fix = _fit(source, bald, m, fillGaps: layer != 'front_behind');
@@ -428,6 +432,7 @@ void main() {
       final (id, gender, layer) = (m[1]!, m[2]!, m[3]!);
       final stem = '${id}_${gender}_$layer';
       var pick = await _read(f.path);
+      if (pick.width != 512 || pick.height != 1024) continue; // 미리보기 모음 등 헤어가 아닌 그림
       var chosen = '메우기만';
       final fillFile = File('${out.path}/fill/$stem.png');
       if (fillFile.existsSync()) {
@@ -650,6 +655,188 @@ Rgba _roundCrown(Rgba hair, int frontTop) {
       }
       if (y < t) alpha *= 1 - (t - y); // 새 꼭대기 줄은 걸친 만큼만(계단 방지)
       px[i + 3] = alpha.round().clamp(0, 255);
+    }
+  }
+  return Rgba(512, 1024, px);
+}
+
+// ── 뒷모습 다시 짜기: 원본 뒷모습이 머리 윗부분 없이 잘려 그려진 스타일은, 잘 그려진 다른 스타일의
+// 뒷머리(정수리)를 색만 맞춰 가져와 원본의 아래쪽 머리카락과 이어 붙입니다.
+
+const _graftDonor = {
+  'long_straight': 'short_straight',
+  'high_ponytail': 'short_straight',
+  'half_up': 'long_scurl',
+};
+final _backGraft = <String, Rgba Function(Rgba, Rgba)>{
+  'long_straight': _graftLongStraight,
+  'high_ponytail': _graftHighPonytail,
+  'half_up': (hair, donor) => _graftCrown(donor, hair, 120, 95, 135),
+};
+
+/// 긴 생머리: 단발 생머리의 정수리를 (256,120)을 기준으로 0.77배 줄여(폭이 긴 생머리 줄기와 같아짐)
+/// 위에 두고, y 95~135에서 원본 줄기로 서서히 넘깁니다.
+Rgba _graftLongStraight(Rgba hair, Rgba donor) {
+  final crown = _scaleAbout(_matchColor(donor, hair), 256, 120, 0.77);
+  return _crossfade(crown, hair, 95, 135);
+}
+
+/// 일반형: 기준 줄 [row]에서 받는 쪽과 폭이 같아지도록 정수리를 줄이고(가로 가운데 기준),
+/// [y0]~[y1]에서 원본으로 넘깁니다.
+Rgba _graftCrown(Rgba donor, Rgba hair, int row, int y0, int y1) {
+  (int, int) span(Rgba im) {
+    var a = 512, b = -1;
+    for (var x = 0; x < 512; x++) {
+      if (im.a(x, row) > 128) {
+        if (x < a) a = x;
+        b = x;
+      }
+    }
+    return (a, b);
+  }
+
+  final (da, db) = span(donor);
+  final (ha, hb) = span(hair);
+  final scale = (hb - ha) / (db - da);
+  final moved = _shiftX(donor, ((ha + hb) - (da + db)) / 2);
+  final crown = _scaleAbout(_matchColor(moved, hair), (ha + hb) / 2, row.toDouble(), scale);
+  return _crossfade(crown, hair, y0, y1);
+}
+
+/// 가로로 dx만큼 옮기기.
+Rgba _shiftX(Rgba src, double dx) {
+  final px = Uint8List(src.bytes.length);
+  final d = dx.round();
+  for (var y = 0; y < 1024; y++) {
+    for (var x = 0; x < 512; x++) {
+      final sx = x - d;
+      if (sx < 0 || sx >= 512) continue;
+      final i = (y * 512 + x) * 4, j = (y * 512 + sx) * 4;
+      px.setRange(i, i + 4, src.bytes, j);
+    }
+  }
+  return Rgba(512, 1024, px);
+}
+
+/// 하이 포니테일: 단발 생머리의 뒷머리를 (256,110) 기준 0.63배로 줄여 머리에 붙은 매끈한 뒷머리로 두고
+// (머리를 묶어 당긴 모양), 원본의 늘어진 꼬리(y 60 아래)를 그 위에 겹칩니다.
+Rgba _graftHighPonytail(Rgba hair, Rgba donor) {
+  final base = _scaleAbout(_matchColor(donor, hair), 256, 110, 0.63);
+  final px = Uint8List.fromList(base.bytes);
+  // 꼬리는 y 60부터(정수리 아래 묶은 자리), 윗부분 40줄은 폭을 45%→100%로 좁혀 묶인 듯 모이게.
+  const from = 60, pinch = 40, fade = 8;
+  for (var y = from; y < 1024; y++) {
+    int? a, b;
+    for (var x = 0; x < 512; x++) {
+      if (hair.bytes[(y * 512 + x) * 4 + 3] > 128) {
+        a ??= x;
+        b = x;
+      }
+    }
+    if (a == null) continue;
+    final cx = (a + b!) / 2;
+    final sc = 0.45 + 0.55 * ((y - from) / pinch).clamp(0.0, 1.0);
+    final f = ((y - from + 1) / fade).clamp(0.0, 1.0);
+    for (var x = 0; x < 512; x++) {
+      final sx = cx + (x - cx) / sc;
+      final x0 = sx.floor();
+      if (x0 < 0 || x0 >= 511) continue;
+      final fx = sx - x0;
+      final j0 = (y * 512 + x0) * 4, j1 = j0 + 4;
+      final w0 = hair.bytes[j0 + 3] * (1 - fx), w1 = hair.bytes[j1 + 3] * fx;
+      final sa = (w0 + w1) / 255 * f;
+      if (sa <= 0) continue;
+      final i = (y * 512 + x) * 4;
+      final da = px[i + 3] / 255;
+      final oa = sa + da * (1 - sa);
+      for (var k = 0; k < 3; k++) {
+        final c = (hair.bytes[j0 + k] * w0 + hair.bytes[j1 + k] * w1) / (w0 + w1);
+        px[i + k] = ((c * sa + px[i + k] * da * (1 - sa)) / oa).round();
+      }
+      px[i + 3] = (oa * 255).round();
+    }
+  }
+  return Rgba(512, 1024, px);
+}
+
+/// 색 맞추기: 불투명 픽셀의 채널별 평균·표준편차를 목표 그림에 맞춥니다(명암은 유지).
+Rgba _matchColor(Rgba src, Rgba target) {
+  List<(double, double)> stats(Rgba im) {
+    final s = List.filled(3, 0.0), q = List.filled(3, 0.0);
+    var n = 0;
+    for (var i = 0; i < im.bytes.length; i += 4) {
+      if (im.bytes[i + 3] < 230) continue;
+      n++;
+      for (var k = 0; k < 3; k++) {
+        s[k] += im.bytes[i + k];
+        q[k] += im.bytes[i + k] * im.bytes[i + k];
+      }
+    }
+    return [for (var k = 0; k < 3; k++) (s[k] / n, sqrt(q[k] / n - (s[k] / n) * (s[k] / n)))];
+  }
+
+  final a = stats(src), b = stats(target);
+  final px = Uint8List.fromList(src.bytes);
+  for (var i = 0; i < px.length; i += 4) {
+    if (px[i + 3] == 0) continue;
+    for (var k = 0; k < 3; k++) {
+      px[i + k] = ((px[i + k] - a[k].$1) * b[k].$2 / a[k].$2 + b[k].$1).round().clamp(0, 255);
+    }
+  }
+  return Rgba(512, 1024, px);
+}
+
+/// (cx, cy)를 기준으로 scale배(양선형, 미리 곱한 값으로 섞기).
+Rgba _scaleAbout(Rgba src, double cx, double cy, double scale) {
+  final px = Uint8List(src.bytes.length);
+  for (var y = 0; y < 1024; y++) {
+    for (var x = 0; x < 512; x++) {
+      final sx = cx + (x - cx) / scale, sy = cy + (y - cy) / scale;
+      final x0 = sx.floor(), y0 = sy.floor();
+      final fx = sx - x0, fy = sy - y0;
+      final acc = [0.0, 0.0, 0.0, 0.0];
+      for (final (dx, dy, w) in [
+        (0, 0, (1 - fx) * (1 - fy)),
+        (1, 0, fx * (1 - fy)),
+        (0, 1, (1 - fx) * fy),
+        (1, 1, fx * fy),
+      ]) {
+        final nx = x0 + dx, ny = y0 + dy;
+        if (nx < 0 || nx >= 512 || ny < 0 || ny >= 1024 || w == 0) continue;
+        final j = (ny * 512 + nx) * 4;
+        final a = src.bytes[j + 3] * w;
+        acc[0] += src.bytes[j] * a;
+        acc[1] += src.bytes[j + 1] * a;
+        acc[2] += src.bytes[j + 2] * a;
+        acc[3] += a;
+      }
+      final i = (y * 512 + x) * 4;
+      if (acc[3] < 0.5) continue;
+      for (var k = 0; k < 3; k++) {
+        px[i + k] = (acc[k] / acc[3]).round();
+      }
+      px[i + 3] = acc[3].round().clamp(0, 255);
+    }
+  }
+  return Rgba(512, 1024, px);
+}
+
+/// y0 위는 top, y1 아래는 bottom, 사이는 섞기(미리 곱한 값으로).
+Rgba _crossfade(Rgba top, Rgba bottom, int y0, int y1) {
+  final px = Uint8List(top.bytes.length);
+  for (var y = 0; y < 1024; y++) {
+    final t = ((y - y0) / (y1 - y0)).clamp(0.0, 1.0);
+    for (var x = 0; x < 512; x++) {
+      final i = (y * 512 + x) * 4;
+      // 섞는 구간의 앞쪽(t<0.7)에서는 위 그림 윤곽 밖의 원본을 쓰지 않습니다(반투명 유령 방지).
+      if (t > 0 && t < 0.7 && top.bytes[i + 3] == 0) continue;
+      final a0 = top.bytes[i + 3] * (1 - t), a1 = bottom.bytes[i + 3] * t;
+      final a = a0 + a1;
+      if (a < 0.5) continue;
+      for (var k = 0; k < 3; k++) {
+        px[i + k] = ((top.bytes[i + k] * a0 + bottom.bytes[i + k] * a1) / a).round();
+      }
+      px[i + 3] = a.round().clamp(0, 255);
     }
   }
   return Rgba(512, 1024, px);
