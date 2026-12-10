@@ -90,7 +90,8 @@
   },
   "date_blue_lace": {
     "torso": 0.975,
-    "pelvis": 0.998
+    "pelvis": 0.998,
+    "thigh": 0.959
   },
   "date_bolero_slip": {
     "pelvis": 0.998,
