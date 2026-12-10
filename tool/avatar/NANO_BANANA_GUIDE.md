@@ -222,6 +222,7 @@ Keep the body and canvas unchanged, paint only inside the mask, no text, white b
    GARMENT_STEP=tint GARMENT_SRC=<src_clean> GARMENT_OUT=<작업> flutter test test/avatar_tools/garment_refit_test.dart --plain-name "색 바꾸기 레이어"
    ```
    - `tint_sheet_*.png`에서 상의(빨강)와 하의(파랑)가 맞게 나뉘었는지 눈으로 봅니다. 자동 판정이 틀리면 `garment_tint_overrides.json`에 적습니다(§10-3).
+   - 뒷모습에 광택이 강해 밝은 색으로 바꾸면 번쩍이는 옷은 `backShine`(0~1)으로 뒷모습 대비를 줄이고 밝기를 앞에 맞춥니다(§10-8).
    - 덮는 구역 규칙(`garment_covers.json`)은 새 의상 항목만 더해집니다. 기존 항목이 바뀌면 이유를 확인합니다.
 4. 검사기를 돌립니다.
    ```

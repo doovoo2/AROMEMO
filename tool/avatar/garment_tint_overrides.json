@@ -4,7 +4,7 @@
   "boy_denim_knee": {"backSplit": 585},
   "boy_hoodie_mini": {"onePiece": true},
   "date_trench_mini": {"split": 560, "backSplit": 700},
-  "gst_mini_pearl": {"onePiece": true},
+  "gst_mini_pearl": {"onePiece": true, "backShine": 0.3},
   "masc_trench": {"backMaxRow": 915},
   "off_mini_set": {"onePiece": true},
   "off_vest": {"onePiece": false, "split": 460, "backSplit": 468}

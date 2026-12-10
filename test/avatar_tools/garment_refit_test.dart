@@ -963,11 +963,34 @@ _TintPlan _tintPlan(
   return _TintPlan(split, onePiece, top, bottom, fixedTop, fixedBottom);
 }
 
-Rgba _tintLayer(Rgba g, Set<int> region) {
+/// [shine]이 있으면 진주·흰 장식(밝기 200 이상)을 뺀 원단 밝기를 중앙값 쪽으로 그 비율만큼 모으고(광택과 짙은 주름 모두),
+/// 중앙값을 [target](앞모습 원단의 중앙값)으로 옮깁니다.
+/// 앱의 색 바꾸기는 평균 밝기를 고른 색에 맞추고, 그보다 밝은 곳은 흰색 쪽으로, 어두운 곳은 같은 비율로 어둡게 합니다.
+/// 그래서 광택이 강한 검은 옷을 밝은 색으로 바꾸면 은색처럼 번쩍이고 주름이 얼룩처럼 짙어지며, 앞뒤 원단 밝기가 다르면
+/// 같은 색을 골라도 앞뒤가 다르게 보입니다(gst_mini_pearl 뒷모습).
+/// 진주·흰 장식(밝기 200 이상)을 뺀 원단 밝기의 중앙값.
+int _fabricMedian(Rgba g, Set<int> region) {
+  final ls = [
+    for (final i in region)
+      (0.3 * g.bytes[i * 4] + 0.59 * g.bytes[i * 4 + 1] + 0.11 * g.bytes[i * 4 + 2]).round(),
+  ]..removeWhere((l) => l >= 200);
+  if (ls.isEmpty) return 0;
+  ls.sort();
+  return ls[ls.length ~/ 2];
+}
+
+Rgba _tintLayer(Rgba g, Set<int> region, {double? shine, int? target}) {
   final px = Uint8List(g.bytes.length);
+  int lum(int i) =>
+      (0.3 * g.bytes[i * 4] + 0.59 * g.bytes[i * 4 + 1] + 0.11 * g.bytes[i * 4 + 2]).round();
+  final median = shine == null ? 0 : _fabricMedian(g, region);
   for (final i in region) {
-    final l = (0.3 * g.bytes[i * 4] + 0.59 * g.bytes[i * 4 + 1] + 0.11 * g.bytes[i * 4 + 2])
-        .round();
+    var l = lum(i);
+    if (shine != null && l < 200) {
+      // 밝기를 옮기면 같은 차이도 상대 대비가 달라지므로, 대비는 중앙값에 대한 비율로 줄입니다.
+      final t = target ?? median;
+      l = (t + (l - median) * shine * (median == 0 ? 1 : t / median)).round().clamp(0, 199);
+    }
     px
       ..[i * 4] = l
       ..[i * 4 + 1] = l
@@ -1033,8 +1056,20 @@ void main() {
           final (plan, g) = plans[back]!;
           final topSet = fixedTop ? <int>{} : plan.top;
           final bottomSet = fixedBottom ? <int>{} : plan.bottom;
-          await _png('${wc.path}/${id}_${view}_top.png', await _image(_tintLayer(g, topSet)));
-          await _png('${wc.path}/${id}_${view}_bottom.png', await _image(_tintLayer(g, bottomSet)));
+          // backShine: 뒷모습 원단의 광택·주름을 줄이고 밝기를 앞모습 원단에 맞춤(_tintLayer).
+          final shine = back ? (o['backShine'] as num?)?.toDouble() : null;
+          final (front, frontG) = plans[false]!;
+          int? target(Set<int> Function(_TintPlan) part) => shine == null
+              ? null
+              : _fabricMedian(frontG, (fixedTop || fixedBottom) ? <int>{} : part(front));
+          await _png(
+            '${wc.path}/${id}_${view}_top.png',
+            await _image(_tintLayer(g, topSet, shine: shine, target: target((p) => p.top))),
+          );
+          await _png(
+            '${wc.path}/${id}_${view}_bottom.png',
+            await _image(_tintLayer(g, bottomSet, shine: shine, target: target((p) => p.bottom))),
+          );
           report['${id}_$view'] = {
             'split': plan.split,
             'onePiece': plan.onePiece,
