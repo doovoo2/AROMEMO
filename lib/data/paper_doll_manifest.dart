@@ -172,7 +172,6 @@ const dollGarments = <String, DollGarment>{
       onePiece: true,
       fixedTop: false,
       fixedBottom: false,
-      unifyTop: 0xFF303A4E,
     ),
   ),
   'ath_tennis_pink': DollGarment(
@@ -423,7 +422,6 @@ const dollGarments = <String, DollGarment>{
       onePiece: false,
       fixedTop: false,
       fixedBottom: false,
-      unifyBottom: 0xFFEFE8DA,
     ),
   ),
   'date_chiffon_mini': DollGarment(
@@ -709,7 +707,6 @@ const dollGarments = <String, DollGarment>{
       onePiece: true,
       fixedTop: false,
       fixedBottom: false,
-      unifyTop: 0xFFC2B1BD,
     ),
   ),
   'gst_mini_pearl': DollGarment(
@@ -858,7 +855,7 @@ const dollGarments = <String, DollGarment>{
     back: DollGarmentView(
       top: true,
       bottom: true,
-      hide: true,
+      hide: false,
       onePiece: false,
       fixedTop: false,
       fixedBottom: false,
@@ -1118,10 +1115,10 @@ const dollDefaultHairs = <String, String>{
   'gst_tweed': 'long_scurl',
   'knit': 'layered_ccurl',
   'lavender': 'half_up',
-  'masc_cargo': 'leaf_short',
-  'masc_shirt': 'leaf_short',
-  'masc_trench': 'leaf_short',
-  'masc_varsity': 'leaf_short',
+  'masc_cargo': 'dandy_short',
+  'masc_shirt': 'dandy_short',
+  'masc_trench': 'dandy_short',
+  'masc_varsity': 'dandy_short',
   'off_silk': 'long_straight',
   'off_trench': 'layered_ccurl',
   'off_tweed': 'long_scurl',
@@ -1149,6 +1146,7 @@ const dollHairsFemale = <String>[
 
 const dollHairsMale = <String>[
   'ccurl_bob',
+  'dandy_short',
   'french_bob',
   'half_up',
   'high_bun',

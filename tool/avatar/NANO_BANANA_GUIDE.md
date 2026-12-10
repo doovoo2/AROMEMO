@@ -189,10 +189,27 @@ Keep the body and canvas unchanged, paint only inside the mask, no text, white b
    - 마스크 편집으로 입힌 그림(기준 그림 위에 옷을 그린 것)은 [extract_garment_edits.py](extract_garment_edits.py)로 옷만 꺼내며 줄입니다.
      기준 그림과 달라진 외곽선 안쪽을 옷으로 잡고, 밑단 아래 맨살 그림자 띠는 뺍니다.
      ```
-     python -I tool/avatar/extract_garment_edits.py <요청 폴더> result_back.png <src/garments>/<id>_back.png
+     python -I tool/avatar/extract_garment_edits.py <요청 폴더> result_back.png <src/garments>/<id>_back.png --key <맨살 표시 그림>
      ```
+   - **맨살 표시 그림이 필요합니다.** 기준 그림에 예전 흰 속옷이 있어서, 옷이 덮지 않는 자리를 Nano Banana가 맨살로 다시 칠합니다.
+     기준 그림과의 차이만으로는 이 맨살과 크림·분홍 천을 가르지 못했습니다(2026-12-10, 22장 중 약 16장).
+     그래서 받은 그림을 한 번 더 보내 드러난 맨살만 #00FF00으로 칠해 받습니다(`nano_banana_requests/skin_key/`,
+     프롬프트 `ANTIGRAVITY_PROMPT_SKIN.md`). 다음에 기준 그림을 만들 때는 속옷 없는 민머리 마네킹을 쓰는 것을 검토하세요.
+   - 맨살 표시 그림이 있을 때 옷 꺼내기 규칙(2026-12-11, 22벌로 맞춤):
+     - 초록(G가 R·B보다 60 넘게 큼)은 맨살로 빼고, 초록·배경이 아니며 옷에 이어진 마스크 안 픽셀은 모두 옷에 넣습니다.
+       Nano Banana가 천 일부를 기준 그림의 피부색 그대로 둔 곳(date_bolero_slip 슬립)도 이렇게 메워집니다.
+     - 배경: 받은 그림에서 캔버스 가장자리와 이어진 흰 픽셀.
+     - 빼는 것: 맨살 옆 4px 안에서 기준 그림 그대로인 몸 윤곽선, 맨살과 배경 사이에 낀 폭 7px 미만의 다시 그린 윤곽선.
+     - 넓히는 것: 옷 가장자리가 마네킹 윤곽보다 4px 안쪽에 그려진 곳(어깨선)은 3px 안쪽 옷 색으로 채워 윤곽까지 넓힙니다.
+     - 비치는 천 너머로 옅은 초록빛이 스며든 맨살 표시 그림은 그대로 씁니다. Nano Banana에 고치기 요청(이어 보내기)을 하면
+       크기가 1440×2880으로 바뀌거나 목 경계에 흰 띠가 생겨, 실패하면 처음부터 새로 생성합니다.
+   - 헤어는 [extract_hair_edits.py](extract_hair_edits.py)로 꺼낸 뒤 헤어 작업 폴더에서 `HAIR_STEP=final`을 돌립니다.
+     기준과 달라진 어두운 픽셀이 머리카락이고, 얼굴 위 앞머리(마스크 밖)도 턱선 위에서 머리에 이어지면 넣습니다.
+     짧은 머리는 front_behind 없이 front_over 한 장이면 됩니다(앱·검사기·에셋 빌드 모두 없으면 건너뜀).
 2. 헤어는 헤어 맞춤 도구(`test/avatar_tools/hair_refit_test.dart`)로 처리합니다. 순서: 맞추기 → `HAIR_STEP=tex_prep` → ComfyUI → `tex_compose` → `final`. 자세한 내용은 [MANNEQUIN_SPEC.md](MANNEQUIN_SPEC.md) §8.
 3. 의상은 아래 순서로 처리합니다(§9, §10-2). 먼저 원본 정리 도구로 그림 밖 그림자·초록 번짐을 지웁니다(설정: `garment_source_cleanup.json`).
+   - Nano Banana로 다시 그린 뒷모습은 이미 깨끗해서 정리 도구를 거치지 않고, 정리된 원본 묶음(`src_clean`)을 복사한 뒤
+     그 위에 덮어써 새 묶음(2026-12-11: `D:/ComfyUI_dl/garment_all/src_nb`)을 만들어 아래 `<src_clean>` 자리에 씁니다.
    ```
    python -I tool/avatar/clean_garment_sources.py <src/garments> <src_clean>
    GARMENT_SRC=<src_clean> GARMENT_OUT=<작업> flutter test test/avatar_tools/garment_refit_test.dart --plain-name "의상을 민머리"

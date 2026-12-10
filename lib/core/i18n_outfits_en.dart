@@ -179,6 +179,8 @@ const Map<String, String> kOutfitsEn = {
   '로우번': 'Low bun',
   '단아한 업스타일': 'Neat updo',
   '리프 숏컷': 'Leaf short cut',
+  '댄디컷': 'Dandy cut',
+  '깔끔한 남성 숏컷': 'Neat men\'s short cut',
   '세련된 보이쉬 숏컷': 'Sleek boyish short cut',
   '프렌치 웨이브 단발': 'French wave bob',
   '파리지앵 볼륨 웨이브': 'Parisian volume waves',

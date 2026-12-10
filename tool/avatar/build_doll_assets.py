@@ -31,13 +31,11 @@ VIEWS = ['front', 'back']
 HAIR_PARTS = ['front_over', 'front_behind', 'back']
 
 # 앞뒤 색이 다르게 그려진 옷(2026-12-10 눈으로 확인): 뒷모습의 이 부분을 앞모습의 평균 색으로 물들입니다.
-# 디자인 자체가 다른 옷(ath_ballet_mini, ath_jogger, ath_pilates, date_chiffon_mini, lavender, masc_cargo)은
-# 색으로 맞출 수 없어 뒷모습을 다시 그려야 합니다(NANO_BANANA_GUIDE.md).
+# 2026-12-11: Nano Banana로 뒷모습을 다시 그린 22벌은 앞뒤 색이 맞아(평균 차이 6 이하) ath_tennis,
+# date_burgundy_tweed, gst_lace를 뺐습니다(NANO_BANANA_GUIDE.md 다시 그리기 목록).
 UNIFY = {
-    'ath_golf_mini': ['bottom'], 'ath_tennis': ['top'], 'blazer': ['top', 'bottom'],
-    'boy_denim_knee': ['bottom'], 'date_burgundy_tweed': ['bottom'],
-    'gst_lace': ['top'], 'masc_shirt': ['bottom'], 'masc_varsity': ['bottom'], 'masc_trench': ['bottom'],
-    'off_silk': ['top'],
+    'ath_golf_mini': ['bottom'], 'blazer': ['top', 'bottom'], 'boy_denim_knee': ['bottom'],
+    'masc_shirt': ['bottom'], 'masc_varsity': ['bottom'], 'masc_trench': ['bottom'], 'off_silk': ['top'],
 }
 
 
@@ -65,14 +63,16 @@ HAIR_OVERRIDES = {
     'denim': 'long_scurl', 'fem_floral': 'long_scurl', 'gst_cape': 'french_bob',
     'gst_lace': 'long_scurl', 'gst_navy': 'half_up', 'gst_satin': 'low_bun',
     'gst_tweed': 'long_scurl', 'knit': 'layered_ccurl', 'lavender': 'half_up',
-    'masc_cargo': 'leaf_short', 'masc_shirt': 'leaf_short', 'masc_trench': 'leaf_short',
-    'masc_varsity': 'leaf_short', 'off_silk': 'long_straight', 'off_trench': 'layered_ccurl',
+    'masc_cargo': 'dandy_short', 'masc_shirt': 'dandy_short', 'masc_trench': 'dandy_short',
+    'masc_varsity': 'dandy_short', 'off_silk': 'long_straight', 'off_trench': 'layered_ccurl',
     'off_tweed': 'long_scurl', 'off_vest': 'low_bun', 'rose': 'long_scurl',
 }
 
 
 def save(src, dst):
-    """src PNG를 dst WebP(무손실)로. 완전히 투명하면 만들지 않고 False."""
+    """src PNG를 dst WebP(무손실)로. 파일이 없거나(짧은 머리의 front_behind) 완전히 투명하면 만들지 않고 False."""
+    if not os.path.exists(src):
+        return False
     im = Image.open(src).convert('RGBA')
     if im.getchannel('A').getbbox() is None:
         return False

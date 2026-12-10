@@ -413,7 +413,8 @@ void main() {
         for (final layer in ['front_behind', 'front_over', 'back']) {
           final img = await load('$root/hairs/${id}_$layer.png');
           if (img == null) {
-            report.add('헤어', '$id ($layer)', ['파일 없음']);
+            // 몸 뒤로 흐르는 머리(front_behind)는 짧은 머리에는 없어도 됩니다(앱도 없으면 건너뜀).
+            if (layer != 'front_behind') report.add('헤어', '$id ($layer)', ['파일 없음']);
             continue;
           }
           final issues = <String>[];

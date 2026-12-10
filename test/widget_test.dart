@@ -406,10 +406,11 @@ void main() {
         }
       }
       expect(dollHairsFemale.toSet(), {for (final h in WcHairstyle.all) h.id});
-      expect(dollHairsMale.toSet(), {for (final h in WcHairstyle.all) h.id});
-      expect(WcHairstyle.forMale.toSet(), WcHairstyle.all.toSet());
+      expect(dollHairsMale.toSet(), {for (final h in WcHairstyle.forMale) h.id});
+      // 남성 목록 = 공용 15종 + 남성 전용(댄디컷).
+      expect(WcHairstyle.forMale.toSet().containsAll(WcHairstyle.all), isTrue);
       for (final g in ['female', 'male']) {
-        for (final h in WcHairstyle.all) {
+        for (final h in WcHairstyle.forGender(male: g == 'male')) {
           for (final part in ['front_over', 'back']) {
             final path = '$dir/hairs/$g/${h.id}_${part}_mask.webp';
             expect(File(path).existsSync(), isTrue, reason: path);

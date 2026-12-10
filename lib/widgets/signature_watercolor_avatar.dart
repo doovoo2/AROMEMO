@@ -2334,6 +2334,9 @@ class WcHairstyle {
   );
   static const lowBun = WcHairstyle(id: 'low_bun', label: '로우번', caption: '단아한 업스타일');
   static const leafShort = WcHairstyle(id: 'leaf_short', label: '리프 숏컷', caption: '세련된 보이쉬 숏컷');
+
+  /// 남성 마네킹에만 있는 짧은 댄디컷(2026-12-10 Nano Banana로 새로 그림). 여성 목록에는 없습니다.
+  static const dandyShort = WcHairstyle(id: 'dandy_short', label: '댄디컷', caption: '깔끔한 남성 숏컷');
   static const frenchBob = WcHairstyle(
     id: 'french_bob',
     label: '프렌치 웨이브 단발',
@@ -2374,8 +2377,9 @@ class WcHairstyle {
     twinBraids,
   ];
 
-  /// 남성 실루엣에서 보여 줄 순서(짧은 머리부터). 남성 마네킹에 따로 맞춘 같은 15종입니다.
+  /// 남성 실루엣에서 보여 줄 순서(짧은 머리부터). 남성 전용 댄디컷 + 남성 마네킹에 따로 맞춘 같은 15종입니다.
   static const List<WcHairstyle> forMale = [
+    dandyShort,
     leafShort,
     shortStraight,
     hushMedium,
@@ -2400,7 +2404,7 @@ class WcHairstyle {
     for (final h in all) {
       if (h.id == id) return h;
     }
-    return null;
+    return id == dandyShort.id ? dandyShort : null;
   }
 }
 

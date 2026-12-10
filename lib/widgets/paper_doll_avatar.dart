@@ -72,8 +72,8 @@ class PaperDollSpec {
 
   static const _dir = 'assets/avatars/doll';
 
-  /// 남성 실루엣 기본 헤어.
-  static const maleDefaultHair = 'leaf_short';
+  /// 남성 실루엣 기본 헤어(남성 전용 댄디컷).
+  static const maleDefaultHair = 'dandy_short';
 
   /// 여성 실루엣 기본 헤어(목록에 기본값이 없을 때).
   static const femaleDefaultHair = 'layered_ccurl';

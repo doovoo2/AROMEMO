@@ -1,6 +1,7 @@
 {
   "ath_ballet_mini": {
-    "upperArm": 0.997
+    "upperArm": 0.998,
+    "forearm": 0.993
   },
   "ath_golf_mini": {
     "torso": 0.962,
@@ -15,11 +16,10 @@
     "foot": 0.991
   },
   "ath_jogger": {
-    "thigh": 0.998,
-    "shin": 0.949
+    "thigh": 0.998
   },
   "ath_pilates": {
-    "foot": 0.993
+    "foot": 0.998
   },
   "ath_sweat_mini": {
     "torso": 0.979,
@@ -28,11 +28,12 @@
     "foot": 0.998
   },
   "ath_tennis": {
-    "pelvis": 0.996,
+    "pelvis": 0.998,
     "foot": 0.997
   },
   "ath_tennis_pink": {
     "torso": 0.957,
+    "pelvis": 0.998,
     "foot": 0.997
   },
   "ath_zipup": {
@@ -51,12 +52,13 @@
   "boy_cargo": {
     "torso": 0.972,
     "pelvis": 0.998,
-    "upperArm": 0.968,
+    "upperArm": 0.998,
+    "forearm": 0.998,
     "thigh": 0.998,
     "shin": 0.998
   },
   "boy_cargo_mini": {
-    "foot": 0.994
+    "foot": 0.998
   },
   "boy_denim_knee": {
     "torso": 0.962,
@@ -87,16 +89,19 @@
     "shin": 0.998
   },
   "date_blue_lace": {
+    "torso": 0.975,
     "pelvis": 0.998
   },
   "date_bolero_slip": {
     "pelvis": 0.998,
-    "upperArm": 0.998
+    "upperArm": 0.998,
+    "thigh": 0.998
   },
   "date_burgundy_tweed": {
-    "torso": 0.991,
+    "torso": 0.998,
+    "pelvis": 0.998,
     "upperArm": 0.977,
-    "foot": 0.996
+    "foot": 0.997
   },
   "date_chiffon_mini": {
     "pelvis": 0.998
@@ -145,7 +150,8 @@
     "pelvis": 0.998
   },
   "fem_shirt_dress": {
-    "pelvis": 0.998
+    "pelvis": 0.998,
+    "upperArm": 0.998
   },
   "gst_cape": {
     "pelvis": 0.998,
@@ -158,21 +164,24 @@
     "pelvis": 0.998
   },
   "gst_lace": {
-    "pelvis": 0.998,
-    "thigh": 0.956
+    "pelvis": 0.998
   },
   "gst_mini_pearl": {
     "pelvis": 0.998
   },
   "gst_navy": {
-    "pelvis": 0.998
+    "pelvis": 0.998,
+    "thigh": 0.998
   },
   "gst_satin": {
     "pelvis": 0.998,
     "thigh": 0.998
   },
   "gst_tweed": {
-    "pelvis": 0.998
+    "pelvis": 0.998,
+    "thigh": 0.998,
+    "shin": 0.996,
+    "foot": 0.997
   },
   "gst_tweed_mini": {
     "pelvis": 0.995
@@ -181,11 +190,12 @@
     "pelvis": 0.998,
     "upperArm": 0.998,
     "forearm": 0.998,
-    "foot": 0.989
+    "thigh": 0.998,
+    "foot": 0.997
   },
   "lavender": {
     "pelvis": 0.998,
-    "foot": 0.952
+    "foot": 0.994
   },
   "masc_cargo": {
     "torso": 0.992,
