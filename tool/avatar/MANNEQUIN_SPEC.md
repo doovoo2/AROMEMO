@@ -62,7 +62,7 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 
 - `mannequin/bald_<마네킹>.png`: 머리카락·흰 속옷을 지운 기준 마네킹. 목 아래 윤곽은 `source_*`와 픽셀 단위로 같습니다. 만든 방법은 `COMFYUI_SETUP.md`.
 - `mannequin/base_<톤>_<마네킹>.png`(asian·western·black × 4): 민머리 마네킹의 색만 바꾼 피부톤 베이스. 알파는 마네킹과 똑같습니다.
-  - 만들기: `SKIN_TONE_REF=<예전 베이스 폴더> flutter test test/avatar_tools/skin_tone_bases_test.dart`
+  - 만들기: `SKIN_TONE_REF=<예전 베이스 폴더> SKIN_TONE_FACES=<예전 얼굴 폴더> flutter test test/avatar_tools/skin_tone_bases_test.dart`
   - 목표 색: 동양·흑인 톤 = 예전 베이스(`avatar-paper-doll-and-checker` 브랜치) **앞모습** 정강이 평균색. 예전 베이스는 뒷모습 색이 앞모습과 달라서(흑인 톤 뒷모습이 더 밝고, 서양 톤 뒷모습은 동양 톤 그대로) 앞모습 색을 앞뒤 공통으로 씁니다.
   - 서양 톤: 예전 베이스는 동양 톤과 거의 같아서, 앱 견본색 비(로지 페어 #FCE2D8 ÷ 아이보리 #F6D9C4)를 동양 톤 맨살 색에 곱해 분홍빛을 살렸습니다.
   - 어두운 톤 명암: 색만 곱하면 윤곽선·명암이 묻혀서, 어두워지는 만큼 대비를 키웁니다(감마 = 1 + 0.6 × (1 − 밝기 비), 흑인 톤 약 1.35).
@@ -74,5 +74,5 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
   | black | #804B2F | #885033 |
 
 - 남은 점:
-  - 얼굴: 앞모습 베이스에는 동양인 얼굴이 그려져 있습니다. 예전 앱은 서양·흑인 톤에 얼굴 그림을 따로 얹었으므로, 그 얼굴들이 새 마네킹 머리에 맞는지 확인이 필요합니다.
+  - (해결) 얼굴: 서양·흑인 톤 앞모습은 예전 얼굴 그림(`assets/avatars/faces`, 384×768 → ×4/3)에서 얼굴 타원만 잘라 색을 맞춰 옮겨 심었습니다(`SKIN_TONE_FACES`). 예전 그림의 머리카락·귀걸이·셔츠 깃은 타원 밖이라 빠지므로, 앱은 얼굴 그림을 따로 얹지 않고 헤어 레이어를 그대로 쓸 수 있습니다. (ComfyUI로 얼굴을 새로 그리는 시험은 이 화풍에서 눈이 흐려져 쓰지 않음.)
   - 아직 앱 에셋(`assets/avatars/bases`)으로 옮기지 않았습니다. 앱 쪽 아바타 합성 코드가 main에 없기 때문입니다.

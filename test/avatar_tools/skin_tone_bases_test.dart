@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../avatar_check/avatar_checks.dart';
@@ -14,6 +15,82 @@ import '../avatar_check/mannequin_spec.dart';
 /// `SKIN_TONE_REF=<예전 베이스 폴더> flutter test test/avatar_tools/skin_tone_bases_test.dart`
 /// → 예전 베이스의 정강이 평균색을 목표 색으로 재서 `tool/avatar/mannequin/base_<톤>_<마네킹>.png` 생성.
 final _ref = Platform.environment['SKIN_TONE_REF'];
+
+///
+/// `SKIN_TONE_FACES=<예전 얼굴 그림 폴더>`를 함께 주면, 서양·흑인 톤 앞모습의 얼굴(눈·코·입)을
+/// 예전 얼굴 그림에서 얼굴 타원만 잘라 옮겨 심습니다. 예전 그림의 머리카락·귀걸이·셔츠 깃은
+/// 타원 밖이라 들어오지 않습니다(그래서 헤어 레이어를 그대로 쓸 수 있음).
+final _faces = Platform.environment['SKIN_TONE_FACES'];
+
+/// 얼굴 타원(중심 x, 중심 y, 반지름 x, 반지름 y)과 턱 높이. 귀와 턱 윤곽선은 건드리지 않습니다.
+const _faceOval = {
+  'female': (256.0, 130.0, 38.0, 40.0, 158),
+  'male': (256.0, 128.0, 39.0, 42.0, 164),
+};
+
+/// 얼굴 타원 가장자리 6px에서 서서히 섞는 가중치(0 = 바깥, 1 = 안쪽).
+double _faceWeight(String gender, int x, int y) {
+  final (cx, cy, rx, ry, chin) = _faceOval[gender]!;
+  if (y > chin) return 0;
+  final d = math.sqrt(math.pow((x - cx) / rx, 2) + math.pow((y - cy) / ry, 2));
+  if (d >= 1) return 0;
+  final inside = math.min((1 - d) * math.min(rx, ry), (chin - y).toDouble());
+  return (inside / 6).clamp(0.0, 1.0);
+}
+
+/// 384×768 예전 얼굴 그림을 앱처럼 512×1024로 늘려 읽습니다.
+Future<Rgba> _readScaled(String path) async {
+  final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
+  final src = (await codec.getNextFrame()).image;
+  final rec = ui.PictureRecorder();
+  Canvas(rec).drawImageRect(
+    src,
+    Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()),
+    const Rect.fromLTWH(0, 0, 512, 1024),
+    Paint()..filterQuality = FilterQuality.high,
+  );
+  final img = await rec.endRecording().toImage(512, 1024);
+  final data = await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+  return Rgba(512, 1024, data!.buffer.asUint8List());
+}
+
+/// 얼굴 타원 안쪽(가중치 1)의 맨살 평균색(어두운 이목구비·하이라이트 제외).
+List<double> _faceSkin(Rgba img, String gender) {
+  final lum = <(double, int)>[];
+  for (var y = 60; y < 200; y++) {
+    for (var x = 200; x < 312; x++) {
+      if (_faceWeight(gender, x, y) < 1 || !img.on(x, y, 250)) continue;
+      lum.add((0.3 * img.r(x, y) + 0.59 * img.g(x, y) + 0.11 * img.b(x, y), y * 512 + x));
+    }
+  }
+  lum.sort((a, b) => a.$1.compareTo(b.$1));
+  final mid = lum.sublist((lum.length * 0.4).round(), (lum.length * 0.9).round());
+  final acc = [0.0, 0.0, 0.0];
+  for (final (_, i) in mid) {
+    acc[0] += img.bytes[i * 4];
+    acc[1] += img.bytes[i * 4 + 1];
+    acc[2] += img.bytes[i * 4 + 2];
+  }
+  return [for (final v in acc) v / mid.length];
+}
+
+/// [out](새 베이스)의 얼굴 타원에 예전 얼굴을 색을 맞춰 옮겨 심습니다. 알파는 그대로.
+void _transplantFace(Uint8List out, Rgba face, String gender) {
+  final base = Rgba(512, 1024, out);
+  final from = _faceSkin(face, gender), to = _faceSkin(base, gender);
+  for (var y = 60; y < 200; y++) {
+    for (var x = 200; x < 312; x++) {
+      final t = _faceWeight(gender, x, y);
+      if (t == 0 || face.a(x, y) < 250) continue;
+      final i = (y * 512 + x) * 4;
+      for (var k = 0; k < 3; k++) {
+        final moved = (face.bytes[i + k] * to[k] / from[k]).clamp(0, 255);
+        out[i + k] = (out[i + k] + (moved - out[i + k]) * t).round();
+      }
+    }
+  }
+}
+
 const _tones = ['asian', 'western', 'black'];
 
 /// 앱 견본색 비: 로지 페어 #FCE2D8 ÷ 아이보리 #F6D9C4 (lib/data/avatar.dart, 아바타 브랜치).
@@ -96,6 +173,9 @@ void main() {
             final rel = math.pow(out[i + k] / from[k], gamma);
             out[i + k] = (to[k] * rel).round().clamp(0, 255);
           }
+        }
+        if (_faces != null && tone != 'asian' && !m.id.endsWith('back')) {
+          _transplantFace(out, await _readScaled('$_faces/${tone}_${gender}_front.png'), gender);
         }
         final result = Rgba(bald.width, bald.height, out);
         await _write('tool/avatar/mannequin/base_${tone}_${m.id}.png', result);
