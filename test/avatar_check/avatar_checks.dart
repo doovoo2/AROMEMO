@@ -51,6 +51,11 @@ class AvatarCheckLimits {
   /// 삐져나옴으로 보는 맨살 조각의 최대 폭(px). 이보다 넓으면 원래 드러나는 팔·다리입니다.
   static const sliverMaxRun = 12;
 
+  /// 가로 조각은 그 줄과 위아래 3줄의 팔·다리 폭을 옷이 이만큼 이상 덮을 때만 셉니다(소매·양말·부츠처럼
+  /// 그 자리를 감싸는 옷). 구두 입구·발목끈·리본처럼 일부만 덮는 옷 옆의 맨살은 디자인입니다.
+  /// 맞춤 도구의 발 가림 규칙④(garment_refit_test의 _hideMask)와 같은 기준입니다.
+  static const sliverMinCover = 0.7;
+
   /// 색 바꾸기 레이어가 옷 밖으로 나간 비율 허용치.
   static const tintOutside = 0.05;
 
@@ -227,6 +232,7 @@ double alphaIoU(Rgba a, Rgba b) {
 /// 옷이 덮지 못한 베이스 몸 픽셀이 가로(또는 세로)로 [AvatarCheckLimits.sliverMaxRun] 이하의 얇은 조각이고,
 /// 한쪽은 옷, 반대쪽은 빈 배경에 닿아 있으면 "옷 옆으로 비친 팔·발가락"으로 봅니다.
 /// 원래 드러나는 팔·다리는 폭이 넓어서, 샌들 끈 사이 맨살은 양쪽이 옷이라서 제외됩니다.
+/// 가로 조각은 그 줄과 위아래 3줄의 몸 구간을 옷이 [AvatarCheckLimits.sliverMinCover] 이상 덮을 때만 셉니다.
 /// [ignore]에 든 픽셀(손 구역 등 원래 드러나는 자리)은 세지 않습니다.
 int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits, Set<int>? ignore}) {
   final maxRun = AvatarCheckLimits.sliverMaxRun;
@@ -235,6 +241,32 @@ int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits, Set<int>? ignore})
   final marked = <int>{};
 
   // 가로 조각
+  // 줄마다 x가 든 몸 구간을 옷이 덮은 비율
+  final cover = List.generate(h, (_) => Float32List(w));
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w;) {
+      if (!base.on(x, y)) {
+        x++;
+        continue;
+      }
+      final a = x;
+      var n = 0;
+      while (x < w && base.on(x, y)) {
+        if (garment.on(x, y)) n++;
+        x++;
+      }
+      cover[y].fillRange(a, x, n / (x - a));
+    }
+  }
+  bool wrapped(int x, int y) {
+    for (var k = -3; k <= 3; k++) {
+      final yy = y + k;
+      if (yy < 0 || yy >= h || !base.on(x, yy)) continue; // 몸 끝(위아래)은 따지지 않음
+      if (cover[yy][x] < AvatarCheckLimits.sliverMinCover) return false;
+    }
+    return true;
+  }
+
   for (var y = 0; y < h; y++) {
     var x = 0;
     while (x < w) {
@@ -254,6 +286,7 @@ int slivers(Rgba base, Rgba garment, {List<(int, int)>? hits, Set<int>? ignore})
       final right = end < w - 1
           ? (garment.on(end + 1, y) ? 'g' : (base.on(end + 1, y) ? 's' : 'bg'))
           : 'bg';
+      if (!wrapped(start, y)) continue;
       if ((left == 'g' && right == 'bg') || (left == 'bg' && right == 'g')) {
         for (var i = start; i <= end; i++) {
           marked.add(y * w + i);

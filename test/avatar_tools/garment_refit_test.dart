@@ -118,6 +118,27 @@ int _widen(Uint8List px, Rgba body, Mannequin m) {
   var fixed = 0;
   bool skin(int i) => body.bytes[i * 4 + 3] > 128 && !_on(px, i);
   final before = Uint8List.fromList(px);
+  // 그 줄과 위아래 3줄에서 [c]가 든 몸 구간을 원래 옷이 절반 이상 덮는지(소매·바지·몸판처럼 감싸는 옷).
+  // 다리를 감은 리본·끈처럼 군데군데 덮는 옷은 늘이면 번지므로 건드리지 않습니다.
+  bool steady(int y, int c) {
+    for (var k = -3; k <= 3; k++) {
+      final yy = y + k;
+      if (yy < 0 || yy >= h || body.bytes[(yy * w + c) * 4 + 3] <= 128) continue;
+      var l2 = c, r2 = c, n2 = 0;
+      while (l2 > 0 && body.bytes[(yy * w + l2 - 1) * 4 + 3] > 128) {
+        l2--;
+      }
+      while (r2 < w - 1 && body.bytes[(yy * w + r2 + 1) * 4 + 3] > 128) {
+        r2++;
+      }
+      for (var xx = l2; xx <= r2; xx++) {
+        if (_on(before, yy * w + xx)) n2++;
+      }
+      if (n2 < (r2 - l2 + 1) * 0.5) return false;
+    }
+    return true;
+  }
+
   // 가로: 줄마다 몸이 이어진 구간(팔·몸통·다리) 안에서, 구간 끝(배경 쪽)에 남은 맨살 띠가
   // 구간 폭의 45% 이하·32px 이하이면 옷이 그 팔다리를 덮어야 하는데 좁게 그려진 것으로 봅니다.
   // (끈 옆 어깨처럼 원래 드러나는 맨살은 옷이 구간의 작은 부분만 덮으므로 건드리지 않습니다.)
@@ -134,6 +155,7 @@ int _widen(Uint8List px, Rgba body, Mannequin m) {
         x++;
       }
       final b = x - 1, span = b - a + 1;
+      if (!steady(y, (a + b) ~/ 2)) continue;
       // 왼쪽 끝 띠: a부터 첫 옷 픽셀 전까지
       var l = a;
       while (l <= b && !_on(src, y * w + l)) {
@@ -272,41 +294,138 @@ void _smoothChanged(Uint8List px, Uint8List before) {
   }
 }
 
-/// 가림 마스크: 신발 옆으로 삐져나온 베이스 발(발목 − 30 아래, 몸 구간 끝의 16px 이하 맨살 띠)을 앱이
-/// 베이스를 그릴 때 가리도록 표시합니다. 신발 그림을 늘이면 굽·리본·끈이 번지므로 신발은 그대로 두고
-/// 발을 신발 윤곽에 맞춥니다. 샌들 끈 사이 맨살(양쪽이 신발)은 가리지 않습니다.
+/// 가림 마스크: 신발 밖으로 나온 베이스 발을 앱이 베이스를 그릴 때 가리도록 표시합니다.
+/// 신발 그림을 늘이면 굽·리본·끈이 번지므로 신발은 그대로 두고 발을 신발 윤곽에 맞춥니다.
+/// ① 가로: 발 높이(발목 + 35 아래) 줄마다 몸 구간 끝의 16px 이하 맨살 띠(흐린 윤곽선 포함).
+///    신발 윗부분 높이는 건드리지 않습니다(굽 높은 구두 뒷모습에서 발목 양옆이 잘려 보임).
+/// ② 세로: 열마다 신발(발목 아래 옷)의 가장 아래 픽셀보다 아래에 있는 맨살(굽 옆·밑창 밑으로 나온 발바닥, 앞코 밑 발가락).
+///    바지 밑단처럼 발목 위에서 끝나는 옷은 기준으로 삼지 않습니다(밑단과 신발 사이 발목은 디자인).
+/// ③ 신발이 없는 열: 발 높이에서 10px 안에 신발이 있으면 그 열의 발(신발 옆으로 나온 발가락 끝).
+/// ④ 발목 − 60 ~ 발 높이: 옷이 그 줄의 다리 폭을 70% 이상 덮으면(양말·부츠·바지 밑단) 옆의 16px 이하 맨살 띠.
+///    양말·부츠가 다리보다 좁게 그려져 맨다리가 비치는 자리입니다. 구두 입구처럼 일부만 덮는 줄은 두어
+///    발목이 자연스럽게 이어지게 합니다.
+/// 샌들 끈 사이 맨살(위아래·양쪽이 신발)은 가리지 않습니다.
 Rgba _hideMask(Uint8List g, Rgba body, Mannequin m) {
   const w = 512, h = 1024;
   final out = Uint8List(w * h * 4);
-  void mark(int y, int from, int to) {
-    for (var x = from; x <= to; x++) {
-      out.fillRange((y * w + x) * 4, (y * w + x) * 4 + 4, 255);
-    }
+  bool solid(int x, int y) => body.bytes[(y * w + x) * 4 + 3] > 128;
+  bool any(int x, int y) => body.bytes[(y * w + x) * 4 + 3] > 0;
+  bool shoe(int x, int y) => _on(g, y * w + x);
+  void hide(int x, int y) {
+    if (!shoe(x, y)) out.fillRange((y * w + x) * 4, (y * w + x) * 4 + 4, 255);
   }
 
-  for (var y = m.ankle - 30; y < h; y++) {
+  final foot = m.ankle + 35;
+  // ①
+  for (var y = foot; y < h; y++) {
     var x = 0;
     while (x < w) {
-      if (body.bytes[(y * w + x) * 4 + 3] <= 128) {
+      if (!solid(x, y)) {
         x++;
         continue;
       }
       final a = x;
-      while (x < w && body.bytes[(y * w + x) * 4 + 3] > 128) {
+      while (x < w && solid(x, y)) {
         x++;
       }
       final b = x - 1;
       var l = a;
-      while (l <= b && !_on(g, y * w + l)) {
+      while (l <= b && !shoe(l, y)) {
         l++;
       }
       if (l > b) continue; // 이 줄엔 신발이 없음(맨발 디자인이거나 발목 위)
       var r = b;
-      while (r >= a && !_on(g, y * w + r)) {
+      while (r >= a && !shoe(r, y)) {
         r--;
       }
-      if (l > a && l - a <= 16) mark(y, a, l - 1);
-      if (r < b && b - r <= 16) mark(y, r + 1, b);
+      if (l > a && l - a <= 16) {
+        for (var k = l - 1; k >= 0 && any(k, y) && !shoe(k, y); k--) {
+          hide(k, y);
+        }
+      }
+      if (r < b && b - r <= 16) {
+        for (var k = r + 1; k < w && any(k, y) && !shoe(k, y); k++) {
+          hide(k, y);
+        }
+      }
+    }
+  }
+  // ④
+  for (var y = m.ankle - 60; y < foot; y++) {
+    var x = 0;
+    while (x < w) {
+      if (!solid(x, y)) {
+        x++;
+        continue;
+      }
+      final a = x;
+      var n = 0;
+      while (x < w && solid(x, y)) {
+        if (shoe(x, y)) n++;
+        x++;
+      }
+      final b = x - 1;
+      if (n < (b - a + 1) * 0.7) continue;
+      // 위아래 3줄도 같은 자리를 70% 이상 덮어야 양말·부츠로 봅니다(발목을 감은 리본·끈은 제외).
+      final c = (a + b) ~/ 2;
+      var steady = true;
+      for (var k = -3; k <= 3 && steady; k++) {
+        final yy = y + k;
+        var l2 = c, r2 = c, n2 = 0;
+        while (l2 > 0 && solid(l2 - 1, yy)) {
+          l2--;
+        }
+        while (r2 < w - 1 && solid(r2 + 1, yy)) {
+          r2++;
+        }
+        for (var xx = l2; xx <= r2; xx++) {
+          if (shoe(xx, yy)) n2++;
+        }
+        steady = solid(c, yy) && n2 >= (r2 - l2 + 1) * 0.7;
+      }
+      if (!steady) continue;
+      var l = a;
+      while (l <= b && !shoe(l, y)) {
+        l++;
+      }
+      var r = b;
+      while (r >= a && !shoe(r, y)) {
+        r--;
+      }
+      if (l > a && l - a <= 16) {
+        for (var k = l - 1; k >= 0 && any(k, y) && !shoe(k, y); k--) {
+          hide(k, y);
+        }
+      }
+      if (r < b && b - r <= 16) {
+        for (var k = r + 1; k < w && any(k, y) && !shoe(k, y); k++) {
+          hide(k, y);
+        }
+      }
+    }
+  }
+  // ②·③
+  final lowest = List<int>.filled(w, -1);
+  for (var x = 0; x < w; x++) {
+    for (var y = h - 1; y >= m.ankle; y--) {
+      if (shoe(x, y)) {
+        lowest[x] = y;
+        break;
+      }
+    }
+  }
+  for (var x = 0; x < w; x++) {
+    var from = lowest[x] + 1;
+    if (lowest[x] < 0) {
+      var near = false;
+      for (var d = 1; d <= 10 && !near; d++) {
+        near = (x - d >= 0 && lowest[x - d] >= m.ankle) || (x + d < w && lowest[x + d] >= m.ankle);
+      }
+      if (!near) continue;
+      from = foot;
+    }
+    for (var y = from; y < h; y++) {
+      if (any(x, y)) hide(x, y);
     }
   }
   return Rgba(w, h, out);
@@ -356,6 +475,99 @@ Rgba _underwear(Rgba source, Mannequin m) {
     if (mask[i] == 1 && inner[i] == 1) px.setRange(i * 4, i * 4 + 4, source.bytes, i * 4);
   }
   return Rgba(w, h, px);
+}
+
+/// 발목 날개 지우기: 예전 그림을 오려낼 때 신발 위·발목 양옆에 남은 단색 채움(회색·갈색 날개)을 지웁니다.
+/// 치마 끝단 아래, 다리가 맨살로 드러난 줄(옷이 그 다리 폭의 35% 미만을 덮는 줄)에서만,
+/// 다리(정강이 구역) 윤곽 바로 바깥에 붙어 있는 옷 픽셀을 바깥으로 이어진 만큼(최대 16px) 지웁니다.
+/// 윤곽 위 2px에 걸친 부분도 함께 지웁니다. 끈·양말·부츠·바지처럼 다리를 덮는 줄은 건드리지 않습니다.
+/// 지운 픽셀 수를 돌려줍니다.
+int _dropAnkleWings(Uint8List px, Uint8List zones, Mannequin m) {
+  const w = 512;
+  var dropped = 0;
+  void clear(int i) {
+    if (!_on(px, i)) return;
+    px.fillRange(i * 4, i * 4 + 4, 0);
+    dropped++;
+  }
+
+  // 다리마다(왼쪽·오른쪽) 끝단 아래 첫 맨살 줄을 찾습니다.
+  final legs = <(int, int)>[]; // 무릎 높이의 정강이 구간
+  {
+    final y = m.knee + 20;
+    var x = 0;
+    while (x < w) {
+      if (zones[y * w + x] != Zone.shin.code) {
+        x++;
+        continue;
+      }
+      final a = x;
+      while (x < w && zones[y * w + x] == Zone.shin.code) {
+        x++;
+      }
+      if (x - a >= 8) legs.add((a, x - 1));
+    }
+  }
+  for (final (la, lb) in legs) {
+    final mid = (la + lb) ~/ 2;
+    var bare = false;
+    for (var y = m.knee - 60; y <= m.ankle + 12; y++) {
+      // 이 줄에서 mid를 지나는 정강이 구간
+      if (zones[y * w + mid] != Zone.shin.code) continue;
+      var a = mid, b = mid;
+      while (a > 0 && zones[y * w + a - 1] == Zone.shin.code) {
+        a--;
+      }
+      while (b < w - 1 && zones[y * w + b + 1] == Zone.shin.code) {
+        b++;
+      }
+      var covered = 0;
+      for (var x = a; x <= b; x++) {
+        if (_on(px, y * w + x)) covered++;
+      }
+      final ratio = covered / (b - a + 1);
+      if (!bare) {
+        // 끝단을 지나 6줄 이상 맨살이 이어져야 시작합니다.
+        if (ratio < 0.05) {
+          var ok = true;
+          for (var k = 1; k <= 6 && ok; k++) {
+            final yy = y + k;
+            var c = 0, n = 0;
+            for (var x = a; x <= b; x++) {
+              if (zones[yy * w + x] != Zone.shin.code) continue;
+              n++;
+              if (_on(px, yy * w + x)) c++;
+            }
+            ok = n > 0 && c / n < 0.05;
+          }
+          bare = ok;
+        }
+        continue;
+      }
+      if (ratio >= 0.35) continue;
+      // 왼쪽 바깥
+      if (a > 0 && _on(px, y * w + a - 1)) {
+        for (var x = a - 1, n = 0; x >= 0 && n < 16 && _on(px, y * w + x); x--, n++) {
+          if (zones[y * w + x] == Zone.shin.code) break; // 다른 다리
+          clear(y * w + x);
+        }
+        for (var x = a; x <= a + 2 && x <= b; x++) {
+          clear(y * w + x);
+        }
+      }
+      // 오른쪽 바깥
+      if (b < w - 1 && _on(px, y * w + b + 1)) {
+        for (var x = b + 1, n = 0; x < w && n < 16 && _on(px, y * w + x); x++, n++) {
+          if (zones[y * w + x] == Zone.shin.code) break;
+          clear(y * w + x);
+        }
+        for (var x = b; x >= b - 2 && x >= a; x--) {
+          clear(y * w + x);
+        }
+      }
+    }
+  }
+  return dropped;
 }
 
 /// 몸 밖(배경 위)에 남은 평평한 흰 덩어리(예전 그림의 배경 찌꺼기, 예: 다리 사이 흰 띠)를 지웁니다.
@@ -829,10 +1041,12 @@ void main() {
               if (f.path.endsWith('_front.png'))
                 f.uri.pathSegments.last.replaceAll('_front.png', ''),
           }.toList()..sort());
-      final bodies = <String, Rgba>{}, under = <String, Rgba>{};
+      final bodies = <String, Rgba>{}, under = <String, Rgba>{}, zones = <String, Uint8List>{};
       for (final m in Mannequin.all) {
         bodies[m.id] = await _read('tool/avatar/mannequin/bald_${m.id}.png');
-        under[m.id] = _underwear(await _read('tool/avatar/mannequin/source_${m.id}.png'), m);
+        final source = await _read('tool/avatar/mannequin/source_${m.id}.png');
+        under[m.id] = _underwear(source, m);
+        zones[m.id] = zoneMap(source, m);
       }
       final report = StringBuffer();
       for (final id in ids) {
@@ -846,17 +1060,23 @@ void main() {
           final px = Uint8List.fromList(g.bytes);
           // 두 번: 넓힌 뒤 새로 생긴 짧은 띠까지
           final dropped = _dropFlatWhite(px, body, m);
+          final wings = _dropAnkleWings(px, zones[m.id]!, m);
           final widened = _env['GARMENT_NO_WIDEN'] != null
               ? 0
               : _widen(px, body, m) + _widen(px, body, m);
           final laid = _env['GARMENT_NO_UNDERLAY'] != null ? 0 : _underlay(px, under[m.id]!);
+          // 손 구역에는 새로 칠하지 않습니다(소매 끝을 늘리면 손등에 줄무늬가 생김). 원래 그림에 있던 것은 둡니다.
+          final z = zones[m.id]!;
+          for (var i = 0; i < z.length; i++) {
+            if (z[i] == Zone.hand.code && !_on(g.bytes, i)) px.fillRange(i * 4, i * 4 + 4, 0);
+          }
           final result = Rgba(512, 1024, px);
           final hide = _hideMask(px, body, m);
           final hideDir = Directory('$_out/hide')..createSync(recursive: true);
           await _png('${hideDir.path}/${id}_$view.png', await _image(hide));
           final after = slivers(_applyHide(body, hide), result);
           report.writeln(
-            '$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid, 흰 덩어리 지움 $dropped)',
+            '$id $view: 맨살 띠 $before → $after px (넓힘 $widened, 속옷 받침 $laid, 흰 덩어리 지움 $dropped, 발목 날개 지움 $wings)',
           );
           await _png('${out.path}/${id}_$view.png', await _image(result));
           final base = await _read('tool/avatar/mannequin/base_asian_${m.id}.png');

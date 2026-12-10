@@ -258,7 +258,7 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - **색만 다른 10벌**: 뒷모습의 해당 부분을 앞모습 평균 색으로 물들입니다(`UNIFY` → `unifyTop/unifyBottom`).
   - ath_golf_mini, ath_tennis, blazer, boy_denim_knee, date_burgundy_tweed, gst_lace, masc_shirt, masc_varsity, masc_trench, off_silk
   - date_trench_mini는 뒷모습에서 코트가 치마를 덮고 있어서 뺐습니다.
-- **디자인 자체가 다른 6벌**: 색으로는 맞출 수 없어 **뒷모습을 다시 그려야** 합니다([NANO_BANANA_GUIDE.md](NANO_BANANA_GUIDE.md) 4-2, 앞모습을 참고 그림으로).
+- **디자인 자체가 다른 21벌**(처음 6벌 + 12-10 전수 확인에서 찾은 15벌): 색으로는 맞출 수 없어 **뒷모습을 다시 그려야** 합니다([NANO_BANANA_GUIDE.md](NANO_BANANA_GUIDE.md) 4-2, 앞모습을 참고 그림으로).
 
   | 의상 | 앞모습 | 뒷모습 |
   | --- | --- | --- |
@@ -268,6 +268,23 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
   | date_chiffon_mini | 핑크 랩 원피스 | 모브 티어드 튜브 원피스 |
   | lavender | 블라우스와 치마 | 등 파인 드레이프 원피스 |
   | masc_cargo | 그린 가디건, 베이지 바지 | 검정 재킷, 그린 카고 |
+  | ath_tennis | 네이비 폴로 원피스 | 흰 폴로, 흰 치마 |
+  | ath_tennis_pink | 핑크 폴로 원피스 | 크롭탑 + 치마(배 드러남) |
+  | ballet | 짧은 튀튀, 발목 리본 | 긴 치마 |
+  | boy_cargo | 겉셔츠 + 카고 바지 | 티셔츠만 |
+  | boy_cargo_mini | 크롭 재킷 + 카고 미니 | 티셔츠만 |
+  | date_blue_lace | 무지 하늘색 원피스 | 레이스 원단, 짧음 |
+  | date_bolero_slip | 종아리 길이 슬립 + 핑크 카디건 | 짧은 슬립, 흰 카디건 |
+  | date_burgundy_tweed | 버건디 니트 + 크림 치마 | 버건디 트위드 세트 |
+  | fem_shirt_dress | 7부 소매 셔츠 원피스 | 민소매 |
+  | gst_cape | 짧은 플러터 소매 | 긴 망토 소매, 등에 머리카락 |
+  | gst_lace | 라벤더 레이스, 반소매 | 흰 레이스, 긴 소매 |
+  | gst_mini_pearl | 어깨끈, 진주 장식 | 끈 없음, 장식 없음 |
+  | gst_navy | 반소매 원피스 | 긴 소매 코트 |
+  | gst_tweed | 민소매 미디 + 회색 타이츠 | 반소매 미니 |
+  | knit | 카디건 + 미디 플리츠 | 스웨터 + 짧은 치마 |
+
+  요청 묶음은 `D:\ComfyUI_dl\nano_banana_requests`의 02~22번 폴더입니다. ath_tennis·date_burgundy_tweed·gst_lace는 다시 그릴 때까지 `UNIFY` 색 맞춤을 그대로 둡니다.
 
 ### 10-1. 2026-12-10 점검에서 정한 것
 
@@ -275,3 +292,27 @@ AVATAR_CHECK_DIR=build/avatar_check flutter test test/avatar_asset_check_test.da
 - **어깨 늘리기 금지**: 맞춤 도구는 겨드랑이 + 8px 위(어깨)에서 4px 이하 틈만 메웁니다. 민소매 옷의 드러난 어깨는 디자인이라, 늘리면 없던 소매 조각이 생깁니다. 검사기도 이 자리(`shoulderCapPixels`)의 맨살은 세지 않습니다.
 - **새 사용자 기본 아바타**: 종이인형 "로즈 퍼프 원피스"(`defaultWcStyleId = 'fem_rose_orig'`). 예전 통짜 그림(AvatarPreset)은 `style: AvatarStyle.preset`을 저장한 사용자에게만 보입니다.
 - **디코딩 크기**: `PaperDollSprite`는 폭이 없으면 부모가 준 폭으로 풉니다. 레이어 캐시는 장수가 아니라 메모리(48MB)로 자릅니다.
+
+### 10-2. 검사기 탈락 전수 확인 (2026-12-10)
+
+탈락 110장을 하나씩 확대해 보고 고칠 것과 디자인을 나눴습니다. 결과: 베이스 12/12, 의상 109/110, 헤어 90/90(남녀 각 45), 앞뒤 35/55. 남은 탈락은 모두 다시 그리기 목록(§10 표)의 의상입니다.
+
+- **원본 정리 도구** [clean_garment_sources.py](clean_garment_sources.py): 맞추기 전에 원본에서 그림 밖 찌꺼기를 지웁니다. 설정은 [garment_source_cleanup.json](garment_source_cleanup.json)이고, 목록에 없는 의상은 그대로 복사합니다.
+  - 신발 옆 회색·갈색 그림자 쐐기: 예전 추출에서 남은 것입니다. 테두리에서 시작해 비슷한 색으로 번지며 지우고, 진한 외곽선 안쪽은 건드리지 않습니다. 바지 옷은 `pants`로 바지 색을 보호하고, 밝은 신발은 `light`로 보호합니다.
+  - `white` 상자: 팔과 몸 사이 흰 띠(masc_varsity), 양말 사이 흰 조각(ath_hoodie)을 지웁니다.
+  - `olive`: 초록 배경이 섞인 올리브색입니다. 튀튀 아래 겹은 분홍으로 다시 칠하고(ballet), 샌들 옆 줄은 지웁니다.
+  - 뒷모습과 boy_cargo·boy_denim_knee·denim 앞모습은 신발이 상해서 뺐습니다. boy_cargo·boy_denim_knee·off_vest·masc_varsity 앞모습 신발 옆에는 바지·신발과 같은 색 쐐기가 조금 남아 있어, 다시 그릴 때 함께 고칩니다.
+- **맞춤 도구 바뀐 점** (`garment_refit_test.dart`):
+  - 발목 날개 지우기: 맨다리 줄에 튀어나온 옷 조각을 지웁니다.
+  - 넓히기 조건: 위아래 3줄도 옷이 절반 이상 덮는 줄만 늘립니다. 발목을 감은 리본·끈을 늘리면 번지기 때문입니다.
+  - 손 구역 되돌리기: 소매를 늘리다 손을 덮은 픽셀은 원래대로 돌립니다(후디 손 줄무늬).
+- **발 가림 마스크 규칙** (`_hideMask`, 앱이 베이스에서 dstOut으로 지움):
+  - ① 발 높이(발목 + 35) 아래에서, 신발 밖으로 나온 16px 이하의 몸 끝 맨살을 가립니다.
+  - ② 발목 아래 신발 맨 아래 픽셀보다 아래의 몸을 가립니다.
+  - ③ 신발 옆 10열 안쪽은 발 높이 아래 몸을 가립니다.
+  - ④ 발목 − 60부터 발 높이까지: 옷이 몸 구간의 70% 이상을 덮고 위아래 ±3줄도 그러면(양말·부츠) 옆 16px 이하 맨살 띠를 가립니다.
+  - 펌프스 위 발목은 ①을 발 높이로 내려서 잘리지 않게 했습니다.
+- **검사기**: 맨살 삐져나옴은 같은 70% + ±3줄 조건으로 감싼 곳에서만 셉니다. 구두 입구 옆 맨살은 세지 않습니다.
+- **디자인 예외**: [garment_check_exceptions.json](garment_check_exceptions.json)에 이유와 함께 적습니다. 대상은 흰 양말·운동화·티셔츠·레이스와 리본·샌들 끈 사이 맨살이고, 보고서에 "합격(디자인 확인)"과 이유가 남습니다. **새 의상은 탈락 그림을 직접 보고 판정한 뒤에만** 예외에 넣습니다.
+- **헤어 검사**: 검사 폴더에 `hairs/female`·`hairs/male`이 있으면 각자 자기 마네킹 두피로 잽니다. 이전 "두피 덜 덮음 남" 12건은 여성용 헤어를 남성 두피에 댄 것이라 실제 문제가 아니었습니다.
+- **남은 작은 것**: ath_golf_mini 뒷모습 소매 끝 흰 띠, 치마 단의 옅은 선은 눈에 거의 띄지 않아 두었습니다.

@@ -24,7 +24,7 @@
   "ath_sweat_mini": {
     "torso": 0.979,
     "upperArm": 0.998,
-    "forearm": 0.985,
+    "forearm": 0.978,
     "foot": 0.998
   },
   "ath_tennis": {
@@ -37,7 +37,7 @@
   },
   "ath_zipup": {
     "upperArm": 0.998,
-    "forearm": 0.972,
+    "forearm": 0.961,
     "foot": 0.998
   },
   "ballet": {
@@ -46,13 +46,12 @@
   "blazer": {
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.956,
     "thigh": 0.998
   },
   "boy_cargo": {
     "torso": 0.972,
     "pelvis": 0.998,
-    "upperArm": 0.981,
+    "upperArm": 0.968,
     "thigh": 0.998,
     "shin": 0.998
   },
@@ -69,14 +68,14 @@
   "boy_hoodie_mini": {
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.998,
+    "forearm": 0.997,
     "foot": 0.998
   },
   "boy_preppy_mini": {
     "torso": 0.98,
     "pelvis": 0.998,
     "upperArm": 0.996,
-    "forearm": 0.998,
+    "forearm": 0.992,
     "foot": 0.997
   },
   "boy_varsity": {
@@ -95,7 +94,7 @@
     "upperArm": 0.998
   },
   "date_burgundy_tweed": {
-    "torso": 0.995,
+    "torso": 0.991,
     "upperArm": 0.977,
     "foot": 0.996
   },
@@ -114,7 +113,6 @@
     "torso": 0.969,
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.966,
     "foot": 0.956
   },
   "date_tweed_pleats": {
@@ -125,7 +123,7 @@
   "denim": {
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.989
+    "forearm": 0.966
   },
   "fem_floral": {
     "pelvis": 0.998,
@@ -139,7 +137,7 @@
   "fem_mini_tweed": {
     "pelvis": 0.972,
     "upperArm": 0.998,
-    "forearm": 0.972,
+    "forearm": 0.959,
     "foot": 0.987
   },
   "fem_ribbon_mini": {
@@ -161,7 +159,7 @@
   },
   "gst_lace": {
     "pelvis": 0.998,
-    "thigh": 0.97
+    "thigh": 0.956
   },
   "gst_mini_pearl": {
     "pelvis": 0.998
@@ -234,7 +232,7 @@
   "off_mini_set": {
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.963
+    "forearm": 0.952
   },
   "off_shirt_wrap": {
     "torso": 0.954,
@@ -251,7 +249,7 @@
     "torso": 0.968,
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.998,
+    "forearm": 0.991,
     "thigh": 0.998,
     "shin": 0.998
   },
@@ -263,7 +261,7 @@
   "off_vest": {
     "pelvis": 0.998,
     "upperArm": 0.998,
-    "forearm": 0.982,
+    "forearm": 0.965,
     "thigh": 0.998,
     "shin": 0.997,
     "foot": 0.951

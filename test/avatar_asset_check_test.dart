@@ -50,13 +50,26 @@ void main() {
       _paint(base, const Rect.fromLTWH(100, 300, 40, 200), skin); // 팔
       _paint(garment, const Rect.fromLTWH(108, 300, 60, 100), cloth); // 소매가 8px 안쪽으로 밀림
       final hits = <(int, int)>[];
-      expect(slivers(base, garment, hits: hits), 8 * 100);
+      // 소매 끝 3줄은 바로 아래가 맨팔이라 감싼 자리로 보지 않습니다.
+      expect(slivers(base, garment, hits: hits), 8 * 97);
       expect(hits.every((p) => p.$1 >= 100 && p.$1 < 108), isTrue);
 
       // 민소매: 팔 전체(폭 40)가 드러나도 삐져나옴이 아니다.
       final sleeveless = _blank();
       _paint(sleeveless, const Rect.fromLTWH(140, 300, 60, 100), cloth);
       expect(slivers(base, sleeveless), 0);
+    });
+
+    test('구두 입구처럼 다리 일부만 덮는 옷 옆의 맨살은 세지 않는다', () {
+      final base = _blank();
+      final garment = _blank();
+      _paint(base, const Rect.fromLTWH(200, 800, 30, 40), skin); // 발목
+      _paint(garment, const Rect.fromLTWH(210, 800, 10, 40), cloth); // 뒷굽 위 좁은 부분
+      expect(slivers(base, garment), 0);
+      // 양말처럼 대부분 덮는데 옆에 맨살 띠가 남으면 잡는다.
+      final sock = _blank();
+      _paint(sock, const Rect.fromLTWH(204, 800, 26, 40), cloth);
+      expect(slivers(base, sock), 4 * 40);
     });
 
     test('구두 앞코 아래로 나온 발가락을 잡는다', () {
@@ -189,6 +202,22 @@ void main() {
         };
       }
       // 의상마다 덮어야 하는 구역과 최소 비율.
+      // 눈으로 확인해 디자인으로 판정한 항목(흰 양말·샌들 끈 등). 이유와 함께 보고서에 남기고 탈락으로 세지 않습니다.
+      final exceptions = File(garmentCheckExceptionsPath).existsSync()
+          ? jsonDecode(File(garmentCheckExceptionsPath).readAsStringSync()) as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final viewExceptions = (exceptions['views'] ?? const {}) as Map<String, dynamic>;
+      final pairExceptions = (exceptions['pairs'] ?? const {}) as Map<String, dynamic>;
+      (List<String>, List<String>) waive(List<String> issues, Map<String, dynamic>? rules) {
+        if (rules == null) return (issues, const []);
+        final kept = <String>[], waived = <String>[];
+        for (final i in issues) {
+          final key = rules.keys.where(i.startsWith).firstOrNull;
+          key == null ? kept.add(i) : waived.add('$i → ${rules[key]}');
+        }
+        return (kept, waived);
+      }
+
       final coversFile = File(garmentCoversPath);
       final garmentCovers = <String, Map<Zone, double>>{
         if (coversFile.existsSync())
@@ -338,7 +367,8 @@ void main() {
               }
             }
           }
-          report.add('의상', '$id ($v)', issues);
+          final (kept, waived) = waive(issues, viewExceptions['${id}_$v'] as Map<String, dynamic>?);
+          report.add('의상', '$id ($v)', kept, waived);
 
           if (issues.isNotEmpty) {
             final base = await load('$root/bases/${gender}_asian_$v.png');
@@ -352,19 +382,28 @@ void main() {
         }
         if (front != null && back != null) {
           final iou = silhouetteIoU(silhouette(front), silhouette(back, mirror: true));
-          report.add('의상 앞뒤', id, [
+          final pairIssues = [
             if (iou < AvatarCheckLimits.mirrorIoU)
               '앞뒤 윤곽 겹침 ${(iou * 100).toStringAsFixed(1)}% (앞뒤 디자인이 다를 가능성)',
-          ]);
+          ];
+          final reason = pairExceptions[id] as String?;
+          final (kept, waived) = waive(pairIssues, reason == null ? null : {'앞뒤 윤곽': reason});
+          report.add('의상 앞뒤', id, kept, waived);
         }
       }
 
       // ── 3) 헤어 ──────────────────────────────────────────────────────
-      final hairIds = {
-        for (final f in pngs('$root/hairs'))
-          if (f.path.endsWith('_front_over.png'))
-            f.uri.pathSegments.last.replaceAll('_front_over.png', ''),
-      }.toList()..sort();
+      // 남녀 폴더(hairs/female, hairs/male)가 있으면 각자 자기 마네킹 두피로 잽니다(앱은 성별마다 따로 맞춘 헤어를 씀).
+      // 없으면 예전처럼 hairs/ 하나를 남녀 공용으로 보고 두 두피 모두 잽니다.
+      final split = Directory('$root/hairs/female').existsSync();
+      final hairIds = <String>[
+        for (final dir in split ? ['female/', 'male/'] : [''])
+          ...({
+            for (final f in pngs('$root/hairs/$dir'))
+              if (f.path.endsWith('_front_over.png'))
+                '$dir${f.uri.pathSegments.last.replaceAll('_front_over.png', '')}',
+          }.toList()..sort()),
+      ];
       // 두피: 민머리 기준 마네킹의 이마선(뒷모습은 귀 높이) 위 머리 픽셀.
       final bald = {
         for (final m in Mannequin.all) m.id: await _read('tool/avatar/mannequin/bald_${m.id}.png'),
@@ -415,14 +454,17 @@ void main() {
           if (layer != 'front_behind') {
             final view = layer == 'back' ? 'back' : 'front';
             final parts = <String>[];
-            for (final gender in ['female', 'male']) {
+            final genders = !split
+                ? ['female', 'male']
+                : [id.startsWith('male/') ? 'male' : 'female'];
+            for (final gender in genders) {
               final px = scalps['${gender}_$view']!;
               var covered = 0;
               for (final i in px) {
                 final x = i % img.width, y = i ~/ img.width;
                 if (img.on(x, y)) {
                   covered++;
-                } else if (gender == 'female') {
+                } else if (gender == genders.first) {
                   scalpHits.add((x, y));
                 }
               }
@@ -437,7 +479,7 @@ void main() {
           if (issues.isNotEmpty) {
             final base = bald['female_${layer == 'back' ? 'back' : 'front'}'];
             await _overlay(
-              '${overlays.path}/hair_${id}_$layer.png',
+              '${overlays.path}/hair_${id.replaceAll('/', '_')}_$layer.png',
               [?base, img],
               red: [...spillHits, ...scalpHits],
               blue: rimHits,
@@ -524,9 +566,11 @@ Future<void> _overlay(
 }
 
 class _Report {
-  final _rows = <(String, String, List<String>)>[];
+  final _rows = <(String, String, List<String>, List<String>)>[];
 
-  void add(String kind, String id, List<String> issues) => _rows.add((kind, id, issues));
+  /// [waived]: 디자인으로 확인해 탈락에서 뺀 항목(이유 포함).
+  void add(String kind, String id, List<String> issues, [List<String> waived = const []]) =>
+      _rows.add((kind, id, issues, waived));
 
   String summary() {
     final buf = StringBuffer('아바타 에셋 검사\n');
@@ -583,7 +627,9 @@ class _Report {
         ..writeln('| 대상 | 결과 | 문제 |')
         ..writeln('| --- | --- | --- |');
       for (final r in _rows.where((r) => r.$1 == kind)) {
-        buf.writeln('| ${r.$2} | ${r.$3.isEmpty ? '합격' : '**탈락**'} | ${r.$3.join(' · ')} |');
+        final result = r.$3.isNotEmpty ? '**탈락**' : (r.$4.isEmpty ? '합격' : '합격(디자인 확인)');
+        final notes = [...r.$3, for (final w in r.$4) '디자인: $w'];
+        buf.writeln('| ${r.$2} | $result | ${notes.join(' · ')} |');
       }
     }
     return buf.toString();
