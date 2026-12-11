@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/i18n.dart';
@@ -7,6 +8,7 @@ import '../core/theme/tokens.dart';
 import '../data/pro_membership.dart';
 import '../state/providers.dart';
 import 'app_toast.dart';
+import 'glass_sheet_style.dart';
 
 /// Aromemo PRO 구독/평생권 페이월 시트를 엽니다.
 /// 결제가 완료되어 PRO가 활성화되면 `true`를 반환합니다.
@@ -15,10 +17,15 @@ Future<bool> showPaywallSheet(
   PaywallFeature trigger = PaywallFeature.general,
 }) async {
   HapticFeedback.selectionClick();
-  final result = await showModalBottomSheet<bool>(
+  // 설정 시트와 같은 리퀴드 글래스: 뒤 화면이 살짝 비칩니다. 내용이 길어 크게 열립니다.
+  final result = await GlassModalSheet.show<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+    initialState: GlassSheetState.full,
+    // 기본은 크게 열면 불투명해집니다(60%부터). PRO 안내는 크게 열려도 글래스로 둡니다.
+    fillThreshold: 1.0,
+    detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
+    barrierColor: appSheetBarrier(context),
+    settings: appSheetGlass(context),
     builder: (_) => _PaywallSheet(trigger: trigger),
   );
   return result == true;
@@ -100,7 +107,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 24), // 위: 글래스 시트 손잡이와 겹치지 않게
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

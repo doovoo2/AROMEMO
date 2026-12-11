@@ -18,7 +18,7 @@ class SprayEffect {
   factory SprayEffect.forPerfume(Perfume? perfume, Color fallbackTint) {
     if (perfume == null) {
       return SprayEffect(
-        sprites: const ['assets/notes/droplet.png'],
+        sprites: const ['assets/notes/nb_water_drop.png'],
         kinds: const [NoteKind.aquatic],
         tint: fallbackTint,
       );
@@ -38,7 +38,10 @@ class SprayEffect {
   }
 }
 
-/// 분사 한 번의 화려한 애니메이션(약 1.85초). 끝나면 [onDone]을 부릅니다.
+/// 분사 한 번의 애니메이션(약 1.5초). 끝나면 [onDone]을 부릅니다.
+///
+/// 노트 그림은 분사 지점 바로 위에 작게 모여 서로 조금씩 다른 때에 빠르게 나타나고, 살짝 움직였다가
+/// 각자 다른 때에 사라집니다(멀리 날아가지 않음). 미스트와 노트 계열별 입자가 함께 피어납니다.
 class NoteBurst extends StatefulWidget {
   const NoteBurst({
     super.key,
@@ -46,6 +49,7 @@ class NoteBurst extends StatefulWidget {
     required this.seed,
     required this.onDone,
     this.intensity = 1,
+    this.debugFreezeAt,
   });
 
   final SprayEffect effect;
@@ -54,6 +58,10 @@ class NoteBurst extends StatefulWidget {
 
   /// 같은 부위에 여러 번 뿌릴수록(1~4) 더 화려해지는 강도.
   final int intensity;
+
+  /// 테스트용: 이 시점(0~1)에 멈춘 그림을 그립니다(애니메이션을 돌리지 않음).
+  @visibleForTesting
+  final double? debugFreezeAt;
 
   static const Size size = Size(280, 280);
 
@@ -67,7 +75,7 @@ class NoteBurst extends StatefulWidget {
 class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1850),
+    duration: const Duration(milliseconds: 1500),
   );
 
   @override
@@ -76,7 +84,11 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) widget.onDone();
     });
-    _controller.forward();
+    if (widget.debugFreezeAt case final t?) {
+      _controller.value = t;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -115,37 +127,37 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
   }
 
   Widget _sprite(String asset, int i, int n, double t) {
-    final delay = i * 0.055;
-    final lt = clamp01((t - delay) / (1 - delay));
-    if (lt <= 0) return const SizedBox.shrink();
-
     final rnd = math.Random(widget.seed * 13 + i);
-    final jitter = rnd.nextDouble() - 0.5;
-    final reach = rnd.nextDouble();
-    final swayDir = i.isEven ? 1.0 : -1.0;
+    // 나타나는 때·사라지는 때를 그림마다 조금씩 다르게
+    final appear = i * 0.07 + rnd.nextDouble() * 0.05;
+    final fadeStart = 0.48 + rnd.nextDouble() * 0.18 + i * 0.05;
+    const appearLen = 0.11;
+    const fadeLen = 0.24;
+    if (t <= appear) return const SizedBox.shrink();
 
-    // 우아한 부채꼴 + S자 부유 궤적
+    // 분사 지점 위 부채꼴 자리에 바로 놓입니다(날아가지 않음).
     final spread = n == 1 ? 0.0 : i / (n - 1) - 0.5;
-    final angle = -math.pi / 2 + spread * 1.75 + jitter * 0.28;
-    final travel = Curves.easeOutCubic.transform(clamp01(lt / 0.72));
-    final distance = 22 + (62 + reach * 20) * travel;
-    final sway = math.sin(lt * math.pi * 2.4 + i) * 7.5 * swayDir * travel;
-    final pos =
-        NoteBurst.origin +
-        Offset(
-          math.cos(angle) * distance + sway,
-          math.sin(angle) * distance - 32 * Curves.easeOut.transform(lt),
-        );
+    final angle = -math.pi / 2 + spread * 2.1 + (rnd.nextDouble() - 0.5) * 0.24;
+    final dist = 44 + rnd.nextDouble() * 8;
+    final home = NoteBurst.origin + Offset(math.cos(angle) * dist, math.sin(angle) * dist - 10);
 
-    final pop = lt < 0.2
-        ? Curves.easeOutBack.transform(lt / 0.2)
-        : 1.0 + 0.06 * math.sin((lt - 0.2) * math.pi * 3) - 0.14 * ((lt - 0.2) / 0.8);
-    final opacity = lt < 0.58 ? clamp01(lt * 7) : clamp01(1 - (lt - 0.58) / 0.42);
+    final inT = clamp01((t - appear) / appearLen);
+    final life = clamp01((t - appear) / (1 - appear));
+    // 살짝 움직임: 위로 8~12px, 옆으로 몇 px(나타난 뒤 천천히)
+    final drift = Curves.easeOutCubic.transform(life);
+    final side = (i.isEven ? 1.0 : -1.0) * (2 + rnd.nextDouble() * 3);
+    final pos = home + Offset(side * drift, -(8 + rnd.nextDouble() * 4) * drift);
+
+    final scale = 0.82 + 0.18 * Curves.easeOutBack.transform(inT);
+    final opacity =
+        Curves.easeOut.transform(inT) *
+        (1 - Curves.easeIn.transform(clamp01((t - fadeStart) / fadeLen)));
+    if (opacity <= 0) return const SizedBox.shrink();
     final haloColor = i < widget.effect.kinds.length
         ? widget.effect.kinds[i].color
         : widget.effect.tint;
-    const s = 44.0;
-    const box = 60.0;
+    const s = 42.0;
+    const box = 56.0;
     return Positioned(
       left: pos.dx - box / 2,
       top: pos.dy - box / 2,
@@ -154,13 +166,14 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
       child: Opacity(
         opacity: opacity,
         child: Transform.rotate(
-          angle: math.sin(lt * math.pi * 2.2 + i) * 0.22 + spread * 0.25,
+          // 아주 조금 기울었다가 바로 섭니다
+          angle: (1 - inT) * (rnd.nextDouble() - 0.5) * 0.2,
           child: Transform.scale(
-            scale: 0.3 + 0.7 * pop,
+            scale: scale,
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // 노트 뒤 은은한 진주빛 후광 오브
+                // 노트 뒤 은은한 후광
                 Container(
                   width: box,
                   height: box,
@@ -168,8 +181,8 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        Colors.white.withValues(alpha: 0.52),
-                        haloColor.withValues(alpha: 0.34),
+                        Colors.white.withValues(alpha: 0.5),
+                        haloColor.withValues(alpha: 0.28),
                         haloColor.withValues(alpha: 0),
                       ],
                       stops: const [0.0, 0.5, 1.0],
@@ -192,7 +205,7 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
   }
 }
 
-/// 분사 미스트 + 향기 실크 리본 + 노트 계열별 화려한 시그니처 파티클.
+/// 분사 미스트 + 노트 계열별 시그니처 파티클.
 class _EffectPainter extends CustomPainter {
   _EffectPainter({
     required this.t,
@@ -216,7 +229,7 @@ class _EffectPainter extends CustomPainter {
     // 1) 공통: 아토마이저 미스트 분출 + 프리즘 후광 + 실크 향기 리본
     _atomizerMistCone(canvas, o, baseRnd);
     _prismaticShockwave(canvas, o);
-    _silkyScentRibbons(canvas, o, baseRnd);
+    // (예전의 위로 꼬불꼬불 오르는 리본은 냄새가 피어오르는 만화 표현처럼 보여 뺐습니다.)
 
     // 2) 향수 노트 계열별 시그니처 파티클
     for (var k = 0; k < kinds.length; k++) {
@@ -366,50 +379,6 @@ class _EffectPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6 * (1 - t2)
           ..color = Colors.white.withValues(alpha: 0.72 * (1 - t2)),
-      );
-    }
-  }
-
-  /// 실크처럼 우아하게 피어오르는 향기 리본과 반짝이 궤적.
-  void _silkyScentRibbons(Canvas canvas, Offset o, math.Random rnd) {
-    final ribbonColors = [
-      Color.lerp(tint, Colors.white, 0.35)!,
-      kinds.isNotEmpty ? Color.lerp(kinds.first.color, Colors.white, 0.25)! : tint,
-      const Color(0xFFFFF3E6),
-    ];
-    for (var i = 0; i < 3; i++) {
-      final delay = i * 0.07;
-      final lt = clamp01((t - delay) / 0.85);
-      if (lt <= 0 || lt >= 1) continue;
-      final alpha = math.sin(math.pi * lt);
-      final dir = (i - 1).toDouble();
-      final rise = 14 + 86 * Curves.easeOutCubic.transform(lt);
-      final baseX = o.dx + dir * (14 + 16 * lt);
-
-      final path = Path()..moveTo(baseX, o.dy - rise + 34);
-      for (var seg = 0; seg < 4; seg++) {
-        final wave = ((seg + i).isEven ? 1 : -1) * (8.5 + seg * 1.4);
-        path.relativeQuadraticBezierTo(wave, -6, 0, -12);
-      }
-
-      // 부드러운 글로우 외곽선
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5.0 * (1 - lt * 0.45)
-          ..strokeCap = StrokeCap.round
-          ..color = ribbonColors[i].withValues(alpha: 0.26 * alpha)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
-      );
-      // 선명한 실크 코어 라인
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8 * (1 - lt * 0.35)
-          ..strokeCap = StrokeCap.round
-          ..color = ribbonColors[i].withValues(alpha: 0.72 * alpha),
       );
     }
   }
@@ -620,23 +589,16 @@ class _EffectPainter extends CustomPainter {
       final lt = clamp01((t - delay) / (1 - delay));
       if (lt <= 0) continue;
       final sway = math.sin(lt * 3.6 + i * 1.4 + phase * 2) * (10 + 8 * lt);
-      final p = o + Offset(drift * 22 + sway, -(10 + (78 + height * 28) * lt));
-      final r = 7 + 26 * lt;
-      final alpha = 0.44 * (1 - lt) * clamp01(lt * 5);
+      // 위로 길게 오르지 않고 제자리에서 부드럽게 번집니다.
+      final p = o + Offset(drift * 30 + sway * 0.6, -(14 + (22 + height * 14) * lt));
+      final r = 8 + 22 * lt;
+      final alpha = 0.34 * (1 - lt) * clamp01(lt * 5);
       canvas.drawCircle(
         p,
         r,
         Paint()
           ..color = smoke.withValues(alpha: alpha)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.58),
-      );
-      // 은은한 연기 링
-      canvas.drawOval(
-        Rect.fromCenter(center: p, width: r * 1.25, height: r * 0.65),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = Colors.white.withValues(alpha: alpha * 0.42),
       );
     }
   }

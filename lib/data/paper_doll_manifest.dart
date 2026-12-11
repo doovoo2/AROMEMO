@@ -488,7 +488,7 @@ const dollFacesMale = <String, int>{
   'monolid': 0xFFCE9D8B,
 };
 
-/// 안경(앞모습만, 색 그대로). 그림은 glasses/<성별>/<id>.webp.
+/// 안경(앞모습만, 색 그대로). 그림은 `glasses/<성별>/<id>.webp`.
 const dollGlasses = <String>['round_metal', 'square_acetate'];
 
 /// 베이스 그림의 피부색(앱이 고른 피부톤으로 옮길 때 기준).

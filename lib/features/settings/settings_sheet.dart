@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
@@ -19,28 +20,12 @@ import '../avatar/avatar_editor_screen.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
 Future<void> showSettingsSheet(BuildContext context) {
-  final theme = Theme.of(context);
-  final dark = theme.brightness == Brightness.dark;
-  final palette = AppPalette.of(context);
-  final sheetTint = dark
-      ? palette.paper.withValues(alpha: 0.54)
-      : Color.lerp(palette.paper, palette.ink, 0.04)!.withValues(alpha: 0.46);
   return GlassModalSheet.show<void>(
     context: context,
     initialState: GlassSheetState.half,
     detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
-    barrierColor: Colors.black.withValues(alpha: dark ? 0.44 : 0.28),
-    settings: LiquidGlassSettings(
-      glassColor: sheetTint,
-      thickness: 10.0,
-      blur: 13.5,
-      lightIntensity: 0.65,
-      lightAngle: 2.356194,
-      chromaticAberration: 0.0,
-      refractiveIndex: 0.18,
-      saturation: 1.15,
-      ambientStrength: 0.3,
-    ),
+    barrierColor: appSheetBarrier(context),
+    settings: appSheetGlass(context),
     builder: (_) => const _SettingsBody(),
   );
 }
@@ -498,7 +483,6 @@ class _SettingsBody extends ConsumerWidget {
   Future<void> _showRestoreDialog(BuildContext context, WidgetRef ref) async {
     // 복원(비동기) 중에 시트가 닫혀도 화면 상태를 새로 읽을 수 있게 미리 잡아 둡니다.
     final container = ProviderScope.containerOf(context, listen: false);
-    final controller = TextEditingController();
     String? errorText;
     DiaryBackupData? parsed;
     var pastedChars = 0;
@@ -506,135 +490,140 @@ class _SettingsBody extends ConsumerWidget {
     final confirmed = await showDialog<DiaryBackupData>(
       context: context,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final theme = Theme.of(context);
-            void validate(String value) {
-              if (value.trim().isEmpty) {
-                setState(() {
-                  parsed = null;
-                  errorText = null;
-                });
-                return;
+        // 입력 컨트롤러는 대화상자가 가지고 있다가 화면에서 사라질 때 정리합니다
+        // (닫힌 직후 정리하면 닫히는 동안 키보드가 내려가며 다시 그려질 때 오류가 납니다).
+        return _OwnedTextController(
+          builder: (controller) => StatefulBuilder(
+            builder: (context, setState) {
+              final theme = Theme.of(context);
+              void validate(String value) {
+                if (value.trim().isEmpty) {
+                  setState(() {
+                    parsed = null;
+                    errorText = null;
+                  });
+                  return;
+                }
+                try {
+                  final data = DiaryBackupData.parse(value);
+                  setState(() {
+                    parsed = data;
+                    errorText = null;
+                  });
+                } on FormatException catch (e) {
+                  setState(() {
+                    parsed = null;
+                    errorText = e.message;
+                  });
+                }
               }
-              try {
-                final data = DiaryBackupData.parse(value);
-                setState(() {
-                  parsed = data;
-                  errorText = null;
-                });
-              } on FormatException catch (e) {
-                setState(() {
-                  parsed = null;
-                  errorText = e.message;
-                });
-              }
-            }
 
-            return AlertDialog(
-              title: Text(tr('백업 데이터 불러오기', 'Load backup data')),
-              content: SizedBox(
-                width: 340,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr(
-                        '복사해 둔 백업 JSON을 붙여넣으면 현재 기기의 기록·컬렉션·아바타가 복원돼요. '
-                            '지금 이 기기에 있는 기록·컬렉션은 백업 내용으로 바뀌어요.',
-                        "Paste a backup JSON you copied to restore this phone's logs, collection and avatar. "
-                            "The logs and collection on this phone now will be replaced by the backup.",
+              return AlertDialog(
+                title: Text(tr('백업 데이터 불러오기', 'Load backup data')),
+                content: SizedBox(
+                  width: 340,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(
+                          '복사해 둔 백업 JSON을 붙여넣으면 현재 기기의 기록·컬렉션·아바타가 복원돼요. '
+                              '지금 이 기기에 있는 기록·컬렉션은 백업 내용으로 바뀌어요.',
+                          "Paste a backup JSON you copied to restore this phone's logs, collection and avatar. "
+                              "The logs and collection on this phone now will be replaced by the backup.",
+                        ),
+                        style: theme.textTheme.bodySmall,
                       ),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: controller,
-                      maxLines: 5,
-                      onChanged: (value) {
-                        pastedChars = 0;
-                        validate(value);
-                      },
-                      decoration: InputDecoration(
-                        hintText: '{"schema":"fragrance_diary_backup", ...}',
-                        border: const OutlineInputBorder(),
-                        errorText: errorText,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: () async {
-                          final clip = await Clipboard.getData(Clipboard.kTextPlain);
-                          if (!context.mounted) return;
-                          final text = clip?.text ?? '';
-                          // 사진이 든 백업은 수십만 자라, 입력칸에 그대로 넣으면 그리는 데만
-                          // 몇 초씩 멈춥니다. 큰 백업은 칸에 넣지 않고 바로 확인만 합니다.
-                          final large = text.length > _inlinePasteLimit;
-                          controller.text = large ? '' : text;
-                          pastedChars = large ? text.length : 0;
-                          validate(text);
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: controller,
+                        maxLines: 5,
+                        onChanged: (value) {
+                          pastedChars = 0;
+                          validate(value);
                         },
-                        icon: const Icon(Icons.content_paste_rounded, size: 16),
-                        label: Text(tr('클립보드 붙여넣기', 'Paste from clipboard')),
-                      ),
-                    ),
-                    if (pastedChars > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          tr(
-                            '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
-                            'Loaded the backup from the clipboard (${(pastedChars / 1024).ceil()}KB).',
-                            'クリップボードのバックアップ（${(pastedChars / 1024).ceil()}KB）を読み込みました。',
-                          ),
-                          style: theme.textTheme.labelSmall,
+                        decoration: InputDecoration(
+                          hintText: '{"schema":"fragrance_diary_backup", ...}',
+                          border: const OutlineInputBorder(),
+                          errorText: errorText,
                         ),
                       ),
-                    if (parsed != null)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          tr(
-                            '복원 예정: 기록 ${parsed!.logs.length}건 · '
-                                '컬렉션 ${parsed!.collection.length}종'
-                                '${parsed!.avatar != null ? ' · 아바타 포함' : ''}',
-                            'Will restore: ${parsed!.logs.length} logs · '
-                                '${parsed!.collection.length} perfumes'
-                                '${parsed!.avatar != null ? ' · avatar included' : ''}',
-                          ),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                          ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            final clip = await Clipboard.getData(Clipboard.kTextPlain);
+                            if (!context.mounted) return;
+                            final text = clip?.text ?? '';
+                            // 사진이 든 백업은 수십만 자라, 입력칸에 그대로 넣으면 그리는 데만
+                            // 몇 초씩 멈춥니다. 큰 백업은 칸에 넣지 않고 바로 확인만 합니다.
+                            final large = text.length > _inlinePasteLimit;
+                            controller.text = large ? '' : text;
+                            pastedChars = large ? text.length : 0;
+                            validate(text);
+                          },
+                          icon: const Icon(Icons.content_paste_rounded, size: 16),
+                          label: Text(tr('클립보드 붙여넣기', 'Paste from clipboard')),
                         ),
                       ),
-                  ],
+                      if (pastedChars > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            tr(
+                              '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
+                              'Loaded the backup from the clipboard (${(pastedChars / 1024).ceil()}KB).',
+                              'クリップボードのバックアップ（${(pastedChars / 1024).ceil()}KB）を読み込みました。',
+                            ),
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ),
+                      if (parsed != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            tr(
+                              '복원 예정: 기록 ${parsed!.logs.length}건 · '
+                                  '컬렉션 ${parsed!.collection.length}종'
+                                  '${parsed!.avatar != null ? ' · 아바타 포함' : ''}',
+                              'Will restore: ${parsed!.logs.length} logs · '
+                                  '${parsed!.collection.length} perfumes'
+                                  '${parsed!.avatar != null ? ' · avatar included' : ''}',
+                            ),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(tr('취소', 'Cancel')),
-                ),
-                FilledButton(
-                  onPressed: parsed == null ? null : () => Navigator.of(dialogContext).pop(parsed),
-                  child: Text(tr('복원하기', 'Restore')),
-                ),
-              ],
-            );
-          },
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(tr('취소', 'Cancel')),
+                  ),
+                  FilledButton(
+                    onPressed: parsed == null
+                        ? null
+                        : () => Navigator.of(dialogContext).pop(parsed),
+                    child: Text(tr('복원하기', 'Restore')),
+                  ),
+                ],
+              );
+            },
+          ),
         );
       },
     );
-    controller.dispose();
     if (confirmed == null) return;
 
     await confirmed.restoreTo(
@@ -762,4 +751,27 @@ class _PresetCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 대화상자 안에서 쓰는 입력 컨트롤러를 만들고, 대화상자가 화면에서 완전히 사라질 때 정리합니다.
+class _OwnedTextController extends StatefulWidget {
+  const _OwnedTextController({required this.builder});
+
+  final Widget Function(TextEditingController controller) builder;
+
+  @override
+  State<_OwnedTextController> createState() => _OwnedTextControllerState();
+}
+
+class _OwnedTextControllerState extends State<_OwnedTextController> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_controller);
 }

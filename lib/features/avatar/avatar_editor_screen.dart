@@ -228,29 +228,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
   }
 
   Future<void> _editNickname() async {
-    final controller = TextEditingController(text: _draft.nickname);
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('아바타 이름', 'Avatar name')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 12,
-          decoration: InputDecoration(hintText: tr('기록에 보일 이름', 'Name shown in your logs')),
-          onSubmitted: (v) => Navigator.of(context).pop(v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('취소', 'Cancel'))),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(tr('확인', 'OK')),
-          ),
-        ],
-      ),
+      builder: (context) => _NicknameDialog(initial: _draft.nickname),
     );
-    controller.dispose();
-    if (result == null) return;
+    if (result == null || !mounted) return;
     final trimmed = result.trim();
     _update(_draft.copyWith(nickname: trimmed.isEmpty ? tr('나', 'Me') : trimmed));
   }
@@ -591,7 +573,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(height: 8),
                                 SizedBox(
-                                  height: 92,
+                                  height: 106,
                                   child: ListView.separated(
                                     key: PageStorageKey('doll-faces-${_category.isMale}'),
                                     scrollDirection: Axis.horizontal,
@@ -619,7 +601,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(height: 8),
                                 SizedBox(
-                                  height: 92,
+                                  height: 106,
                                   child: ListView.separated(
                                     key: PageStorageKey('doll-glasses-${_category.isMale}'),
                                     scrollDirection: Axis.horizontal,
@@ -1350,6 +1332,48 @@ class _WcHairCard extends StatelessWidget {
   }
 }
 
+/// 아바타 이름 바꾸기 대화상자. 입력 컨트롤러를 대화상자가 직접 가지고 있다가 화면에서 사라질 때 정리합니다.
+/// (닫힌 직후 바로 정리하면, 닫히는 애니메이션 중 키보드가 내려가며 다시 그려질 때 오류가 났습니다.)
+class _NicknameDialog extends StatefulWidget {
+  const _NicknameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NicknameDialog> createState() => _NicknameDialogState();
+}
+
+class _NicknameDialogState extends State<_NicknameDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(tr('아바타 이름', 'Avatar name')),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 12,
+        decoration: InputDecoration(hintText: tr('기록에 보일 이름', 'Name shown in your logs')),
+        onSubmitted: (v) => Navigator.of(context).pop(v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('취소', 'Cancel'))),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(tr('확인', 'OK')),
+        ),
+      ],
+    );
+  }
+}
+
 /// 안경 이름(null = 안경 없음).
 String _glassesLabel(String? id) => switch (id) {
   null => tr('없음', 'None', 'なし'),
@@ -1381,8 +1405,8 @@ class _FaceCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 84,
-        padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
+        width: 96,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.tile),
           color: selected
@@ -1402,15 +1426,23 @@ class _FaceCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9.8,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 18,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

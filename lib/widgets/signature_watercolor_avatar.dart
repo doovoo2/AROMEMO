@@ -2837,28 +2837,35 @@ bool lookFitsSeason(WcStylePreset p, DollSeason season) =>
 
 /// 종이인형 얼굴(이목구비) 여성 7 · 남성 5. 그림은 assets/avatars/doll/faces.
 class DollFaceStyle {
-  const DollFaceStyle({required this.id, required this._label});
+  const DollFaceStyle({
+    required this.id,
+    required this.labelKo,
+    required this.labelEn,
+    required this.labelJa,
+  });
 
   final String id;
-  final String _label;
-  String get label => trData(_label);
+  final String labelKo;
+  final String labelEn;
+  final String labelJa;
+  String get label => tr(labelKo, labelEn, labelJa);
 
   static const List<DollFaceStyle> female = [
-    DollFaceStyle(id: 'classic', label: '클래식'),
-    DollFaceStyle(id: 'chic', label: '시크'),
-    DollFaceStyle(id: 'soft', label: '소프트'),
-    DollFaceStyle(id: 'cute', label: '귀여운'),
-    DollFaceStyle(id: 'mature', label: '차분한'),
-    DollFaceStyle(id: 'monolid', label: '무쌍'),
-    DollFaceStyle(id: 'forties', label: '세련된 40대'),
+    DollFaceStyle(id: 'classic', labelKo: '클래식', labelEn: 'Classic', labelJa: 'クラシック'),
+    DollFaceStyle(id: 'chic', labelKo: '시크', labelEn: 'Chic', labelJa: 'シック'),
+    DollFaceStyle(id: 'soft', labelKo: '소프트', labelEn: 'Soft', labelJa: 'ソフト'),
+    DollFaceStyle(id: 'cute', labelKo: '러블리', labelEn: 'Lovely', labelJa: 'ラブリー'),
+    DollFaceStyle(id: 'mature', labelKo: '카밍', labelEn: 'Calm', labelJa: 'カーム'),
+    DollFaceStyle(id: 'monolid', labelKo: '모던', labelEn: 'Modern', labelJa: 'モダン'),
+    DollFaceStyle(id: 'forties', labelKo: '그레이스', labelEn: 'Grace', labelJa: 'グレース'),
   ];
 
   static const List<DollFaceStyle> male = [
-    DollFaceStyle(id: 'clean', label: '깔끔한'),
-    DollFaceStyle(id: 'soft', label: '부드러운'),
-    DollFaceStyle(id: 'sharp', label: '또렷한'),
-    DollFaceStyle(id: 'monolid', label: '무쌍'),
-    DollFaceStyle(id: 'forties', label: '세련된 40대'),
+    DollFaceStyle(id: 'clean', labelKo: '클린', labelEn: 'Clean', labelJa: 'クリーン'),
+    DollFaceStyle(id: 'soft', labelKo: '소프트', labelEn: 'Soft', labelJa: 'ソフト'),
+    DollFaceStyle(id: 'sharp', labelKo: '샤프', labelEn: 'Sharp', labelJa: 'シャープ'),
+    DollFaceStyle(id: 'monolid', labelKo: '모던', labelEn: 'Modern', labelJa: 'モダン'),
+    DollFaceStyle(id: 'forties', labelKo: '젠틀', labelEn: 'Gentle', labelJa: 'ジェントル'),
   ];
 
   static List<DollFaceStyle> forGender({required bool male}) => male ? DollFaceStyle.male : female;

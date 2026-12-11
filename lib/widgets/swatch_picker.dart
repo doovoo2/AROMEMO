@@ -27,34 +27,43 @@ class SwatchPicker extends StatelessWidget {
         for (var i = 0; i < colors.length; i++)
           Pressable(
             onTap: () => onChanged(i),
-            child: AnimatedContainer(
+            // 스프링(넘쳤다 돌아오는) 느낌은 크기에만 줍니다. 여백·테두리에 넘치는 곡선을 쓰면
+            // 선택이 풀릴 때 여백이 잠깐 음수가 되어 오류(디버그 빌드의 빨간 상자)가 납니다.
+            child: AnimatedScale(
+              scale: i == index ? 1.08 : 1,
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
-              width: size,
-              height: size,
-              padding: EdgeInsets.all(i == index ? 3 : 0),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: i == index ? accent : Colors.black.withValues(alpha: 0.08),
-                  width: i == index ? 2.2 : 1,
-                ),
-              ),
-              child: DecoratedBox(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                width: size,
+                height: size,
+                padding: EdgeInsets.all(i == index ? 3 : 0),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.35, -0.4),
-                    colors: [Color.lerp(colors[i], Colors.white, 0.25)!, colors[i]],
+                  border: Border.all(
+                    color: i == index ? accent : Colors.black.withValues(alpha: 0.08),
+                    width: i == index ? 2.2 : 1,
                   ),
                 ),
-                child: i == index
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: size * 0.42,
-                        color: colors[i].computeLuminance() > 0.55 ? Colors.black54 : Colors.white,
-                      )
-                    : null,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.35, -0.4),
+                      colors: [Color.lerp(colors[i], Colors.white, 0.25)!, colors[i]],
+                    ),
+                  ),
+                  child: i == index
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: size * 0.42,
+                          color: colors[i].computeLuminance() > 0.55
+                              ? Colors.black54
+                              : Colors.white,
+                        )
+                      : null,
+                ),
               ),
             ),
           ),
