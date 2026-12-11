@@ -61,6 +61,7 @@ class PaperDollSpec {
     required this.skin,
     required this.hair,
     required this.face,
+    this.glasses,
     required this.view,
     required this.top,
     required this.bottom,
@@ -72,6 +73,9 @@ class PaperDollSpec {
   final Color skin;
   final String hair;
   final String face;
+
+  /// 안경 id(없으면 null). 앞모습에만 그립니다.
+  final String? glasses;
   final BodyView view;
 
   /// 상의·하의 색(그 레이어가 없으면 쓰지 않음).
@@ -120,6 +124,7 @@ class PaperDollSpec {
       skin: a.skin,
       hair: hair,
       face: face,
+      glasses: dollGlasses.contains(a.glassesId) ? a.glassesId : null,
       view: view == BodyView.back ? BodyView.back : BodyView.front,
       top: a.top,
       bottom: a.bottom,
@@ -150,6 +155,8 @@ class PaperDollSpec {
   double get hairOverMid => back ? _hairInfo.backMid : _hairInfo.overMid;
 
   String faceAsset(String part) => '$_dir/faces/$gender/${face}_$part.webp';
+  String? get glassesAsset =>
+      back || glasses == null ? null : '$_dir/glasses/$gender/$glasses.webp';
   Color get faceLip => Color((male ? dollFacesMale : dollFacesFemale)[face]!);
 
   @override
@@ -160,13 +167,15 @@ class PaperDollSpec {
       other.skin == skin &&
       other.hair == hair &&
       other.face == face &&
+      other.glasses == glasses &&
       other.view == view &&
       other.top == top &&
       other.bottom == bottom &&
       other.hairColor == hairColor;
 
   @override
-  int get hashCode => Object.hash(garment, male, skin, hair, face, view, top, bottom, hairColor);
+  int get hashCode =>
+      Object.hash(garment, male, skin, hair, face, glasses, view, top, bottom, hairColor);
 }
 
 /// 한 번에 그릴 레이어 묶음.
@@ -182,6 +191,7 @@ class _DollFrame {
     this.faceLight,
     this.faceBrow,
     this.faceInk,
+    this.glasses,
     this.top,
     this.bottom,
     this.hairOver,
@@ -197,6 +207,7 @@ class _DollFrame {
   final ui.Image? faceLight;
   final ui.Image? faceBrow;
   final ui.Image? faceInk;
+  final ui.Image? glasses;
   final ui.Image? top;
   final ui.Image? bottom;
   final ui.Image? hairOver;
@@ -382,6 +393,7 @@ Future<_DollFrame?> _loadFrame(PaperDollSpec s, int width) async {
     tinted(s.topAsset, s.top, s.layers.topMid),
     tinted(s.bottomAsset, s.bottom, s.layers.bottomMid),
     tinted(s.hairOverAsset, s.hairColor, s.hairOverMid),
+    plain(s.glassesAsset),
   ]);
   final base = images[0], garment = images[1];
   if (base == null || garment == null) return null;
@@ -399,6 +411,7 @@ Future<_DollFrame?> _loadFrame(PaperDollSpec s, int width) async {
     top: images[9],
     bottom: images[10],
     hairOver: images[11],
+    glasses: images[12],
   );
 }
 
@@ -555,6 +568,8 @@ class _DollPainter extends CustomPainter {
       );
       draw(f.faceBrow, colored(browColorFor(s.hairColor)));
       draw(f.faceInk);
+      // 안경: 얼굴 위, 앞머리 아래(옆머리가 안경다리를 덮도록)
+      draw(f.glasses);
     }
 
     draw(f.garment);

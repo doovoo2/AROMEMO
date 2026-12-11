@@ -89,8 +89,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         bytes: bytes,
         filename: filename,
         shareText: widget.log != null
-            ? tr('오늘의 향기 카드 · Aromemo', "Today's Scent Card · Aromemo")
-            : '${widget.report!.periodTitle} · Aromemo',
+            ? tr('오늘의 향기 카드 · AROMEMO', "Today's Scent Card · AROMEMO")
+            : '${widget.report!.periodTitle} · AROMEMO',
       );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -260,14 +260,12 @@ class _LogPoster9x16 extends StatelessWidget {
     final headerShadows = hasPhoto
         ? const [Shadow(color: Color(0x88000000), blurRadius: 8, offset: Offset(0, 1))]
         : null;
-    // 리퀴드 글래스 카드 위 텍스트가 높은 투명도에서도 어떤 사진 위에서든 또렷하게 읽히도록
+    // 리퀴드 글래스 카드 위 텍스트가 높은 투명도에서도 어떤 배경 위에서든 또렷하게 읽히도록
     // 이중 헤일로(밝은 글로우 + 은은한 대비 그림자) 적용
-    final glassInkShadows = hasPhoto
-        ? [
-            Shadow(color: Colors.white.withValues(alpha: 0.85), blurRadius: 8),
-            Shadow(color: Colors.white.withValues(alpha: 0.55), blurRadius: 2),
-          ]
-        : null;
+    final glassInkShadows = [
+      Shadow(color: Colors.white.withValues(alpha: hasPhoto ? 0.85 : 0.78), blurRadius: 8),
+      Shadow(color: Colors.white.withValues(alpha: hasPhoto ? 0.55 : 0.45), blurRadius: 2),
+    ];
 
     return Stack(
       fit: StackFit.expand,
@@ -296,12 +294,12 @@ class _LogPoster9x16 extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      palette.paper.withValues(alpha: 0.72),
+                      palette.paper.withValues(alpha: 0.62),
+                      palette.paper.withValues(alpha: 0.10),
                       palette.paper.withValues(alpha: 0.14),
-                      palette.paper.withValues(alpha: 0.20),
-                      palette.paper.withValues(alpha: 0.92),
+                      palette.paper.withValues(alpha: 0.36),
                     ],
-                    stops: const [0.0, 0.24, 0.56, 1.0],
+                    stops: const [0.0, 0.24, 0.60, 1.0],
                   ),
           ),
         ),
@@ -339,40 +337,23 @@ class _LogPoster9x16 extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (hasPhoto)
-                    _PosterGlassCard(
-                      radius: 999,
-                      blur: 8,
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      baseColor: Colors.white,
-                      topAlpha: 0.36,
-                      bottomAlpha: 0.22,
-                      child: Text(
-                        '#${place.label}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: palette.ink,
-                          shadows: glassInkShadows,
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: palette.paper.withValues(alpha: 0.86),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '#${place.label}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: palette.accent,
-                        ),
+                  _PosterGlassCard(
+                    radius: 999,
+                    blur: 8,
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    baseColor: Colors.white,
+                    topAlpha: hasPhoto ? 0.36 : 0.42,
+                    bottomAlpha: hasPhoto ? 0.22 : 0.28,
+                    child: Text(
+                      '#${place.label}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: hasPhoto ? palette.ink : palette.accent,
+                        shadows: glassInkShadows,
                       ),
                     ),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -480,17 +461,15 @@ class _LogPoster9x16 extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 8),
-              // 하단 향수 카드 정보: 사진이 있으면 뒤가 더 투명하게 비치는 리퀴드 글래스, 없으면 페이퍼 카드
+              // 하단 향수 카드 정보: 사진 유무와 관계없이 통일된 반투명 리퀴드 글래스 카드
               _PosterGlassCard(
                 radius: 18,
-                blur: hasPhoto ? 12 : 0,
+                blur: 12,
                 padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
                 baseColor: palette.paper,
-                topAlpha: hasPhoto ? 0.38 : 0.94,
-                bottomAlpha: hasPhoto ? 0.24 : 0.94,
-                borderColor: hasPhoto
-                    ? Colors.white.withValues(alpha: 0.72)
-                    : palette.accent.withValues(alpha: 0.18),
+                topAlpha: hasPhoto ? 0.38 : 0.44,
+                bottomAlpha: hasPhoto ? 0.24 : 0.28,
+                borderColor: Colors.white.withValues(alpha: 0.72),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -541,16 +520,12 @@ class _LogPoster9x16 extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: hasPhoto
-                                    ? Colors.white.withValues(alpha: 0.36)
-                                    : palette.accent.withValues(alpha: 0.10),
+                                color: Colors.white.withValues(alpha: hasPhoto ? 0.36 : 0.40),
                                 borderRadius: BorderRadius.circular(999),
-                                border: hasPhoto
-                                    ? Border.all(
-                                        color: Colors.white.withValues(alpha: 0.62),
-                                        width: 0.75,
-                                      )
-                                    : null,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.62),
+                                  width: 0.75,
+                                ),
                               ),
                               child: Text(
                                 trData(note),

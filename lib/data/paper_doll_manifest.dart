@@ -123,7 +123,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.spring, DollSeason.fall},
     front: DollGarmentView(topMid: 0.6165, bottomMid: 0.6373, hide: true),
-    back: DollGarmentView(topMid: 0.6204, bottomMid: 0.6427),
+    back: DollGarmentView(topMid: 0.6204, bottomMid: 0.6427, hide: true),
   ),
   'boy_preppy_mini': DollGarment(
     male: false,
@@ -159,7 +159,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.fall, DollSeason.winter},
     front: DollGarmentView(topMid: 0.6244, hide: true),
-    back: DollGarmentView(topMid: 0.6262),
+    back: DollGarmentView(topMid: 0.6262, hide: true),
   ),
   'date_chiffon_mini': DollGarment(
     male: false,
@@ -433,23 +433,23 @@ const dollHairsFemale = <String, DollHair>{
   'high_ponytail': DollHair(overMid: 0.5321, behindMid: 0.4915, backMid: 0.5262),
   'high_bun': DollHair(overMid: 0.5356, behindMid: 0.5168, backMid: 0.5227),
   'twin_braids': DollHair(overMid: 0.5373, behindMid: 0.5271, backMid: 0.537),
-  'hippie_perm': DollHair(overMid: 0.5033, behindMid: 0.4966, backMid: 0.518),
+  'hippie_perm': DollHair(overMid: 0.518, behindMid: 0.4966, backMid: 0.518),
   'long_straight': DollHair(overMid: 0.5412, behindMid: 0.5334, backMid: 0.5178),
   'half_up': DollHair(overMid: 0.5373, behindMid: 0.511, backMid: 0.5373),
   'french_bob': DollHair(overMid: 0.5298, behindMid: 0.5255, backMid: 0.5297),
-  'long_scurl': DollHair(overMid: 0.5431, behindMid: 0.5325, backMid: 0.5373),
+  'long_scurl': DollHair(overMid: 0.5451, behindMid: 0.5325, backMid: 0.5373),
   'ccurl_bob': DollHair(overMid: 0.5255, behindMid: 0.5216, backMid: 0.5247),
-  'hush_medium': DollHair(overMid: 0.5412, behindMid: 0.5333, backMid: 0.5364),
-  'layered_ccurl': DollHair(overMid: 0.5255, behindMid: 0.5216, backMid: 0.5227),
+  'hush_medium': DollHair(overMid: 0.5419, behindMid: 0.5333, backMid: 0.5364),
+  'layered_ccurl': DollHair(overMid: 0.5267, behindMid: 0.5216, backMid: 0.5227),
   'low_bun': DollHair(overMid: 0.5269, behindMid: 0.5223, backMid: 0.5336),
   'short_straight': DollHair(overMid: 0.5295, behindMid: 0.5255, backMid: 0.5258),
   'side_braid': DollHair(overMid: 0.5373, behindMid: 0.5255, backMid: 0.5312),
   'leaf_short': DollHair(overMid: 0.5331, behindMid: 0.5278, backMid: 0.522),
   'afro': DollHair(overMid: 0.4709, behindMid: 0.4737, backMid: 0.4787),
-  'box_braids': DollHair(overMid: 0.4462, behindMid: 0.4118, backMid: 0.4296),
+  'box_braids': DollHair(overMid: 0.4524, behindMid: 0.4118, backMid: 0.4296),
   'pixie': DollHair(overMid: 0.5216, behindMid: 0.5193, backMid: 0.5216),
-  'locs': DollHair(overMid: 0.4776, behindMid: 0.4228, backMid: 0.4462),
-  'hijab': DollHair(overMid: 0.558, behindMid: 0.5576, backMid: 0.5572),
+  'locs': DollHair(overMid: 0.4816, behindMid: 0.4228, backMid: 0.4462),
+  'hijab': DollHair(overMid: 0.5569, backMid: 0.5572),
 };
 
 const dollHairsMale = <String, DollHair>{
@@ -487,6 +487,9 @@ const dollFacesMale = <String, int>{
   'forties': 0xFFC89483,
   'monolid': 0xFFCE9D8B,
 };
+
+/// 안경(앞모습만, 색 그대로). 그림은 glasses/<성별>/<id>.webp.
+const dollGlasses = <String>['round_metal', 'square_acetate'];
 
 /// 베이스 그림의 피부색(앱이 고른 피부톤으로 옮길 때 기준).
 const dollBaseSkin = <String, int>{

@@ -111,7 +111,7 @@ enum PaywallFeature {
   stats;
 
   String get headline => switch (this) {
-    PaywallFeature.general => tr('나만의 향기 기록을 제한 없이 즐겨보세요', 'Unlock the full Aromemo experience'),
+    PaywallFeature.general => tr('나만의 향기 기록을 제한 없이 즐겨보세요', 'Unlock the full AROMEMO experience'),
     PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
     PaywallFeature.unlimitedCollection => tr(
       '내 컬렉션 5개 제한을 풀고 무제한으로 관리하세요',

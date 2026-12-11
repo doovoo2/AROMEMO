@@ -79,6 +79,8 @@ flutter:
     - assets/avatars/doll/hairs/male/
     - assets/avatars/doll/faces/female/
     - assets/avatars/doll/faces/male/
+    - assets/avatars/doll/glasses/female/
+    - assets/avatars/doll/glasses/male/
     - assets/bottles/
     - assets/scenes/
     - assets/accords/

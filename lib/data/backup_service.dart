@@ -141,7 +141,7 @@ class DiaryBackupData {
       throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));
     }
     if (decoded['schema'] != schemaTag) {
-      throw FormatException(tr('Aromemo 백업 데이터가 아니에요.', 'This is not Aromemo backup data.'));
+      throw FormatException(tr('AROMEMO 백업 데이터가 아니에요.', 'This is not AROMEMO backup data.'));
     }
     final version = decoded['version'];
     if (version is! int || version < 1 || version > currentVersion) {

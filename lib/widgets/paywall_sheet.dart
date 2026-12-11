@@ -42,9 +42,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     showAppToast(
       context,
       tr(
-        'Aromemo PRO (${_selected.label})가 활성화되었어요!',
-        'Aromemo PRO (${_selected.label}) activated!',
-        'Aromemo PRO（${_selected.label}）が有効になりました！',
+        'AROMEMO PRO (${_selected.label})가 활성화되었어요!',
+        'AROMEMO PRO (${_selected.label}) activated!',
+        'AROMEMO PRO（${_selected.label}）が有効になりました！',
       ),
     );
     Navigator.of(context).pop(true);
@@ -135,15 +135,15 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                           children: [
                             const Flexible(
                               child: Text(
-                                'Aromemo',
+                                'AROMEMO',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Cormorant Garamond',
-                                  fontFamilyFallback: ['Georgia', 'serif'],
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w700,
-                                  fontStyle: FontStyle.italic,
+                                  fontFamily: 'Montserrat',
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 4.2,
+                                  height: 1.12,
                                 ),
                               ),
                             ),

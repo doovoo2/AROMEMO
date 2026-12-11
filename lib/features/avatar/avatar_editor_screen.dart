@@ -199,6 +199,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final hairPick = hairs[r.nextInt(hairs.length)];
     final faces = DollFaceStyle.forGender(male: pick.category.isMale);
     final facePick = faces[r.nextInt(faces.length)];
+    // 넷 중 하나는 안경
+    final glassesPick = r.nextInt(4) == 0 ? dollGlasses[r.nextInt(dollGlasses.length)] : null;
     final set = pick.layerSet;
     final legacyPreset = set == SignatureWatercolorLayerSet.lavender
         ? AvatarPreset.lavenderMist
@@ -219,6 +221,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
           wcStyleId: pick.id,
           wcHairId: hairPick.id,
           faceId: facePick.id,
+          glassesId: glassesPick,
         ),
       );
     });
@@ -421,7 +424,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                             selected:
                                                 _draft.wcStyleId == look.presetId &&
                                                 _draft.wcHairId == look.hairId &&
-                                                _draft.faceId == look.faceId,
+                                                _draft.faceId == look.faceId &&
+                                                _draft.glassesId == look.glassesId,
                                             accent: uiAccent,
                                             onTap: () => _applyStarter(look),
                                           );
@@ -597,11 +601,39 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     itemBuilder: (context, i) {
                                       final face = faceList[i];
                                       return _FaceCard(
-                                        draft: _draft,
-                                        face: face,
+                                        preview: _draft.copyWith(faceId: face.id),
+                                        label: face.label,
                                         selected: activeFace == face.id,
                                         accent: uiAccent,
                                         onTap: () => _update(_draft.copyWith(faceId: face.id)),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  tr('안경', 'Glasses', 'メガネ'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 92,
+                                  child: ListView.separated(
+                                    key: PageStorageKey('doll-glasses-${_category.isMale}'),
+                                    scrollDirection: Axis.horizontal,
+                                    physics: const BouncingScrollPhysics(),
+                                    itemCount: 1 + dollGlasses.length,
+                                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                    itemBuilder: (context, i) {
+                                      final id = i == 0 ? null : dollGlasses[i - 1];
+                                      return _FaceCard(
+                                        preview: _draft.copyWith(glassesId: id),
+                                        label: _glassesLabel(id),
+                                        selected: _draft.glassesId == id,
+                                        accent: uiAccent,
+                                        onTap: () => _update(_draft.copyWith(glassesId: id)),
                                       );
                                     },
                                   ),
@@ -733,229 +765,245 @@ class _LiveStudioStage extends StatelessWidget {
               ),
             ),
           ),
-          Row(
-            children: [
-              // ── 왼쪽 레일: 이름 + 5대 스타일 카테고리 즉시 전환 ──
-              SizedBox(
-                width: 86,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Pressable(
-                      onTap: onEditName,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface.withValues(alpha: 0.86),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                draft.nickname,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+          LayoutBuilder(
+            builder: (context, stageConstraints) {
+              // 양옆 레일 폭을 화면에 맞게 넉넉히 확보해 카테고리·의상·헤어 이름이 한 줄로 깔끔히 들어가게 합니다.
+              final wide = stageConstraints.maxWidth >= 340;
+              final leftRailW = wide ? 106.0 : 94.0;
+              final rightRailW = wide ? 104.0 : 92.0;
+              return Row(
+                children: [
+                  // ── 왼쪽 레일: 이름 + 5대 스타일 카테고리 즉시 전환 ──
+                  SizedBox(
+                    width: leftRailW,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Pressable(
+                          onTap: onEditName,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface.withValues(alpha: 0.86),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
                               ),
                             ),
-                            Icon(Icons.edit_rounded, size: 11, color: tint),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    // 여성 / 남성 카테고리 전환 스위치
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _ViewRailButton(
-                            label: tr('여성', 'Women'),
-                            selected: !selectedCategory.isMale,
-                            accent: tint,
-                            onTap: () {
-                              if (selectedCategory.isMale) {
-                                onSelectCategory(WcStyleCategory.feminine);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: _ViewRailButton(
-                            label: tr('남성', 'Men'),
-                            selected: selectedCategory.isMale,
-                            accent: tint,
-                            onTap: () {
-                              if (!selectedCategory.isMale) {
-                                onSelectCategory(WcStyleCategory.maleBizCasual);
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                            child: Row(
                               children: [
-                                for (final cat
-                                    in selectedCategory.isMale
-                                        ? WcStyleCategory.maleCategories
-                                        : WcStyleCategory.femaleCategories)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 1.5),
-                                    child: _CategoryRailButton(
-                                      category: cat,
-                                      selected: selectedCategory == cat,
-                                      accent: tint,
-                                      onTap: () => onSelectCategory(cat),
+                                Expanded(
+                                  child: Text(
+                                    draft.nickname,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
+                                ),
+                                Icon(Icons.edit_rounded, size: 11, color: tint),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // ── 가운데: 전신 아바타 라이브 뷰 ──
-              Expanded(
-                // 숨쉬기 애니메이션이 매 프레임 편집 화면 전체를 다시 그리지 않도록
-                // 움직이는 아바타만 따로 경계를 둡니다(보이는 모습은 그대로).
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: idle,
-                    builder: (context, child) {
-                      final v = reduceMotion ? 0.0 : Curves.easeInOut.transform(idle.value);
-                      return Transform.translate(
-                        offset: Offset(0, -2.5 * v),
-                        child: Transform.scale(scale: 1 + 0.01 * v, child: child),
-                      );
-                    },
-                    child: RepaintBoundary(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: AvatarView(
-                          key: ValueKey(
-                            'wc-${activePreset.layerSet.id}-${draft.wcHairId}-${draft.faceId}-$view',
-                          ),
-                          avatar: draft,
-                          view: view,
-                          ground: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              // ── 오른쪽 레일: 앞/뒤 전환 + 랜덤 + 현재 의상 & 헤어 ──
-              SizedBox(
-                width: 82,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ViewRailButton(
-                      label: tr('앞모습', 'Front'),
-                      selected: view == BodyView.front,
-                      accent: tint,
-                      onTap: () => onToggleView(BodyView.front),
-                    ),
-                    const SizedBox(height: 5),
-                    _ViewRailButton(
-                      label: tr('뒷모습', 'Back'),
-                      selected: view == BodyView.back,
-                      accent: tint,
-                      onTap: () => onToggleView(BodyView.back),
-                    ),
-                    const SizedBox(height: 8),
-                    Pressable(
-                      onTap: onRandomize,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface.withValues(alpha: 0.86),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(color: tint.withValues(alpha: 0.28)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        const SizedBox(height: 5),
+                        // 여성 / 남성 카테고리 전환 스위치
+                        Row(
                           children: [
-                            Icon(Icons.auto_awesome_rounded, size: 12, color: tint),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  tr('랜덤', 'Random'),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: tint,
-                                  ),
-                                ),
+                            Expanded(
+                              child: _ViewRailButton(
+                                label: tr('여성', 'Women'),
+                                selected: !selectedCategory.isMale,
+                                accent: tint,
+                                onTap: () {
+                                  if (selectedCategory.isMale) {
+                                    onSelectCategory(WcStyleCategory.feminine);
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _ViewRailButton(
+                                label: tr('남성', 'Men'),
+                                selected: selectedCategory.isMale,
+                                accent: tint,
+                                onTap: () {
+                                  if (!selectedCategory.isMale) {
+                                    onSelectCategory(WcStyleCategory.maleBizCasual);
+                                  }
+                                },
                               ),
                             ),
                           ],
                         ),
-                      ),
+                        const SizedBox(height: 5),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final cat
+                                        in selectedCategory.isMale
+                                            ? WcStyleCategory.maleCategories
+                                            : WcStyleCategory.femaleCategories)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 1.5),
+                                        child: _CategoryRailButton(
+                                          category: cat,
+                                          selected: selectedCategory == cat,
+                                          accent: tint,
+                                          onTap: () => onSelectCategory(cat),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface.withValues(alpha: 0.84),
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.07),
+                  ),
+                  // ── 가운데: 전신 아바타 라이브 뷰 ──
+                  Expanded(
+                    // 숨쉬기 애니메이션이 매 프레임 편집 화면 전체를 다시 그리지 않도록
+                    // 움직이는 아바타만 따로 경계를 둡니다(보이는 모습은 그대로).
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: idle,
+                        builder: (context, child) {
+                          final v = reduceMotion ? 0.0 : Curves.easeInOut.transform(idle.value);
+                          return Transform.translate(
+                            offset: Offset(0, -2.5 * v),
+                            child: Transform.scale(scale: 1 + 0.01 * v, child: child),
+                          );
+                        },
+                        child: RepaintBoundary(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: AvatarView(
+                              key: ValueKey(
+                                'wc-${activePreset.layerSet.id}-${draft.wcHairId}-${draft.faceId}-$view',
+                              ),
+                              avatar: draft,
+                              view: view,
+                              ground: true,
+                            ),
+                          ),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            activePreset.label,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 9.8,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tr('✂️ ${_hairName(draft)}', "✂️ ${_hairName(draft)}"),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 9.0,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              color: tint,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                  // ── 오른쪽 레일: 앞/뒤 전환 + 랜덤 + 현재 의상 & 헤어 ──
+                  SizedBox(
+                    width: rightRailW,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ViewRailButton(
+                          label: tr('앞모습', 'Front'),
+                          selected: view == BodyView.front,
+                          accent: tint,
+                          onTap: () => onToggleView(BodyView.front),
+                        ),
+                        const SizedBox(height: 5),
+                        _ViewRailButton(
+                          label: tr('뒷모습', 'Back'),
+                          selected: view == BodyView.back,
+                          accent: tint,
+                          onTap: () => onToggleView(BodyView.back),
+                        ),
+                        const SizedBox(height: 8),
+                        Pressable(
+                          onTap: onRandomize,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface.withValues(alpha: 0.86),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: tint.withValues(alpha: 0.28)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.auto_awesome_rounded, size: 12, color: tint),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      tr('랜덤', 'Random'),
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: tint,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface.withValues(alpha: 0.84),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.07),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  activePreset.label,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 10.2,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  tr('✂️ ${_hairName(draft)}', "✂️ ${_hairName(draft)}"),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 9.4,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: tint,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -999,15 +1047,19 @@ class _CategoryRailButton extends StatelessWidget {
             Text(category.emoji, style: const TextStyle(fontSize: 11)),
             const SizedBox(width: 4),
             Expanded(
-              child: Text(
-                category.label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10.2,
-                  height: 1.12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  category.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                  ),
                 ),
               ),
             ),
@@ -1162,8 +1214,8 @@ class _WcPresetCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 96,
-        padding: const EdgeInsets.fromLTRB(5, 6, 5, 6),
+        width: 118,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.tile),
           color: selected
@@ -1198,18 +1250,21 @@ class _WcPresetCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             SizedBox(
-              height: 24,
+              height: 18,
               child: Center(
-                child: Text(
-                  preset.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 9.8,
-                    height: 1.15,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    preset.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10.2,
+                      height: 1.15,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -1246,8 +1301,8 @@ class _WcHairCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 92,
-        padding: const EdgeInsets.fromLTRB(5, 6, 5, 6),
+        width: 110,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.tile),
           color: selected
@@ -1269,18 +1324,21 @@ class _WcHairCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             SizedBox(
-              height: 24,
+              height: 18,
               child: Center(
-                child: Text(
-                  hair?.label ?? _hairName(draft.copyWith(wcHairId: null)),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 9.8,
-                    height: 1.15,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    hair?.label ?? _hairName(draft.copyWith(wcHairId: null)),
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10.2,
+                      height: 1.15,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -1292,18 +1350,26 @@ class _WcHairCard extends StatelessWidget {
   }
 }
 
-/// 얼굴(이목구비) 고르기 카드: 지금 아바타의 머리 부분만 크게 보여 줍니다.
+/// 안경 이름(null = 안경 없음).
+String _glassesLabel(String? id) => switch (id) {
+  null => tr('없음', 'None', 'なし'),
+  'round_metal' => tr('동그란 금속테', 'Round metal', '丸メタル'),
+  'square_acetate' => tr('뿔테', 'Square frames', 'セルフレーム'),
+  _ => id,
+};
+
+/// 얼굴·안경 고르기 카드: [preview] 아바타의 머리 부분만 크게 보여 줍니다.
 class _FaceCard extends StatelessWidget {
   const _FaceCard({
-    required this.draft,
-    required this.face,
+    required this.preview,
+    required this.label,
     required this.selected,
     required this.accent,
     required this.onTap,
   });
 
-  final Avatar draft;
-  final DollFaceStyle face;
+  final Avatar preview;
+  final String label;
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
@@ -1315,8 +1381,8 @@ class _FaceCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 72,
-        padding: const EdgeInsets.fromLTRB(4, 5, 4, 4),
+        width: 84,
+        padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.tile),
           color: selected
@@ -1330,7 +1396,7 @@ class _FaceCard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: AvatarView(
-                  avatar: draft.copyWith(faceId: face.id),
+                  avatar: preview,
                   view: BodyView.front,
                   viewport: const Rect.fromLTWH(35, 9, 30, 27),
                 ),
@@ -1338,7 +1404,7 @@ class _FaceCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              face.label,
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(

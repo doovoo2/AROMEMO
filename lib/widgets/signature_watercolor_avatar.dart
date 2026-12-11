@@ -2769,13 +2769,23 @@ class WcHairstyle {
 /// 처음 시작할 때 고르는 완성 룩 12개(아바타 v2, 2026-12-11). 의상·헤어·얼굴·피부톤·머리색을 한 번에 입힙니다.
 /// 여러 피부톤·머리 질감·나이·머리 가리개가 고루 보이도록 골랐습니다.
 class StarterLook {
-  const StarterLook(this.presetId, this.hairId, this.faceId, this.skinTone, this.hairColor);
+  const StarterLook(
+    this.presetId,
+    this.hairId,
+    this.faceId,
+    this.skinTone,
+    this.hairColor, {
+    this.glassesId,
+  });
 
   final String presetId;
   final String hairId;
   final String faceId;
   final int skinTone;
   final int hairColor;
+
+  /// 안경(없으면 null).
+  final String? glassesId;
 
   WcStylePreset get preset => WcStylePreset.byId(presetId)!;
 
@@ -2793,6 +2803,7 @@ class StarterLook {
       wcStyleId: p.id,
       wcHairId: hairId,
       faceId: faceId,
+      glassesId: glassesId,
     );
   }
 
@@ -2803,11 +2814,11 @@ class StarterLook {
     StarterLook('boy_tee_jeans_white', 'pixie', 'soft', 3, 4),
     StarterLook('gst_navy_orig', 'afro', 'classic', 4, 0),
     StarterLook('date_bolero_slip_orig', 'hijab', 'mature', 2, 7),
-    StarterLook('off_trench_orig', 'layered_ccurl', 'forties', 1, 1),
+    StarterLook('off_trench_orig', 'layered_ccurl', 'forties', 1, 1, glassesId: 'round_metal'),
     StarterLook('fem_knee_pleats', 'ccurl_bob', 'monolid', 1, 0),
     StarterLook('male_biz_sky', 'dandy_short', 'clean', 1, 0),
     StarterLook('male_cas_hoodie_sky', 'high_top', 'soft', 5, 0),
-    StarterLook('male_dan_coat_camel', 'slick_back', 'forties', 0, 2),
+    StarterLook('male_dan_coat_camel', 'slick_back', 'forties', 0, 2, glassesId: 'square_acetate'),
     StarterLook('male_spt_varsity_navy', 'twists', 'sharp', 4, 0),
   ];
 }

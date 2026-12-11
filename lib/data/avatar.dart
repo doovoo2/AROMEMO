@@ -302,6 +302,7 @@ class Avatar {
     this.wcStyleId = defaultWcStyleId,
     this.wcHairId,
     this.faceId,
+    this.glassesId,
   });
 
   final String nickname;
@@ -321,6 +322,9 @@ class Avatar {
 
   /// 종이인형 얼굴(이목구비) id. null이면 성별 기본 얼굴(paper_doll_manifest의 dollFaces*).
   final String? faceId;
+
+  /// 종이인형 안경 id(paper_doll_manifest의 dollGlasses). null이면 안경 없음. 앞모습에만 보입니다.
+  final String? glassesId;
 
   /// 실제 렌더링되는 스타일 (`style == preset`인데 `preset == null`이면 도트 꾸미기로 간주).
   AvatarStyle get effectiveStyle =>
@@ -370,6 +374,7 @@ class Avatar {
     Object? wcStyleId = _sentinel,
     Object? wcHairId = _sentinel,
     Object? faceId = _sentinel,
+    Object? glassesId = _sentinel,
   }) {
     final nextPreset = identical(preset, _sentinel) ? this.preset : preset as AvatarPreset?;
     final nextStyle =
@@ -395,6 +400,7 @@ class Avatar {
       wcStyleId: nextWcStyleId,
       wcHairId: nextWcHairId,
       faceId: identical(faceId, _sentinel) ? this.faceId : faceId as String?,
+      glassesId: identical(glassesId, _sentinel) ? this.glassesId : glassesId as String?,
     );
   }
 
@@ -416,6 +422,7 @@ class Avatar {
     if (wcStyleId != null) 'wc_style_id': wcStyleId,
     if (wcHairId != null) 'wc_hair_id': wcHairId,
     if (faceId != null) 'doll_face': faceId,
+    if (glassesId != null) 'doll_glasses': glassesId,
   };
 
   factory Avatar.fromJson(Map<String, dynamic> json) {
@@ -458,6 +465,7 @@ class Avatar {
       wcStyleId: json['wc_style_id'] as String?,
       wcHairId: json['wc_hair_id'] as String?,
       faceId: json['doll_face'] as String?,
+      glassesId: json['doll_glasses'] as String?,
     );
   }
 
@@ -483,6 +491,7 @@ class Avatar {
       other.wcStyleId == wcStyleId &&
       other.wcHairId == wcHairId &&
       other.faceId == faceId &&
+      other.glassesId == glassesId &&
       _sameAccessories(other.accessories, accessories);
 
   @override
@@ -501,6 +510,7 @@ class Avatar {
     wcStyleId,
     wcHairId,
     faceId,
+    glassesId,
     Object.hashAllUnordered(accessories),
   );
 }

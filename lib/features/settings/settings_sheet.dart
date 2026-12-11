@@ -19,10 +19,28 @@ import '../avatar/avatar_editor_screen.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
 Future<void> showSettingsSheet(BuildContext context) {
+  final theme = Theme.of(context);
+  final dark = theme.brightness == Brightness.dark;
+  final palette = AppPalette.of(context);
+  final sheetTint = dark
+      ? palette.paper.withValues(alpha: 0.54)
+      : Color.lerp(palette.paper, palette.ink, 0.04)!.withValues(alpha: 0.46);
   return GlassModalSheet.show<void>(
     context: context,
     initialState: GlassSheetState.half,
     detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
+    barrierColor: Colors.black.withValues(alpha: dark ? 0.44 : 0.28),
+    settings: LiquidGlassSettings(
+      glassColor: sheetTint,
+      thickness: 10.0,
+      blur: 13.5,
+      lightIntensity: 0.65,
+      lightAngle: 2.356194,
+      chromaticAberration: 0.0,
+      refractiveIndex: 0.18,
+      saturation: 1.15,
+      ambientStrength: 0.3,
+    ),
     builder: (_) => const _SettingsBody(),
   );
 }
@@ -116,7 +134,7 @@ class _SettingsBody extends ConsumerWidget {
     final pro = ref.watch(proProvider);
     final auth = ref.watch(authProvider);
     final accent = theme.colorScheme.primary;
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.72);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
       child: Column(
@@ -234,7 +252,7 @@ class _SettingsBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        pro.isPro ? 'Aromemo PRO · ${pro.plan.label}' : 'Aromemo PRO',
+                        pro.isPro ? 'AROMEMO PRO · ${pro.plan.label}' : 'AROMEMO PRO',
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
@@ -455,7 +473,7 @@ class _SettingsBody extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => showLicensePage(
               context: context,
-              applicationName: 'Aromemo',
+              applicationName: 'AROMEMO',
               applicationVersion: tr('Phase 0 프로토타입', 'Phase 0 prototype'),
             ),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -467,8 +485,8 @@ class _SettingsBody extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             tr(
-              'Aromemo · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
-              'Aromemo · All bottle, note, and avatar illustrations are original in-house studio assets.',
+              'AROMEMO · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
+              'AROMEMO · All bottle, note, and avatar illustrations are original in-house studio assets.',
             ),
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),

@@ -446,6 +446,21 @@ void main() {
           }
         }
       }
+      // 안경: 남녀 모두 그림이 있고, 추천 룩의 안경은 목록에 있어야 합니다.
+      for (final g in ['female', 'male']) {
+        for (final id in dollGlasses) {
+          final path = '$dir/glasses/$g/$id.webp';
+          expect(File(path).existsSync(), isTrue, reason: path);
+        }
+      }
+      for (final s in StarterLook.all.where((s) => s.glassesId != null)) {
+        expect(dollGlasses, contains(s.glassesId), reason: s.presetId);
+      }
+      // 얼굴·안경은 저장했다 불러와도 그대로이고, 안경을 벗기면(null) 저장에서도 빠집니다.
+      final dressed = StarterLook.all[6].applyTo(const Avatar());
+      expect(Avatar.fromJson(dressed.toJson()), dressed);
+      expect(dressed.glassesId, 'round_metal');
+      expect(dressed.copyWith(glassesId: null).toJson().containsKey('doll_glasses'), isFalse);
       // 의상마다 계절이 하나 이상 있어야 날씨 추천에 나옵니다.
       for (final MapEntry(key: id, value: g) in dollGarments.entries) {
         expect(g.seasons, isNotEmpty, reason: id);
