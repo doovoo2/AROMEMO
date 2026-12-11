@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -9,40 +11,45 @@ import '../data/models.dart';
 import '../data/paper_doll_manifest.dart';
 import 'signature_watercolor_avatar.dart';
 
-/// 종이인형 아바타: 피부톤 베이스 위에 의상과 헤어 레이어를 겹쳐 그립니다.
+/// 종이인형 아바타(v2): 한 장의 베이스를 고른 피부톤으로 물들이고 이목구비·의상·헤어 레이어를 겹쳐 그립니다.
 ///
-/// 모든 레이어는 같은 512×1024 틀, 같은 마네킹 위치에 맞춰져 있어서(tool/avatar/MANNEQUIN_SPEC.md)
-/// 어떤 피부톤·의상·헤어를 골라도 그대로 겹치면 맞습니다. 그리는 순서:
-/// - 앞모습: 뒤로 흐르는 머리 → 베이스(신발 옆 발은 가림 마스크로 지움, 옷 아래 옅은 그림자)
-///   → 의상 → 상의·하의 색 바꾸기 → 앞머리
-/// - 뒷모습: 베이스 → 의상 → 색 바꾸기 → 뒷머리
+/// 모든 레이어는 같은 512×1024 틀, 같은 마네킹 위치에 맞춰져 있습니다(아바타 v2 작업 폴더 masters).
+/// 그리는 순서(검수 시트 v2_review_sheet.compose와 같음):
+/// - 앞모습: 몸 뒤로 흐르는 머리 → 피부톤 베이스(가림 마스크로 신발 옆 발·소매 위 어깨 윤곽 지움, 옷 아래 옅은 그림자)
+///   → 얼굴 음영(곱하기) → 입술 → 흰자·하이라이트 → 눈썹(머리색) → 이목구비 선 → 의상 → 상의·하의 색 → 앞머리
+/// - 뒷모습: 베이스 → 의상 → 색 → 머리(옷 위)
 ///
-/// 색 바꾸기: 색 레이어(회색 명도 + 알파)의 평균 밝기를 고른 색에 맞추고, 그보다 어두운 곳은 같은 비율로
-/// 어둡게(주름·잉크 선), 밝은 곳은 흰색 쪽으로 올립니다. 천의 결과 음영은 그대로 남습니다.
-enum DollTone {
-  western('western', Color(0xFFFDF0EB)),
-  asian('asian', Color(0xFFF9E6D6)),
-  black('black', Color(0xFF814D31));
+/// 의상·헤어의 색 바꾸기 레이어는 회색 명도입니다. 기준 밝기 m(목록에 적힘)이 고른 색 C가 되도록
+/// 어두운 곳은 같은 비율로 어둡게(주름·선), 밝은 곳은 흰색 쪽으로 올립니다.
 
-  const DollTone(this.file, this.swatch);
-  final String file;
+/// 색의 밝기(검수 시트와 같은 가중치).
+double _lum(double r, double g, double b) => 0.3 * r + 0.59 * g + 0.11 * b;
 
-  /// 베이스의 실제 피부색(편집기 견본용).
-  final Color swatch;
+/// 피부톤에 따라 바뀌는 얼굴 값: 흰자·하이라이트 밝기 배율과 입술색.
+/// 밝은 피부는 얼굴 그림의 입술색 그대로, 중간(#C68E6A)·어두운(#804B2F) 피부로 갈수록 정해 둔 색으로 옮깁니다.
+({double lightScale, Color lip}) faceToneFor(Color skin, Color faceLip, Color baseSkin) {
+  const medium = Color(0xFFC68E6A), dark = Color(0xFF804B2F);
+  const lipMedium = Color(0xFFA86258), lipDark = Color(0xFF7A3E38);
+  double l(Color c) => _lum(c.r, c.g, c.b);
+  final ls = l(skin), l0 = l(baseSkin), l1 = l(medium), l2 = l(dark);
+  if (ls >= l0) return (lightScale: 1.0, lip: faceLip);
+  if (ls >= l1) {
+    final t = (l0 - ls) / (l0 - l1);
+    return (lightScale: 1 - 0.04 * t, lip: Color.lerp(faceLip, lipMedium, t)!);
+  }
+  final t = ((l1 - ls) / (l1 - l2)).clamp(0.0, 1.0);
+  return (lightScale: 0.96 - 0.04 * t, lip: Color.lerp(lipMedium, lipDark, t)!);
+}
 
-  /// 앱 피부색 6단계(`avatarSkinTones`)를 가장 가까운 베이스로.
-  static DollTone of(int skinTone) => switch (skinTone) {
-    <= 0 => western,
-    >= 4 => black,
-    _ => asian,
-  };
-
-  /// 이 베이스를 고를 때 저장할 `skinTone` 값.
-  int get skinTone => switch (this) {
-    western => 0,
-    asian => 1,
-    black => 5,
-  };
+/// 눈썹 색: 밝은 머리는 더 어둡고 따뜻하게(금발 눈썹이 어두운 피부에서 초록빛으로 보이지 않게).
+Color browColorFor(Color hair) {
+  if (_lum(hair.r, hair.g, hair.b) > 0.4) return Color.lerp(hair, const Color(0xFF4A3426), 0.5)!;
+  return Color.from(
+    alpha: 1,
+    red: (hair.r * 0.9 + 0.03).clamp(0, 1),
+    green: (hair.g * 0.9 + 0.03).clamp(0, 1),
+    blue: (hair.b * 0.9 + 0.03).clamp(0, 1),
+  );
 }
 
 /// 그릴 레이어를 정하는 데 필요한 값만 모은 것(같으면 같은 그림).
@@ -51,24 +58,26 @@ class PaperDollSpec {
   const PaperDollSpec({
     required this.garment,
     required this.male,
-    required this.tone,
+    required this.skin,
     required this.hair,
+    required this.face,
     required this.view,
-    this.top,
-    this.bottom,
-    this.hairColor,
+    required this.top,
+    required this.bottom,
+    required this.hairColor,
   });
 
   final String garment;
   final bool male;
-  final DollTone tone;
+  final Color skin;
   final String hair;
+  final String face;
   final BodyView view;
 
-  /// null이면 원래 색.
-  final Color? top;
-  final Color? bottom;
-  final Color? hairColor;
+  /// 상의·하의 색(그 레이어가 없으면 쓰지 않음).
+  final Color top;
+  final Color bottom;
+  final Color hairColor;
 
   static const _dir = 'assets/avatars/doll';
 
@@ -77,6 +86,11 @@ class PaperDollSpec {
 
   /// 여성 실루엣 기본 헤어(목록에 기본값이 없을 때).
   static const femaleDefaultHair = 'layered_ccurl';
+  static const femaleDefaultFace = 'classic';
+  static const maleDefaultFace = 'clean';
+
+  /// 예전(v1) 남성 헤어 id → v2 id.
+  static const _maleHairAlias = {'leaf_short': 'wolf'};
 
   factory PaperDollSpec.of(Avatar a, BodyView view) {
     final preset = WcStylePreset.byId(a.wcStyleId);
@@ -84,96 +98,111 @@ class PaperDollSpec {
     final id = dollGarments.containsKey(set.id) ? set.id : 'rose';
     final g = dollGarments[id]!;
     final hairs = g.male ? dollHairsMale : dollHairsFemale;
-    String? pick(String? h) => h != null && hairs.contains(h) ? h : null;
+    String? pick(String? h) {
+      if (h == null) return null;
+      final v = g.male ? (_maleHairAlias[h] ?? h) : h;
+      return hairs.containsKey(v) ? v : null;
+    }
+
     final hair =
         pick(a.wcHairId) ??
         pick(preset?.pairedHairId) ??
         pick(set.defaultHairId) ??
         pick(dollDefaultHairs[id]) ??
         (g.male ? maleDefaultHair : femaleDefaultHair);
-    final v = view == BodyView.back ? g.back : g.front;
+    final faces = g.male ? dollFacesMale : dollFacesFemale;
+    final face = faces.containsKey(a.faceId)
+        ? a.faceId!
+        : (g.male ? maleDefaultFace : femaleDefaultFace);
     return PaperDollSpec(
       garment: id,
       male: g.male,
-      tone: DollTone.of(a.skinTone),
+      skin: a.skin,
       hair: hair,
+      face: face,
       view: view == BodyView.back ? BodyView.back : BodyView.front,
-      top: _part(a.topColor != set.defaultTopColor, v.top, v.fixedTop, a.top, v.unifyTop),
-      bottom: _part(
-        a.bottomColor != set.defaultBottomColor,
-        v.bottom,
-        v.fixedBottom,
-        a.bottom,
-        v.unifyBottom,
-      ),
-      // 헤어는 늘 고른 색으로 물들입니다: 원본 그림은 앞뒤 머리색이 조금씩 달라서(앞은 회갈색, 뒤는 주황빛 등)
-      // 그대로 쓰면 돌려 볼 때 색이 바뀌어 보입니다.
+      top: a.top,
+      bottom: a.bottom,
       hairColor: a.hairTone,
     );
-  }
-
-  /// 한 부분(상의·하의)을 물들일 색. 고른 색이 있으면 그 색, 없으면 앞뒤 색을 맞추는 색(뒷모습만), 아니면 원본.
-  static Color? _part(bool custom, bool has, bool fixed, Color chosen, int? unify) {
-    if (!has || fixed) return null;
-    if (custom) return chosen;
-    return unify == null ? null : Color(unify);
   }
 
   bool get back => view == BodyView.back;
   String get gender => male ? 'male' : 'female';
   String get _v => back ? 'back' : 'front';
-  DollGarmentView get _layers => back ? dollGarments[garment]!.back : dollGarments[garment]!.front;
+  DollGarmentView get layers => back ? dollGarments[garment]!.back : dollGarments[garment]!.front;
+  DollHair get _hairInfo => (male ? dollHairsMale : dollHairsFemale)[hair]!;
 
-  String get baseAsset => '$_dir/bases/${tone.file}_${gender}_$_v.webp';
+  String get baseAsset => '$_dir/bases/${gender}_$_v.webp';
+  Color get baseSkin => Color(dollBaseSkin['${gender}_$_v']!);
   String get garmentAsset => '$_dir/garments/${garment}_$_v.webp';
-  String? get hideAsset => _layers.hide ? '$_dir/garments/${garment}_${_v}_hide.webp' : null;
+  String? get hideAsset => layers.hide ? '$_dir/garments/${garment}_${_v}_hide.webp' : null;
   String get topAsset => '$_dir/garments/${garment}_${_v}_top.webp';
   String get bottomAsset => '$_dir/garments/${garment}_${_v}_bottom.webp';
 
-  /// 앞모습에서 몸 뒤로 보이는 머리(없는 스타일도 있음 → 불러오기 실패 시 건너뜀).
-  String? get hairBehindAsset => back ? null : _hair('front_behind');
-  String get hairOverAsset => _hair(back ? 'back' : 'front_over');
-  String _hair(String part) =>
-      '$_dir/hairs/$gender/${hair}_$part${hairColor == null ? '' : '_mask'}.webp';
+  /// 앞모습에서 몸 뒤로 보이는 머리(없는 스타일은 null).
+  String? get hairBehindAsset => back || _hairInfo.behindMid == null
+      ? null
+      : '$_dir/hairs/$gender/${hair}_front_behind_mask.webp';
+  double get hairBehindMid => _hairInfo.behindMid ?? 0.5;
+  String get hairOverAsset =>
+      '$_dir/hairs/$gender/${hair}_${back ? 'back' : 'front_over'}_mask.webp';
+  double get hairOverMid => back ? _hairInfo.backMid : _hairInfo.overMid;
+
+  String faceAsset(String part) => '$_dir/faces/$gender/${face}_$part.webp';
+  Color get faceLip => Color((male ? dollFacesMale : dollFacesFemale)[face]!);
 
   @override
   bool operator ==(Object other) =>
       other is PaperDollSpec &&
       other.garment == garment &&
       other.male == male &&
-      other.tone == tone &&
+      other.skin == skin &&
       other.hair == hair &&
+      other.face == face &&
       other.view == view &&
       other.top == top &&
       other.bottom == bottom &&
       other.hairColor == hairColor;
 
   @override
-  int get hashCode => Object.hash(garment, male, tone, hair, view, top, bottom, hairColor);
+  int get hashCode => Object.hash(garment, male, skin, hair, face, view, top, bottom, hairColor);
 }
 
 /// 한 번에 그릴 레이어 묶음.
 class _DollFrame {
   const _DollFrame({
+    required this.spec,
     required this.base,
     required this.garment,
     this.hide,
     this.hairBehind,
+    this.faceTone,
+    this.faceLip,
+    this.faceLight,
+    this.faceBrow,
+    this.faceInk,
     this.top,
     this.bottom,
     this.hairOver,
   });
 
+  final PaperDollSpec spec;
   final ui.Image base;
   final ui.Image garment;
   final ui.Image? hide;
   final ui.Image? hairBehind;
+  final ui.Image? faceTone;
+  final ui.Image? faceLip;
+  final ui.Image? faceLight;
+  final ui.Image? faceBrow;
+  final ui.Image? faceInk;
   final ui.Image? top;
   final ui.Image? bottom;
   final ui.Image? hairOver;
 }
 
-/// 디코딩한 레이어와 색 바꾼 레이어를 기억해 둡니다(최근 것 위주로 [_max]개).
+/// 디코딩한 레이어와 물들인 레이어를 기억해 둡니다(최근 것 위주로 [_maxBytes]까지).
 abstract final class _DollImages {
   /// 풀어 둔 레이어의 메모리 상한(대략 RGBA 바이트). 512×1024 한 장이 2MB라 큰 그림 24장 정도입니다.
   static const _maxBytes = 48 << 20;
@@ -191,7 +220,7 @@ abstract final class _DollImages {
       try {
         return await make();
       } catch (_) {
-        return null; // 없는 레이어(예: 뒤로 흐르는 머리가 없는 스타일)
+        return null; // 없는 레이어
       }
     }();
     _cache[key] = future;
@@ -220,43 +249,64 @@ abstract final class _DollImages {
     return (await codec.getNextFrame()).image;
   }
 
+  static Future<ui.Image> _fromPremultiplied(Uint8List px, int width, int height) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(px);
+    final desc = ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    return (await (await desc.instantiateCodec()).getNextFrame()).image;
+  }
+
   static Future<ui.Image?> plain(String asset, int width) =>
       _remember('$asset@$width', () => _decode(asset, width));
 
-  static Future<ui.Image?> recolored(String asset, Color color, int width) =>
+  static Future<ui.Image?> recolored(String asset, Color color, double mid, int width) =>
       _remember('$asset@$width#${color.toARGB32()}', () async {
         final src = await _decode(asset, width);
         final data = await src.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-        final px = recolorLayer(data!.buffer.asUint8List(), color);
-        final buffer = await ui.ImmutableBuffer.fromUint8List(px);
-        final desc = ui.ImageDescriptor.raw(
-          buffer,
-          width: src.width,
-          height: src.height,
-          pixelFormat: ui.PixelFormat.rgba8888,
+        return _fromPremultiplied(
+          recolorLayer(data!.buffer.asUint8List(), color, mid: mid),
+          src.width,
+          src.height,
         );
-        return (await (await desc.instantiateCodec()).getNextFrame()).image;
+      });
+
+  static Future<ui.Image?> skinned(String asset, Color skin, Color baseSkin, int width) =>
+      _remember('$asset@$width~${skin.toARGB32()}', () async {
+        final src = await _decode(asset, width);
+        final data = await src.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+        return _fromPremultiplied(
+          tintSkin(data!.buffer.asUint8List(), skin, baseSkin),
+          src.width,
+          src.height,
+        );
       });
 }
 
 /// 회색 명도 레이어(straight RGBA)를 [color]로 물들여 premultiplied RGBA로 돌려줍니다.
 ///
-/// 레이어의 평균 밝기 m이 고른 색 C가 되도록:
+/// 기준 밝기 m([mid], 없으면 불투명 픽셀 평균)이 고른 색 C가 되도록:
 /// - g ≤ m: C × g/m (주름·잉크 선은 같은 비율로 어둡게)
 /// - g > m: C에서 흰색 쪽으로 (g − m)/(1 − m) × lift. 어두운 색일수록 하이라이트를 덜 올려 물빠짐을 막습니다.
 @visibleForTesting
-Uint8List recolorLayer(Uint8List straight, Color color) {
+Uint8List recolorLayer(Uint8List straight, Color color, {double? mid}) {
   final n = straight.length ~/ 4;
-  var sum = 0.0, count = 0;
-  for (var i = 0; i < n; i++) {
-    if (straight[i * 4 + 3] < 200) continue;
-    sum += straight[i * 4];
-    count++;
+  var m = mid;
+  if (m == null) {
+    var sum = 0.0, count = 0;
+    for (var i = 0; i < n; i++) {
+      if (straight[i * 4 + 3] < 200) continue;
+      sum += straight[i * 4];
+      count++;
+    }
+    m = count == 0 ? 0.5 : sum / count / 255;
   }
-  final m = count == 0 ? 0.5 : (sum / count / 255).clamp(0.05, 0.95);
+  m = m.clamp(0.05, 0.95);
   final cr = color.r, cg = color.g, cb = color.b;
-  final lum = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
-  final lift = 0.35 + 0.5 * lum;
+  final lift = 0.35 + 0.5 * _lum(cr, cg, cb);
   final out = Uint8List(straight.length);
   for (var i = 0; i < n; i++) {
     final a = straight[i * 4 + 3];
@@ -269,7 +319,7 @@ Uint8List recolorLayer(Uint8List straight, Color color) {
       gg = cg * f;
       b = cb * f;
     } else {
-      final t = (g - m) / (1 - m) * lift;
+      final t = math.min(1.0, (g - m) / (1 - m)) * lift;
       r = cr + (1 - cr) * t;
       gg = cg + (1 - cg) * t;
       b = cb + (1 - cb) * t;
@@ -283,33 +333,72 @@ Uint8List recolorLayer(Uint8List straight, Color color) {
   return out;
 }
 
-Future<_DollFrame?> _loadFrame(PaperDollSpec s, int width) async {
-  Future<ui.Image?> layer(String? asset, [Color? color]) {
-    if (asset == null) return Future.value();
-    return color == null
-        ? _DollImages.plain(asset, width)
-        : _DollImages.recolored(asset, color, width);
+/// 베이스(밝은 마스터 피부, straight RGBA)를 [skin] 톤으로 옮겨 premultiplied RGBA로 돌려줍니다.
+/// 피부 대비 비율(base/baseSkin)을 [skin]에 곱합니다. 어두운 피부일수록 감마를 올려 음영·선이 묻히지 않게 합니다.
+@visibleForTesting
+Uint8List tintSkin(Uint8List straight, Color skin, Color baseSkin) {
+  final lt = _lum(skin.r, skin.g, skin.b), ls = _lum(baseSkin.r, baseSkin.g, baseSkin.b);
+  final gamma = 1 + 0.6 * math.max(0.0, 1 - lt / ls);
+  final tr = skin.r, tg = skin.g, tb = skin.b;
+  final sr = baseSkin.r, sg = baseSkin.g, sb = baseSkin.b;
+  // 채널 값(0~255)마다 미리 계산해 둡니다.
+  final lr = Float64List(256), lg = Float64List(256), lb = Float64List(256);
+  for (var v = 0; v < 256; v++) {
+    final x = v / 255;
+    lr[v] = (math.pow((x / sr).clamp(0.0, 1.2), gamma) * tr).clamp(0.0, 1.0);
+    lg[v] = (math.pow((x / sg).clamp(0.0, 1.2), gamma) * tg).clamp(0.0, 1.0);
+    lb[v] = (math.pow((x / sb).clamp(0.0, 1.2), gamma) * tb).clamp(0.0, 1.0);
   }
+  final out = Uint8List(straight.length);
+  for (var i = 0; i < straight.length; i += 4) {
+    final a = straight[i + 3];
+    if (a == 0) continue;
+    final k = a.toDouble();
+    out[i] = (lr[straight[i]] * k).round();
+    out[i + 1] = (lg[straight[i + 1]] * k).round();
+    out[i + 2] = (lb[straight[i + 2]] * k).round();
+    out[i + 3] = a;
+  }
+  return out;
+}
 
+Future<_DollFrame?> _loadFrame(PaperDollSpec s, int width) async {
+  Future<ui.Image?> plain(String? asset) =>
+      asset == null ? Future.value() : _DollImages.plain(asset, width);
+  Future<ui.Image?> tinted(String? asset, Color color, double? mid) => asset == null || mid == null
+      ? Future.value()
+      : _DollImages.recolored(asset, color, mid, width);
+  final front = !s.back;
   final images = await Future.wait([
-    layer(s.baseAsset),
-    layer(s.garmentAsset),
-    layer(s.hideAsset),
-    layer(s.hairBehindAsset, s.hairColor),
-    s.top == null ? Future<ui.Image?>.value() : layer(s.topAsset, s.top),
-    s.bottom == null ? Future<ui.Image?>.value() : layer(s.bottomAsset, s.bottom),
-    layer(s.hairOverAsset, s.hairColor),
+    _DollImages.skinned(s.baseAsset, s.skin, s.baseSkin, width),
+    plain(s.garmentAsset),
+    plain(s.hideAsset),
+    tinted(s.hairBehindAsset, s.hairColor, s.hairBehindMid),
+    plain(front ? s.faceAsset('tone') : null),
+    plain(front ? s.faceAsset('lip') : null),
+    plain(front ? s.faceAsset('light') : null),
+    plain(front ? s.faceAsset('brow') : null),
+    plain(front ? s.faceAsset('ink') : null),
+    tinted(s.topAsset, s.top, s.layers.topMid),
+    tinted(s.bottomAsset, s.bottom, s.layers.bottomMid),
+    tinted(s.hairOverAsset, s.hairColor, s.hairOverMid),
   ]);
   final base = images[0], garment = images[1];
   if (base == null || garment == null) return null;
   return _DollFrame(
+    spec: s,
     base: base,
     garment: garment,
     hide: images[2],
     hairBehind: images[3],
-    top: images[4],
-    bottom: images[5],
-    hairOver: images[6],
+    faceTone: images[4],
+    faceLip: images[5],
+    faceLight: images[6],
+    faceBrow: images[7],
+    faceInk: images[8],
+    top: images[9],
+    bottom: images[10],
+    hairOver: images[11],
   );
 }
 
@@ -400,6 +489,7 @@ class _DollPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final f = frame;
     if (f == null || size.isEmpty) return;
+    final s = f.spec;
     final dst = Offset.zero & size;
     final paint = Paint()..filterQuality = FilterQuality.high;
     void draw(ui.Image? img, [Paint? p]) {
@@ -412,9 +502,13 @@ class _DollPainter extends CustomPainter {
       );
     }
 
+    Paint colored(Color c) => Paint()
+      ..filterQuality = FilterQuality.high
+      ..colorFilter = ColorFilter.mode(c, BlendMode.srcIn);
+
     draw(f.hairBehind);
 
-    // 베이스 + 발 가림 + 옷 아래 그림자(맨살 위에만)
+    // 베이스 + 가림 + 옷 아래 그림자(맨살 위에만)
     canvas.saveLayer(dst, Paint());
     draw(f.base);
     if (f.hide != null) {
@@ -436,6 +530,32 @@ class _DollPainter extends CustomPainter {
     );
     canvas.restore();
     canvas.restore();
+
+    // 이목구비(앞모습)
+    if (f.faceTone != null) {
+      final tone = faceToneFor(s.skin, s.faceLip, s.baseSkin);
+      draw(
+        f.faceTone,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..blendMode = BlendMode.multiply,
+      );
+      draw(f.faceLip, colored(tone.lip));
+      final k = tone.lightScale;
+      draw(
+        f.faceLight,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = ColorFilter.matrix(<double>[
+            k, 0, 0, 0, 0, //
+            0, k, 0, 0, 0, //
+            0, 0, k, 0, 0, //
+            0, 0, 0, 1, 0, //
+          ]),
+      );
+      draw(f.faceBrow, colored(browColorFor(s.hairColor)));
+      draw(f.faceInk);
+    }
 
     draw(f.garment);
     draw(f.top);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/models.dart';
+import '../data/paper_doll_manifest.dart';
 import 'paper_doll_avatar.dart';
 
 /// 의상 스타일 카테고리 10종:
@@ -511,6 +512,124 @@ class SignatureWatercolorLayerSet {
     defaultHairColor: 1,
   );
 
+  // ═══ 아바타 v2에서 새로 그린 의상(2026-12-11) ═══
+  static const boyTeeJeans = SignatureWatercolorLayerSet(
+    id: 'boy_tee_jeans',
+    label: '화이트 티 데님',
+    caption: '반팔 티 · 스트레이트 진',
+    category: WcStyleCategory.boyish,
+    silhouette: AvatarSilhouette.neutral,
+    outfitKey: AvatarOutfit.graphicCargo,
+    defaultTopColor: 0,
+    defaultBottomColor: 4,
+    defaultHairColor: 1,
+    defaultHairId: 'short_straight',
+  );
+
+  static const mascBlazer = SignatureWatercolorLayerSet(
+    id: 'masc_blazer',
+    label: '네이비 블레이저 셋업',
+    caption: '오픈 블레이저 · 차콜 슬랙스',
+    category: WcStyleCategory.maleBizCasual,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 8,
+    defaultBottomColor: 9,
+    defaultHairColor: 0,
+    defaultHairId: 'slick_back',
+  );
+
+  static const mascKnitPolo = SignatureWatercolorLayerSet(
+    id: 'masc_knit_polo',
+    label: '베이지 니트 폴로',
+    caption: '반팔 니트 폴로 · 차콜 슬랙스',
+    category: WcStyleCategory.maleBizCasual,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 7,
+    defaultBottomColor: 9,
+    defaultHairColor: 1,
+    defaultHairId: 'two_block',
+  );
+
+  static const mascHoodie = SignatureWatercolorLayerSet(
+    id: 'masc_hoodie',
+    label: '스카이 후디 데님',
+    caption: '풀오버 후디 · 네이비 진',
+    category: WcStyleCategory.maleCasual,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 4,
+    defaultBottomColor: 8,
+    defaultHairColor: 1,
+    defaultHairId: 'comma',
+  );
+
+  static const mascOxfordShorts = SignatureWatercolorLayerSet(
+    id: 'masc_oxford_shorts',
+    label: '세이지 옥스퍼드 반바지',
+    caption: '반팔 옥스퍼드 · 베이지 치노 반바지',
+    category: WcStyleCategory.maleCasual,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 5,
+    defaultBottomColor: 7,
+    defaultHairColor: 1,
+    defaultHairId: 'soft_perm',
+  );
+
+  static const mascWindbreaker = SignatureWatercolorLayerSet(
+    id: 'masc_windbreaker',
+    label: '아이보리 윈드브레이커',
+    caption: '스탠드칼라 재킷 · 네이비 조거',
+    category: WcStyleCategory.maleSporty,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 0,
+    defaultBottomColor: 8,
+    defaultHairColor: 0,
+    defaultHairId: 'short_crop',
+  );
+
+  static const mascVarsityJeans = SignatureWatercolorLayerSet(
+    id: 'masc_varsity_jeans',
+    label: '네이비 바시티 재킷',
+    caption: '바시티 재킷 · 블랙 진',
+    category: WcStyleCategory.maleSporty,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 8,
+    defaultBottomColor: 9,
+    defaultHairColor: 0,
+    defaultHairId: 'wolf',
+  );
+
+  static const mascCoat = SignatureWatercolorLayerSet(
+    id: 'masc_coat',
+    label: '카멜 오버코트',
+    caption: '울 코트 · 블랙 터틀넥',
+    category: WcStyleCategory.maleDandy,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.trenchCoat,
+    defaultTopColor: 7,
+    defaultBottomColor: 9,
+    defaultHairColor: 1,
+    defaultHairId: 'medium_layered',
+  );
+
+  static const mascSuitVest = SignatureWatercolorLayerSet(
+    id: 'masc_suit_vest',
+    label: '차콜 수트 베스트',
+    caption: '베스트 · 셔츠 · 넥타이',
+    category: WcStyleCategory.maleDandy,
+    silhouette: AvatarSilhouette.masculine,
+    outfitKey: AvatarOutfit.shirtSlacks,
+    defaultTopColor: 9,
+    defaultBottomColor: 9,
+    defaultHairColor: 0,
+    defaultHairId: 'slick_back',
+  );
+
   static const boyCargoMini = SignatureWatercolorLayerSet.slick(
     id: 'boy_cargo_mini',
     label: '블루종 카고 미니스커트',
@@ -788,6 +907,9 @@ class SignatureWatercolorLayerSet {
     dateBoleroSlip, dateTrenchMini, dateBurgundyTweed, dateBlueLace,
     // 남성 4대 카테고리 (비즈니스 캐쥬얼 · 캐쥬얼 · 스포티 · 댄디)
     mascShirt, mascCargo, mascVarsity, mascTrench,
+    // 아바타 v2 새 의상
+    boyTeeJeans, mascBlazer, mascKnitPolo, mascHoodie, mascOxfordShorts,
+    mascWindbreaker, mascVarsityJeans, mascCoat, mascSuitVest,
   ];
 
   static SignatureWatercolorLayerSet? byId(String? id) {
@@ -1713,6 +1835,29 @@ class WcStylePreset {
       pairedHairId: 'short_straight',
     ),
 
+    WcStylePreset(
+      id: 'boy_tee_jeans_white',
+      label: '화이트 티 데님',
+      caption: '반팔 티 · 스트레이트 진',
+      category: WcStyleCategory.boyish,
+      layerSet: SignatureWatercolorLayerSet.boyTeeJeans,
+      topColor: 0,
+      bottomColor: 4,
+      hairColor: 1,
+      pairedHairId: 'short_straight',
+    ),
+    WcStylePreset(
+      id: 'boy_tee_jeans_butter',
+      label: '버터 티 블랙진',
+      caption: '버터 반팔 티 · 블랙 진',
+      category: WcStyleCategory.boyish,
+      layerSet: SignatureWatercolorLayerSet.boyTeeJeans,
+      topColor: 6,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'pixie',
+    ),
+
     // ── 5. 하객룩 (10종 = 9 고유 실루엣 + 1 시그니처 컬러) ──
     WcStylePreset(
       id: 'gst_knee_flare',
@@ -2180,6 +2325,51 @@ class WcStylePreset {
       hairColor: 0,
     ),
 
+    WcStylePreset(
+      id: 'male_biz_blazer_navy',
+      label: '네이비 블레이저 셋업',
+      caption: '오픈 블레이저 · 차콜 슬랙스',
+      category: WcStyleCategory.maleBizCasual,
+      layerSet: SignatureWatercolorLayerSet.mascBlazer,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'slick_back',
+    ),
+    WcStylePreset(
+      id: 'male_biz_blazer_camel',
+      label: '카멜 블레이저 데일리',
+      caption: '카멜 블레이저 · 네이비 슬랙스',
+      category: WcStyleCategory.maleBizCasual,
+      layerSet: SignatureWatercolorLayerSet.mascBlazer,
+      topColor: 7,
+      bottomColor: 8,
+      hairColor: 1,
+      pairedHairId: 'two_block',
+    ),
+    WcStylePreset(
+      id: 'male_biz_polo_beige',
+      label: '베이지 니트 폴로',
+      caption: '반팔 니트 폴로 · 차콜 슬랙스',
+      category: WcStyleCategory.maleBizCasual,
+      layerSet: SignatureWatercolorLayerSet.mascKnitPolo,
+      topColor: 7,
+      bottomColor: 9,
+      hairColor: 1,
+      pairedHairId: 'two_block',
+    ),
+    WcStylePreset(
+      id: 'male_biz_polo_sage',
+      label: '세이지 니트 폴로',
+      caption: '세이지 니트 폴로 · 아이보리 슬랙스',
+      category: WcStyleCategory.maleBizCasual,
+      layerSet: SignatureWatercolorLayerSet.mascKnitPolo,
+      topColor: 5,
+      bottomColor: 0,
+      hairColor: 0,
+      pairedHairId: 'comma',
+    ),
+
     // ── 7. 남성 · 캐쥬얼 (3종) ──
     WcStylePreset(
       id: 'male_cas_cargo',
@@ -2210,6 +2400,51 @@ class WcStylePreset {
       topColor: 7,
       bottomColor: 9,
       hairColor: 0,
+    ),
+
+    WcStylePreset(
+      id: 'male_cas_hoodie_sky',
+      label: '스카이 후디 데님',
+      caption: '풀오버 후디 · 네이비 진',
+      category: WcStyleCategory.maleCasual,
+      layerSet: SignatureWatercolorLayerSet.mascHoodie,
+      topColor: 4,
+      bottomColor: 8,
+      hairColor: 1,
+      pairedHairId: 'comma',
+    ),
+    WcStylePreset(
+      id: 'male_cas_hoodie_lilac',
+      label: '라일락 후디 블랙진',
+      caption: '라일락 후디 · 블랙 진',
+      category: WcStyleCategory.maleCasual,
+      layerSet: SignatureWatercolorLayerSet.mascHoodie,
+      topColor: 3,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'soft_perm',
+    ),
+    WcStylePreset(
+      id: 'male_cas_oxford_sage',
+      label: '세이지 옥스퍼드 반바지',
+      caption: '반팔 옥스퍼드 · 베이지 치노 반바지',
+      category: WcStyleCategory.maleCasual,
+      layerSet: SignatureWatercolorLayerSet.mascOxfordShorts,
+      topColor: 5,
+      bottomColor: 7,
+      hairColor: 1,
+      pairedHairId: 'soft_perm',
+    ),
+    WcStylePreset(
+      id: 'male_cas_oxford_navy',
+      label: '네이비 옥스퍼드 반바지',
+      caption: '네이비 셔츠 · 아이보리 반바지',
+      category: WcStyleCategory.maleCasual,
+      layerSet: SignatureWatercolorLayerSet.mascOxfordShorts,
+      topColor: 8,
+      bottomColor: 0,
+      hairColor: 0,
+      pairedHairId: 'two_block',
     ),
 
     // ── 8. 남성 · 스포티 (3종) ──
@@ -2244,6 +2479,51 @@ class WcStylePreset {
       hairColor: 0,
     ),
 
+    WcStylePreset(
+      id: 'male_spt_wind_ivory',
+      label: '아이보리 윈드브레이커',
+      caption: '스탠드칼라 재킷 · 네이비 조거',
+      category: WcStyleCategory.maleSporty,
+      layerSet: SignatureWatercolorLayerSet.mascWindbreaker,
+      topColor: 0,
+      bottomColor: 8,
+      hairColor: 0,
+      pairedHairId: 'short_crop',
+    ),
+    WcStylePreset(
+      id: 'male_spt_wind_sky',
+      label: '스카이 윈드브레이커',
+      caption: '스카이 재킷 · 차콜 조거',
+      category: WcStyleCategory.maleSporty,
+      layerSet: SignatureWatercolorLayerSet.mascWindbreaker,
+      topColor: 4,
+      bottomColor: 9,
+      hairColor: 1,
+      pairedHairId: 'taper_coils',
+    ),
+    WcStylePreset(
+      id: 'male_spt_varsity_navy',
+      label: '네이비 바시티 재킷',
+      caption: '바시티 재킷 · 블랙 진',
+      category: WcStyleCategory.maleSporty,
+      layerSet: SignatureWatercolorLayerSet.mascVarsityJeans,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'wolf',
+    ),
+    WcStylePreset(
+      id: 'male_spt_varsity_rose',
+      label: '로즈 바시티 재킷',
+      caption: '로즈 바시티 · 네이비 진',
+      category: WcStyleCategory.maleSporty,
+      layerSet: SignatureWatercolorLayerSet.mascVarsityJeans,
+      topColor: 2,
+      bottomColor: 8,
+      hairColor: 1,
+      pairedHairId: 'high_top',
+    ),
+
     // ── 9. 남성 · 댄디 (3종) ──
     WcStylePreset(
       id: 'male_dan_camel',
@@ -2275,6 +2555,50 @@ class WcStylePreset {
       bottomColor: 9,
       hairColor: 0,
     ),
+    WcStylePreset(
+      id: 'male_dan_coat_camel',
+      label: '카멜 오버코트',
+      caption: '울 코트 · 블랙 터틀넥',
+      category: WcStyleCategory.maleDandy,
+      layerSet: SignatureWatercolorLayerSet.mascCoat,
+      topColor: 7,
+      bottomColor: 9,
+      hairColor: 1,
+      pairedHairId: 'medium_layered',
+    ),
+    WcStylePreset(
+      id: 'male_dan_coat_navy',
+      label: '네이비 오버코트',
+      caption: '네이비 울 코트 · 차콜 슬랙스',
+      category: WcStyleCategory.maleDandy,
+      layerSet: SignatureWatercolorLayerSet.mascCoat,
+      topColor: 8,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'man_bun',
+    ),
+    WcStylePreset(
+      id: 'male_dan_vest_charcoal',
+      label: '차콜 수트 베스트',
+      caption: '베스트 · 셔츠 · 넥타이',
+      category: WcStyleCategory.maleDandy,
+      layerSet: SignatureWatercolorLayerSet.mascSuitVest,
+      topColor: 9,
+      bottomColor: 9,
+      hairColor: 0,
+      pairedHairId: 'slick_back',
+    ),
+    WcStylePreset(
+      id: 'male_dan_vest_rose',
+      label: '로즈 수트 베스트',
+      caption: '로즈 베스트 · 블랙 슬랙스',
+      category: WcStyleCategory.maleDandy,
+      layerSet: SignatureWatercolorLayerSet.mascSuitVest,
+      topColor: 2,
+      bottomColor: 9,
+      hairColor: 1,
+      pairedHairId: 'locs_short',
+    ),
   ];
 
   static List<WcStylePreset> forCategory(WcStyleCategory category) =>
@@ -2299,7 +2623,7 @@ class WcStylePreset {
   }
 }
 
-/// 20~30대 인기 헤어스타일 15종. 여성·남성 마네킹에 각각 맞춘 레이어가 있습니다(assets/avatars/doll/hairs).
+/// 헤어스타일(여성 20 · 남성 14). 마네킹마다 따로 그린 레이어가 있습니다(assets/avatars/doll/hairs).
 class WcHairstyle {
   const WcHairstyle({required this.id, required this._label, required this._caption});
 
@@ -2359,6 +2683,34 @@ class WcHairstyle {
     caption: '청순 트윈 브레이드',
   );
 
+  // 아바타 v2에서 새로 그린 헤어(2026-12-11): 머리 질감·히잡·남성 전용
+  static const afroV2 = WcHairstyle(id: 'afro', label: '아프로', caption: '볼륨 코일리 헤어');
+  static const boxBraidsV2 = WcHairstyle(id: 'box_braids', label: '박스 브레이드', caption: '롱 박스 브레이드');
+  static const pixieV2 = WcHairstyle(id: 'pixie', label: '픽시컷', caption: '시크한 쇼트 픽시');
+  static const locsV2 = WcHairstyle(id: 'locs', label: '로크스', caption: '어깨 기장 로크스');
+  static const hijabV2 = WcHairstyle(id: 'hijab', label: '히잡', caption: '모던 히잡 스타일');
+  static const wolfV2 = WcHairstyle(id: 'wolf', label: '울프컷', caption: '내추럴 남성 울프컷');
+  static const shortCropV2 = WcHairstyle(id: 'short_crop', label: '크롭컷', caption: '짧고 단정한 크롭');
+  static const twoBlockV2 = WcHairstyle(id: 'two_block', label: '투블럭', caption: '깔끔한 투블럭컷');
+  static const commaV2 = WcHairstyle(id: 'comma', label: '쉼표머리', caption: '앞머리 쉼표 컬');
+  static const softPermV2 = WcHairstyle(id: 'soft_perm', label: '소프트 펌', caption: '부드러운 볼륨 펌');
+  static const slickBackV2 = WcHairstyle(id: 'slick_back', label: '올백', caption: '넘긴 슬릭백');
+  static const buzzV2 = WcHairstyle(id: 'buzz', label: '버즈컷', caption: '아주 짧은 버즈컷');
+  static const mediumLayeredV2 = WcHairstyle(
+    id: 'medium_layered',
+    label: '중단발 레이어드',
+    caption: '어깨 위 레이어드',
+  );
+  static const manBunV2 = WcHairstyle(id: 'man_bun', label: '맨번', caption: '묶어 올린 남성 번');
+  static const highTopV2 = WcHairstyle(id: 'high_top', label: '하이탑 페이드', caption: '코일리 하이탑');
+  static const taperCoilsV2 = WcHairstyle(
+    id: 'taper_coils',
+    label: '테이퍼 코일',
+    caption: '페이드 + 짧은 코일',
+  );
+  static const twistsV2 = WcHairstyle(id: 'twists', label: '트위스트', caption: '투 스트랜드 트위스트');
+  static const locsShortV2 = WcHairstyle(id: 'locs_short', label: '쇼트 로크스', caption: '턱 기장 로크스');
+
   static const List<WcHairstyle> all = [
     longStraight,
     longScurl,
@@ -2375,26 +2727,29 @@ class WcHairstyle {
     highBun,
     sideBraid,
     twinBraids,
+    afroV2,
+    boxBraidsV2,
+    pixieV2,
+    locsV2,
+    hijabV2,
   ];
 
-  /// 남성 실루엣에서 보여 줄 순서(짧은 머리부터). 남성 전용 댄디컷 + 남성 마네킹에 따로 맞춘 같은 15종입니다.
+  /// 남성 실루엣 헤어(아바타 v2: 남성 마네킹에 따로 그린 14종, 짧은 머리부터).
   static const List<WcHairstyle> forMale = [
     dandyShort,
-    leafShort,
-    shortStraight,
-    hushMedium,
-    layeredCcurl,
-    hippiePerm,
-    ccurlBob,
-    frenchBob,
-    longStraight,
-    longScurl,
-    lowBun,
-    highBun,
-    highPonytail,
-    halfUp,
-    sideBraid,
-    twinBraids,
+    wolfV2,
+    shortCropV2,
+    twoBlockV2,
+    commaV2,
+    softPermV2,
+    slickBackV2,
+    buzzV2,
+    mediumLayeredV2,
+    manBunV2,
+    highTopV2,
+    taperCoilsV2,
+    twistsV2,
+    locsShortV2,
   ];
 
   static List<WcHairstyle> forGender({required bool male}) => male ? forMale : all;
@@ -2404,8 +2759,98 @@ class WcHairstyle {
     for (final h in all) {
       if (h.id == id) return h;
     }
-    return id == dandyShort.id ? dandyShort : null;
+    for (final h in forMale) {
+      if (h.id == id) return h;
+    }
+    return null;
   }
+}
+
+/// 처음 시작할 때 고르는 완성 룩 12개(아바타 v2, 2026-12-11). 의상·헤어·얼굴·피부톤·머리색을 한 번에 입힙니다.
+/// 여러 피부톤·머리 질감·나이·머리 가리개가 고루 보이도록 골랐습니다.
+class StarterLook {
+  const StarterLook(this.presetId, this.hairId, this.faceId, this.skinTone, this.hairColor);
+
+  final String presetId;
+  final String hairId;
+  final String faceId;
+  final int skinTone;
+  final int hairColor;
+
+  WcStylePreset get preset => WcStylePreset.byId(presetId)!;
+
+  /// [base](이름 등)에 이 룩을 입힌 아바타.
+  Avatar applyTo(Avatar base) {
+    final p = preset;
+    return base.copyWith(
+      style: AvatarStyle.watercolor,
+      silhouette: p.layerSet.silhouette,
+      outfit: p.layerSet.outfitKey,
+      topColor: p.topColor,
+      bottomColor: p.bottomColor,
+      hairColor: hairColor,
+      skinTone: skinTone,
+      wcStyleId: p.id,
+      wcHairId: hairId,
+      faceId: faceId,
+    );
+  }
+
+  static const List<StarterLook> all = [
+    StarterLook('fem_rose_orig', 'long_scurl', 'classic', 1, 1),
+    StarterLook('off_blazer_orig', 'low_bun', 'chic', 0, 0),
+    StarterLook('ath_hoodie_orig', 'box_braids', 'cute', 5, 0),
+    StarterLook('boy_tee_jeans_white', 'pixie', 'soft', 3, 4),
+    StarterLook('gst_navy_orig', 'afro', 'classic', 4, 0),
+    StarterLook('date_bolero_slip_orig', 'hijab', 'mature', 2, 7),
+    StarterLook('off_trench_orig', 'layered_ccurl', 'forties', 1, 1),
+    StarterLook('fem_knee_pleats', 'ccurl_bob', 'monolid', 1, 0),
+    StarterLook('male_biz_sky', 'dandy_short', 'clean', 1, 0),
+    StarterLook('male_cas_hoodie_sky', 'high_top', 'soft', 5, 0),
+    StarterLook('male_dan_coat_camel', 'slick_back', 'forties', 0, 2),
+    StarterLook('male_spt_varsity_navy', 'twists', 'sharp', 4, 0),
+  ];
+}
+
+/// 지금 계절(한국·일본·미국·유럽 모두 북반구라 달로 정합니다).
+DollSeason dollSeasonNow([DateTime? now]) => switch ((now ?? DateTime.now()).month) {
+  3 || 4 || 5 => DollSeason.spring,
+  6 || 7 || 8 => DollSeason.summer,
+  9 || 10 || 11 => DollSeason.fall,
+  _ => DollSeason.winter,
+};
+
+/// 이 룩의 옷이 [season]에 어울리는지(paper_doll_manifest의 계절 태그).
+bool lookFitsSeason(WcStylePreset p, DollSeason season) =>
+    dollGarments[p.layerSet.id]?.seasons.contains(season) ?? false;
+
+/// 종이인형 얼굴(이목구비) 여성 7 · 남성 5. 그림은 assets/avatars/doll/faces.
+class DollFaceStyle {
+  const DollFaceStyle({required this.id, required this._label});
+
+  final String id;
+  final String _label;
+  String get label => trData(_label);
+
+  static const List<DollFaceStyle> female = [
+    DollFaceStyle(id: 'classic', label: '클래식'),
+    DollFaceStyle(id: 'chic', label: '시크'),
+    DollFaceStyle(id: 'soft', label: '소프트'),
+    DollFaceStyle(id: 'cute', label: '귀여운'),
+    DollFaceStyle(id: 'mature', label: '차분한'),
+    DollFaceStyle(id: 'monolid', label: '무쌍'),
+    DollFaceStyle(id: 'forties', label: '세련된 40대'),
+  ];
+
+  static const List<DollFaceStyle> male = [
+    DollFaceStyle(id: 'clean', label: '깔끔한'),
+    DollFaceStyle(id: 'soft', label: '부드러운'),
+    DollFaceStyle(id: 'sharp', label: '또렷한'),
+    DollFaceStyle(id: 'monolid', label: '무쌍'),
+    DollFaceStyle(id: 'forties', label: '세련된 40대'),
+  ];
+
+  static List<DollFaceStyle> forGender({required bool male}) => male ? DollFaceStyle.male : female;
 }
 
 /// 나노바나나 시그니처 수채화 일러스트 위에 실시간 의상 컬러와 10종 나노바나나 헤어를 합성하는 위젯.

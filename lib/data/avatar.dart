@@ -301,6 +301,7 @@ class Avatar {
     this.accessories = const {},
     this.wcStyleId = defaultWcStyleId,
     this.wcHairId,
+    this.faceId,
   });
 
   final String nickname;
@@ -317,6 +318,9 @@ class Avatar {
   final Set<AvatarAccessory> accessories;
   final String? wcStyleId;
   final String? wcHairId;
+
+  /// 종이인형 얼굴(이목구비) id. null이면 성별 기본 얼굴(paper_doll_manifest의 dollFaces*).
+  final String? faceId;
 
   /// 실제 렌더링되는 스타일 (`style == preset`인데 `preset == null`이면 도트 꾸미기로 간주).
   AvatarStyle get effectiveStyle =>
@@ -365,6 +369,7 @@ class Avatar {
     Set<AvatarAccessory>? accessories,
     Object? wcStyleId = _sentinel,
     Object? wcHairId = _sentinel,
+    Object? faceId = _sentinel,
   }) {
     final nextPreset = identical(preset, _sentinel) ? this.preset : preset as AvatarPreset?;
     final nextStyle =
@@ -389,6 +394,7 @@ class Avatar {
       accessories: accessories ?? this.accessories,
       wcStyleId: nextWcStyleId,
       wcHairId: nextWcHairId,
+      faceId: identical(faceId, _sentinel) ? this.faceId : faceId as String?,
     );
   }
 
@@ -409,6 +415,7 @@ class Avatar {
     'accessories': accessories.map((a) => a.name).toList()..sort(),
     if (wcStyleId != null) 'wc_style_id': wcStyleId,
     if (wcHairId != null) 'wc_hair_id': wcHairId,
+    if (faceId != null) 'doll_face': faceId,
   };
 
   factory Avatar.fromJson(Map<String, dynamic> json) {
@@ -450,6 +457,7 @@ class Avatar {
       accessories: accessories,
       wcStyleId: json['wc_style_id'] as String?,
       wcHairId: json['wc_hair_id'] as String?,
+      faceId: json['doll_face'] as String?,
     );
   }
 
@@ -474,6 +482,7 @@ class Avatar {
       other.bottomColor == bottomColor &&
       other.wcStyleId == wcStyleId &&
       other.wcHairId == wcHairId &&
+      other.faceId == faceId &&
       _sameAccessories(other.accessories, accessories);
 
   @override
@@ -491,6 +500,7 @@ class Avatar {
     bottomColor,
     wcStyleId,
     wcHairId,
+    faceId,
     Object.hashAllUnordered(accessories),
   );
 }
@@ -737,39 +747,39 @@ class AvatarGeometry {
     };
   }
 
-  /// 종이인형 마네킹(512×1024, tool/avatar/mannequin/zones_*.png)에서 잰 분사 부위(100×200 좌표).
+  /// 종이인형 v2 마네킹(512×1024, 아바타 v2 작업 폴더 masters/out/zones_*.png)에서 잰 분사 부위(100×200 좌표).
   /// 귀: 머리 구역 좌우 끝, 머리 위끝~턱의 68% 높이. 팔꿈치·손목: 그 높이에서 팔 구역 가운데.
   /// 무릎 뒤·발목: 다리 구역 가운데(발목은 발목선 12px 위). 머리카락·목 뒤·허리 뒤: 가운데.
   /// 좌우는 잰 값의 가운데(50)를 기준으로 맞춰 대칭으로 둡니다(차이 0.2 이하).
   static const _dollFemale = <BodyPart, Offset>{
-    BodyPart.earL: Offset(50 - 9.9, 24.4),
-    BodyPart.earR: Offset(50 + 9.9, 24.4),
-    BodyPart.elbowL: Offset(50 - 19.8, 75.2),
-    BodyPart.elbowR: Offset(50 + 19.8, 75.2),
-    BodyPart.wristL: Offset(50 - 28.1, 97.1),
-    BodyPart.wristR: Offset(50 + 28.1, 97.1),
-    BodyPart.hair: Offset(50, 18.3),
-    BodyPart.nape: Offset(50, 38.9),
-    BodyPart.lowerBack: Offset(50, 76.6),
-    BodyPart.kneeBackL: Offset(50 - 7.5, 142.2),
-    BodyPart.kneeBackR: Offset(50 + 7.5, 142.2),
-    BodyPart.ankleL: Offset(50 - 5.7, 175),
-    BodyPart.ankleR: Offset(50 + 5.7, 175),
+    BodyPart.earL: Offset(50 - 9.2, 27.9),
+    BodyPart.earR: Offset(50 + 9.2, 27.9),
+    BodyPart.elbowL: Offset(50 - 22.5, 83.2),
+    BodyPart.elbowR: Offset(50 + 22.5, 83.2),
+    BodyPart.wristL: Offset(50 - 30.1, 102.9),
+    BodyPart.wristR: Offset(50 + 30.1, 102.9),
+    BodyPart.hair: Offset(50, 21.2),
+    BodyPart.nape: Offset(50, 40.6),
+    BodyPart.lowerBack: Offset(50, 75.2),
+    BodyPart.kneeBackL: Offset(50 - 6.9, 138.1),
+    BodyPart.kneeBackR: Offset(50 + 6.9, 138.1),
+    BodyPart.ankleL: Offset(50 - 5.6, 167.8),
+    BodyPart.ankleR: Offset(50 + 5.6, 167.8),
   };
   static const _dollMale = <BodyPart, Offset>{
-    BodyPart.earL: Offset(50 - 9.9, 25.5),
-    BodyPart.earR: Offset(50 + 9.9, 25.5),
-    BodyPart.elbowL: Offset(50 - 21.4, 76.2),
-    BodyPart.elbowR: Offset(50 + 21.4, 76.2),
-    BodyPart.wristL: Offset(50 - 22.1, 97.7),
-    BodyPart.wristR: Offset(50 + 22.1, 97.7),
-    BodyPart.hair: Offset(50, 18.7),
-    BodyPart.nape: Offset(50, 37.4),
-    BodyPart.lowerBack: Offset(50, 80.5),
-    BodyPart.kneeBackL: Offset(50 - 8.5, 142.6),
-    BodyPart.kneeBackR: Offset(50 + 8.5, 142.6),
-    BodyPart.ankleL: Offset(50 - 7.6, 174.4),
-    BodyPart.ankleR: Offset(50 + 7.6, 174.4),
+    BodyPart.earL: Offset(50 - 8.6, 28.1),
+    BodyPart.earR: Offset(50 + 8.6, 28.1),
+    BodyPart.elbowL: Offset(50 - 21.6, 79.5),
+    BodyPart.elbowR: Offset(50 + 21.6, 79.5),
+    BodyPart.wristL: Offset(50 - 22.2, 94.3),
+    BodyPart.wristR: Offset(50 + 22.2, 94.3),
+    BodyPart.hair: Offset(50, 21.6),
+    BodyPart.nape: Offset(50, 38.9),
+    BodyPart.lowerBack: Offset(50, 77.1),
+    BodyPart.kneeBackL: Offset(50 - 8.9, 140.0),
+    BodyPart.kneeBackR: Offset(50 + 8.9, 140.0),
+    BodyPart.ankleL: Offset(50 - 8.6, 169.7),
+    BodyPart.ankleR: Offset(50 + 8.6, 169.7),
   };
 
   static double mathMax(double a, double b) => a > b ? a : b;

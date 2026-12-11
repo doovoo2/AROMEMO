@@ -49,7 +49,7 @@ enum _WcTab {
   outfits('스타일', 'Style', Icons.checkroom_rounded),
   hairstyle('헤어', 'Hair', Icons.content_cut_rounded),
   outfitColor('의상 컬러', 'Outfit color', Icons.palette_outlined),
-  hairColor('헤어·피부', 'Hair & skin', Icons.face_retouching_natural_rounded);
+  hairColor('얼굴·피부', 'Face & skin', Icons.face_retouching_natural_rounded);
 
   const _WcTab(this.labelKo, this.labelEn, this.icon);
   final String labelKo;
@@ -64,6 +64,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
   late WcStyleCategory _category = WcStylePreset.of(_draft).category;
   BodyView _view = BodyView.front;
   _WcTab _wcTab = _WcTab.outfits;
+
+  /// 스타일 탭에 완성 룩 12개(추천)를 보여 주는지. 아직 아바타를 저장한 적 없으면 추천부터 보여 줍니다.
+  late bool _showStarters = ref.read(avatarProvider) == null;
+  final DollSeason _season = dollSeasonNow();
   final Set<WcStyleCategory> _precachedCategories = {};
   late final AnimationController _idle = AnimationController(
     vsync: this,
@@ -126,10 +130,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
       if (_wcTab != _WcTab.outfits) setState(() => _wcTab = _WcTab.outfits);
       return;
     }
-    final presets = WcStylePreset.forCategory(cat);
+    final presets = _seasonFirst(cat);
     setState(() {
       _category = cat;
       _wcTab = _WcTab.outfits;
+      _showStarters = false;
     });
     if (presets.isNotEmpty && currentPreset.category != cat) {
       _selectStylePreset(presets.first);
@@ -159,6 +164,24 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     );
   }
 
+  /// 카테고리 룩 목록. 지금 계절에 어울리는 옷을 앞으로(같은 쪽끼리는 원래 순서).
+  List<WcStylePreset> _seasonFirst(WcStyleCategory cat) {
+    final all = WcStylePreset.forCategory(cat);
+    return [
+      ...all.where((p) => lookFitsSeason(p, _season)),
+      ...all.where((p) => !lookFitsSeason(p, _season)),
+    ];
+  }
+
+  void _applyStarter(StarterLook look) {
+    HapticFeedback.selectionClick();
+    _precacheCategory(look.preset.category);
+    setState(() {
+      _category = look.preset.category;
+      _draft = _normalizeToWatercolor(look.applyTo(_draft));
+    });
+  }
+
   void _selectHairstyle(String? hairId) {
     _update(
       _draft.copyWith(
@@ -174,6 +197,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final pick = pool[r.nextInt(pool.length)];
     final hairs = WcHairstyle.forGender(male: pick.category.isMale);
     final hairPick = hairs[r.nextInt(hairs.length)];
+    final faces = DollFaceStyle.forGender(male: pick.category.isMale);
+    final facePick = faces[r.nextInt(faces.length)];
     final set = pick.layerSet;
     final legacyPreset = set == SignatureWatercolorLayerSet.lavender
         ? AvatarPreset.lavenderMist
@@ -193,6 +218,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
           hairColor: r.nextInt(avatarHairColors.length),
           wcStyleId: pick.id,
           wcHairId: hairPick.id,
+          faceId: facePick.id,
         ),
       );
     });
@@ -252,10 +278,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
     final activeHair = WcHairstyle.byId(_draft.wcHairId);
     final hairList = WcHairstyle.forGender(male: _category.isMale);
     final doll = dollGarments[PaperDollSpec.of(_draft, BodyView.front).garment]!;
-    final topFixed = doll.front.fixedTop && doll.back.fixedTop;
-    final bottomFixed = doll.front.fixedBottom && doll.back.fixedBottom;
     final onePiece = !doll.front.bottom && !doll.back.bottom;
-    final categoryPresets = WcStylePreset.forCategory(_category);
+    final faceList = DollFaceStyle.forGender(male: _category.isMale);
+    final activeFace = PaperDollSpec.of(_draft, BodyView.front).face;
+    final categoryPresets = _seasonFirst(_category);
 
     return SubPage(
       title: tr('나만의 아바타', 'My own avatar'),
@@ -341,11 +367,17 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      tr(
-                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
-                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
-                                        '${_category.emoji} ${_category.label} · ${categoryPresets.length}種',
-                                      ),
+                                      _showStarters
+                                          ? tr(
+                                              '✨ 추천 룩 · ${StarterLook.all.length}종',
+                                              '✨ Starter looks · ${StarterLook.all.length}',
+                                              '✨ おすすめルック · ${StarterLook.all.length}種',
+                                            )
+                                          : tr(
+                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
+                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
+                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length}種',
+                                            ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.labelLarge?.copyWith(
@@ -354,22 +386,19 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Flexible(
+                                  const Spacer(),
+                                  GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _showStarters = !_showStarters);
+                                    },
                                     child: Text(
-                                      () {
-                                        final totalLooks = WcStylePreset.all
-                                            .where((p) => p.category.isMale == _category.isMale)
-                                            .length;
-                                        return tr(
-                                          '총 $totalLooks룩 · 앞·뒤',
-                                          '$totalLooks looks in all · front and back',
-                                          '全$totalLooksルック · 前・後ろ',
-                                        );
-                                      }(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      _showStarters
+                                          ? tr('카테고리별 보기', 'Browse by category', 'カテゴリ別に見る')
+                                          : tr('✨ 추천 룩', '✨ Starter looks', '✨ おすすめルック'),
                                       style: theme.textTheme.labelSmall?.copyWith(
-                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
+                                        color: uiAccent,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -377,24 +406,52 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               ),
                               const SizedBox(height: 8),
                               Expanded(
-                                child: ListView.separated(
-                                  key: PageStorageKey('wc-cat-${_category.name}'),
-                                  scrollDirection: Axis.horizontal,
-                                  physics: const BouncingScrollPhysics(),
-                                  itemCount: categoryPresets.length,
-                                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                                  itemBuilder: (context, i) {
-                                    final preset = categoryPresets[i];
-                                    return _WcPresetCard(
-                                      preset: preset,
-                                      activeHairId: _draft.wcHairId,
-                                      skinTone: _draft.skinTone,
-                                      selected: activePreset.id == preset.id,
-                                      accent: uiAccent,
-                                      onTap: () => _selectStylePreset(preset),
-                                    );
-                                  },
-                                ),
+                                child: _showStarters
+                                    ? ListView.separated(
+                                        key: const PageStorageKey('wc-starters'),
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const BouncingScrollPhysics(),
+                                        itemCount: StarterLook.all.length,
+                                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                        itemBuilder: (context, i) {
+                                          final look = StarterLook.all[i];
+                                          return _WcPresetCard(
+                                            preset: look.preset,
+                                            preview: look.applyTo(_draft),
+                                            selected:
+                                                _draft.wcStyleId == look.presetId &&
+                                                _draft.wcHairId == look.hairId &&
+                                                _draft.faceId == look.faceId,
+                                            accent: uiAccent,
+                                            onTap: () => _applyStarter(look),
+                                          );
+                                        },
+                                      )
+                                    : ListView.separated(
+                                        key: PageStorageKey('wc-cat-${_category.name}'),
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const BouncingScrollPhysics(),
+                                        itemCount: categoryPresets.length,
+                                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                        itemBuilder: (context, i) {
+                                          final preset = categoryPresets[i];
+                                          return _WcPresetCard(
+                                            preset: preset,
+                                            preview: preset
+                                                .toPreviewAvatar(overrideHairId: _draft.wcHairId)
+                                                .copyWith(
+                                                  skinTone: _draft.skinTone,
+                                                  faceId: _draft.faceId,
+                                                ),
+                                            season: lookFitsSeason(preset, _season)
+                                                ? _season
+                                                : null,
+                                            selected: activePreset.id == preset.id,
+                                            accent: uiAccent,
+                                            onTap: () => _selectStylePreset(preset),
+                                          );
+                                        },
+                                      ),
                               ),
                             ],
                           ),
@@ -485,20 +542,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 8),
-                                if (topFixed)
-                                  _ColorNote(
-                                    tr(
-                                      '무늬가 있는 옷이라 원래 색으로 입어요',
-                                      'This piece has a pattern, so it keeps its original colors',
-                                      '柄のある服なので元の色のまま着ます',
-                                    ),
-                                  )
-                                else
-                                  SwatchPicker(
-                                    colors: avatarOutfitColors,
-                                    index: _draft.topColor,
-                                    onChanged: (i) => _update(_draft.copyWith(topColor: i)),
-                                  ),
+                                SwatchPicker(
+                                  colors: avatarOutfitColors,
+                                  index: _draft.topColor,
+                                  onChanged: (i) => _update(_draft.copyWith(topColor: i)),
+                                ),
                                 if (!onePiece) ...[
                                   const SizedBox(height: 14),
                                   Text(
@@ -508,20 +556,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  if (bottomFixed)
-                                    _ColorNote(
-                                      tr(
-                                        '무늬가 있는 옷이라 원래 색으로 입어요',
-                                        'This piece has a pattern, so it keeps its original colors',
-                                        '柄のある服なので元の色のまま着ます',
-                                      ),
-                                    )
-                                  else
-                                    SwatchPicker(
-                                      colors: avatarOutfitColors,
-                                      index: _draft.bottomColor,
-                                      onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
-                                    ),
+                                  SwatchPicker(
+                                    colors: avatarOutfitColors,
+                                    index: _draft.bottomColor,
+                                    onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
+                                  ),
                                 ] else ...[
                                   const SizedBox(height: 10),
                                   _ColorNote(
@@ -541,6 +580,34 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
+                                  tr('얼굴', 'Face', '顔'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 92,
+                                  child: ListView.separated(
+                                    key: PageStorageKey('doll-faces-${_category.isMale}'),
+                                    scrollDirection: Axis.horizontal,
+                                    physics: const BouncingScrollPhysics(),
+                                    itemCount: faceList.length,
+                                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                    itemBuilder: (context, i) {
+                                      final face = faceList[i];
+                                      return _FaceCard(
+                                        draft: _draft,
+                                        face: face,
+                                        selected: activeFace == face.id,
+                                        accent: uiAccent,
+                                        onTap: () => _update(_draft.copyWith(faceId: face.id)),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
                                   tr('피부톤', 'Skin tone', '肌の色'),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
@@ -548,11 +615,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                 ),
                                 const SizedBox(height: 8),
                                 SwatchPicker(
-                                  colors: [for (final t in DollTone.values) t.swatch],
-                                  index: DollTone.of(_draft.skinTone).index,
-                                  onChanged: (i) => _update(
-                                    _draft.copyWith(skinTone: DollTone.values[i].skinTone),
-                                  ),
+                                  colors: avatarSkinTones,
+                                  index: _draft.skinTone,
+                                  onChanged: (i) => _update(_draft.copyWith(skinTone: i)),
                                 ),
                                 const SizedBox(height: 14),
                                 Row(
@@ -786,7 +851,9 @@ class _LiveStudioStage extends StatelessWidget {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 220),
                         child: AvatarView(
-                          key: ValueKey('wc-${activePreset.layerSet.id}-${draft.wcHairId}-$view'),
+                          key: ValueKey(
+                            'wc-${activePreset.layerSet.id}-${draft.wcHairId}-${draft.faceId}-$view',
+                          ),
                           avatar: draft,
                           view: view,
                           ground: true,
@@ -1063,26 +1130,34 @@ class _DockTabButton extends StatelessWidget {
 class _WcPresetCard extends StatelessWidget {
   const _WcPresetCard({
     required this.preset,
-    required this.activeHairId,
-    required this.skinTone,
+    required this.preview,
     required this.selected,
     required this.accent,
     required this.onTap,
+    this.season,
   });
 
   final WcStylePreset preset;
-  final String? activeHairId;
-  final int skinTone;
+
+  /// 카드에 그릴 아바타(지금 피부톤·얼굴·헤어를 입힌 모습).
+  final Avatar preview;
+
+  /// 지금 계절에 어울리는 옷이면 그 계절(카드 모서리에 작은 표시).
+  final DollSeason? season;
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
 
+  static String _seasonMark(DollSeason s) => switch (s) {
+    DollSeason.spring => '🌸',
+    DollSeason.summer => '☀️',
+    DollSeason.fall => '🍂',
+    DollSeason.winter => '❄️',
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final preview = preset
-        .toPreviewAvatar(overrideHairId: activeHairId)
-        .copyWith(skinTone: skinTone);
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
@@ -1099,9 +1174,26 @@ class _WcPresetCard extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: AspectRatio(
-                aspectRatio: 0.5,
-                child: SignatureWatercolorSprite(avatar: preview, view: BodyView.front),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 0.5,
+                        child: SignatureWatercolorSprite(avatar: preview, view: BodyView.front),
+                      ),
+                    ),
+                  ),
+                  if (season != null)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Semantics(
+                        label: tr('지금 계절에 어울려요', 'Suits this season', '今の季節にぴったり'),
+                        child: Text(_seasonMark(season!), style: const TextStyle(fontSize: 11)),
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 4),
@@ -1191,6 +1283,68 @@ class _WcHairCard extends StatelessWidget {
                     color: selected ? accent : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 얼굴(이목구비) 고르기 카드: 지금 아바타의 머리 부분만 크게 보여 줍니다.
+class _FaceCard extends StatelessWidget {
+  const _FaceCard({
+    required this.draft,
+    required this.face,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final Avatar draft;
+  final DollFaceStyle face;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Pressable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 72,
+        padding: const EdgeInsets.fromLTRB(4, 5, 4, 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.tile),
+          color: selected
+              ? accent.withValues(alpha: 0.13)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.04),
+          border: Border.all(color: selected ? accent : Colors.transparent, width: 1.6),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: AvatarView(
+                  avatar: draft.copyWith(faceId: face.id),
+                  view: BodyView.front,
+                  viewport: const Rect.fromLTWH(35, 9, 30, 27),
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              face.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 9.8,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? accent : theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
