@@ -11,16 +11,18 @@ import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-SprayLog _log({String id = 'w', String? kind, double? temp, DateTime? at}) => SprayLog(
-  id: id,
-  perfumeId: 'creed_aventus',
-  sprayedAt: at ?? DateTime(2026, 12, 12, 14, 20),
-  occasion: Occasion.goingOut,
-  points: const {BodyPart.neckL: 1},
-  tags: const ['레스토랑'],
-  weatherKind: kind,
-  weatherTempC: temp,
-);
+SprayLog _log({String id = 'w', String? kind, double? temp, String? place, DateTime? at}) =>
+    SprayLog(
+      id: id,
+      perfumeId: 'creed_aventus',
+      sprayedAt: at ?? DateTime(2026, 12, 12, 14, 20),
+      occasion: Occasion.goingOut,
+      points: const {BodyPart.neckL: 1},
+      tags: const ['레스토랑'],
+      weatherKind: kind,
+      weatherTempC: temp,
+      weatherPlace: place,
+    );
 
 bool _hasWeatherEmoji(WidgetTester tester) => tester
     .widgetList<Text>(find.byType(Text))
@@ -57,6 +59,33 @@ void main() {
     expect(find.text('☀️ 12°'), findsOneWidget);
   });
 
+  testWidgets('다이어리 카드는 날씨를 조회한 지역 이름도 보여 준다', (tester) async {
+    await pumpCard(tester, _log(kind: 'clear', temp: 12.4, place: '부산광역시'));
+    expect(find.text('☀️ 12° · 부산광역시'), findsOneWidget);
+  });
+
+  test('지역 이름은 저장·사진 붙이기 뒤에도 남고, 이름을 모르는 위치는 남기지 않는다', () {
+    final log = _log(kind: 'clear', temp: 12.4, place: '부산광역시');
+    expect(SprayLog.fromJson(log.toJson()).weatherPlace, '부산광역시');
+    expect(log.withPhoto('AAAA').weatherPlace, '부산광역시');
+    expect(log.withPhotoFile('a.img').weatherPlace, '부산광역시');
+    expect(SprayLog.fromJson(_log().toJson()).weatherPlace, isNull);
+    final long = SprayLog.fromJson(_log(place: '가' * 100).toJson());
+    expect(long.weatherPlace, hasLength(SprayLog.weatherPlaceMaxLength));
+
+    WeatherSnapshot at(String name) => WeatherSnapshot(
+      locationName: name,
+      tempC: 5,
+      humidity: 50,
+      windKmh: 5,
+      kind: WeatherKind.clear,
+      isLiveLocation: true,
+      fetchedAt: DateTime(2026, 12, 12),
+    );
+    expect(at('부산광역시').recordPlace, '부산광역시');
+    expect(at('내 위치').recordPlace, isNull);
+  });
+
   testWidgets('저장된 날씨가 없거나 읽을 수 없으면 비워 둔다', (tester) async {
     await pumpCard(tester, _log());
     expect(_hasWeatherEmoji(tester), isFalse);
@@ -67,8 +96,8 @@ void main() {
   for (final lang in AppLang.values) {
     testWidgets('좁은 화면·큰 글자에서도 넘치지 않는다(${lang.name})', (tester) async {
       L.current = lang;
-      await pumpCard(tester, _log(kind: 'snow', temp: -12), scale: 1.3);
-      expect(find.text('❄️ -12°'), findsOneWidget);
+      await pumpCard(tester, _log(kind: 'snow', temp: -12, place: 'San Francisco'), scale: 1.3);
+      expect(find.text('❄️ -12° · San Francisco'), findsOneWidget);
     });
   }
 

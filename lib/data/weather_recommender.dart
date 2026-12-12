@@ -58,6 +58,11 @@ class WeatherSnapshot {
   final bool isPlaceholder;
   final DateTime fetchedAt;
 
+  /// 기록에 남길 지역 이름. 이름을 알아내지 못해 '내 위치'로만 나온 경우는 나중에 보면
+  /// 어디인지 알 수 없으므로 남기지 않습니다.
+  String? get recordPlace =>
+      const {'내 위치', 'My location', '現在地'}.contains(locationName) ? null : locationName;
+
   WeatherSnapshot withCityId(String? value) => WeatherSnapshot(
     locationName: locationName,
     tempC: tempC,

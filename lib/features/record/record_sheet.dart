@@ -858,6 +858,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       photoBase64: _photoBase64,
       weatherKind: currentWeather?.kind.name,
       weatherTempC: currentWeather?.tempC,
+      weatherPlace: currentWeather?.recordPlace,
     );
     ref.read(logsProvider.notifier).add(log);
     HapticFeedback.mediumImpact();

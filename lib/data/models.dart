@@ -323,9 +323,11 @@ class SprayLog {
     this.photoFile,
     this.weatherKind,
     this.weatherTempC,
+    this.weatherPlace,
   });
 
   static const int memoMaxLength = 20;
+  static const int weatherPlaceMaxLength = 40;
   static const int maxLayeredCount = 2;
   static const int maxTotalSprays = 99;
   static const int maxTags = 20;
@@ -392,6 +394,9 @@ class SprayLog {
   final String? weatherKind;
   final double? weatherTempC;
 
+  /// 그 날씨를 조회한 지역 이름(예: 부산광역시). 좌표는 저장하지 않습니다.
+  final String? weatherPlace;
+
   /// 메인 + 레이어링 향수 ID 전체.
   List<String> get allPerfumeIds =>
       layeredPerfumeIds.isEmpty ? [perfumeId] : [perfumeId, ...layeredPerfumeIds];
@@ -431,6 +436,7 @@ class SprayLog {
           photoFile: photoFile,
           weatherKind: weatherKind,
           weatherTempC: weatherTempC,
+          weatherPlace: weatherPlace,
         );
 
   /// 파일로 저장된 첨부 사진 경로를 붙인 기록(경로가 없으면 그대로).
@@ -451,6 +457,7 @@ class SprayLog {
           photoFile: path,
           weatherKind: weatherKind,
           weatherTempC: weatherTempC,
+          weatherPlace: weatherPlace,
         );
 
   int get total => points.values.fold(0, (sum, v) => sum + v);
@@ -491,6 +498,7 @@ class SprayLog {
     'photo_asset': ?photoAsset,
     'weather_kind': ?weatherKind,
     'weather_temp_c': ?weatherTempC,
+    'weather_place': ?weatherPlace,
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
@@ -521,6 +529,10 @@ class SprayLog {
     if (rawMemo != null) {
       memo = truncateGraphemes(rawMemo, memoMaxLength);
     }
+    final rawPlace = json['weather_place'];
+    final weatherPlace = rawPlace is String
+        ? truncateGraphemes(rawPlace.trim(), weatherPlaceMaxLength)
+        : '';
     final rawPhoto = json['photo_base64'] as String?;
     final photoBase64 = rawPhoto != null && rawPhoto.isNotEmpty && !isPhotoTooLarge(rawPhoto)
         ? rawPhoto
@@ -577,6 +589,7 @@ class SprayLog {
       photoAsset: photoAsset,
       weatherKind: json['weather_kind'] as String?,
       weatherTempC: (json['weather_temp_c'] as num?)?.toDouble(),
+      weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
     );
   }
 }

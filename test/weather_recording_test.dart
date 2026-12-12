@@ -150,6 +150,7 @@ void main() {
     );
     expect(log.weatherKind, WeatherKind.clear.name);
     expect(log.weatherTempC, 21);
+    expect(log.weatherPlace, 'Seoul');
   });
 
   testWidgets('3시간 넘은 상태로 앱에 복귀하면 날씨를 다시 조회한다', (tester) async {

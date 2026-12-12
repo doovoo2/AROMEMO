@@ -46,6 +46,10 @@ class DiaryEntryCard extends ConsumerWidget {
     final placeColor = RecordTagCategory.place.color;
     final weather = WeatherKind.ofLog(log);
     final tempC = log.weatherTempC;
+    final weatherPlace = switch (log.weatherPlace) {
+      final name? => ' · ${trData(name)}',
+      null => '',
+    };
     final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
 
     final perfumeRow = Row(
@@ -210,35 +214,45 @@ class DiaryEntryCard extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // 기록할 때 저장된 날씨(없으면 비워 둡니다).
-                                if (weather != null) ...[
-                                  Text(
-                                    tempC == null
-                                        ? weather.emoji
-                                        : '${weather.emoji} ${tempC.round()}°',
-                                    semanticsLabel: tempC == null
-                                        ? weather.label
-                                        : '${weather.label} ${tempC.round()}°C',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: palette.inkSoft,
-                                      fontWeight: FontWeight.w700,
+                            // 장소, 그 아래에 기록할 때 저장된 날씨와 지역(없으면 비워 둡니다).
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.42),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.place_outlined, size: 14, color: placeColor),
+                                      const SizedBox(width: 2),
+                                      Flexible(
+                                        child: Text(
+                                          place.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.labelSmall?.copyWith(
+                                            color: placeColor,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (weather != null)
+                                    Text(
+                                      '${weather.emoji}${tempC == null ? '' : ' ${tempC.round()}°'}$weatherPlace',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      semanticsLabel:
+                                          '${weather.label}${tempC == null ? '' : ' ${tempC.round()}°C'}$weatherPlace',
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: palette.inkSoft,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
                                 ],
-                                Icon(Icons.place_outlined, size: 14, color: placeColor),
-                                const SizedBox(width: 2),
-                                Text(
-                                  place.label,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: placeColor,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
