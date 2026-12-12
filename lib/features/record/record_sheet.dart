@@ -56,21 +56,134 @@ class RecordSheet extends ConsumerStatefulWidget {
   ConsumerState<RecordSheet> createState() => _RecordSheetState();
 }
 
-class _RecordSheetState extends ConsumerState<RecordSheet> {
+class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingObserver {
   final GlobalKey _rootKey = GlobalKey();
+  final GlobalKey _customTagFieldKey = GlobalKey();
+  final GlobalKey _memoFieldKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
 
-  /// 시트 바닥이 화면에서 보이는 바닥(내비게이션 바·키보드 위)보다 아래로 내려간 길이.
+  /// 시트 바닥이 화면에서 보이는 바닥(내비게이션 바 위)보다 아래로 내려간 길이.
   double _bottomOverhang = 0;
 
-  // 시트가 올라오는 애니메이션이 끝난 뒤에도 다시 재서, 도중에 잰 값이 남지 않게 합니다.
+  /// 시트 바닥 자체가 화면 하단(screenH)보다 아래로 내려간 길이(모서리 반경 등).
+  double _sheetBelowScreen = 0;
+
+  /// 직전 프레임의 키보드 높이(열림/닫힘 방향 판별 및 닫힐 때 튕김 방지용).
+  double _lastKeyboardHeight = 0;
+  bool _keyboardClosing = false;
+  Timer? _keyboardClosingResetTimer;
+
+  // 시트가 올라오는 애니메이션이 끝난 뒤·키보드 애니메이션 중에도 다시 재고 스크롤을 맞춥니다.
   final List<Timer> _measureTimers = [];
+  final List<Timer> _focusScrollTimers = [];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _customTagFocus.addListener(_onInputFocusChanged);
+    _memoFocus.addListener(_onInputFocusChanged);
     for (final ms in const [350, 700, 1200]) {
       _measureTimers.add(Timer(Duration(milliseconds: ms), _measureBottomOverhang));
     }
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) return;
+    final view = View.of(context);
+    final nextKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
+    final wasOpen = _lastKeyboardHeight > 0.5;
+    final isOpening = nextKeyboard > _lastKeyboardHeight + 1.0;
+    final isClosing = nextKeyboard < _lastKeyboardHeight - 1.0;
+    final isClosedNow = wasOpen && nextKeyboard <= 0.5;
+    _lastKeyboardHeight = nextKeyboard;
+
+    if (isClosing || isClosedNow) {
+      // 키보드가 내려가는 동안 BouncingScrollPhysics의 오버스크롤 스프링 튕김을 차단합니다.
+      _keyboardClosing = true;
+      _keyboardClosingResetTimer?.cancel();
+      _keyboardClosingResetTimer = Timer(const Duration(milliseconds: 320), () {
+        if (mounted && _keyboardClosing) {
+          setState(() => _keyboardClosing = false);
+        }
+      });
+      _cancelFocusScrollTimers();
+      if (isClosedNow && _hasDiaryInputFocus) {
+        // 키보드 내리기/뒤로가기로 닫았을 때 포커스도 함께 해제해 재스크롤을 방지합니다.
+        _customTagFocus.unfocus();
+        _memoFocus.unfocus();
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) => _clampScrollOffset());
+    } else if (isOpening) {
+      _keyboardClosing = false;
+      _keyboardClosingResetTimer?.cancel();
+    }
+
+    setState(() {});
+    // 키보드가 올라오는 중에만 포커스된 입력창을 시야 안으로 맞춥니다(내려갈 때는 절대 스크롤 X).
+    if (isOpening && _hasDiaryInputFocus) {
+      _scheduleScrollFocusedInputIntoView(immediateOnly: true);
+    }
+  }
+
+  void _clampScrollOffset() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final max = pos.maxScrollExtent;
+    if (pos.pixels > max) {
+      _scrollController.jumpTo(max);
+    } else if (pos.pixels < pos.minScrollExtent) {
+      _scrollController.jumpTo(pos.minScrollExtent);
+    }
+  }
+
+  bool get _hasDiaryInputFocus => _customTagFocus.hasFocus || _memoFocus.hasFocus;
+
+  void _onInputFocusChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_hasDiaryInputFocus) {
+      _scheduleScrollFocusedInputIntoView();
+    }
+  }
+
+  void _cancelFocusScrollTimers() {
+    for (final t in _focusScrollTimers) {
+      t.cancel();
+    }
+    _focusScrollTimers.clear();
+  }
+
+  void _scheduleScrollFocusedInputIntoView({bool immediateOnly = false}) {
+    _cancelFocusScrollTimers();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollFocusedInputIntoView());
+    if (immediateOnly) return;
+    // 모바일 OS/웹 브라우저에서 키보드가 150~350ms에 걸쳐 올라온 뒤에도 한 번 더 위치를 맞춥니다.
+    for (final ms in const [140, 320]) {
+      _focusScrollTimers.add(Timer(Duration(milliseconds: ms), _scrollFocusedInputIntoView));
+    }
+  }
+
+  void _scrollFocusedInputIntoView() {
+    if (!mounted) return;
+    final targetKey = _memoFocus.hasFocus
+        ? _memoFieldKey
+        : (_customTagFocus.hasFocus ? _customTagFieldKey : null);
+    final ctx = targetKey?.currentContext;
+    if (ctx == null) return;
+    final view = View.of(context);
+    final rawKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
+    final keyboard = math.max(MediaQuery.viewInsetsOf(context).bottom, rawKeyboard);
+    Scrollable.ensureVisible(
+      ctx,
+      // 키보드 높이가 보고되면 보이는 영역의 중상단(0.35), 보고되지 않는 모바일 브라우저면 상단부(0.18)로 올립니다.
+      alignment: keyboard > 0 ? 0.35 : 0.18,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+    );
   }
 
   void _measureBottomOverhang() {
@@ -80,15 +193,23 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     final view = View.of(context);
     final dpr = view.devicePixelRatio;
     final screenH = view.physicalSize.height / dpr;
-    final blocked = math.max(
+    // 정적인 하단 시스템 영역(내비게이션 바·홈 인디케이터)만 측정합니다. 키보드 높이는 build에서 실시간 반영합니다.
+    final staticBlocked = math.max(
       view.viewPadding.bottom / dpr,
-      math.max(view.viewInsets.bottom / dpr, MediaQuery.viewPaddingOf(context).bottom),
+      MediaQuery.viewPaddingOf(context).bottom,
     );
     final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    final overhang = math.max(0.0, bottom - (screenH - blocked));
+    final sheetBelow = math.max(0.0, bottom - screenH);
+    final overhang = math.max(0.0, bottom - (screenH - staticBlocked));
     // 시트가 아직 올라오는 중이면(바닥이 한참 아래) 무시하고, 다 올라온 뒤 다시 잽니다.
     if (overhang > 160) return;
-    if ((overhang - _bottomOverhang).abs() > 0.5) setState(() => _bottomOverhang = overhang);
+    if ((overhang - _bottomOverhang).abs() > 0.5 ||
+        (sheetBelow - _sheetBelowScreen).abs() > 0.5) {
+      setState(() {
+        _bottomOverhang = overhang;
+        _sheetBelowScreen = sheetBelow;
+      });
+    }
   }
 
   /// '언제?' 칩 순서(하루 흐름대로). 지금 시간에 맞는 시점은 처음부터 골라 둡니다.
@@ -140,6 +261,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
   final List<String> _tags = [];
   final TextEditingController _customTagController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
+  final FocusNode _customTagFocus = FocusNode();
+  final FocusNode _memoFocus = FocusNode();
   String? _photoBase64;
   Uint8List? _photoBytes;
   bool _pickingPhoto = false;
@@ -165,11 +288,19 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _customTagFocus.removeListener(_onInputFocusChanged);
+    _memoFocus.removeListener(_onInputFocusChanged);
     for (final t in _measureTimers) {
       t.cancel();
     }
+    _cancelFocusScrollTimers();
+    _keyboardClosingResetTimer?.cancel();
+    _scrollController.dispose();
     _customTagController.dispose();
     _memoController.dispose();
+    _customTagFocus.dispose();
+    _memoFocus.dispose();
     super.dispose();
   }
 
@@ -193,12 +324,38 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
 
   String _nameOf(String id) => ref.read(catalogByIdProvider)[id]?.nameLocal ?? '';
 
-  /// 메인 향수를 고릅니다. 이미 다른 향수로 횟수를 눌러 두었다면 그 횟수는 초기화합니다
-  /// (어벤투스를 누르다 블랑쉬로 바꾸면 어벤투스 횟수는 0). 되돌리기로 복구할 수 있습니다.
-  void _selectPerfume(String id) {
+  /// 메인 향수를 고릅니다. 같은 향수를 한 번 더 누르면 선택을 취소합니다.
+  /// 이미 다른 향수로 횟수를 눌러 두었다면 그 횟수는 초기화합니다(되돌리기로 복구 가능).
+  void _selectPerfume(String id, {bool allowToggleOff = true}) {
     HapticFeedback.selectionClick();
     final prev = _perfumeId;
-    if (id == prev) return;
+    if (id == prev) {
+      if (!allowToggleOff) return;
+      final hadCounts = _totalOf(id) > 0;
+      setState(() {
+        if (hadCounts) _snapshot();
+        _countsBy.remove(id);
+        if (_layeredIds.isNotEmpty) {
+          _perfumeId = _layeredIds.removeAt(0);
+          _activeId = _perfumeId;
+        } else {
+          _perfumeId = null;
+          _activeId = null;
+        }
+      });
+      if (hadCounts) {
+        showAppToast(
+          context,
+          tr(
+            '${_nameOf(id)} 선택을 취소했어요 · 되돌리기로 복구할 수 있어요',
+            'Deselected ${_nameOf(id)} · Undo brings sprays back',
+            '${_nameOf(id)}の選択を解除しました · 「元に戻す」で復元できます',
+          ),
+          icon: Icons.undo_rounded,
+        );
+      }
+      return;
+    }
     final cleared = prev != null && _totalOf(prev) > 0;
     setState(() {
       if (cleared) _snapshot();
@@ -675,7 +832,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
         _pinnedId = id;
         _searching = false;
       });
-      _selectPerfume(id);
+      _selectPerfume(id, allowToggleOff: false);
     }
   }
 
@@ -1270,8 +1427,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
       selectedTags: _tags,
       onToggleTag: _toggleTag,
       customTagController: _customTagController,
+      customTagFocusNode: _customTagFocus,
+      customTagFieldKey: _customTagFieldKey,
       onSubmitCustomTag: _addCustomTag,
       memoController: _memoController,
+      memoFocusNode: _memoFocus,
+      memoFieldKey: _memoFieldKey,
       onMemoChanged: () => setState(() {}),
       photoBytes: _photoBytes,
       pickingPhoto: _pickingPhoto,
@@ -1303,11 +1464,18 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
     ];
 
     // 글래스 시트는 화면 아래로 (아래 여백 + 모서리 반경)만큼 더 내려가 있고, 안드로이드 내비게이션 바·
-    // 키보드도 아래를 가립니다. 그래서 그린 뒤 시트가 실제로 '보이는 바닥' 아래로 얼마나 내려갔는지 재서
-    // 그만큼 저장 버튼을 올립니다(기기·바 종류·시트 버전이 달라도 맞게).
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // 키보드도 아래를 가립니다. 그래서 시트 바닥의 정적 여유(_bottomOverhang)와 실시간 키보드 높이를
+    // 모두 반영해 저장 버튼과 스크롤 뷰포트를 키보드 위로 올립니다.
+    final view = View.of(context);
+    final rawKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
+    final keyboard = math.max(MediaQuery.viewInsetsOf(context).bottom, rawKeyboard);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
-    final bottomInset = math.max(keyboard, _bottomOverhang);
+    final keyboardInset = keyboard > 0 ? keyboard + _sheetBelowScreen : 0.0;
+    final bottomInset = math.max(keyboardInset, _bottomOverhang);
+    final keyboardOpen = keyboard > 0;
+    // viewInsets가 0으로 보고되는 모바일 웹 브라우저에서만 임시 하단 여유를 둡니다.
+    // 네이티브 앱에서는 키보드 닫힘 시 여백 급변/튕김을 막기 위해 사용하지 않습니다.
+    final extraFocusSlack = (kIsWeb && !keyboardOpen && _hasDiaryInputFocus) ? 280.0 : 0.0;
 
     // 펼친 폴드·태블릿처럼 넓으면 가운데 640 폭으로(부위 그림·칩이 너무 퍼지지 않게).
     return SafeArea(
@@ -1322,7 +1490,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
               if (!constraints.hasBoundedHeight) {
                 return SingleChildScrollView(
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset),
+                  padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset + extraFocusSlack),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1339,20 +1507,34 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                   (combos.isNotEmpty ? 64 : 0);
               final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
               // 저장 버튼은 내용 위에 떠 있고, 그 주변은 따로 칠하지 않아 내용이 그대로 비칩니다.
-              // 내용 끝에는 버튼 높이만큼 여백을 둬 마지막 줄도 버튼 위로 올려 볼 수 있습니다.
+              // 키보드가 올라오면 스크롤 뷰포트 바닥 자체를 저장 버튼·키보드 위로 줄여 입력창이 가리지 않게 합니다.
               final buttonBottom = 12 + bottomInset;
+              final availableAboveKeyboard = constraints.maxHeight - bottomInset;
+              final showFloatingSave = !keyboardOpen || availableAboveKeyboard >= 220;
+              final rawScrollBottom = keyboardOpen
+                  ? (showFloatingSave ? buttonBottom + _SaveButton.height + 8 : bottomInset + 4)
+                  : 0.0;
+              final scrollViewportBottom = math.min(
+                rawScrollBottom,
+                math.max(0.0, constraints.maxHeight - 120),
+              );
+              final scrollContentBottomPadding = keyboardOpen
+                  ? 24.0
+                  : buttonBottom + _SaveButton.height + 16 + extraFocusSlack;
               return Stack(
                 children: [
-                  Positioned.fill(
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: scrollViewportBottom,
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
+                      controller: _scrollController,
+                      physics: _keyboardClosing
+                          ? const ClampingScrollPhysics()
+                          : const BouncingScrollPhysics(),
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        4,
-                        20,
-                        buttonBottom + _SaveButton.height + 16,
-                      ),
+                      padding: EdgeInsets.fromLTRB(20, 4, 20, scrollContentBottomPadding),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1360,7 +1542,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet> {
                       ),
                     ),
                   ),
-                  Positioned(left: 20, right: 20, bottom: buttonBottom, child: saveButton),
+                  if (showFloatingSave)
+                    Positioned(left: 20, right: 20, bottom: buttonBottom, child: saveButton),
                 ],
               );
             },
@@ -2236,8 +2419,12 @@ class _DiaryStep extends StatelessWidget {
     required this.selectedTags,
     required this.onToggleTag,
     required this.customTagController,
+    required this.customTagFocusNode,
+    required this.customTagFieldKey,
     required this.onSubmitCustomTag,
     required this.memoController,
+    required this.memoFocusNode,
+    required this.memoFieldKey,
     required this.onMemoChanged,
     required this.photoBytes,
     required this.pickingPhoto,
@@ -2251,8 +2438,12 @@ class _DiaryStep extends StatelessWidget {
   final List<String> selectedTags;
   final ValueChanged<String> onToggleTag;
   final TextEditingController customTagController;
+  final FocusNode customTagFocusNode;
+  final GlobalKey customTagFieldKey;
   final ValueChanged<String> onSubmitCustomTag;
   final TextEditingController memoController;
+  final FocusNode memoFocusNode;
+  final GlobalKey memoFieldKey;
   final VoidCallback onMemoChanged;
   final Uint8List? photoBytes;
   final bool pickingPhoto;
@@ -2316,78 +2507,92 @@ class _DiaryStep extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         // 직접 해시태그 입력
-        TextField(
-          controller: customTagController,
-          textInputAction: TextInputAction.done,
-          maxLength: 14,
-          onChanged: (v) {
-            if (v.contains(',') || v.contains('，')) onSubmitCustomTag(v);
-          },
-          onSubmitted: onSubmitCustomTag,
-          decoration: InputDecoration(
-            isDense: true,
-            counterText: '',
-            hintText: tr('태그 직접 입력 (예: 성수동, 비오는날)', 'Type your own tag (e.g. Seongsu, rainy day)'),
-            prefixText: '# ',
-            prefixStyle: theme.textTheme.bodyMedium?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
-            filled: true,
-            fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            suffixIcon: IconButton(
-              onPressed: () => onSubmitCustomTag(customTagController.text),
-              icon: const Icon(Icons.add_rounded, size: 20),
-              tooltip: tr('해시태그 추가', 'Add hashtag'),
+        KeyedSubtree(
+          key: customTagFieldKey,
+          child: TextField(
+            controller: customTagController,
+            focusNode: customTagFocusNode,
+            textInputAction: TextInputAction.done,
+            scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
+            maxLength: 14,
+            onChanged: (v) {
+              if (v.contains(',') || v.contains('，')) onSubmitCustomTag(v);
+            },
+            onSubmitted: onSubmitCustomTag,
+            decoration: InputDecoration(
+              isDense: true,
+              counterText: '',
+              hintText: tr('태그 직접 입력 (예: 성수동, 비오는날)', 'Type your own tag (e.g. Seongsu, rainy day)'),
+              prefixText: '# ',
+              prefixStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w700,
+              ),
+              filled: true,
+              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              suffixIcon: IconButton(
+                onPressed: () => onSubmitCustomTag(customTagController.text),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                tooltip: tr('해시태그 추가', 'Add hashtag'),
+              ),
             ),
           ),
         ),
         const SizedBox(height: 14),
         // 한 줄 메모 (30자 제한)
-        Row(
+        Column(
+          key: memoFieldKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.edit_note_rounded, size: 18, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              tr('한 줄 메모', 'One-line note'),
-              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                Icon(Icons.edit_note_rounded, size: 18, color: accent),
+                const SizedBox(width: 6),
+                Text(
+                  tr('한 줄 메모', 'One-line note'),
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                Text(
+                  '$memoLen/${SprayLog.memoMaxLength}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
+                    fontWeight: memoLen >= SprayLog.memoMaxLength ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-            const Spacer(),
-            Text(
-              '$memoLen/${SprayLog.memoMaxLength}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
-                fontWeight: memoLen >= SprayLog.memoMaxLength ? FontWeight.w700 : FontWeight.w500,
+            const SizedBox(height: 6),
+            TextField(
+              controller: memoController,
+              focusNode: memoFocusNode,
+              textInputAction: TextInputAction.done,
+              scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
+              maxLines: 1,
+              maxLength: SprayLog.memoMaxLength,
+              inputFormatters: [LengthLimitingTextInputFormatter(SprayLog.memoMaxLength)],
+              onChanged: (_) => onMemoChanged(),
+              decoration: InputDecoration(
+                isDense: true,
+                counterText: '',
+                hintText: tr(
+                  '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
+                  "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
+                  '今日の香りの印象を${SprayLog.memoMaxLength}文字以内で残しましょう',
+                ),
+                filled: true,
+                fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: memoController,
-          maxLines: 1,
-          maxLength: SprayLog.memoMaxLength,
-          inputFormatters: [LengthLimitingTextInputFormatter(SprayLog.memoMaxLength)],
-          onChanged: (_) => onMemoChanged(),
-          decoration: InputDecoration(
-            isDense: true,
-            counterText: '',
-            hintText: tr(
-              '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
-              "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
-              '今日の香りの印象を${SprayLog.memoMaxLength}文字以内で残しましょう',
-            ),
-            filled: true,
-            fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-          ),
         ),
         const SizedBox(height: 14),
         // 사진 첨부

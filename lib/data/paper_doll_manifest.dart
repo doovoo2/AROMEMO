@@ -471,21 +471,21 @@ const dollHairsMale = <String, DollHair>{
 
 /// 얼굴(이목구비) 기본 입술색(밝은 피부 기준).
 const dollFacesFemale = <String, int>{
-  'classic': 0xFFCA887D,
-  'chic': 0xFFCF8D81,
-  'soft': 0xFFCF8E82,
-  'mature': 0xFFCE8B7E,
-  'cute': 0xFFCF8C80,
-  'forties': 0xFFCE8B7F,
-  'monolid': 0xFFCE8F84,
+  'classic': 0xFFD08F84,
+  'chic': 0xFFCF8D82,
+  'soft': 0xFFD4958A,
+  'mature': 0xFFCF8F85,
+  'cute': 0xFFD39086,
+  'forties': 0xFFCD8D81,
+  'monolid': 0xFFCC8C82,
 };
 
 const dollFacesMale = <String, int>{
-  'clean': 0xFFCE9B8A,
-  'soft': 0xFFD19D8B,
-  'sharp': 0xFFC99483,
-  'forties': 0xFFC89483,
-  'monolid': 0xFFCE9D8B,
+  'clean': 0xFFD6A592,
+  'soft': 0xFFD09F8F,
+  'sharp': 0xFFD6A593,
+  'forties': 0xFFD39F8D,
+  'monolid': 0xFFD6A494,
 };
 
 /// 안경(앞모습만, 색 그대로). 그림은 `glasses/<성별>/<id>.webp`.

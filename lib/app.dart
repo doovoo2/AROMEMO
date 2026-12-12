@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'state/providers.dart';
+import 'widgets/app_splash_overlay.dart';
 
 class FragranceDiaryApp extends ConsumerWidget {
   const FragranceDiaryApp({super.key});
@@ -38,7 +39,10 @@ class FragranceDiaryApp extends ConsumerWidget {
       // GlassScaffold는 Material Scaffold가 아니므로, 투명 Material로 감싸
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
       builder: (context, child) => Material(type: MaterialType.transparency, child: child!),
-      home: showLogin ? const LoginScreen() : const AppShell(),
+      home: AppSplashOverlay(
+        enabled: !isWidgetTest,
+        child: showLogin ? const LoginScreen() : const AppShell(),
+      ),
     );
   }
 }

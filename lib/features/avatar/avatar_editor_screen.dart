@@ -1422,7 +1422,8 @@ class _FaceCard extends StatelessWidget {
                 child: AvatarView(
                   avatar: preview,
                   view: BodyView.front,
-                  viewport: const Rect.fromLTWH(35, 9, 30, 27),
+                  // 이마 위 ~ 턱: 눈·눈썹·입 모양이 카드에서 크게 보이게
+                  viewport: const Rect.fromLTWH(37.5, 15, 25, 21.5),
                 ),
               ),
             ),

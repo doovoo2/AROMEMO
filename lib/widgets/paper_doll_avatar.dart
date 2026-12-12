@@ -553,7 +553,13 @@ class _DollPainter extends CustomPainter {
           ..filterQuality = FilterQuality.high
           ..blendMode = BlendMode.multiply,
       );
-      draw(f.faceLip, colored(tone.lip));
+      // 입술 그림은 윗입술·아랫입술 명암이 담긴 회색이라 입술색을 곱합니다.
+      draw(
+        f.faceLip,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = ColorFilter.mode(tone.lip, BlendMode.modulate),
+      );
       final k = tone.lightScale;
       draw(
         f.faceLight,
