@@ -38,6 +38,7 @@ class WeatherSnapshot {
     required this.windKmh,
     required this.kind,
     required this.isLiveLocation,
+    this.cityId,
     required this.fetchedAt,
   });
 
@@ -47,7 +48,19 @@ class WeatherSnapshot {
   final double windKmh;
   final WeatherKind kind;
   final bool isLiveLocation;
+  final String? cityId;
   final DateTime fetchedAt;
+
+  WeatherSnapshot withCityId(String? value) => WeatherSnapshot(
+    locationName: locationName,
+    tempC: tempC,
+    humidity: humidity,
+    windKmh: windKmh,
+    kind: kind,
+    isLiveLocation: isLiveLocation,
+    cityId: value,
+    fetchedAt: fetchedAt,
+  );
 
   /// 오프라인/권한 거부 시 계절에 맞춘 자연스러운 기본 날씨.
   factory WeatherSnapshot.seasonalFallback(DateTime now) {

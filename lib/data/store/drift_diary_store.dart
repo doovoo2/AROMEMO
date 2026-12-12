@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint, kDebugMode, Listenable;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/photo_picker.dart';
 
 import '../bottle_supply.dart';
 import '../layering_combo.dart';
@@ -17,7 +20,7 @@ import 'diary_store.dart';
 ///   (예전에는 기록 전체를 JSON 한 덩어리로 다시 썼습니다).
 /// - 사진은 `photos/` 폴더의 파일로 두고 이름만 적습니다. 화면은 그 파일을 필요할 때 읽습니다.
 /// - 열 때 전체를 한 번 읽어 두고, 읽기는 그 값을 바로 돌려줍니다. 쓰기는 순서대로 뒤에서 처리합니다.
-class DriftDiaryStore implements DiaryStore {
+class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
   DriftDiaryStore._(this._db, this._photoDir);
 
   final DiaryDatabase _db;
@@ -29,23 +32,64 @@ class DriftDiaryStore implements DiaryStore {
   List<SprayLog> _logs = const [];
 
   /// 기록 id → 사진 파일 이름(없으면 null). 읽지 못한 줄은 건드리지 않도록 아는 id만 둡니다.
-  final Map<String, String?> _logPhotoNames = {};
+  Map<String, String?> _logPhotoNames = {};
   List<Perfume> _perfumes = const [];
   List<Perfume> _archived = const [];
   List<LayeringCombo> _combos = const [];
   Set<String>? _collection;
   Map<String, BottleSetting> _bottles = const {};
   Map<String, String> _perfumePhotos = const {};
-  final Map<String, String> _perfumePhotoNames = {};
+  Map<String, String> _perfumePhotoNames = {};
 
   Future<void> _pending = Future.value();
+  Object? _lastWriteError;
+  int _revision = 0;
+  int _perfumesRevision = 0;
+  int _archivedRevision = 0;
+  int _combosRevision = 0;
+  int _collectionRevision = 0;
+  int _bottlesRevision = 0;
+
+  final Map<String, SprayLog?> _dirtyLogs = {};
+  final Map<String, int> _dirtyLogRevisions = {};
+  final Set<bool> _dirtyPerfumeTables = {};
+  final Map<bool, int> _dirtyPerfumeRevisions = {};
+  int? _dirtyCombosRevision;
+  int? _dirtyCollectionRevision;
+  int? _dirtyBottlesRevision;
+  final Map<String, String?> _dirtyPerfumePhotos = {};
+  final Map<String, int> _dirtyPerfumePhotoRevisions = {};
 
   /// 뒤에서 쓰다가 난 마지막 오류(없으면 null). 테스트와 진단용.
   @override
-  Object? lastWriteError;
+  Object? get lastWriteError => _lastWriteError;
 
   @override
-  void clearLastWriteError() => lastWriteError = null;
+  Listenable get writeErrorListenable => this;
+
+  @override
+  void clearLastWriteError() {
+    if (!_hasDirtyWrites) _setWriteError(null);
+  }
+
+  bool get _hasDirtyWrites =>
+      _dirtyLogs.isNotEmpty ||
+      _dirtyPerfumeTables.isNotEmpty ||
+      _dirtyCombosRevision != null ||
+      _dirtyCollectionRevision != null ||
+      _dirtyBottlesRevision != null ||
+      _dirtyPerfumePhotos.isNotEmpty;
+
+  void _setWriteError(Object? error) {
+    if (identical(_lastWriteError, error)) return;
+    _lastWriteError = error;
+    notifyListeners();
+  }
+
+  void _recordWriteError(Object error, StackTrace stackTrace) {
+    _setWriteError(error);
+    if (kDebugMode) debugPrint('DriftDiaryStore 저장 실패: $error\n$stackTrace');
+  }
 
   /// 저장소를 엽니다. [legacyPrefs]를 주면 예전 저장본을 한 번 옮기고 그 자리를 비웁니다.
   static Future<DriftDiaryStore> open({
@@ -63,6 +107,7 @@ class DriftDiaryStore implements DiaryStore {
   Future<void> close() async {
     await flush();
     await _db.close();
+    super.dispose();
   }
 
   // ── 옮기기 ────────────────────────────────────────────────────────────────
@@ -76,12 +121,89 @@ class DriftDiaryStore implements DiaryStore {
       .into(_db.metaRows)
       .insertOnConflictUpdate(MetaRowsCompanion.insert(key: key, value: value));
 
+  Map<String, String> _rawLegacyLogPhotos(SharedPreferences prefs) {
+    final raw = prefs.getString(PrefsDiaryStore.logsKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const {};
+      return {
+        for (final item in decoded)
+          if (item is Map && item['id'] is String && item['photo_base64'] is String)
+            item['id'] as String: item['photo_base64'] as String,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> _preserveUnmigratedPhoto(
+    SharedPreferences prefs,
+    String kind,
+    String id,
+    String original,
+  ) async {
+    final key = 'legacy_unreadable_photo_v1_${kind}_$id';
+    if (!await prefs.setString(key, original)) {
+      throw StateError('Could not preserve an unreadable $kind photo for $id.');
+    }
+  }
+
+  Future<String?> _prepareLegacyPhoto(
+    SharedPreferences prefs,
+    String kind,
+    String id,
+    String original,
+  ) async {
+    Uint8List bytes;
+    try {
+      bytes = base64Decode(original);
+    } catch (_) {
+      await _preserveUnmigratedPhoto(prefs, kind, id, original);
+      return null;
+    }
+    if (bytes.isEmpty) {
+      await _preserveUnmigratedPhoto(prefs, kind, id, original);
+      return null;
+    }
+    if (bytes.length <= SprayLog.maxPhotoBytes) return original;
+    final resized = await shrinkPngPhotoToLimit(bytes);
+    if (resized != null && resized.length <= SprayLog.maxPhotoBytes) return base64Encode(resized);
+    await _preserveUnmigratedPhoto(prefs, kind, id, original);
+    return null;
+  }
+
+  Future<Map<String, String?>> _writeLegacyLogPhotos(
+    SharedPreferences prefs,
+    List<SprayLog> logs,
+    Map<String, String> rawInlinePhotos,
+  ) async {
+    final names = <String, String?>{};
+    for (final log in logs) {
+      final original =
+          rawInlinePhotos[log.id] ??
+          log.photoBase64 ??
+          prefs.getString(PrefsDiaryStore.photoKeyFor(log.id));
+      if (original == null || original.isEmpty) continue;
+      final prepared = await _prepareLegacyPhoto(prefs, 'log', log.id, original);
+      if (prepared == null) {
+        names[log.id] = null;
+        continue;
+      }
+      final name = await _writePhoto('log', log.id, prepared);
+      if (name == null) await _preserveUnmigratedPhoto(prefs, 'log', log.id, original);
+      names[log.id] = name;
+    }
+    return names;
+  }
+
   Future<void> _migrateFromPrefs(SharedPreferences prefs) async {
     final legacy = PrefsDiaryStore(prefs);
     if (await _meta(migratedKey) != null) {
       await _absorbStragglers(prefs, legacy);
       return;
     }
+    final rawLogPhotos = _rawLegacyLogPhotos(prefs);
     final logs = legacy.readLogs();
     final perfumes = legacy.readPerfumes(archived: false);
     final archived = legacy.readPerfumes(archived: true);
@@ -90,15 +212,18 @@ class DriftDiaryStore implements DiaryStore {
     final bottles = legacy.readBottleSettings();
     final perfumePhotos = legacy.readPerfumePhotos();
 
-    // 사진 파일을 먼저 씁니다. 중간에 실패하면 표에는 아무것도 들어가지 않고 다음 실행에 다시 합니다.
-    final logPhotoNames = <String, String?>{
-      for (final l in logs)
-        if (l.photoBase64 case final photo?) l.id: await _writePhoto('log', l.id, photo),
-    };
+    // 사진 파일을 먼저 씁니다. 파일 쓰기가 실패하면 DB와 예전 키는 그대로 남아 다음 실행에 재시도합니다.
+    final logPhotoNames = await _writeLegacyLogPhotos(prefs, logs, rawLogPhotos);
     final perfumePhotoNames = <String, String>{};
     for (final e in perfumePhotos.entries) {
-      final name = await _writePhoto('bottle', e.key, e.value);
-      if (name != null) perfumePhotoNames[e.key] = name;
+      final prepared = await _prepareLegacyPhoto(prefs, 'bottle', e.key, e.value);
+      if (prepared == null) continue;
+      final name = await _writePhoto('bottle', e.key, prepared);
+      if (name == null) {
+        await _preserveUnmigratedPhoto(prefs, 'bottle', e.key, e.value);
+      } else {
+        perfumePhotoNames[e.key] = name;
+      }
     }
 
     await _db.transaction(() async {
@@ -147,14 +272,18 @@ class DriftDiaryStore implements DiaryStore {
 
     final logRows = <LogRowsCompanion>[];
     if (prefs.getString(PrefsDiaryStore.logsKey) != null) {
+      final rawInlinePhotos = _rawLegacyLogPhotos(prefs);
       final haveLogs = {
         for (final row in await (_db.selectOnly(_db.logRows)..addColumns([_db.logRows.id])).get())
           row.read(_db.logRows.id),
       };
-      for (final l in legacy.readLogs()) {
-        if (haveLogs.contains(l.id)) continue;
-        final photo = l.photoBase64;
-        logRows.add(_logRow(l, photo == null ? null : await _writePhoto('log', l.id, photo)));
+      final missingLogs = [
+        for (final log in legacy.readLogs())
+          if (!haveLogs.contains(log.id)) log,
+      ];
+      final photoNames = await _writeLegacyLogPhotos(prefs, missingLogs, rawInlinePhotos);
+      for (final log in missingLogs) {
+        logRows.add(_logRow(log, photoNames[log.id]));
       }
     }
 
@@ -204,9 +333,7 @@ class DriftDiaryStore implements DiaryStore {
 
     final bottleRows = <BottleRowsCompanion>[];
     if (prefs.getString(PrefsDiaryStore.bottleSettingsKey) != null) {
-      final haveIds = {
-        for (final r in await _db.select(_db.bottleRows).get()) r.perfumeId,
-      };
+      final haveIds = {for (final r in await _db.select(_db.bottleRows).get()) r.perfumeId};
       for (final e in legacy.readBottleSettings().entries) {
         if (haveIds.add(e.key)) {
           bottleRows.add(
@@ -218,14 +345,16 @@ class DriftDiaryStore implements DiaryStore {
 
     final perfumePhotoRows = <PerfumePhotoRowsCompanion>[];
     if (prefs.getString(PrefsDiaryStore.perfumePhotosKey) != null) {
-      final haveIds = {
-        for (final r in await _db.select(_db.perfumePhotoRows).get()) r.perfumeId,
-      };
+      final haveIds = {for (final r in await _db.select(_db.perfumePhotoRows).get()) r.perfumeId};
       for (final e in legacy.readPerfumePhotos().entries) {
         if (!haveIds.add(e.key)) continue;
-        final name = await _writePhoto('bottle', e.key, e.value);
+        final prepared = await _prepareLegacyPhoto(prefs, 'bottle', e.key, e.value);
+        if (prepared == null) continue;
+        final name = await _writePhoto('bottle', e.key, prepared);
         if (name != null) {
           perfumePhotoRows.add(PerfumePhotoRowsCompanion.insert(perfumeId: e.key, file: name));
+        } else {
+          await _preserveUnmigratedPhoto(prefs, 'bottle', e.key, e.value);
         }
       }
     }
@@ -378,61 +507,275 @@ class DriftDiaryStore implements DiaryStore {
   // ── 쓰기 ──────────────────────────────────────────────────────────────────
 
   void _enqueue(Future<void> Function() op) {
-    _pending = _pending.then((_) => op()).catchError((Object e, StackTrace st) {
-      lastWriteError = e;
-      if (kDebugMode) debugPrint('DriftDiaryStore 저장 실패: $e\n$st');
+    _pending = _pending.then((_) async {
+      try {
+        await op();
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
+      }
     });
   }
+
+  void _enqueueDirtyWrites() => _enqueue(_persistDirtyWrites);
 
   @override
   Future<void> flush() => _pending;
 
   @override
-  void writeLogs(List<SprayLog> next) {
-    final previous = {for (final l in _logs) l.id: l};
-    final changed = [
-      for (final l in next)
-        if (!identical(previous[l.id], l)) l,
-    ];
-    final nextIds = {for (final l in next) l.id};
-    final removed = [
-      for (final id in previous.keys)
-        if (!nextIds.contains(id)) id,
-    ];
-    _logs = List.unmodifiable(next);
-    if (changed.isEmpty && removed.isEmpty) return;
-    _enqueue(() async {
-      final stale = <String>{};
-      final rows = <LogRowsCompanion>[];
-      for (final l in changed) {
-        final old = _logPhotoNames[l.id];
-        String? name;
-        if (l.photoBase64 case final photo?) {
-          name = await _writePhoto('log', l.id, photo);
-        } else if (l.photoFile case final path?) {
-          final candidate = _nameOf(path);
-          name = _safePhotoFileName.hasMatch(candidate) ? candidate : null;
+  Future<void> retryFailedWrites() {
+    _enqueueDirtyWrites();
+    return flush();
+  }
+
+  Future<void> _persistDirtyWrites() async {
+    for (final id in _dirtyLogs.keys.toList()) {
+      final revision = _dirtyLogRevisions[id];
+      if (revision == null || !_dirtyLogs.containsKey(id)) continue;
+      try {
+        await _persistLog(id, _dirtyLogs[id], revision);
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
+      }
+    }
+
+    for (final archived in _dirtyPerfumeTables.toList()) {
+      final revision = _dirtyPerfumeRevisions[archived];
+      if (revision == null) continue;
+      final values = archived ? _archived : _perfumes;
+      try {
+        await _db.transaction(() async {
+          await (_db.delete(_db.perfumeRows)..where((t) => t.archived.equals(archived))).go();
+          await _db.batch(
+            (b) => b.insertAll(_db.perfumeRows, _perfumeRowsOf(values, archived: archived)),
+          );
+        });
+        if (_dirtyPerfumeRevisions[archived] == revision) {
+          _dirtyPerfumeTables.remove(archived);
+          _dirtyPerfumeRevisions.remove(archived);
         }
-        if (old != null && old != name) stale.add(old);
-        _logPhotoNames[l.id] = name;
-        rows.add(_logRow(l, name));
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
       }
-      for (final id in removed) {
-        final old = _logPhotoNames.remove(id);
-        if (old != null) stale.add(old);
+    }
+
+    final comboRevision = _dirtyCombosRevision;
+    if (comboRevision != null) {
+      final values = _combos;
+      try {
+        await _db.transaction(() async {
+          await _db.delete(_db.comboRows).go();
+          await _db.batch((b) => b.insertAll(_db.comboRows, _comboRowsOf(values)));
+        });
+        if (_dirtyCombosRevision == comboRevision) _dirtyCombosRevision = null;
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
       }
+    }
+
+    final collectionRevision = _dirtyCollectionRevision;
+    if (collectionRevision != null) {
+      final values = _collection ?? const <String>{};
+      try {
+        await _db.transaction(() async {
+          await _db.delete(_db.collectionRows).go();
+          await _db.batch((b) => b.insertAll(_db.collectionRows, _collectionRowsOf(values)));
+          await _setMeta(_collectionSetKey, '1');
+        });
+        if (_dirtyCollectionRevision == collectionRevision) _dirtyCollectionRevision = null;
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
+      }
+    }
+
+    final bottlesRevision = _dirtyBottlesRevision;
+    if (bottlesRevision != null) {
+      final values = _bottles;
+      try {
+        await _db.transaction(() async {
+          await _db.delete(_db.bottleRows).go();
+          await _db.batch((b) => b.insertAll(_db.bottleRows, _bottleRowsOf(values)));
+        });
+        if (_dirtyBottlesRevision == bottlesRevision) _dirtyBottlesRevision = null;
+      } catch (error, stackTrace) {
+        _recordWriteError(error, stackTrace);
+      }
+    }
+
+    await _persistDirtyPerfumePhotos();
+    if (!_hasDirtyWrites) _setWriteError(null);
+  }
+
+  Future<void> _persistLog(String id, SprayLog? log, int revision) async {
+    final oldName = _logPhotoNames[id];
+    if (log == null) {
       await _db.transaction(() async {
-        await _db.batch((b) {
-          b.insertAllOnConflictUpdate(_db.logRows, rows);
-          if (removed.isNotEmpty) b.deleteWhere(_db.logRows, (t) => t.id.isIn(removed));
+        await (_db.delete(_db.logRows)..where((t) => t.id.equals(id))).go();
+      });
+      _logPhotoNames.remove(id);
+      if (_dirtyLogRevisions[id] == revision) {
+        _dirtyLogs.remove(id);
+        _dirtyLogRevisions.remove(id);
+      }
+      if (oldName != null) await _deletePhotoIfUnreferenced(oldName);
+      return;
+    }
+
+    final createdFiles = <String>{};
+    var name = oldName;
+    Object? photoError;
+    if (log.photoBase64 != null) {
+      try {
+        final written = await _writePhoto('log', id, log.photoBase64!, newFiles: createdFiles);
+        if (written == null) {
+          photoError = StateError('The selected log photo is not valid.');
+        } else {
+          name = written;
+        }
+      } catch (error) {
+        photoError = error;
+      }
+    } else if (log.photoFile != null) {
+      final candidate = _nameOf(log.photoFile!);
+      final file = _safeFile(candidate);
+      if (_safePhotoFileName.hasMatch(candidate) && file?.existsSync() == true) name = candidate;
+    } else {
+      name = null;
+    }
+
+    try {
+      await _db.transaction(() async {
+        await _db.into(_db.logRows).insertOnConflictUpdate(_logRow(log, name));
+      });
+    } catch (_) {
+      for (final created in createdFiles) {
+        await _deleteQuietly(created);
+      }
+      rethrow;
+    }
+
+    _logPhotoNames[id] = name;
+    if (photoError == null && _dirtyLogRevisions[id] == revision) {
+      _dirtyLogs.remove(id);
+      _dirtyLogRevisions.remove(id);
+    } else if (photoError != null) {
+      for (final created in createdFiles) {
+        await _deleteQuietly(created);
+      }
+      _recordWriteError(photoError, StackTrace.current);
+    }
+    if (oldName != null && oldName != name) await _deletePhotoIfUnreferenced(oldName);
+  }
+
+  Future<void> _persistDirtyPerfumePhotos() async {
+    if (_dirtyPerfumePhotos.isEmpty) return;
+    final requested = Map<String, String?>.from(_dirtyPerfumePhotos);
+    final revisions = Map<String, int>.from(_dirtyPerfumePhotoRevisions);
+    final prepared = <String, ({String? value, String? name})>{};
+    final createdById = <String, Set<String>>{};
+    for (final id in requested.keys) {
+      final value = requested[id];
+      if (value == null) {
+        prepared[id] = (value: null, name: null);
+        continue;
+      }
+      final itemCreatedFiles = <String>{};
+      try {
+        final name = await _writePhoto('bottle', id, value, newFiles: itemCreatedFiles);
+        if (name == null) throw StateError('The selected bottle photo is not valid.');
+        createdById[id] = itemCreatedFiles;
+        prepared[id] = (value: value, name: name);
+      } catch (error, stackTrace) {
+        for (final created in itemCreatedFiles) {
+          await _deleteQuietly(created);
+        }
+        _recordWriteError(error, stackTrace);
+      }
+    }
+    if (prepared.isEmpty) return;
+
+    Future<void> writeRows(Map<String, ({String? value, String? name})> actions) async {
+      await _db.transaction(() async {
+        await _db.batch((batch) {
+          for (final entry in actions.entries) {
+            if (entry.value.name == null) {
+              batch.deleteWhere(_db.perfumePhotoRows, (table) => table.perfumeId.equals(entry.key));
+            }
+          }
+          final rows = [
+            for (final entry in actions.entries)
+              if (entry.value.name != null)
+                PerfumePhotoRowsCompanion.insert(perfumeId: entry.key, file: entry.value.name!),
+          ];
+          if (rows.isNotEmpty) batch.insertAllOnConflictUpdate(_db.perfumePhotoRows, rows);
         });
       });
-      // 표에서 빠진 뒤에 파일을 지웁니다. 다른 기록이 같은 파일을 쓰고 있으면 남깁니다.
-      stale.removeAll(_logPhotoNames.values.nonNulls);
-      for (final name in stale) {
-        await _deleteQuietly(name);
+    }
+
+    final committedPhotos = Map<String, String>.from(_perfumePhotos);
+    final stale = <String>{};
+    void applyCommitted(String id, ({String? value, String? name}) action) {
+      final oldName = _perfumePhotoNames[id];
+      if (action.name == null) {
+        _perfumePhotoNames.remove(id);
+      } else {
+        _perfumePhotoNames[id] = action.name!;
       }
-    });
+      if (oldName != null && oldName != action.name) stale.add(oldName);
+      if (_dirtyPerfumePhotoRevisions[id] == revisions[id]) {
+        if (action.value == null) {
+          committedPhotos.remove(id);
+        } else {
+          committedPhotos[id] = action.value!;
+        }
+        _dirtyPerfumePhotos.remove(id);
+        _dirtyPerfumePhotoRevisions.remove(id);
+      }
+    }
+
+    try {
+      await writeRows(prepared);
+      for (final entry in prepared.entries) {
+        applyCommitted(entry.key, entry.value);
+      }
+    } catch (_) {
+      for (final entry in prepared.entries) {
+        try {
+          await writeRows({entry.key: entry.value});
+          applyCommitted(entry.key, entry.value);
+        } catch (error, stackTrace) {
+          for (final created in createdById[entry.key] ?? const <String>{}) {
+            await _deleteQuietly(created);
+          }
+          _recordWriteError(error, stackTrace);
+        }
+      }
+    }
+
+    _perfumePhotos = Map.unmodifiable(committedPhotos);
+    for (final name in stale) {
+      await _deletePhotoIfUnreferenced(name);
+    }
+  }
+
+  @override
+  void writeLogs(List<SprayLog> next) {
+    final previous = {for (final log in _logs) log.id: log};
+    final nextById = {for (final log in next) log.id: log};
+    for (final log in next) {
+      if (identical(previous[log.id], log) && !_dirtyLogs.containsKey(log.id)) continue;
+      final revision = ++_revision;
+      _dirtyLogs[log.id] = log;
+      _dirtyLogRevisions[log.id] = revision;
+    }
+    for (final id in {...previous.keys, ..._dirtyLogs.keys}) {
+      if (nextById.containsKey(id)) continue;
+      if (!previous.containsKey(id) && !_dirtyLogs.containsKey(id)) continue;
+      final revision = ++_revision;
+      _dirtyLogs[id] = null;
+      _dirtyLogRevisions[id] = revision;
+    }
+    _logs = List.unmodifiable(next);
+    if (_dirtyLogs.isNotEmpty) _enqueueDirtyWrites();
   }
 
   @override
@@ -440,93 +783,301 @@ class DriftDiaryStore implements DiaryStore {
     final copy = List<Perfume>.unmodifiable(perfumes);
     if (archived) {
       _archived = copy;
+      _archivedRevision = ++_revision;
     } else {
       _perfumes = copy;
+      _perfumesRevision = ++_revision;
     }
-    _enqueue(
-      () => _db.transaction(() async {
-        await (_db.delete(_db.perfumeRows)..where((t) => t.archived.equals(archived))).go();
-        await _db.batch(
-          (b) => b.insertAll(_db.perfumeRows, _perfumeRowsOf(copy, archived: archived)),
-        );
-      }),
-    );
+    _dirtyPerfumeTables.add(archived);
+    _dirtyPerfumeRevisions[archived] = archived ? _archivedRevision : _perfumesRevision;
+    _enqueueDirtyWrites();
   }
 
   @override
   void writeCombos(List<LayeringCombo> combos) {
-    final copy = List<LayeringCombo>.unmodifiable(combos);
-    _combos = copy;
-    _enqueue(
-      () => _db.transaction(() async {
-        await _db.delete(_db.comboRows).go();
-        await _db.batch((b) => b.insertAll(_db.comboRows, _comboRowsOf(copy)));
-      }),
-    );
+    _combos = List.unmodifiable(combos);
+    _combosRevision = ++_revision;
+    _dirtyCombosRevision = _combosRevision;
+    _enqueueDirtyWrites();
   }
 
   @override
   void writeCollection(Set<String> ids) {
-    final copy = Set<String>.unmodifiable(ids);
-    _collection = copy;
-    _enqueue(
-      () => _db.transaction(() async {
-        await _db.delete(_db.collectionRows).go();
-        await _db.batch((b) => b.insertAll(_db.collectionRows, _collectionRowsOf(copy)));
-        await _setMeta(_collectionSetKey, '1');
-      }),
-    );
+    _collection = Set.unmodifiable(ids);
+    _collectionRevision = ++_revision;
+    _dirtyCollectionRevision = _collectionRevision;
+    _enqueueDirtyWrites();
   }
 
   @override
   void writeBottleSettings(Map<String, BottleSetting> settings) {
-    final copy = Map<String, BottleSetting>.unmodifiable(settings);
-    _bottles = copy;
-    _enqueue(
-      () => _db.transaction(() async {
-        await _db.delete(_db.bottleRows).go();
-        await _db.batch((b) => b.insertAll(_db.bottleRows, _bottleRowsOf(copy)));
-      }),
-    );
+    _bottles = Map.unmodifiable(settings);
+    _bottlesRevision = ++_revision;
+    _dirtyBottlesRevision = _bottlesRevision;
+    _enqueueDirtyWrites();
   }
 
   @override
   void writePerfumePhotos(Map<String, String> photos) {
-    final previous = _perfumePhotos;
-    final copy = Map<String, String>.unmodifiable(photos);
-    _perfumePhotos = copy;
-    _enqueue(() async {
-      final stale = <String>{};
-      for (final id in previous.keys) {
-        if (copy.containsKey(id)) continue;
-        final old = _perfumePhotoNames.remove(id);
-        if (old != null) stale.add(old);
-        await (_db.delete(_db.perfumePhotoRows)..where((t) => t.perfumeId.equals(id))).go();
+    final previous = Map<String, String>.from(_perfumePhotos);
+    for (final entry in _dirtyPerfumePhotos.entries) {
+      if (entry.value == null) {
+        previous.remove(entry.key);
+      } else {
+        previous[entry.key] = entry.value!;
       }
-      for (final e in copy.entries) {
-        if (previous[e.key] == e.value && _perfumePhotoNames.containsKey(e.key)) continue;
-        final name = await _writePhoto('bottle', e.key, e.value);
-        final old = _perfumePhotoNames[e.key];
-        if (old != null && old != name) stale.add(old);
-        if (name == null) {
-          _perfumePhotoNames.remove(e.key);
-          await (_db.delete(_db.perfumePhotoRows)..where((t) => t.perfumeId.equals(e.key))).go();
-        } else {
-          _perfumePhotoNames[e.key] = name;
-          await _db
-              .into(_db.perfumePhotoRows)
-              .insertOnConflictUpdate(
-                PerfumePhotoRowsCompanion.insert(perfumeId: e.key, file: name),
-              );
-        }
+    }
+    final accepted = <String, String>{};
+    for (final entry in photos.entries) {
+      if (SprayLog.isValidPhotoBase64(entry.value)) {
+        accepted[entry.key] = entry.value;
+      } else if (previous[entry.key] != null) {
+        accepted[entry.key] = previous[entry.key]!;
       }
-      stale.removeAll(_perfumePhotoNames.values);
-      for (final name in stale) {
-        await _deleteQuietly(name);
-      }
-    });
+    }
+    for (final id in {...previous.keys, ...accepted.keys}) {
+      final oldValue = previous[id];
+      final nextValue = accepted[id];
+      if (oldValue == nextValue && previous.containsKey(id) == accepted.containsKey(id)) continue;
+      final revision = ++_revision;
+      _dirtyPerfumePhotos[id] = accepted[id];
+      _dirtyPerfumePhotoRevisions[id] = revision;
+    }
+    if (_dirtyPerfumePhotos.isNotEmpty) _enqueueDirtyWrites();
   }
 
+  @override
+  Future<void> replaceAllFromBackup({
+    required List<SprayLog> logs,
+    required Set<String> collection,
+    required Map<String, BottleSetting> bottleSettings,
+    required List<Perfume> customPerfumes,
+    required List<Perfume> archivedPerfumes,
+    required Map<String, String> perfumePhotos,
+    required List<LayeringCombo> layeringCombos,
+    required bool photosIncluded,
+  }) {
+    final cutoff = _revision;
+    final copiedLogs = List<SprayLog>.unmodifiable(logs);
+    final logsAtRequest = List<SprayLog>.unmodifiable(_logs);
+    final copiedCollection = Set<String>.unmodifiable(collection);
+    final copiedBottles = Map<String, BottleSetting>.unmodifiable(bottleSettings);
+    final copiedPerfumes = List<Perfume>.unmodifiable(customPerfumes);
+    final copiedArchived = List<Perfume>.unmodifiable(archivedPerfumes);
+    final copiedPhotos = Map<String, String>.unmodifiable(perfumePhotos);
+    final copiedCombos = List<LayeringCombo>.unmodifiable(layeringCombos);
+    final task = _pending.then(
+      (_) => _replaceAllFromBackup(
+        logs: copiedLogs,
+        collection: copiedCollection,
+        bottleSettings: copiedBottles,
+        customPerfumes: copiedPerfumes,
+        archivedPerfumes: copiedArchived,
+        perfumePhotos: copiedPhotos,
+        layeringCombos: copiedCombos,
+        photosIncluded: photosIncluded,
+        cutoff: cutoff,
+        logsAtRequest: logsAtRequest,
+      ),
+    );
+    _pending = task.then<void>((_) {}, onError: (Object error, StackTrace stackTrace) {});
+    return task;
+  }
+
+  Future<void> _replaceAllFromBackup({
+    required List<SprayLog> logs,
+    required Set<String> collection,
+    required Map<String, BottleSetting> bottleSettings,
+    required List<Perfume> customPerfumes,
+    required List<Perfume> archivedPerfumes,
+    required Map<String, String> perfumePhotos,
+    required List<LayeringCombo> layeringCombos,
+    required bool photosIncluded,
+    required int cutoff,
+    required List<SprayLog> logsAtRequest,
+  }) async {
+    final createdFiles = <String>{};
+    try {
+      final oldFileNames = {..._logPhotoNames.values.nonNulls, ..._perfumePhotoNames.values};
+      final knownLogIds = _logPhotoNames.keys.toSet();
+      final targetNames = <String, String?>{};
+      final targetLogs = <SprayLog>[];
+      final targetLogRows = <LogRowsCompanion>[];
+      for (final log in logs) {
+        String? photoName;
+        if (photosIncluded && log.photoBase64 != null) {
+          photoName = await _writePhoto('log', log.id, log.photoBase64!, newFiles: createdFiles);
+          if (photoName == null) throw StateError('The backup contains an invalid log photo.');
+        } else if (!photosIncluded) {
+          photoName = _logPhotoNames[log.id];
+        }
+        targetNames[log.id] = photoName;
+        final safeFile = photoName == null ? null : _safeFile(photoName);
+        targetLogs.add(_withoutInlinePhoto(log, safeFile?.path));
+        targetLogRows.add(_logRow(log, photoName));
+      }
+      final nextLogs = sortLogsNewestFirst(targetLogs);
+      final nextCollection = Set<String>.unmodifiable(collection);
+      final nextBottles = Map<String, BottleSetting>.unmodifiable(bottleSettings);
+      final nextPerfumes = List<Perfume>.unmodifiable(customPerfumes);
+      final nextArchived = List<Perfume>.unmodifiable(archivedPerfumes);
+      final nextCombos = List<LayeringCombo>.unmodifiable(layeringCombos);
+      final nextPhotos = Map<String, String>.from(photosIncluded ? perfumePhotos : _perfumePhotos);
+      final nextPhotoNames = <String, String>{};
+      if (!photosIncluded) nextPhotoNames.addAll(_perfumePhotoNames);
+      final perfumePhotoRows = <PerfumePhotoRowsCompanion>[];
+      if (photosIncluded) {
+        for (final entry in nextPhotos.entries) {
+          final name = await _writePhoto('bottle', entry.key, entry.value, newFiles: createdFiles);
+          if (name == null) throw StateError('The backup contains an invalid bottle photo.');
+          nextPhotoNames[entry.key] = name;
+          perfumePhotoRows.add(PerfumePhotoRowsCompanion.insert(perfumeId: entry.key, file: name));
+        }
+      }
+      final perfumeRows = [
+        ..._perfumeRowsOf(nextPerfumes, archived: false),
+        ..._perfumeRowsOf(nextArchived, archived: true),
+      ];
+      final comboRows = _comboRowsOf(nextCombos);
+      final collectionRows = _collectionRowsOf(nextCollection);
+      final bottleRows = _bottleRowsOf(nextBottles);
+      final committedPhotos = Map<String, String>.unmodifiable(nextPhotos);
+      final committedLogNames = Map<String, String?>.from(targetNames);
+      final committedPerfumeNames = Map<String, String>.from(nextPhotoNames);
+
+      await _db.transaction(() async {
+        await _db.batch((batch) {
+          if (knownLogIds.isNotEmpty) {
+            batch.deleteWhere(_db.logRows, (table) => table.id.isIn(knownLogIds));
+          }
+          batch.insertAllOnConflictUpdate(_db.logRows, targetLogRows);
+          batch.deleteWhere(_db.perfumeRows, (table) => const Constant(true));
+          batch.insertAll(_db.perfumeRows, perfumeRows);
+          batch.deleteWhere(_db.comboRows, (table) => const Constant(true));
+          batch.insertAll(_db.comboRows, comboRows);
+          batch.deleteWhere(_db.collectionRows, (table) => const Constant(true));
+          batch.insertAll(_db.collectionRows, collectionRows);
+          batch.deleteWhere(_db.bottleRows, (table) => const Constant(true));
+          batch.insertAll(_db.bottleRows, bottleRows);
+          if (photosIncluded) {
+            batch.deleteWhere(_db.perfumePhotoRows, (table) => const Constant(true));
+            batch.insertAll(_db.perfumePhotoRows, perfumePhotoRows);
+          }
+        });
+        await _setMeta(_collectionSetKey, '1');
+      });
+
+      // DB 커밋 이후에는 메모리 참조만 교체합니다. 이후 사진 삭제는 실패해도 복원을 취소하지 않습니다.
+      final baselineById = {for (final log in logsAtRequest) log.id: log};
+      final currentById = {for (final log in _logs) log.id: log};
+      final mergedById = {for (final log in nextLogs) log.id: log};
+      for (final id in {...baselineById.keys, ...currentById.keys}) {
+        final before = baselineById[id];
+        final current = currentById[id];
+        if (identical(before, current) &&
+            baselineById.containsKey(id) == currentById.containsKey(id)) {
+          final revision = _dirtyLogRevisions[id];
+          if (revision != null && revision > cutoff) {
+            _dirtyLogRevisions.remove(id);
+            _dirtyLogs.remove(id);
+          }
+          continue;
+        }
+        if (current == null) {
+          mergedById.remove(id);
+          if (before != null) {
+            final revision = _dirtyLogRevisions[id];
+            if (revision == null || revision <= cutoff) {
+              final nextRevision = ++_revision;
+              _dirtyLogs[id] = null;
+              _dirtyLogRevisions[id] = nextRevision;
+            }
+          } else {
+            _dirtyLogRevisions.remove(id);
+            _dirtyLogs.remove(id);
+          }
+          committedLogNames.remove(id);
+          continue;
+        }
+        mergedById[id] = current;
+        final revision = _dirtyLogRevisions[id];
+        if (revision == null || revision <= cutoff) {
+          final nextRevision = ++_revision;
+          _dirtyLogs[id] = current;
+          _dirtyLogRevisions[id] = nextRevision;
+        }
+        if (current.photoFile != null) {
+          final candidate = _nameOf(current.photoFile!);
+          if (_safePhotoFileName.hasMatch(candidate) &&
+              _safeFile(candidate)?.existsSync() == true) {
+            committedLogNames[id] = candidate;
+          } else {
+            committedLogNames[id] = null;
+          }
+        } else if (current.photoBase64 == null) {
+          committedLogNames[id] = null;
+        } else {
+          committedLogNames.putIfAbsent(id, () => null);
+        }
+      }
+      _logs = sortLogsNewestFirst(mergedById.values.toList());
+      _logPhotoNames = committedLogNames;
+      if (_collectionRevision <= cutoff) _collection = nextCollection;
+      if (_bottlesRevision <= cutoff) _bottles = nextBottles;
+      if (_perfumesRevision <= cutoff) _perfumes = nextPerfumes;
+      if (_archivedRevision <= cutoff) _archived = nextArchived;
+      if (_combosRevision <= cutoff) _combos = nextCombos;
+      _perfumePhotos = committedPhotos;
+      _perfumePhotoNames = committedPerfumeNames;
+      _clearDirtyThrough(cutoff);
+      _setWriteError(null);
+
+      for (final name in oldFileNames.difference({
+        ..._logPhotoNames.values.nonNulls,
+        ...nextPhotoNames.values,
+      })) {
+        await _deletePhotoIfUnreferenced(name);
+      }
+    } catch (_) {
+      for (final name in createdFiles) {
+        await _deleteQuietly(name);
+      }
+      rethrow;
+    }
+  }
+
+  void _clearDirtyThrough(int cutoff) {
+    for (final id in _dirtyLogRevisions.keys.toList()) {
+      if (_dirtyLogRevisions[id]! <= cutoff) {
+        _dirtyLogRevisions.remove(id);
+        _dirtyLogs.remove(id);
+      }
+    }
+    for (final archived in _dirtyPerfumeRevisions.keys.toList()) {
+      if (_dirtyPerfumeRevisions[archived]! <= cutoff) {
+        _dirtyPerfumeRevisions.remove(archived);
+        _dirtyPerfumeTables.remove(archived);
+      }
+    }
+    if (_dirtyCombosRevision case final value? when value <= cutoff) _dirtyCombosRevision = null;
+    if (_dirtyCollectionRevision case final value? when value <= cutoff) {
+      _dirtyCollectionRevision = null;
+    }
+    if (_dirtyBottlesRevision case final value? when value <= cutoff) {
+      _dirtyBottlesRevision = null;
+    }
+    for (final id in _dirtyPerfumePhotoRevisions.keys.toList()) {
+      if (_dirtyPerfumePhotoRevisions[id]! <= cutoff) {
+        _dirtyPerfumePhotoRevisions.remove(id);
+        _dirtyPerfumePhotos.remove(id);
+      }
+    }
+  }
+
+  static SprayLog _withoutInlinePhoto(SprayLog log, String? filePath) {
+    final body = log.toJson()..remove('photo_base64');
+    return SprayLog.fromJson(Map<String, dynamic>.from(body)).withPhotoFile(filePath);
+  }
   // ── 줄 만들기 ─────────────────────────────────────────────────────────────
 
   static LogRowsCompanion _logRow(SprayLog l, String? photoName) => LogRowsCompanion.insert(
@@ -574,7 +1125,6 @@ class DriftDiaryStore implements DiaryStore {
   // ── 사진 파일 ─────────────────────────────────────────────────────────────
 
   static final _safePhotoFileName = RegExp(r'^[A-Za-z0-9_-]+\.img$');
-  static const int _maxPhotoBytes = 1024 * 1024; // 1 MB
 
   /// 사진 폴더 안의 안전한 평면 파일 이름(`*.img`)만 허용합니다(경로 이탈 방지).
   File? _safeFile(String name) {
@@ -590,8 +1140,13 @@ class DriftDiaryStore implements DiaryStore {
   static String _nameOf(String path) => path.substring(path.lastIndexOf(RegExp(r'[\\/]')) + 1);
 
   /// 사진을 파일로 쓰고 이름을 돌려줍니다. 읽을 수 없는 사진이거나 너무 크면 null.
-  /// 이름에 내용 해시를 넣어, 같은 기록의 사진이 바뀌면 파일 이름도 바뀝니다(이미지 캐시가 헷갈리지 않게).
-  Future<String?> _writePhoto(String kind, String id, String base64Photo) async {
+  /// 기존 파일은 절대 덮어쓰지 않고, 같은 이름이 손상되어 있으면 다른 이름을 고릅니다.
+  Future<String?> _writePhoto(
+    String kind,
+    String id,
+    String base64Photo, {
+    Set<String>? newFiles,
+  }) async {
     if (base64Photo.length > SprayLog.maxPhotoBase64Chars) return null;
     Uint8List bytes;
     try {
@@ -599,16 +1154,61 @@ class DriftDiaryStore implements DiaryStore {
     } catch (_) {
       return null;
     }
-    if (bytes.isEmpty || bytes.length > _maxPhotoBytes) return null;
+    if (bytes.isEmpty || bytes.length > SprayLog.maxPhotoBytes) return null;
     final safeId = id.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
     final short = safeId.length > 48 ? safeId.substring(0, 48) : safeId;
-    final name = '${kind}_${short}_${_hash(utf8.encode(id))}_${_hash(bytes)}.img';
-    final file = _safeFile(name);
-    if (file == null) return null;
-    if (!file.existsSync() || file.lengthSync() != bytes.length) {
+    final base = '${kind}_${short}_${_hash(utf8.encode(id))}_${_hash(bytes)}';
+    for (var suffix = 0; suffix <= 100; suffix++) {
+      final name = '$base${suffix == 0 ? '' : '_$suffix'}.img';
+      final file = _safeFile(name);
+      if (file == null) return null;
+      final type = FileSystemEntity.typeSync(file.path, followLinks: false);
+      if (type != FileSystemEntityType.notFound) {
+        if (type == FileSystemEntityType.file) {
+          try {
+            final existingBytes = file.readAsBytesSync();
+            if (existingBytes.length == bytes.length && _sameBytes(existingBytes, bytes)) {
+              return name;
+            }
+          } catch (_) {}
+        }
+        continue;
+      }
+      await file.create(exclusive: true);
+      newFiles?.add(name);
       await file.writeAsBytes(bytes, flush: true);
+      return name;
     }
-    return name;
+    throw FileSystemException('Could not allocate a unique photo file.', _photoDir.path);
+  }
+
+  Future<void> _deletePhotoIfUnreferenced(String name) async {
+    try {
+      final candidate = _safeFile(name);
+      if (candidate == null || !candidate.existsSync()) return;
+      final referencedByLogs = await (_db.select(
+        _db.logRows,
+      )..where((t) => t.photoFile.equals(name))).get();
+      if (referencedByLogs.isNotEmpty) return;
+      final referencedByBottles = await (_db.select(
+        _db.perfumePhotoRows,
+      )..where((t) => t.file.equals(name))).get();
+      if (referencedByBottles.isNotEmpty) return;
+      final requestedByPendingLog = _dirtyLogs.values.any((log) {
+        final path = log?.photoFile;
+        return path != null && _nameOf(path) == name;
+      });
+      if (requestedByPendingLog) return;
+      await candidate.delete();
+    } catch (_) {}
+  }
+
+  static bool _sameBytes(List<int> left, List<int> right) {
+    if (left.length != right.length) return false;
+    for (var i = 0; i < left.length; i++) {
+      if (left[i] != right[i]) return false;
+    }
+    return true;
   }
 
   Future<void> _deleteQuietly(String name) async {

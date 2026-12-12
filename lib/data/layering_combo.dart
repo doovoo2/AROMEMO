@@ -1,3 +1,4 @@
+import '../core/format.dart';
 import 'models.dart';
 
 /// 내 레이어링 조합: 함께 뿌리는 향수들(①메인 + ②③레이어링)과, 저장할 때 골랐다면
@@ -89,9 +90,7 @@ class LayeringCombo {
       }
     }
     final name = '${json['name'] ?? ''}'.trim();
-    final safeName = name.runes.length > nameMaxLength
-        ? String.fromCharCodes(name.runes.take(nameMaxLength))
-        : name;
+    final safeName = truncateGraphemes(name, nameMaxLength);
     return LayeringCombo(
       id: '${json['id'] ?? 'combo-${ids.join('+')}'}',
       name: safeName,

@@ -624,10 +624,19 @@ class _SettingsBody extends ConsumerWidget {
                             tr(
                               '복원 예정: 기록 ${parsed!.logs.length}건 · '
                                   '컬렉션 ${parsed!.collection.length}종'
-                                  '${parsed!.avatar != null ? ' · 아바타 포함' : ''}',
+                                  '${parsed!.avatar != null ? ' · 아바타 포함' : ''}'
+                                  '${parsed!.excludedPhotoCount > 0 ? ' · 사진 ${parsed!.excludedPhotoCount}장 제외' : ''}'
+                                  '${parsed!.skippedItemCount > 0 ? ' · 항목 ${parsed!.skippedItemCount}건 제외' : ''}',
                               'Will restore: ${parsed!.logs.length} logs · '
                                   '${parsed!.collection.length} perfumes'
-                                  '${parsed!.avatar != null ? ' · avatar included' : ''}',
+                                  '${parsed!.avatar != null ? ' · avatar included' : ''}'
+                                  '${parsed!.excludedPhotoCount > 0 ? ' · ${parsed!.excludedPhotoCount} photos excluded' : ''}'
+                                  '${parsed!.skippedItemCount > 0 ? ' · ${parsed!.skippedItemCount} malformed items skipped' : ''}',
+                              '復元予定：記録${parsed!.logs.length}件 · '
+                                  'コレクション${parsed!.collection.length}種'
+                                  '${parsed!.avatar != null ? ' · アバターを含む' : ''}'
+                                  '${parsed!.excludedPhotoCount > 0 ? ' · 写真${parsed!.excludedPhotoCount}枚を除外' : ''}'
+                                  '${parsed!.skippedItemCount > 0 ? ' · 不正な項目${parsed!.skippedItemCount}件を除外' : ''}',
                             ),
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w700,
@@ -656,14 +665,34 @@ class _SettingsBody extends ConsumerWidget {
         );
       },
     );
-    if (confirmed == null) return;
+    if (confirmed == null || !context.mounted) return;
 
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final preferenceErrors = <String>{};
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (progressContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 18),
+              Expanded(child: Text(tr('백업을 복원하고 있어요…', 'Restoring backup…', 'バックアップを復元しています…'))),
+            ],
+          ),
+        ),
+      ),
+    );
     try {
       await confirmed.restoreTo(
         container.read(diaryStoreProvider),
         container.read(sharedPreferencesProvider),
+        onPreferenceSaveError: preferenceErrors.add,
       );
     } catch (_) {
+      if (navigator.canPop()) navigator.pop();
       invalidateBackupProviders(container);
       if (!context.mounted) return;
       showAppToast(
@@ -677,17 +706,28 @@ class _SettingsBody extends ConsumerWidget {
       );
       return;
     }
+    if (navigator.canPop()) navigator.pop();
     invalidateBackupProviders(container);
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();
+    final failedSettings = [
+      if (preferenceErrors.contains('avatar')) tr('아바타', 'avatar', 'アバター'),
+      if (preferenceErrors.contains('theme')) tr('컬러 테마', 'color theme', 'テーマ'),
+    ].join(', ');
     showAppToast(
       context,
-      tr(
-        '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
-        'Restored ${confirmed.logs.length} logs · ${confirmed.collection.length} perfumes',
-        '記録${confirmed.logs.length}件 · コレクション${confirmed.collection.length}種を復元しました',
-      ),
-      icon: Icons.check_circle_rounded,
+      preferenceErrors.isEmpty
+          ? tr(
+              '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
+              'Restored ${confirmed.logs.length} logs · ${confirmed.collection.length} perfumes',
+              '記録${confirmed.logs.length}件 · コレクション${confirmed.collection.length}種を復元しました',
+            )
+          : tr(
+              '다이어리는 복원했지만 $failedSettings 설정을 저장하지 못했어요.',
+              'The diary was restored, but the $failedSettings setting could not be saved.',
+              '日記は復元しましたが、$failedSettingsの設定を保存できませんでした。',
+            ),
+      icon: preferenceErrors.isEmpty ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
     );
   }
 }

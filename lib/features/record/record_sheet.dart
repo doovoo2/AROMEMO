@@ -721,12 +721,29 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     );
   }
 
+  void _showTagLimitMessage() {
+    showAppToast(
+      context,
+      tr(
+        '태그는 최대 ${SprayLog.maxTags}개까지 추가할 수 있어요',
+        'You can add up to ${SprayLog.maxTags} tags',
+        'タグは最大${SprayLog.maxTags}個まで追加できます',
+      ),
+      icon: Icons.tag_rounded,
+    );
+  }
+
   void _toggleTag(String raw) {
     final tag = normalizeRecordTag(raw);
     if (tag.isEmpty) return;
+    final selected = _tags.contains(tag);
+    if (!selected && _tags.length >= SprayLog.maxTags) {
+      _showTagLimitMessage();
+      return;
+    }
     HapticFeedback.selectionClick();
     setState(() {
-      if (_tags.contains(tag)) {
+      if (selected) {
         _tags.remove(tag);
       } else {
         _tags.add(tag);
@@ -736,34 +753,59 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
 
   void _addCustomTag(String raw) {
     var added = false;
+    var exceededLimit = false;
     setState(() {
       for (final piece in raw.split(RegExp(r'[,，\n]'))) {
         final tag = normalizeRecordTag(piece);
-        if (tag.isNotEmpty && !_tags.contains(tag)) {
-          _tags.add(tag);
-          added = true;
+        if (tag.isEmpty || _tags.contains(tag)) continue;
+        if (_tags.length >= SprayLog.maxTags) {
+          exceededLimit = true;
+          continue;
         }
+        _tags.add(tag);
+        added = true;
       }
     });
     if (added) HapticFeedback.selectionClick();
+    if (exceededLimit) _showTagLimitMessage();
     _customTagController.clear();
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
     if (_pickingPhoto) return;
     setState(() => _pickingPhoto = true);
-    final encoded = await pickSprayPhotoBase64(source);
+    final result = await pickSprayPhotoBase64(source);
     if (!mounted) return;
     setState(() {
       _pickingPhoto = false;
-      if (encoded != null) {
-        _photoBase64 = encoded;
-        _photoBytes = decodePhotoBase64(encoded);
+      if (result.status == PhotoPickStatus.attached && result.base64 != null) {
+        _photoBase64 = result.base64;
+        _photoBytes = decodePhotoBase64(result.base64);
       }
     });
-    if (encoded != null) {
+    if (result.status == PhotoPickStatus.attached) {
       HapticFeedback.lightImpact();
       showAppToast(context, tr('사진을 첨부했어요', 'Photo attached'), icon: Icons.photo_outlined);
+    } else if (result.status == PhotoPickStatus.rejected) {
+      showAppToast(
+        context,
+        tr(
+          '사진이 1MB 한도를 넘어요. 더 작은 사진을 선택해 주세요.',
+          'This photo exceeds 1 MB. Choose a smaller photo.',
+          '写真が1MBを超えています。小さい写真を選んでください。',
+        ),
+        icon: Icons.error_outline_rounded,
+      );
+    } else if (result.status == PhotoPickStatus.failed) {
+      showAppToast(
+        context,
+        tr(
+          '사진을 읽지 못했어요. 다른 사진을 선택해 주세요.',
+          "Couldn't read this photo. Please choose another.",
+          '写真を読み込めませんでした。別の写真を選んでください。',
+        ),
+        icon: Icons.error_outline_rounded,
+      );
     }
   }
 
@@ -792,7 +834,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final effectiveMainId = sprayedIds.isNotEmpty ? sprayedIds.first : id;
     final effectiveLayeredIds = sprayedIds.length > 1 ? sprayedIds.sublist(1) : const <String>[];
     final effectiveLayered = effectiveLayeredIds.isNotEmpty;
-    final currentWeather = WeatherController.latest;
+    final currentWeather = weatherForRecording(
+      snapshot: WeatherController.latest,
+      selectedCity: ref.read(weatherCityProvider),
+    );
     final log = SprayLog(
       id: 'log-${DateTime.now().microsecondsSinceEpoch}',
       perfumeId: effectiveMainId,

@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'i18n.dart';
 
 const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
@@ -78,7 +80,24 @@ String formatDayHeader(DateTime day, DateTime now) {
 /// 0~1 사이로 자릅니다.
 double clamp01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
 
-/// 한글 문장을 낱말 사이에서만 줄바꿈하도록 글자 사이에 단어 결합자(U+2060)를 넣습니다.
-/// ('…차분한 하' / '루'처럼 한 글자만 넘어가는 일을 막습니다. runes로 이모지 서로게이트 쌍을 보존합니다.)
+/// 화면 글자 단위로 제한하고, 글자 하나가 비정상적으로 길어도 grapheme 중간에서는 자르지 않습니다.
+String truncateGraphemes(String text, int maxCharacters) {
+  if (maxCharacters <= 0) return '';
+  final maxCodePoints = maxCharacters * 16;
+  var characterCount = 0;
+  var codePointCount = 0;
+  final result = StringBuffer();
+  for (final grapheme in text.characters) {
+    if (characterCount >= maxCharacters) break;
+    final graphemeCodePoints = grapheme.runes.length;
+    if (codePointCount + graphemeCodePoints > maxCodePoints) break;
+    result.write(grapheme);
+    characterCount++;
+    codePointCount += graphemeCodePoints;
+  }
+  return result.toString();
+}
+
+/// 한글 문장을 낱말 사이에서만 줄바꿈하도록 grapheme 사이에 단어 결합자(U+2060)를 넣습니다.
 String keepWords(String text) =>
-    text.split(' ').map((w) => w.runes.map(String.fromCharCode).join('\u2060')).join(' ');
+    text.split(' ').map((word) => word.characters.join('\u2060')).join(' ');

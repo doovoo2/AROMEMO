@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
@@ -5,6 +8,7 @@ import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/store/diary_store.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,7 +18,9 @@ void main() {
     test('기록·첨부사진·컬렉션·병설정·직접등록향수·아바타·테마를 무손실로 내보내고 복원한다', () async {
       SharedPreferences.setMockInitialValues({});
       final prefsA = await SharedPreferences.getInstance();
-      final cA = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefsA)]);
+      final cA = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefsA)],
+      );
       addTearDown(cA.dispose);
 
       // 1) 원본 기기 데이터 구성
@@ -36,33 +42,36 @@ void main() {
       );
       cA.read(customPerfumesProvider.notifier).add(custom);
       cA.read(collectionProvider.notifier).add('custom_test_1');
-      cA.read(bottleSettingsProvider.notifier).set(
-        'custom_test_1',
-        const BottleSetting(ml: 50, startLevel: 0.75),
-      );
+      cA
+          .read(bottleSettingsProvider.notifier)
+          .set('custom_test_1', const BottleSetting(ml: 50, startLevel: 0.75));
       cA.read(perfumePhotosProvider.notifier).set('custom_test_1', 'ZmFrZV9ib3R0bGVfcGhvdG8=');
-      cA.read(avatarProvider.notifier).save(
-        const Avatar(
-          nickname: '테스터',
-          wcStyleId: 'male_cas_cargo',
-          wcHairId: 'high_ponytail',
-          topColor: 5,
-          bottomColor: 7,
-        ),
-      );
+      cA
+          .read(avatarProvider.notifier)
+          .save(
+            const Avatar(
+              nickname: '테스터',
+              wcStyleId: 'male_cas_cargo',
+              wcHairId: 'high_ponytail',
+              topColor: 5,
+              bottomColor: 7,
+            ),
+          );
       cA.read(appPresetProvider.notifier).select(AppPreset.woody);
-      cA.read(logsProvider.notifier).add(
-        SprayLog(
-          id: 'log-backup-1',
-          perfumeId: 'custom_test_1',
-          sprayedAt: DateTime(2026, 12, 5, 10, 30),
-          occasion: Occasion.beforeWork,
-          points: const {BodyPart.neckL: 1, BodyPart.wristR: 2},
-          tags: const ['설레임', '한강·야경'],
-          memo: '백업 테스트 기록',
-          photoBase64: 'ZmFrZV9sb2dfcGhvdG8=',
-        ),
-      );
+      cA
+          .read(logsProvider.notifier)
+          .add(
+            SprayLog(
+              id: 'log-backup-1',
+              perfumeId: 'custom_test_1',
+              sprayedAt: DateTime(2026, 12, 5, 10, 30),
+              occasion: Occasion.beforeWork,
+              points: const {BodyPart.neckL: 1, BodyPart.wristR: 2},
+              tags: const ['설레임', '한강·야경'],
+              memo: '백업 테스트 기록',
+              photoBase64: 'ZmFrZV9sb2dfcGhvdG8=',
+            ),
+          );
 
       final jsonStr = DiaryBackupData.fromPrefs(prefsA).toJsonString();
 
@@ -72,7 +81,9 @@ void main() {
       final parsed = DiaryBackupData.parse(jsonStr);
       await parsed.restoreToPrefs(prefsB);
 
-      final cB = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefsB)]);
+      final cB = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefsB)],
+      );
       addTearDown(cB.dispose);
 
       final logsB = cB.read(logsProvider);
@@ -88,6 +99,116 @@ void main() {
       expect(cB.read(avatarProvider)?.nickname, '테스터');
       expect(cB.read(avatarProvider)?.wcStyleId, 'male_cas_cargo');
       expect(cB.read(appPresetProvider), AppPreset.woody);
+    });
+
+    test('1MB를 넘는 기록·병 사진은 복원을 막지 않고 제외 수를 센다', () {
+      final oversized = base64Encode(Uint8List(SprayLog.maxPhotoBytes + 1));
+      final log = SprayLog(
+        id: 'too-large',
+        perfumeId: 'creed_aventus',
+        sprayedAt: DateTime(2026, 12, 12),
+        occasion: Occasion.beforeWork,
+        points: const {BodyPart.neckL: 1},
+        tags: const [],
+        memo: null,
+        photoBase64: oversized,
+      );
+      final data = <String, Object?>{
+        'schema': DiaryBackupData.schemaTag,
+        'version': DiaryBackupData.currentVersion,
+        'exported_at': DateTime(2026, 12, 12).toIso8601String(),
+        'logs': [log.toJson()],
+        'collection': <String>[],
+        'bottle_settings': <String, Object?>{},
+        'custom_perfumes': <Object?>[],
+        'archived_perfumes': <Object?>[],
+        'perfume_photos': {'custom_test_1': oversized},
+      };
+
+      final parsed = DiaryBackupData.parse(jsonEncode(data));
+
+      expect(parsed.logs, hasLength(1));
+      expect(parsed.logs.single.photoBase64, isNull);
+      expect(parsed.perfumePhotos, isEmpty);
+      expect(parsed.excludedPhotoCount, 2);
+    });
+    test('깨진 기록·빈 병 사진을 제외하고 기록을 보존하며 제외 수를 센다', () async {
+      final log = SprayLog(
+        id: 'bad-photo-log',
+        perfumeId: 'creed_aventus',
+        sprayedAt: DateTime(2026, 12, 12),
+        occasion: Occasion.beforeWork,
+        points: const {BodyPart.neckL: 1},
+        tags: const [],
+        memo: null,
+      ).toJson();
+      log['photo_base64'] = '%%%bad%%%';
+      final healthy = SprayLog(
+        id: 'healthy-log',
+        perfumeId: 'tf_oud_wood',
+        sprayedAt: DateTime(2026, 12, 11),
+        occasion: Occasion.beforeWork,
+        points: const {BodyPart.neckL: 1},
+        tags: const [],
+        memo: null,
+      ).toJson();
+      final parsed = DiaryBackupData.parse(
+        jsonEncode({
+          'schema': DiaryBackupData.schemaTag,
+          'version': DiaryBackupData.currentVersion,
+          'exported_at': DateTime(2026, 12, 12).toIso8601String(),
+          'logs': [log, healthy],
+          'collection': <String>[],
+          'bottle_settings': <String, Object?>{},
+          'custom_perfumes': <Object?>[],
+          'archived_perfumes': <Object?>[],
+          'perfume_photos': {'custom_test_1': ''},
+        }),
+      );
+
+      expect(parsed.logs.map((entry) => entry.id), ['bad-photo-log', 'healthy-log']);
+      expect(parsed.logs.first.photoBase64, isNull);
+      expect(parsed.perfumePhotos, isEmpty);
+      expect(parsed.excludedPhotoCount, 2);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await parsed.restoreToPrefs(prefs);
+      expect(PrefsDiaryStore(prefs).readLogs().map((entry) => entry.id), [
+        'bad-photo-log',
+        'healthy-log',
+      ]);
+    });
+
+    test('사용자 향수·보관 향수·병 사진·병 설정 한도 초과 백업을 거부한다', () {
+      final base = <String, Object?>{
+        'schema': DiaryBackupData.schemaTag,
+        'version': DiaryBackupData.currentVersion,
+        'exported_at': DateTime(2026, 12, 12).toIso8601String(),
+        'logs': <Object?>[],
+        'collection': <String>[],
+        'bottle_settings': <String, Object?>{},
+        'custom_perfumes': <Object?>[],
+        'archived_perfumes': <Object?>[],
+      };
+      final oversizedInputs = <(String, Object)>[
+        ('custom_perfumes', List<Object?>.filled(DiaryBackupData.maxCustomPerfumes + 1, {})),
+        ('archived_perfumes', List<Object?>.filled(DiaryBackupData.maxCustomPerfumes + 1, {})),
+        (
+          'perfume_photos',
+          {for (var i = 0; i <= DiaryBackupData.maxPerfumePhotos; i++) '$i': 'ZmFrZQ=='},
+        ),
+        (
+          'bottle_settings',
+          {for (var i = 0; i <= DiaryBackupData.maxCollection; i++) '$i': <String, Object?>{}},
+        ),
+      ];
+      for (final (key, value) in oversizedInputs) {
+        expect(
+          () => DiaryBackupData.parse(jsonEncode({...base, key: value})),
+          throwsFormatException,
+          reason: key,
+        );
+      }
     });
 
     test('잘못된 JSON이나 다른 스키마 문자열은 FormatException으로 안전하게 거부한다', () {

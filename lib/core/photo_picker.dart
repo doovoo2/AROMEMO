@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -30,9 +31,18 @@ ImageProvider? sprayPhotoImage(SprayLog log) {
 
 final _photoImages = Expando<ImageProvider>('sprayPhotoImage');
 
-/// 갤러리 또는 카메라에서 사진을 고르고, 기기·웹 모두에서 안전하게 저장할 수 있는
-/// base64 문자열로 돌려줍니다. 취소하거나 실패하면 null.
-Future<String?> pickSprayPhotoBase64(ImageSource source) async {
+/// 사용자가 고른 사진의 처리 결과. 취소와 크기 초과 거부는 서로 다른 상태입니다.
+enum PhotoPickStatus { attached, cancelled, rejected, failed }
+
+class PhotoPickResult {
+  const PhotoPickResult(this.status, {this.base64});
+
+  final PhotoPickStatus status;
+  final String? base64;
+}
+
+/// 갤러리 또는 카메라에서 사진을 골라 저장 가능한 base64로 돌려줍니다.
+Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
   try {
     final picker = ImagePicker();
     final file = await picker.pickImage(
@@ -41,31 +51,77 @@ Future<String?> pickSprayPhotoBase64(ImageSource source) async {
       maxHeight: 900,
       imageQuality: 72,
     );
-    if (file == null) return null;
-    final raw = await file.readAsBytes();
-    if (raw.isEmpty) return null;
-
-    // 웹 등 일부 환경에서 원본 그대로 들어온 큰 이미지는 640px로 축소해 저장 용량을 지킵니다.
-    final optimized = raw.lengthInBytes > 320 * 1024 ? await _shrinkImage(raw) : raw;
-    return base64Encode(optimized);
+    if (file == null) return const PhotoPickResult(PhotoPickStatus.cancelled);
+    return await processPickedPhotoBytes(await file.readAsBytes());
   } catch (_) {
-    return null;
+    return const PhotoPickResult(PhotoPickStatus.failed);
   }
 }
 
-Future<Uint8List> _shrinkImage(Uint8List bytes) async {
-  try {
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 640);
-    final frame = await codec.getNextFrame();
-    final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-    frame.image.dispose();
-    codec.dispose();
-    if (data == null) return bytes;
-    final shrunk = data.buffer.asUint8List();
-    return shrunk.lengthInBytes < bytes.lengthInBytes ? shrunk : bytes;
-  } catch (_) {
-    return bytes;
+/// 선택된 바이트를 한도에 맞추거나, 줄일 수 없으면 거부 결과를 돌려줍니다.
+Future<PhotoPickResult> processPickedPhotoBytes(Uint8List? bytes) async {
+  if (bytes == null) return const PhotoPickResult(PhotoPickStatus.cancelled);
+  if (bytes.isEmpty) return const PhotoPickResult(PhotoPickStatus.failed);
+  final optimized = await shrinkPngPhotoToLimit(bytes);
+  if (optimized == null) return const PhotoPickResult(PhotoPickStatus.rejected);
+  return PhotoPickResult(PhotoPickStatus.attached, base64: base64Encode(optimized));
+}
+
+/// 1MB가 넘는 PNG를 긴 변 640 → 512 → 400px로 줄입니다. 사진은 키우지 않습니다.
+/// JPEG/WebP는 새 인코더 없이 재압축할 수 없으므로 null을 돌려줍니다.
+Future<Uint8List?> shrinkPngPhotoToLimit(Uint8List bytes) async {
+  if (bytes.length <= SprayLog.maxPhotoBytes) return bytes;
+  if (bytes.length < 8 ||
+      bytes[0] != 0x89 ||
+      bytes[1] != 0x50 ||
+      bytes[2] != 0x4E ||
+      bytes[3] != 0x47 ||
+      bytes[4] != 0x0D ||
+      bytes[5] != 0x0A ||
+      bytes[6] != 0x1A ||
+      bytes[7] != 0x0A) {
+    return null;
   }
+
+  try {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    try {
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      try {
+        final longestSide = math.max(descriptor.width, descriptor.height);
+        for (final targetSide in const [640, 512, 400]) {
+          if (longestSide <= targetSide) continue;
+          final scale = targetSide / longestSide;
+          final targetWidth = math.max(1, (descriptor.width * scale).round());
+          final targetHeight = math.max(1, (descriptor.height * scale).round());
+          final codec = await descriptor.instantiateCodec(
+            targetWidth: targetWidth,
+            targetHeight: targetHeight,
+          );
+          try {
+            final frame = await codec.getNextFrame();
+            try {
+              final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+              if (data == null) continue;
+              final shrunk = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+              if (shrunk.length <= SprayLog.maxPhotoBytes) return shrunk;
+            } finally {
+              frame.image.dispose();
+            }
+          } finally {
+            codec.dispose();
+          }
+        }
+      } finally {
+        descriptor.dispose();
+      }
+    } finally {
+      buffer.dispose();
+    }
+  } catch (_) {
+    return null;
+  }
+  return null;
 }
 
 /// base64 사진 문자열을 바이트로 안전하게 복원합니다.

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/i18n.dart';
@@ -46,9 +49,11 @@ class WeatherController extends Notifier<WeatherSnapshot> {
 
   String? _lastQueryKey;
   int _seq = 0;
+  AppLifecycleListener? _lifecycleListener;
 
   @override
   WeatherSnapshot build() {
+    _attachLifecycleListener();
     final city = ref.watch(weatherCityProvider);
     final lang = ref.watch(appLangProvider);
     final key = '${city?.id ?? 'auto'}|${lang.name}';
@@ -60,20 +65,60 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     return fallback;
   }
 
+  void _attachLifecycleListener() {
+    if (_lifecycleListener != null) return;
+    final listener = AppLifecycleListener(onResume: _refreshIfStale);
+    _lifecycleListener = listener;
+    ref.onDispose(() {
+      listener.dispose();
+      if (identical(_lifecycleListener, listener)) _lifecycleListener = null;
+    });
+  }
+
+  void _refreshIfStale() {
+    if (!ref.mounted) return;
+    final snapshot = latest;
+    if (snapshot == null) return;
+    if (DateTime.now().difference(snapshot.fetchedAt) > _maxRecordWeatherAge) {
+      unawaited(refresh());
+    }
+  }
+
   /// 날씨를 다시 받습니다. 성공하면 true(버튼이 결과를 알려 줄 수 있게).
   Future<bool> refresh() async {
     final seq = ++_seq;
     try {
       final city = ref.read(weatherCityProvider);
+      final cityId = city?.id;
       final next = await fetcher.fetchCurrentLocationWeather(manualCity: city, isEnglish: L.isEn);
-      if (!ref.mounted || seq != _seq || next == null) return false;
-      latest = next;
-      state = next;
+      if (!ref.mounted ||
+          seq != _seq ||
+          next == null ||
+          ref.read(weatherCityProvider)?.id != cityId) {
+        return false;
+      }
+      final attributed = next.withCityId(cityId);
+      latest = attributed;
+      state = attributed;
       return true;
     } catch (_) {
       return false;
     }
   }
+}
+
+const _maxRecordWeatherAge = Duration(hours: 3);
+
+WeatherSnapshot? weatherForRecording({
+  required WeatherSnapshot? snapshot,
+  required WeatherCity? selectedCity,
+  DateTime? now,
+}) {
+  if (snapshot == null || snapshot.cityId != selectedCity?.id) return null;
+  if (selectedCity == null && !snapshot.isLiveLocation) return null;
+  final age = (now ?? DateTime.now()).difference(snapshot.fetchedAt);
+  if (age.isNegative || age > _maxRecordWeatherAge) return null;
+  return snapshot;
 }
 
 final weatherProvider = NotifierProvider<WeatherController, WeatherSnapshot>(WeatherController.new);

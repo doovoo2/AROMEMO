@@ -72,6 +72,13 @@ class FamilyDnaStat {
   String get label => tr(keyKo, labelEn);
 }
 
+/// 통계 결과를 같은 날짜에서만 재사용할 수 있는지 비교합니다.
+bool isSameScentStatsCacheDay(DateTime? cachedAt, DateTime now) =>
+    cachedAt != null &&
+    cachedAt.year == now.year &&
+    cachedAt.month == now.month &&
+    cachedAt.day == now.day;
+
 class ScentStatsReport {
   const ScentStatsReport({
     required this.range,

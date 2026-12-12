@@ -1503,8 +1503,28 @@ class _MyPhotoButton extends ConsumerWidget {
       return;
     }
     final source = choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
-    final encoded = await pickSprayPhotoBase64(source);
-    if (encoded == null || !context.mounted) return;
+    final result = await pickSprayPhotoBase64(source);
+    if (!context.mounted || result.status == PhotoPickStatus.cancelled) return;
+    if (result.status == PhotoPickStatus.rejected || result.status == PhotoPickStatus.failed) {
+      showAppToast(
+        context,
+        result.status == PhotoPickStatus.rejected
+            ? tr(
+                '사진이 1MB 한도를 넘어요. 더 작은 사진을 선택해 주세요.',
+                'This photo exceeds 1 MB. Choose a smaller photo.',
+                '写真が1MBを超えています。小さい写真を選んでください。',
+              )
+            : tr(
+                '사진을 읽지 못했어요. 다른 사진을 선택해 주세요.',
+                "Couldn't read this photo. Please choose another.",
+                '写真を読み込めませんでした。別の写真を選んでください。',
+              ),
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+    final encoded = result.base64;
+    if (encoded == null) return;
     photos.set(perfume.id, encoded);
     HapticFeedback.lightImpact();
     showAppToast(context, tr('내 병 사진을 넣었어요', 'Added my bottle photo'), icon: Icons.photo_outlined);

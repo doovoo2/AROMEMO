@@ -58,6 +58,36 @@ Uint8List encodePng(PixelImage img, {int scale = 1, int background = 0xFFFFFFFF}
   return out.takeBytes();
 }
 
+/// 투명도가 있는 난수 픽셀 PNG. 사진 압축 테스트에서 1MB 초과 입력을 만듭니다.
+Uint8List encodeRandomTransparentPng(int width, int height, {int seed = 8128}) {
+  final random = math.Random(seed);
+  final raw = Uint8List(height * (width * 4 + 1));
+  var offset = 0;
+  for (var y = 0; y < height; y++) {
+    raw[offset++] = 0;
+    for (var x = 0; x < width; x++) {
+      raw[offset++] = random.nextInt(256);
+      raw[offset++] = random.nextInt(256);
+      raw[offset++] = random.nextInt(256);
+      raw[offset++] = random.nextInt(256);
+    }
+  }
+  final out = BytesBuilder();
+  out.add(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  void chunk(String type, List<int> data) {
+    final body = [...type.codeUnits, ...data];
+    out
+      ..add(_u32(data.length))
+      ..add(body)
+      ..add(_u32(_crc(body)));
+  }
+
+  chunk('IHDR', [..._u32(width), ..._u32(height), 8, 6, 0, 0, 0]);
+  chunk('IDAT', zlib.encode(raw));
+  chunk('IEND', const []);
+  return out.takeBytes();
+}
+
 /// 여러 장을 격자로 붙입니다.
 PixelImage contactSheet(
   List<PixelImage> tiles,

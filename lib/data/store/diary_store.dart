@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bottle_supply.dart';
@@ -46,7 +48,34 @@ abstract class DiaryStore {
   /// 뒤에서 쓰다가 난 마지막 오류(없으면 null).
   Object? get lastWriteError => null;
 
-  /// 마지막 쓰기 오류 기록을 지웁니다.
+  /// 저장 오류가 바뀔 때 알립니다.
+  Listenable get writeErrorListenable => _noWriteErrorChanges;
+
+  /// 실패한 최신 메모리 값을 다시 저장합니다.
+  Future<void> retryFailedWrites() async {}
+
+  /// 백업의 다이어리 데이터를 한 번에 교체합니다.
+  Future<void> replaceAllFromBackup({
+    required List<SprayLog> logs,
+    required Set<String> collection,
+    required Map<String, BottleSetting> bottleSettings,
+    required List<Perfume> customPerfumes,
+    required List<Perfume> archivedPerfumes,
+    required Map<String, String> perfumePhotos,
+    required List<LayeringCombo> layeringCombos,
+    required bool photosIncluded,
+  }) async {
+    writeLogs(logs);
+    writeCollection(collection);
+    writeBottleSettings(bottleSettings);
+    writePerfumes(customPerfumes, archived: false);
+    writePerfumes(archivedPerfumes, archived: true);
+    if (photosIncluded) writePerfumePhotos(perfumePhotos);
+    writeCombos(layeringCombos);
+    await flush();
+  }
+
+  /// 오류는 모든 대기 항목이 저장된 뒤에만 지웁니다.
   void clearLastWriteError() {}
 }
 
@@ -93,6 +122,8 @@ String corruptBackupKey(String key) => '${key}_corrupt_backup';
 /// 최신 기록이 앞에 오게 정렬합니다.
 List<SprayLog> sortLogsNewestFirst(Iterable<SprayLog> logs) =>
     logs.toList()..sort((a, b) => b.sprayedAt.compareTo(a.sprayedAt));
+
+final _noWriteErrorChanges = ChangeNotifier();
 
 /// shared_preferences에 JSON으로 저장하는 예전 방식.
 class PrefsDiaryStore implements DiaryStore {
@@ -233,6 +264,41 @@ class PrefsDiaryStore implements DiaryStore {
 
   @override
   Object? get lastWriteError => null;
+
+  @override
+  Listenable get writeErrorListenable => _noWriteErrorChanges;
+
+  @override
+  Future<void> retryFailedWrites() async {}
+
+  @override
+  Future<void> replaceAllFromBackup({
+    required List<SprayLog> logs,
+    required Set<String> collection,
+    required Map<String, BottleSetting> bottleSettings,
+    required List<Perfume> customPerfumes,
+    required List<Perfume> archivedPerfumes,
+    required Map<String, String> perfumePhotos,
+    required List<LayeringCombo> layeringCombos,
+    required bool photosIncluded,
+  }) async {
+    final current = {for (final log in readLogs()) log.id: log};
+    final restoredLogs = [
+      for (final log in logs)
+        if (!photosIncluded && log.photoBase64 == null)
+          log.withPhoto(current[log.id]?.photoBase64)
+        else
+          log,
+    ];
+    writeLogs(restoredLogs);
+    writeCollection(collection);
+    writeBottleSettings(bottleSettings);
+    writePerfumes(customPerfumes, archived: false);
+    writePerfumes(archivedPerfumes, archived: true);
+    if (photosIncluded) writePerfumePhotos(perfumePhotos);
+    writeCombos(layeringCombos);
+    await flush();
+  }
 
   @override
   void clearLastWriteError() {}

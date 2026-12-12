@@ -28,6 +28,8 @@ class DiaryBackupData {
     this.avatar,
     this.appPreset,
     this.photosIncluded = true,
+    this.excludedPhotoCount = 0,
+    this.skippedItemCount = 0,
   });
 
   static const String schemaTag = 'fragrance_diary_backup';
@@ -42,6 +44,12 @@ class DiaryBackupData {
   /// 사진까지 담은 백업인지. 사진을 뺀 백업을 복원할 때는 기기에 있던 사진을 지우지 않습니다.
   /// (이 값이 없던 예전 백업은 늘 사진을 담았으므로 true로 읽습니다.)
   final bool photosIncluded;
+
+  /// 복원 시 읽을 수 없거나 한도를 넘어 제외되는 사진 수(기록 사진과 병 사진 합계).
+  final int excludedPhotoCount;
+
+  /// 파싱 중 제외한 망가진 비사진 항목 수.
+  final int skippedItemCount;
 
   final DateTime exportedAt;
   final List<SprayLog> logs;
@@ -161,105 +169,190 @@ class DiaryBackupData {
 
     final exportedAt = DateTime.tryParse('${decoded['exported_at'] ?? ''}') ?? DateTime.now();
 
+    var excludedPhotoCount = 0;
+    var skippedItemCount = 0;
     final logs = <SprayLog>[];
-    if (decoded['logs'] is List) {
-      final rawLogs = decoded['logs'] as List;
-      if (rawLogs.length > maxLogs) {
+    final rawLogsValue = decoded['logs'];
+    if (rawLogsValue is List) {
+      if (rawLogsValue.length > maxLogs) {
         throw FormatException(tr('백업 기록 수가 허용 한도를 넘었어요.', 'Backup log count exceeds the limit.'));
       }
-      for (final e in rawLogs) {
-        if (e is Map) {
-          try {
-            logs.add(SprayLog.fromJson(Map<String, dynamic>.from(e)));
-          } catch (_) {}
+      for (final item in rawLogsValue) {
+        if (item is! Map) {
+          skippedItemCount++;
+          continue;
+        }
+        final row = Map<String, dynamic>.from(item);
+        if (row.containsKey('photo_base64') && row['photo_base64'] != null) {
+          final photo = row['photo_base64'];
+          if (photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
+            excludedPhotoCount++;
+            row.remove('photo_base64');
+          }
+        }
+        try {
+          logs.add(SprayLog.fromJson(row));
+        } catch (_) {
+          skippedItemCount++;
         }
       }
+    } else if (rawLogsValue != null) {
+      skippedItemCount++;
     }
 
     final collection = <String>{};
-    if (decoded['collection'] is List) {
-      final rawCol = decoded['collection'] as List;
-      if (rawCol.length > maxCollection) {
+    final rawCollection = decoded['collection'];
+    if (rawCollection is List) {
+      if (rawCollection.length > maxCollection) {
         throw FormatException(
           tr('백업 컬렉션 수가 허용 한도를 넘었어요.', 'Backup collection size exceeds the limit.'),
         );
       }
-      for (final e in rawCol) {
-        if (e is String && e.isNotEmpty) collection.add(e);
+      for (final item in rawCollection) {
+        if (item is String && item.isNotEmpty) {
+          collection.add(item);
+        } else {
+          skippedItemCount++;
+        }
       }
+    } else if (rawCollection != null) {
+      skippedItemCount++;
     }
 
     final bottleSettings = <String, BottleSetting>{};
-    if (decoded['bottle_settings'] is Map) {
-      for (final e in (decoded['bottle_settings'] as Map).entries) {
-        if (bottleSettings.length >= maxCollection) break;
-        if (e.value is Map) {
-          try {
-            bottleSettings['${e.key}'] = BottleSetting.fromJson(
-              Map<String, dynamic>.from(e.value as Map),
-            );
-          } catch (_) {}
+    final rawBottleSettings = decoded['bottle_settings'];
+    if (rawBottleSettings is Map) {
+      if (rawBottleSettings.length > maxCollection) {
+        throw FormatException(
+          tr('백업 병 설정 수가 허용 한도를 넘었어요.', 'Backup bottle settings exceed the limit.'),
+        );
+      }
+      for (final entry in rawBottleSettings.entries) {
+        if (entry.key is! String || entry.value is! Map) {
+          skippedItemCount++;
+          continue;
+        }
+        try {
+          bottleSettings[entry.key as String] = BottleSetting.fromJson(
+            Map<String, dynamic>.from(entry.value as Map),
+          );
+        } catch (_) {
+          skippedItemCount++;
         }
       }
+    } else if (rawBottleSettings != null) {
+      skippedItemCount++;
     }
 
     final customPerfumes = <Perfume>[];
-    if (decoded['custom_perfumes'] is List) {
-      for (final e in decoded['custom_perfumes'] as List) {
-        if (customPerfumes.length >= maxCustomPerfumes) break;
-        if (e is Map) {
-          try {
-            customPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(e)));
-          } catch (_) {}
+    final rawCustomPerfumes = decoded['custom_perfumes'];
+    if (rawCustomPerfumes is List) {
+      if (rawCustomPerfumes.length > maxCustomPerfumes) {
+        throw FormatException(
+          tr('백업 직접 등록 향수 수가 허용 한도를 넘었어요.', 'Backup custom perfume count exceeds the limit.'),
+        );
+      }
+      for (final item in rawCustomPerfumes) {
+        if (item is! Map) {
+          skippedItemCount++;
+          continue;
+        }
+        try {
+          customPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(item)));
+        } catch (_) {
+          skippedItemCount++;
         }
       }
+    } else if (rawCustomPerfumes != null) {
+      skippedItemCount++;
     }
 
     final archivedPerfumes = <Perfume>[];
-    if (decoded['archived_perfumes'] is List) {
-      for (final e in decoded['archived_perfumes'] as List) {
-        if (archivedPerfumes.length >= maxCustomPerfumes) break;
-        if (e is Map) {
-          try {
-            archivedPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(e)));
-          } catch (_) {}
+    final rawArchivedPerfumes = decoded['archived_perfumes'];
+    if (rawArchivedPerfumes is List) {
+      if (rawArchivedPerfumes.length > maxCustomPerfumes) {
+        throw FormatException(
+          tr('백업 보관 향수 수가 허용 한도를 넘었어요.', 'Backup archived perfume count exceeds the limit.'),
+        );
+      }
+      for (final item in rawArchivedPerfumes) {
+        if (item is! Map) {
+          skippedItemCount++;
+          continue;
+        }
+        try {
+          archivedPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(item)));
+        } catch (_) {
+          skippedItemCount++;
         }
       }
+    } else if (rawArchivedPerfumes != null) {
+      skippedItemCount++;
     }
 
     final perfumePhotos = <String, String>{};
-    if (decoded['perfume_photos'] is Map) {
-      for (final e in (decoded['perfume_photos'] as Map).entries) {
-        if (perfumePhotos.length >= maxPerfumePhotos) break;
-        if (e.value case final String v
-            when v.isNotEmpty && v.length <= SprayLog.maxPhotoBase64Chars) {
-          perfumePhotos['${e.key}'] = v;
+    final rawPerfumePhotos = decoded['perfume_photos'];
+    if (rawPerfumePhotos is Map) {
+      if (rawPerfumePhotos.length > maxPerfumePhotos) {
+        throw FormatException(
+          tr('백업 병 사진 수가 허용 한도를 넘었어요.', 'Backup bottle photo count exceeds the limit.'),
+        );
+      }
+      for (final entry in rawPerfumePhotos.entries) {
+        final photo = entry.value;
+        if (entry.key is! String) {
+          skippedItemCount++;
+        } else if (photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
+          excludedPhotoCount++;
+        } else {
+          perfumePhotos[entry.key as String] = photo;
         }
       }
+    } else if (rawPerfumePhotos != null) {
+      skippedItemCount++;
     }
 
     final layeringCombos = <LayeringCombo>[];
-    if (decoded['layering_combos'] is List) {
-      for (final e in decoded['layering_combos'] as List) {
+    final rawLayeringCombos = decoded['layering_combos'];
+    if (rawLayeringCombos is List) {
+      for (final item in rawLayeringCombos) {
         if (layeringCombos.length >= maxCombos) break;
-        if (e is Map) {
-          try {
-            layeringCombos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(e)));
-          } catch (_) {}
+        if (item is! Map) {
+          skippedItemCount++;
+          continue;
+        }
+        try {
+          layeringCombos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(item)));
+        } catch (_) {
+          skippedItemCount++;
         }
       }
+    } else if (rawLayeringCombos != null) {
+      skippedItemCount++;
     }
 
     Avatar? avatar;
-    if (decoded['avatar'] is Map) {
+    final rawAvatar = decoded['avatar'];
+    if (rawAvatar is Map) {
       try {
-        avatar = Avatar.fromJson(Map<String, dynamic>.from(decoded['avatar'] as Map));
-      } catch (_) {}
+        avatar = Avatar.fromJson(Map<String, dynamic>.from(rawAvatar));
+      } catch (_) {
+        skippedItemCount++;
+      }
+    } else if (rawAvatar != null) {
+      skippedItemCount++;
     }
 
     AppPreset? appPreset;
-    if (decoded['app_preset'] is String) {
-      appPreset = AppPreset.fromName(decoded['app_preset'] as String);
+    final rawAppPreset = decoded['app_preset'];
+    if (rawAppPreset is String) {
+      if (AppPreset.values.any((preset) => preset.name == rawAppPreset)) {
+        appPreset = AppPreset.fromName(rawAppPreset);
+      } else {
+        skippedItemCount++;
+      }
+    } else if (rawAppPreset != null) {
+      skippedItemCount++;
     }
 
     return DiaryBackupData(
@@ -274,6 +367,8 @@ class DiaryBackupData {
       avatar: avatar,
       appPreset: appPreset,
       photosIncluded: decoded['photos_included'] != false,
+      excludedPhotoCount: excludedPhotoCount,
+      skippedItemCount: skippedItemCount,
     );
   }
 
@@ -282,44 +377,45 @@ class DiaryBackupData {
 
   /// 검증된 백업 데이터를 [store]에 기록합니다(아바타·컬러 프리셋은 [prefs]).
   /// 사진을 뺀 백업([photosIncluded]가 false)이면 기기에 있던 기록 사진·내 병 사진은 그대로 둡니다.
-  Future<void> restoreTo(DiaryStore store, SharedPreferences prefs) async {
-    store.clearLastWriteError();
-    // 1) 기록 + 사진
-    var restored = logs;
-    if (!photosIncluded) {
-      final current = {for (final l in store.readLogs()) l.id: l};
-      restored = [
-        for (final l in logs)
-          if (l.photoBase64 != null)
-            l
-          else
-            l.withPhoto(current[l.id]?.photoBase64).withPhotoFile(current[l.id]?.photoFile),
-      ];
-    }
-    store.writeLogs(restored);
-    await prefs.setBool(diarySamplesSeededKey, true);
-    await prefs.setBool(diaryTwoMonthSeededKey, true);
+  Future<void> restoreTo(
+    DiaryStore store,
+    SharedPreferences prefs, {
+    void Function(String setting)? onPreferenceSaveError,
+  }) async {
+    await store.replaceAllFromBackup(
+      logs: logs,
+      collection: collection,
+      bottleSettings: bottleSettings,
+      customPerfumes: customPerfumes,
+      archivedPerfumes: archivedPerfumes,
+      perfumePhotos: perfumePhotos,
+      layeringCombos: layeringCombos,
+      photosIncluded: photosIncluded,
+    );
 
-    // 2) 내 컬렉션·병 설정·직접 등록 향수·내 병 사진·레이어링 조합
-    store.writeCollection(collection);
-    store.writeBottleSettings(bottleSettings);
-    store.writePerfumes(customPerfumes, archived: false);
-    store.writePerfumes(archivedPerfumes, archived: true);
-    if (photosIncluded) store.writePerfumePhotos(perfumePhotos);
-    store.writeCombos(layeringCombos);
-    await store.flush();
-    if (store.lastWriteError != null) {
-      throw StateError('Failed to persist restored diary data: ${store.lastWriteError}');
-    }
+    // DB 교체가 성공한 뒤에만 예시 다이어리 플래그를 기록합니다.
+    try {
+      await prefs.setBool(diarySamplesSeededKey, true);
+      await prefs.setBool(diaryTwoMonthSeededKey, true);
+    } catch (_) {}
 
-    // 3) 아바타·컬러 프리셋
-    if (avatar != null) {
-      await prefs.setString('avatar_v1', jsonEncode(avatar!.toJson()));
-    } else {
-      await prefs.remove('avatar_v1');
+    // 설정 저장은 다이어리 DB 복원과 별개로 알립니다.
+    try {
+      final ok = avatar != null
+          ? await prefs.setString('avatar_v1', jsonEncode(avatar!.toJson()))
+          : await prefs.remove('avatar_v1');
+      if (!ok) onPreferenceSaveError?.call('avatar');
+    } catch (_) {
+      onPreferenceSaveError?.call('avatar');
     }
     if (appPreset != null) {
-      await prefs.setString('app_preset_v1', appPreset!.name);
+      try {
+        if (!await prefs.setString('app_preset_v1', appPreset!.name)) {
+          onPreferenceSaveError?.call('theme');
+        }
+      } catch (_) {
+        onPreferenceSaveError?.call('theme');
+      }
     }
   }
 }

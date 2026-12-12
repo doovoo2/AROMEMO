@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/i18n_data_en.dart';
 import 'catalog_en.dart';
@@ -327,7 +330,30 @@ class SprayLog {
   static const int maxTotalSprays = 99;
   static const int maxTags = 20;
   static const int maxTagLength = 40;
-  static const int maxPhotoBase64Chars = 1400000; // 약 1MB 디코드 상한
+  static const int maxPhotoBytes = 1024 * 1024;
+  static const int maxPhotoBase64Chars = ((maxPhotoBytes + 2) ~/ 3) * 4;
+
+  /// 바이트 한도를 넘는 첨부 사진인지 확인합니다. 잘못된 base64는 마이그레이션에서 원본을 보존할 수 있도록 여기서 거르지 않습니다.
+  static bool isPhotoTooLarge(String? encoded) {
+    if (encoded == null || encoded.isEmpty) return false;
+    if (encoded.length > maxPhotoBase64Chars) return true;
+    try {
+      return base64Decode(encoded).length > maxPhotoBytes;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 저장소가 사진 파일로 쓸 수 있는 base64인지 확인합니다.
+  static bool isValidPhotoBase64(String? encoded) {
+    if (encoded == null || encoded.isEmpty || encoded.length > maxPhotoBase64Chars) return false;
+    try {
+      final bytes = base64Decode(encoded);
+      return bytes.isNotEmpty && bytes.length <= maxPhotoBytes;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// 번들에 포함된 예시 사진 경로만 허용합니다(임의 에셋 경로 주입 방지).
   static const Set<String> allowedPhotoAssets = {
@@ -485,23 +511,20 @@ class SprayLog {
     for (final t in rawTags) {
       final s = '$t'.trim();
       if (s.isEmpty) continue;
-      final runes = s.runes;
-      tags.add(runes.length <= maxTagLength ? s : String.fromCharCodes(runes.take(maxTagLength)));
+      final bounded = truncateGraphemes(s, maxTagLength);
+      if (bounded.isEmpty) continue;
+      tags.add(bounded);
       if (tags.length >= maxTags) break;
     }
     final rawMemo = json['memo'] as String?;
     String? memo;
     if (rawMemo != null) {
-      final runes = rawMemo.runes;
-      memo = runes.length <= memoMaxLength
-          ? rawMemo
-          : String.fromCharCodes(runes.take(memoMaxLength));
+      memo = truncateGraphemes(rawMemo, memoMaxLength);
     }
     final rawPhoto = json['photo_base64'] as String?;
-    final photoBase64 =
-        rawPhoto != null && rawPhoto.isNotEmpty && rawPhoto.length <= maxPhotoBase64Chars
-            ? rawPhoto
-            : null;
+    final photoBase64 = rawPhoto != null && rawPhoto.isNotEmpty && !isPhotoTooLarge(rawPhoto)
+        ? rawPhoto
+        : null;
     final rawAsset = json['photo_asset'] as String?;
     final photoAsset = rawAsset != null && allowedPhotoAssets.contains(rawAsset) ? rawAsset : null;
     final primaryId = json['perfume_id'] as String;

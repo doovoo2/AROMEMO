@@ -51,6 +51,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
   Set<String>? _cOwned;
   StatsRange? _cRange;
   WeatherSnapshot? _cWeather;
+  DateTime? _cDay;
   ScentStatsReport? _cReport;
 
   ScentStatsReport _getReport({
@@ -66,7 +67,8 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
         identical(_cById, byId) &&
         identical(_cOwned, owned) &&
         _cRange == range &&
-        identical(_cWeather, todayWeather)) {
+        identical(_cWeather, todayWeather) &&
+        isSameScentStatsCacheDay(_cDay, now)) {
       return _cReport!;
     }
     _cLogs = logs;
@@ -74,6 +76,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     _cOwned = owned;
     _cRange = range;
     _cWeather = todayWeather;
+    _cDay = now;
     return _cReport = computeScentStats(
       logs: logs,
       catalogById: byId,
