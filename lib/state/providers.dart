@@ -623,32 +623,24 @@ class AvatarController extends Notifier<Avatar?> {
 
 final avatarProvider = NotifierProvider<AvatarController, Avatar?>(AvatarController.new);
 
-/// 글래스 품질. null이면 패키지가 기기에 맞춰 고릅니다.
-/// Phase 0에서 보급형 기기의 프레임을 비교하려고 사용자가 바꿀 수 있게 둡니다.
-class GlassQualityController extends Notifier<GlassQuality?> {
-  static const _key = 'glass_quality';
+/// 글래스 품질. 기본은 표준입니다.
+/// 패키지에 맡기면(null) 시트와 하단 바를 항상 '최고'로 그려 폰에서 끊겼습니다(2026-12-12 실제 폰 확인).
+class GlassQualityController extends Notifier<GlassQuality> {
+  static const storageKey = 'glass_quality';
 
   @override
-  GlassQuality? build() {
-    final name = ref.watch(sharedPreferencesProvider).getString(_key);
-    for (final q in GlassQuality.values) {
-      if (q.name == name) return q;
-    }
-    return null;
+  GlassQuality build() {
+    final name = ref.watch(sharedPreferencesProvider).getString(storageKey);
+    return GlassQuality.values.asNameMap()[name] ?? GlassQuality.standard;
   }
 
-  void select(GlassQuality? quality) {
+  void select(GlassQuality quality) {
     state = quality;
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (quality == null) {
-      prefs.remove(_key);
-    } else {
-      prefs.setString(_key, quality.name);
-    }
+    ref.read(sharedPreferencesProvider).setString(storageKey, quality.name);
   }
 }
 
-final glassQualityProvider = NotifierProvider<GlassQualityController, GlassQuality?>(
+final glassQualityProvider = NotifierProvider<GlassQualityController, GlassQuality>(
   GlassQualityController.new,
 );
 

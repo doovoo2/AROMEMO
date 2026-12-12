@@ -25,8 +25,8 @@ LiquidGlassSettings appSheetGlass(BuildContext context) {
   );
 }
 
-/// 설정의 '글래스 효과 품질'. 시트는 열릴 때의 값을 씁니다(null이면 자동).
-GlassQuality? appSheetQuality(BuildContext context) =>
+/// 설정의 '글래스 효과 품질'. 시트는 열릴 때의 값을 씁니다.
+GlassQuality appSheetQuality(BuildContext context) =>
     ProviderScope.containerOf(context, listen: false).read(glassQualityProvider);
 
 /// 글래스 시트 뒤 화면을 살짝 어둡게 하는 색.

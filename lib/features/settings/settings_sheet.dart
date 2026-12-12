@@ -99,18 +99,12 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 class _SettingsBody extends ConsumerWidget {
   const _SettingsBody();
 
-  static const _options = <GlassQuality?>[
-    null,
+  static const _options = <GlassQuality>[
     GlassQuality.premium,
     GlassQuality.standard,
     GlassQuality.minimal,
   ];
-  static List<String> get _labels => [
-    tr('자동', 'Auto'),
-    tr('최고', 'Best'),
-    tr('표준', 'Standard'),
-    tr('최소', 'Minimal'),
-  ];
+  static List<String> get _labels => [tr('최고', 'Best'), tr('표준', 'Standard'), tr('최소', 'Minimal')];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -338,8 +332,9 @@ class _SettingsBody extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             tr(
-              '보급형 기기에서 끊기면 표준이나 최소로 낮춰 비교해 보세요.',
-              'If it stutters on a budget phone, try Standard or Minimal.',
+              '최고는 더 선명하지만 폰에 따라 끊길 수 있어요. 열린 창은 다시 열면 바뀌어요.',
+              'Best looks sharper but may stutter on some phones. Reopen a sheet to see the change.',
+              '「最高」はより鮮明ですが、機種によってはカクつくことがあります。シートは開き直すと変わります。',
             ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
