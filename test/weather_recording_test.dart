@@ -153,6 +153,7 @@ void main() {
   });
 
   testWidgets('3시간 넘은 상태로 앱에 복귀하면 날씨를 다시 조회한다', (tester) async {
+    WeatherController.autoFetch = true;
     SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
     final prefs = await SharedPreferences.getInstance();
     late _CountingWeatherController controller;

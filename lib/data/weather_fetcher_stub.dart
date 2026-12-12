@@ -58,19 +58,15 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
     }
   }
 
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+  // 개인정보 보호: 좌표를 소수 둘째 자리(약 1km)로 반올림해 전송
+  final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
+    'latitude': lat.toStringAsFixed(2),
+    'longitude': lon.toStringAsFixed(2),
+    'current': 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
+    'timezone': 'auto',
+  });
   try {
-    // 개인정보 보호: 좌표를 소수 둘째 자리(약 1km)로 반올림해 전송
-    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
-      'latitude': lat.toStringAsFixed(2),
-      'longitude': lon.toStringAsFixed(2),
-      'current': 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
-      'timezone': 'auto',
-    });
-    final req = await client.getUrl(uri).timeout(const Duration(seconds: 4));
-    final res = await req.close().timeout(const Duration(seconds: 4));
-    if (res.statusCode != 200) return null;
-    final body = await _readBoundedUtf8(res).timeout(const Duration(seconds: 5));
+    final body = await _getForecast(uri);
     if (body == null) return null;
     final json = jsonDecode(body) as Map<String, dynamic>;
     final cur = (json['current'] as Map?)?.cast<String, dynamic>();
@@ -105,7 +101,24 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
     );
   } catch (_) {
     return null;
-  } finally {
-    client.close(force: true);
   }
+}
+
+/// 날씨 응답 본문. 앱을 막 열었을 때나 전파가 약할 때 한 번 끊겼다고 포기하지 않도록,
+/// 연결 실패·시간 초과는 한 번 더 시도합니다(서버가 거절한 응답은 다시 묻지 않음).
+Future<String?> _getForecast(Uri uri) async {
+  for (var attempt = 0; attempt < 2; attempt++) {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.getUrl(uri).timeout(const Duration(seconds: 8));
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      return await _readBoundedUtf8(res).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // 다음 시도로 넘어갑니다.
+    } finally {
+      client.close(force: true);
+    }
+  }
+  return null;
 }

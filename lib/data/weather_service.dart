@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -42,13 +43,33 @@ final weatherCityProvider = NotifierProvider<WeatherCityController, WeatherCity?
   WeatherCityController.new,
 );
 
+/// 날씨를 받는 중인지, 받았는지, 실패했는지(화면 안내용).
+enum WeatherFetchStatus { loading, ready, failed }
+
+class WeatherStatusController extends Notifier<WeatherFetchStatus> {
+  @override
+  WeatherFetchStatus build() => WeatherFetchStatus.loading;
+
+  void set(WeatherFetchStatus value) => state = value;
+}
+
+final weatherStatusProvider = NotifierProvider<WeatherStatusController, WeatherFetchStatus>(
+  WeatherStatusController.new,
+);
+
 /// 위치 기반 오늘의 날씨 상태 관리 (GPS 자동 조회 + 수동 도시 선택 + 새로고침).
 class WeatherController extends Notifier<WeatherSnapshot> {
   /// 앱 실행 중 최근 조회된 실시간 날씨 캐시(기록 저장 시 부수 효과 없이 참조).
   static WeatherSnapshot? latest;
 
+  /// 테스트에서 화면을 열 때마다 실제 위치·네트워크를 찾지 않게 끕니다(test/flutter_test_config.dart).
+  @visibleForTesting
+  static bool autoFetch = true;
+
   String? _lastQueryKey;
   int _seq = 0;
+  int _inFlight = 0;
+  bool _scheduled = false;
   AppLifecycleListener? _lifecycleListener;
 
   @override
@@ -60,14 +81,20 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     final fallback = WeatherSnapshot.seasonalFallback(DateTime.now());
     if (_lastQueryKey != key) {
       _lastQueryKey = key;
-      Future.microtask(refresh);
+      if (autoFetch) {
+        _scheduled = true;
+        Future.microtask(() {
+          _scheduled = false;
+          return refresh();
+        });
+      }
     }
     return fallback;
   }
 
   void _attachLifecycleListener() {
     if (_lifecycleListener != null) return;
-    final listener = AppLifecycleListener(onResume: _refreshIfStale);
+    final listener = AppLifecycleListener(onResume: ensureFresh);
     _lifecycleListener = listener;
     ref.onDispose(() {
       listener.dispose();
@@ -75,11 +102,14 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     });
   }
 
-  void _refreshIfStale() {
-    if (!ref.mounted) return;
+  /// 지금 고른 도시의 새 날씨가 없을 때만 다시 받습니다(앱으로 돌아왔을 때·기록 화면을 열 때).
+  /// 처음 조회가 실패했던 경우도 여기서 다시 시도합니다. 이미 받는 중이면 그대로 기다립니다.
+  void ensureFresh() {
+    if (!autoFetch || !ref.mounted || _scheduled || _inFlight > 0) return;
     final snapshot = latest;
-    if (snapshot == null) return;
-    if (DateTime.now().difference(snapshot.fetchedAt) > _maxRecordWeatherAge) {
+    if (snapshot == null ||
+        snapshot.cityId != ref.read(weatherCityProvider)?.id ||
+        DateTime.now().difference(snapshot.fetchedAt) > _maxRecordWeatherAge) {
       unawaited(refresh());
     }
   }
@@ -87,22 +117,29 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   /// 날씨를 다시 받습니다. 성공하면 true(버튼이 결과를 알려 줄 수 있게).
   Future<bool> refresh() async {
     final seq = ++_seq;
+    _inFlight++;
+    final status = ref.read(weatherStatusProvider.notifier);
+    status.set(WeatherFetchStatus.loading);
     try {
       final city = ref.read(weatherCityProvider);
       final cityId = city?.id;
       final next = await fetcher.fetchCurrentLocationWeather(manualCity: city, isEnglish: L.isEn);
-      if (!ref.mounted ||
-          seq != _seq ||
-          next == null ||
-          ref.read(weatherCityProvider)?.id != cityId) {
+      // 그사이 새 조회가 시작됐으면 그 결과를 따릅니다.
+      if (!ref.mounted || seq != _seq) return false;
+      if (next == null || ref.read(weatherCityProvider)?.id != cityId) {
+        status.set(WeatherFetchStatus.failed);
         return false;
       }
       final attributed = next.withCityId(cityId);
       latest = attributed;
       state = attributed;
+      status.set(WeatherFetchStatus.ready);
       return true;
     } catch (_) {
+      if (ref.mounted && seq == _seq) status.set(WeatherFetchStatus.failed);
       return false;
+    } finally {
+      _inFlight--;
     }
   }
 }

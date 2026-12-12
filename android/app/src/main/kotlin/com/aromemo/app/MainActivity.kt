@@ -113,7 +113,11 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
                 return
             }
-            val providers = listOf(
+            // Android 12+ 통합 제공자(FUSED)는 다른 제공자에 최근 위치가 없을 때도 값을 갖고 있는 일이 많습니다.
+            val fused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                lm.allProviders.contains(LocationManager.FUSED_PROVIDER)
+            val providers = listOfNotNull(
+                if (fused) LocationManager.FUSED_PROVIDER else null,
                 LocationManager.NETWORK_PROVIDER,
                 LocationManager.GPS_PROVIDER,
                 LocationManager.PASSIVE_PROVIDER
@@ -136,6 +140,8 @@ class MainActivity : FlutterActivity() {
             // Android 11+ 단일 위치 조회 폴백
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val activeProvider = when {
+                    fused && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) ->
+                        LocationManager.FUSED_PROVIDER
                     lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
                     lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
                     else -> null

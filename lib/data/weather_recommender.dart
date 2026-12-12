@@ -42,6 +42,7 @@ class WeatherSnapshot {
     required this.kind,
     required this.isLiveLocation,
     this.cityId,
+    this.isPlaceholder = false,
     required this.fetchedAt,
   });
 
@@ -52,6 +53,9 @@ class WeatherSnapshot {
   final WeatherKind kind;
   final bool isLiveLocation;
   final String? cityId;
+
+  /// 실제로 조회한 날씨가 아니라 계절에 맞춘 임시 값인지. 화면에 실제 날씨처럼 보여 주면 안 됩니다.
+  final bool isPlaceholder;
   final DateTime fetchedAt;
 
   WeatherSnapshot withCityId(String? value) => WeatherSnapshot(
@@ -62,11 +66,12 @@ class WeatherSnapshot {
     kind: kind,
     isLiveLocation: isLiveLocation,
     cityId: value,
+    isPlaceholder: isPlaceholder,
     fetchedAt: fetchedAt,
   );
 
   /// 오프라인/권한 거부 시 계절에 맞춘 자연스러운 기본 날씨.
-  factory WeatherSnapshot.seasonalFallback(DateTime now) {
+  factory WeatherSnapshot.seasonalFallback(DateTime now, {bool placeholder = true}) {
     final m = now.month;
     if (m == 12 || m <= 2) {
       return WeatherSnapshot(
@@ -76,6 +81,7 @@ class WeatherSnapshot {
         windKmh: 9.0,
         kind: WeatherKind.clear,
         isLiveLocation: false,
+        isPlaceholder: placeholder,
         fetchedAt: now,
       );
     }
@@ -87,6 +93,7 @@ class WeatherSnapshot {
         windKmh: 7.0,
         kind: WeatherKind.partlyCloudy,
         isLiveLocation: false,
+        isPlaceholder: placeholder,
         fetchedAt: now,
       );
     }
@@ -97,6 +104,7 @@ class WeatherSnapshot {
       windKmh: 8.0,
       kind: WeatherKind.clear,
       isLiveLocation: false,
+      isPlaceholder: placeholder,
       fetchedAt: now,
     );
   }

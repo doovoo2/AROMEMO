@@ -12,7 +12,6 @@ import '../../data/avatar.dart';
 import '../../data/diary_place.dart';
 import '../../data/models.dart';
 import '../../data/spray_guide.dart';
-import '../../data/weather_cities.dart';
 import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
 import '../../pixel/diary_scene.dart';
@@ -26,6 +25,7 @@ import '../../widgets/log_tile.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
+import '../../widgets/weather_location_sheet.dart';
 import '../avatar/avatar_editor_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
 import '../record/record_sheet.dart';
@@ -135,10 +135,12 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
               child: _WeatherTop3Card(
                 weather: weather,
+                status: ref.watch(weatherStatusProvider),
+                autoLocation: ref.watch(weatherCityProvider) == null,
                 picks: weatherPicks,
                 isOwnedPool: ownedPerfumes.isNotEmpty,
                 onRefresh: () => ref.read(weatherProvider.notifier).refresh(),
-                onPickLocation: () => _showWeatherLocationSheet(context, ref),
+                onPickLocation: () => showWeatherLocationSheet(context, ref),
                 onTapPerfume: (p) => showRecordSheet(context, initial: p),
               ),
             ),
@@ -560,6 +562,8 @@ class _RingPainter extends CustomPainter {
 class _WeatherTop3Card extends StatelessWidget {
   const _WeatherTop3Card({
     required this.weather,
+    required this.status,
+    required this.autoLocation,
     required this.picks,
     required this.isOwnedPool,
     required this.onRefresh,
@@ -568,11 +572,28 @@ class _WeatherTop3Card extends StatelessWidget {
   });
 
   final WeatherSnapshot weather;
+  final WeatherFetchStatus status;
+  final bool autoLocation;
   final List<WeatherPerfumePick> picks;
   final bool isOwnedPool;
   final Future<bool> Function() onRefresh;
   final VoidCallback onPickLocation;
   final ValueChanged<Perfume> onTapPerfume;
+
+  /// 위치·날씨 칩 글자. 아직 받지 못한 날씨를 실제 값처럼 보여 주지 않습니다.
+  String get _placeLabel {
+    if (weather.isPlaceholder) {
+      return status == WeatherFetchStatus.failed
+          ? tr('날씨를 받지 못했어요', 'Weather unavailable', '天気を取得できません')
+          : tr('날씨 확인 중…', 'Checking weather…', '天気を確認中…');
+    }
+    final name = trData(weather.locationName);
+    // 자동 위치인데 위치를 얻지 못해 서울로 조회한 경우를 구분합니다.
+    final place = autoLocation && !weather.isLiveLocation
+        ? tr('$name(기본)', '$name (default)', '$name（既定）')
+        : name;
+    return '$place · ${weather.tempC.round()}° ${weather.kind.label}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -587,7 +608,10 @@ class _WeatherTop3Card extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(weather.kind.emoji, style: const TextStyle(fontSize: 18)),
+              Text(
+                weather.isPlaceholder ? '🌡️' : weather.kind.emoji,
+                style: const TextStyle(fontSize: 18),
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -623,7 +647,7 @@ class _WeatherTop3Card extends StatelessWidget {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      '${trData(weather.locationName)} · ${weather.tempC.round()}° ${weather.kind.label}',
+                                      _placeLabel,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.labelSmall?.copyWith(
@@ -644,11 +668,13 @@ class _WeatherTop3Card extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      tr(
-                        '습도 ${weather.humidity}% · ${picks.first.reason}',
-                        'Humidity ${weather.humidity}% · ${picks.first.reason}',
-                        '湿度${weather.humidity}% · ${picks.first.reason}',
-                      ),
+                      weather.isPlaceholder
+                          ? picks.first.reason
+                          : tr(
+                              '습도 ${weather.humidity}% · ${picks.first.reason}',
+                              'Humidity ${weather.humidity}% · ${picks.first.reason}',
+                              '湿度${weather.humidity}% · ${picks.first.reason}',
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11),
@@ -683,106 +709,6 @@ class _WeatherTop3Card extends StatelessWidget {
       ),
     );
   }
-}
-
-/// GPS 자동 위치 조회 또는 국내·해외 주요 도시 선택 시트.
-Future<void> _showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
-  final current = ref.read(weatherCityProvider);
-  final krCities = WeatherCity.all.where((c) => c.isKorea).toList();
-  final globalCities = WeatherCity.all.where((c) => !c.isKorea).toList();
-
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetCtx) {
-      final theme = Theme.of(sheetCtx);
-      final accent = theme.colorScheme.primary;
-      final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
-
-      void pick(WeatherCity? city) {
-        // select(city)가 weatherProvider를 재빌드하며 microtask로 1회 refresh()를 수행합니다.
-        ref.read(weatherCityProvider.notifier).select(city);
-        Navigator.of(sheetCtx).pop();
-      }
-
-      Widget cityChip(WeatherCity c) {
-        final selected = current?.id == c.id;
-        return ChoiceChip(selected: selected, label: Text(c.label), onSelected: (_) => pick(c));
-      }
-
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('날씨 위치 선택', 'Weather location'),
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tr(
-                    '국내·해외 어디서나 GPS 자동 조회를 기본으로 쓰며, 원하면 도시를 직접 고를 수 있어요.',
-                    'Uses GPS automatically worldwide, or pick a city manually.',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: current == null
-                          ? accent
-                          : theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                      width: current == null ? 1.5 : 1,
-                    ),
-                  ),
-                  tileColor: current == null ? accent.withValues(alpha: 0.08) : null,
-                  leading: Icon(Icons.my_location_rounded, color: accent),
-                  title: Text(
-                    tr('현재 위치 자동 (GPS)', 'Auto current location (GPS)'),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    tr('권한 허용 시 실시간 내 위치 날씨 적용', 'Uses live GPS weather when allowed'),
-                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
-                  ),
-                  trailing: current == null
-                      ? Icon(Icons.check_circle_rounded, color: accent)
-                      : null,
-                  onTap: () => pick(null),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  tr('국내 주요 도시', 'South Korea'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [for (final c in krCities) cityChip(c)]),
-                const SizedBox(height: 16),
-                Text(
-                  tr('해외 주요 도시', 'Global cities'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [for (final c in globalCities) cityChip(c)],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
-  );
 }
 
 class _WeatherPickTile extends StatelessWidget {

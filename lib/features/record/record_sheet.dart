@@ -36,6 +36,7 @@ import '../catalog/add_perfume_screen.dart';
 import '../../pixel/diary_scene.dart';
 import 'body_map.dart';
 import 'spray_effect.dart';
+import 'record_weather_row.dart';
 
 /// '뿌리기' 글래스 시트: 향수 → 시점 → 내 아바타 위 부위·횟수 → 저장.
 Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) {
@@ -2661,6 +2662,8 @@ class _DiaryStep extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 14),
+        const RecordWeatherRow(),
         const SizedBox(height: 14),
         // 한 줄 메모(글자 수 제한은 SprayLog.memoMaxLength)
         Column(

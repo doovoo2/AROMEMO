@@ -37,7 +37,8 @@ final _onlyLang = Platform.environment['PROMO_LANG'] ?? 'ko';
 
 class _StaticWeather extends WeatherController {
   @override
-  WeatherSnapshot build() => WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 5, 9));
+  WeatherSnapshot build() =>
+      WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 5, 9), placeholder: false);
 }
 
 const _winFonts = 'C:/Windows/Fonts';
