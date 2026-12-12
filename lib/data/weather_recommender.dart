@@ -27,6 +27,9 @@ enum WeatherKind {
     if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return WeatherKind.rain;
     return WeatherKind.partlyCloudy;
   }
+
+  /// 기록에 저장된 이름([SprayLog.weatherKind])을 읽습니다. 저장된 날씨가 없으면 null.
+  static WeatherKind? ofLog(SprayLog log) => WeatherKind.values.asNameMap()[log.weatherKind];
 }
 
 /// 현재 위치 기반 날씨 스냅샷.

@@ -14,10 +14,8 @@ import '../core/photo_picker.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/tokens.dart';
 import '../data/avatar.dart';
-import '../data/diary_place.dart';
 import '../data/models.dart';
 import '../data/scent_stats.dart';
-import '../pixel/diary_scene.dart';
 import '../state/providers.dart';
 import 'app_toast.dart';
 import 'avatar_painter.dart';
@@ -74,7 +72,9 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         }
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 3.0);
+      final image = await boundary.toImage(
+        pixelRatio: widget.log != null ? _LogPoster9x16.exportPixelRatio : 3.0,
+      );
       final ByteData? byteData;
       try {
         byteData = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -187,21 +187,37 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(24),
-                      child: RepaintBoundary(
-                        key: _cardKey,
-                        child: isLog
-                            ? _LogPoster9x16(
-                                log: widget.log!,
-                                avatar: avatar,
-                                byId: byId,
-                                palette: palette,
-                              )
-                            : _StatsPoster9x16(
+                      child: isLog
+                          // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
+                          // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
+                          ? FittedBox(
+                              child: SizedBox.fromSize(
+                                size: _LogPoster9x16.designSize,
+                                child: MediaQuery(
+                                  data: MediaQuery.of(context).copyWith(
+                                    textScaler: TextScaler.noScaling,
+                                    devicePixelRatio: _LogPoster9x16.exportPixelRatio,
+                                  ),
+                                  child: RepaintBoundary(
+                                    key: _cardKey,
+                                    child: _LogPoster9x16(
+                                      log: widget.log!,
+                                      avatar: avatar,
+                                      byId: byId,
+                                      palette: palette,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : RepaintBoundary(
+                              key: _cardKey,
+                              child: _StatsPoster9x16(
                                 report: widget.report!,
                                 avatar: avatar,
                                 palette: palette,
                               ),
-                      ),
+                            ),
                     ),
                   ),
                 ),
@@ -236,6 +252,9 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
 }
 
 /// 9:16 오늘의 향기 카드 포스터.
+///
+/// 다이어리에서 보던 장면·사진을 액자에 그대로 담고, 남는 자리는 같은 그림을 흐리게 깔아 채웁니다.
+/// (예전에는 가로 그림을 9:16에 꽉 채워 좌우가 크게 잘렸습니다.)
 class _LogPoster9x16 extends StatelessWidget {
   const _LogPoster9x16({
     required this.log,
@@ -243,6 +262,10 @@ class _LogPoster9x16 extends StatelessWidget {
     required this.byId,
     required this.palette,
   });
+
+  /// 그리는 크기와 내보낼 배율: 270×480 × 4 = 1080×1920.
+  static const designSize = Size(270, 480);
+  static const exportPixelRatio = 4.0;
 
   final SprayLog log;
   final Avatar avatar;
@@ -257,80 +280,52 @@ class _LogPoster9x16 extends StatelessWidget {
         if (byId[lid] != null) byId[lid]!,
     ];
     final accent = p?.color ?? palette.accent;
-    final place = DiaryPlace.fromTags(log.tags, occasion: log.occasion);
-    final spec = DiarySceneSpec(
-      place: place,
-      phase: DayPhase.of(log.sprayedAt),
-      season: Season.of(log.sprayedAt),
-      perfume: accent.toARGB32(),
-    );
+    final spec = diarySceneSpecFor(log, avatar, accent);
     final memo = log.memo?.trim() ?? '';
     final photo = sprayPhotoImage(log);
-    final hasPhoto = photo != null;
-    final headerSubColor = hasPhoto ? Colors.white.withValues(alpha: 0.88) : palette.inkSoft;
-    final headerTitleColor = hasPhoto ? Colors.white : palette.ink;
-    final headerShadows = hasPhoto
-        ? const [Shadow(color: Color(0x88000000), blurRadius: 8, offset: Offset(0, 1))]
-        : null;
-    // 리퀴드 글래스 카드 위 텍스트가 높은 투명도에서도 어떤 배경 위에서든 또렷하게 읽히도록
-    // 이중 헤일로(밝은 글로우 + 은은한 대비 그림자) 적용
     final glassInkShadows = [
-      Shadow(color: Colors.white.withValues(alpha: hasPhoto ? 0.85 : 0.78), blurRadius: 8),
-      Shadow(color: Colors.white.withValues(alpha: hasPhoto ? 0.55 : 0.45), blurRadius: 2),
+      Shadow(color: Colors.white.withValues(alpha: 0.78), blurRadius: 8),
+      Shadow(color: Colors.white.withValues(alpha: 0.45), blurRadius: 2),
     ];
+
+    // 가장자리가 비치지 않게 조금 키워서 흐립니다.
+    Widget blurred(Widget child) => ClipRect(
+      child: Transform.scale(
+        scale: 1.2,
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9, tileMode: TileMode.clamp),
+          child: child,
+        ),
+      ),
+    );
+    Widget backdrop() =>
+        SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0);
+    Widget scene() => DiarySceneView(log: log, avatar: avatar, perfumeColor: accent, expand: true);
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 1) 전면 배경: 첨부 사진이 있으면 사진을 풀블리드 메인 비주얼로, 없으면 수채화 배경 장면
-        if (hasPhoto)
-          Image(
-            image: photo,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) =>
-                SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0),
-          )
-        else
-          SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0),
-        // 2) 상·하단 가독성을 살리면서도 사진이 선명하게 드러나는 가벼운 에디토리얼 베일
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: hasPhoto
-                ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.34),
-                      Colors.transparent,
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.20),
-                    ],
-                    stops: const [0.0, 0.18, 0.68, 1.0],
-                  )
-                : LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      palette.paper.withValues(alpha: 0.62),
-                      palette.paper.withValues(alpha: 0.10),
-                      palette.paper.withValues(alpha: 0.14),
-                      palette.paper.withValues(alpha: 0.36),
-                    ],
-                    stops: const [0.0, 0.24, 0.60, 1.0],
-                  ),
-          ),
+        // 1) 바탕: 같은 사진·배경을 흐리게 채웁니다.
+        blurred(
+          photo != null
+              ? Image(
+                  image: ResizeImage(photo, width: 64, policy: ResizeImagePolicy.fit),
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => backdrop(),
+                )
+              : backdrop(),
         ),
-        // 3) 본문 레이아웃
+        // 2) 글자가 잘 읽히도록 종이색을 얇게 덮습니다.
+        ColoredBox(color: palette.paper.withValues(alpha: photo != null ? 0.68 : 0.54)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 상단 날짜 & 장소 칩
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
@@ -344,8 +339,7 @@ class _LogPoster9x16 extends StatelessWidget {
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.6,
-                            color: headerSubColor,
-                            shadows: headerShadows,
+                            color: palette.ink.withValues(alpha: 0.72),
                           ),
                         ),
                         Text(
@@ -355,188 +349,137 @@ class _LogPoster9x16 extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: headerTitleColor,
-                            shadows: headerShadows,
+                            color: palette.ink,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
-                    flex: 0,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 112),
-                      child: _PosterGlassCard(
-                        radius: 999,
-                        blur: 8,
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        baseColor: Colors.white,
-                        topAlpha: hasPhoto ? 0.36 : 0.42,
-                        bottomAlpha: hasPhoto ? 0.22 : 0.28,
-                        child: Text(
-                          '#${place.label}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: hasPhoto ? palette.ink : palette.accent,
-                            shadows: glassInkShadows,
-                          ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: _PosterGlassCard(
+                      radius: 999,
+                      blur: 8,
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      baseColor: Colors.white,
+                      topAlpha: 0.42,
+                      bottomAlpha: 0.28,
+                      child: Text(
+                        '#${spec.place.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: palette.accent,
+                          shadows: glassInkShadows,
                         ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              // 중앙 비주얼: 사진이 있으면 중앙 사진 영역을 최대한 열고 우하단에 반투명 리퀴드 글래스 향수병 포인트 배치,
-              // 사진이 없으면 전신 수채화 아바타 + 향수병 배치
+              const SizedBox(height: 9),
+              // 다이어리에서 보던 그림: 사진은 원본 비율 그대로, 사진이 없으면 아바타 장면.
               Expanded(
-                child: hasPhoto
-                    ? Align(
-                        alignment: Alignment.bottomRight,
-                        child: p == null
-                            ? const SizedBox.shrink()
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: palette.accent.withValues(alpha: 0.82),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(alpha: 0.48),
-                                        width: 0.9,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.18),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      tr(
-                                        '${log.total}회 분사',
-                                        '${log.total} sprays',
-                                        '${log.total}プッシュ',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  PerfumeImage(perfume: p, size: 84),
-                                  const SizedBox(height: 2),
-                                ],
-                              ),
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            flex: 6,
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              child: AvatarView(avatar: avatar, ground: true),
-                            ),
-                          ),
-                          if (p != null)
-                            Expanded(
-                              flex: 4,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: palette.accent,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      tr(
-                                        '${log.total}회 분사',
-                                        '${log.total} sprays',
-                                        '${log.total}プッシュ',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  PerfumeImage(perfume: p, size: 112),
-                                  const SizedBox(height: 6),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
+                child: Center(
+                  child: _PosterFrame(
+                    child: photo != null
+                        ? Image(
+                            image: photo,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => scene(),
+                          )
+                        : scene(),
+                  ),
+                ),
               ),
-              const SizedBox(height: 8),
-              // 하단 향수 카드 정보: 사진 유무와 관계없이 통일된 반투명 리퀴드 글래스 카드
+              const SizedBox(height: 9),
+              // 하단 향수 카드
               _PosterGlassCard(
                 radius: 18,
                 blur: 12,
-                padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                 baseColor: palette.paper,
-                topAlpha: hasPhoto ? 0.38 : 0.44,
-                bottomAlpha: hasPhoto ? 0.24 : 0.28,
+                topAlpha: 0.56,
+                bottomAlpha: 0.40,
                 borderColor: Colors.white.withValues(alpha: 0.72),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (p != null) ...[
-                      Text(
-                        p.brandLocal,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: hasPhoto ? palette.ink.withValues(alpha: 0.78) : palette.inkSoft,
-                          shadows: glassInkShadows,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (p != null) ...[
+                                Text(
+                                  p.brandLocal,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.inkSoft,
+                                    shadows: glassInkShadows,
+                                  ),
+                                ),
+                                Text(
+                                  p.nameLocal,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: palette.ink,
+                                    shadows: glassInkShadows,
+                                  ),
+                                ),
+                              ],
+                              if (layered.isNotEmpty)
+                                Text(
+                                  '${tr('레이어링', 'Layered')} × ${layered.map((e) => e.nameLocal).join(' · ')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.accent,
+                                    shadows: glassInkShadows,
+                                  ),
+                                ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: palette.accent,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  tr('${log.total}회 분사', '${log.total} sprays', '${log.total}プッシュ'),
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        p.nameLocal,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w900,
-                          color: palette.ink,
-                          shadows: glassInkShadows,
-                        ),
-                      ),
-                    ],
-                    if (layered.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        '${tr('레이어링', 'Layered')} × ${layered.map((e) => e.nameLocal).join(' · ')}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: palette.accent,
-                          shadows: glassInkShadows,
-                        ),
-                      ),
-                    ],
-                    if (p != null && p.signatureNotes.isNotEmpty) ...[
+                        if (p != null) ...[
+                          const SizedBox(width: 8),
+                          PerfumeImage(perfume: p, size: 58),
+                        ],
+                      ],
+                    ),
+                    // 사진이 있으면 노트 칩을 빼서 세로 사진도 크게 보이게 합니다(다이어리 카드와 같은 구성).
+                    if (photo == null && p != null && p.signatureNotes.isNotEmpty) ...[
                       const SizedBox(height: 5),
                       Wrap(
                         spacing: 4,
@@ -546,7 +489,7 @@ class _LogPoster9x16 extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: hasPhoto ? 0.36 : 0.40),
+                                color: Colors.white.withValues(alpha: 0.40),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
                                   color: Colors.white.withValues(alpha: 0.62),
@@ -578,7 +521,7 @@ class _LogPoster9x16 extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
-                          color: hasPhoto ? palette.ink.withValues(alpha: 0.78) : palette.inkSoft,
+                          color: palette.inkSoft,
                           shadows: glassInkShadows,
                         ),
                       ),
@@ -594,8 +537,7 @@ class _LogPoster9x16 extends StatelessWidget {
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2.2,
-                    color: hasPhoto ? Colors.white.withValues(alpha: 0.86) : palette.inkSoft,
-                    shadows: headerShadows,
+                    color: palette.ink.withValues(alpha: 0.72),
                   ),
                 ),
               ),
@@ -603,6 +545,32 @@ class _LogPoster9x16 extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 공유 카드 속 사진·장면을 감싸는 흰 테두리 액자(그림 비율에 맞춰 크기가 정해집니다).
+class _PosterFrame extends StatelessWidget {
+  const _PosterFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
     );
   }
 }

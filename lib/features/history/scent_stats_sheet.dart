@@ -11,8 +11,6 @@ import '../../data/diary_place.dart';
 import '../../data/models.dart';
 import '../../data/pro_membership.dart';
 import '../../data/scent_stats.dart';
-import '../../data/weather_recommender.dart';
-import '../../data/weather_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
@@ -45,12 +43,11 @@ class _ScentStatsSheet extends ConsumerStatefulWidget {
 class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
   late StatsRange _range = ref.read(isProProvider) ? StatsRange.thisMonth : StatsRange.lastWeek;
 
-  // 같은 입력 조합에서 날씨 비동기 갱신 등으로 불필요한 통계 재집계를 피합니다.
+  // 같은 입력 조합에서 불필요한 통계 재집계를 피합니다.
   List<SprayLog>? _cLogs;
   Map<String, Perfume>? _cById;
   Set<String>? _cOwned;
   StatsRange? _cRange;
-  WeatherSnapshot? _cWeather;
   DateTime? _cDay;
   ScentStatsReport? _cReport;
 
@@ -60,14 +57,12 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     required Set<String> owned,
     required StatsRange range,
     required DateTime now,
-    required WeatherSnapshot todayWeather,
   }) {
     if (_cReport != null &&
         identical(_cLogs, logs) &&
         identical(_cById, byId) &&
         identical(_cOwned, owned) &&
         _cRange == range &&
-        identical(_cWeather, todayWeather) &&
         isSameScentStatsCacheDay(_cDay, now)) {
       return _cReport!;
     }
@@ -75,7 +70,6 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     _cById = byId;
     _cOwned = owned;
     _cRange = range;
-    _cWeather = todayWeather;
     _cDay = now;
     return _cReport = computeScentStats(
       logs: logs,
@@ -83,7 +77,6 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
       ownedIds: owned,
       range: range,
       now: now,
-      todayWeather: todayWeather,
     );
   }
 
@@ -97,19 +90,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     final logs = ref.watch(logsProvider);
     final byId = ref.watch(catalogByIdProvider);
     final owned = ref.watch(collectionProvider);
-    final todayWeather = ref.watch(weatherProvider);
 
     final isLocked = pro.isStatsLocked(_range);
     final now = DateTime.now();
 
-    final rawReport = _getReport(
-      logs: logs,
-      byId: byId,
-      owned: owned,
-      range: _range,
-      now: now,
-      todayWeather: todayWeather,
-    );
+    final rawReport = _getReport(logs: logs, byId: byId, owned: owned, range: _range, now: now);
     final displayReport = isLocked && rawReport.totalLogs == 0
         ? _buildLockedPreviewReport(range: _range, now: now, catalogById: byId)
         : rawReport;
@@ -163,11 +148,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Icon(
-                  Icons.auto_graph_rounded,
-                  size: 36,
-                  color: accent.withValues(alpha: 0.6),
-                ),
+                Icon(Icons.auto_graph_rounded, size: 36, color: accent.withValues(alpha: 0.6)),
                 const SizedBox(height: 8),
                 Text(
                   tr('이 기간에 남긴 분사 기록이 아직 없어요.', 'No spray logs in this period yet.'),
@@ -202,9 +183,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           tr('최근 1주일 날씨 · 해시태그', "This Week's Weather & Hashtags"),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -362,8 +341,9 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(999),
                                 child: LinearProgressIndicator(
-                                  value: (stat.wearCount / displayReport.topPerfumes.first.wearCount)
-                                      .clamp(0.08, 1.0),
+                                  value:
+                                      (stat.wearCount / displayReport.topPerfumes.first.wearCount)
+                                          .clamp(0.08, 1.0),
                                   minHeight: 6,
                                   backgroundColor: accent.withValues(alpha: 0.12),
                                   color: idx == 0 ? accent : stat.perfume.color,
@@ -377,11 +357,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              tr(
-                                '${stat.wearCount}회',
-                                '${stat.wearCount}×',
-                                '${stat.wearCount}回',
-                              ),
+                              tr('${stat.wearCount}회', '${stat.wearCount}×', '${stat.wearCount}回'),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: accent,
@@ -711,121 +687,115 @@ class _StatsProLockCard extends StatelessWidget {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [accent, const Color(0xFFD4A34A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.28),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(Icons.lock_open_rounded, color: Colors.white, size: 22),
+          ),
+          const SizedBox(height: 12),
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const Text(
+                'AROMEMO',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 3.2,
+                ),
+              ),
+              const SizedBox(width: 6),
               Container(
-                width: 48,
-                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [accent, const Color(0xFFD4A34A)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                  gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'PRO',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.28),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(Icons.lock_open_rounded, color: Colors.white, size: 22),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'AROMEMO',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 3.2,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      'PRO',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                tr(
-                  '${range.label} 향기 결산을 열어보세요',
-                  'Unlock Your ${range.labelEn} Recap',
-                  '${range.label}の香りレポートを解放',
-                ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                tr(
-                  '향조 DNA 도넛 차트 · 가장 많이 뿌린 TOP 5 · 착향 패턴과 월간·3개월·전체 결산을 모두 확인할 수 있어요.',
-                  'Explore your Olfactory DNA donut chart, Top 5 most-worn perfumes, and wearing patterns across Monthly, 3-Month, and All-Time recaps.',
-                  '香調DNAドーナツチャート・よく使ったTOP 5・着用パターンを今月・3か月・全期間で確認できます。',
-                ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: onUpgrade,
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                  label: Text(
-                    tr(
-                      'AROMEMO PRO 시작하기',
-                      'Start AROMEMO PRO',
-                      'AROMEMO PROを始める',
-                    ),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                tr(
-                  '연간 플랜 7일 무료 체험 · 언제든 해지 가능',
-                  '7-day free trial on Annual · Cancel anytime',
-                  '年間プラン7日間無料体験・いつでも解約可能',
-                ),
-                style: theme.textTheme.labelSmall?.copyWith(color: muted),
-              ),
-              TextButton(
-                onPressed: onBackToWeek,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: muted,
-                ),
-                child: Text(
-                  tr('무료 1주일 통계로 돌아가기', 'Back to free 1-week stats', '無料の1週間統計に戻る'),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Text(
+            tr(
+              '${range.label} 향기 결산을 열어보세요',
+              'Unlock Your ${range.labelEn} Recap',
+              '${range.label}の香りレポートを解放',
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr(
+              '향조 DNA 도넛 차트 · 가장 많이 뿌린 TOP 5 · 착향 패턴과 월간·3개월·전체 결산을 모두 확인할 수 있어요.',
+              'Explore your Olfactory DNA donut chart, Top 5 most-worn perfumes, and wearing patterns across Monthly, 3-Month, and All-Time recaps.',
+              '香調DNAドーナツチャート・よく使ったTOP 5・着用パターンを今月・3か月・全期間で確認できます。',
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onUpgrade,
+              icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+              label: Text(
+                tr('AROMEMO PRO 시작하기', 'Start AROMEMO PRO', 'AROMEMO PROを始める'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr(
+              '연간 플랜 7일 무료 체험 · 언제든 해지 가능',
+              '7-day free trial on Annual · Cancel anytime',
+              '年間プラン7日間無料体験・いつでも解約可能',
+            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: muted),
+          ),
+          TextButton(
+            onPressed: onBackToWeek,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              foregroundColor: muted,
+            ),
+            child: Text(tr('무료 1주일 통계로 돌아가기', 'Back to free 1-week stats', '無料の1週間統計に戻る')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -876,26 +846,33 @@ class _WeeklyDayRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${day.weatherKind.emoji} ${day.tempC.round()}°C ${day.weatherKind.label}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.82),
+                  // 그날 저장된 날씨가 있을 때만 보여 줍니다.
+                  if (day.weatherKind case final weather?) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          [
+                            weather.emoji,
+                            if (day.tempC case final t?) '${t.round()}°C',
+                            weather.label,
+                          ].join(' '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface.withValues(alpha: 0.82),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               const SizedBox(height: 5),

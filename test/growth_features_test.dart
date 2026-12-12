@@ -36,7 +36,9 @@ void main() {
     test('SprayLog 레이어링(최대 2종)이 JSON과 백업에서 무손실 저장·복원된다', () async {
       SharedPreferences.setMockInitialValues({});
       final prefsA = await SharedPreferences.getInstance();
-      final cA = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefsA)]);
+      final cA = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefsA)],
+      );
       addTearDown(cA.dispose);
 
       final log = SprayLog(
@@ -54,7 +56,13 @@ void main() {
       // JSON 중복/자기 자신 필터링 검증
       final roundTrip = SprayLog.fromJson({
         ...log.toJson(),
-        'layered_perfume_ids': ['jm_wood_sage', 'lelabo_another13', 'lelabo_another13', 'byredo_blanche', 'creed_aventus'],
+        'layered_perfume_ids': [
+          'jm_wood_sage',
+          'lelabo_another13',
+          'lelabo_another13',
+          'byredo_blanche',
+          'creed_aventus',
+        ],
       });
       expect(roundTrip.layeredPerfumeIds, ['lelabo_another13', 'byredo_blanche']);
       expect(roundTrip.isLayered, isTrue);
@@ -65,7 +73,9 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefsB = await SharedPreferences.getInstance();
       await DiaryBackupData.parse(backupJson).restoreToPrefs(prefsB);
-      final cB = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefsB)]);
+      final cB = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefsB)],
+      );
       addTearDown(cB.dispose);
 
       final restored = cB.read(logsProvider).first;
@@ -187,6 +197,8 @@ void main() {
       expect(weekly.weeklyDays.first.tempC, 6.0);
       expect(weekly.weeklyDays.first.hashtags, ['상쾌함', '카페']);
       expect(weekly.weeklyDays.last.date, DateTime(2026, 12, 1));
+      expect(weekly.weeklyDays.last.weatherKind, isNull, reason: '저장된 날씨가 없으면 지어내지 않는다');
+      expect(weekly.weeklyDays.last.tempC, isNull);
       expect(weekly.weeklyDays.last.hashtags, ['차분함', '전시회']);
       expect(weekly.weeklyDays.first.perfumes.first.id, 'jm_wood_sage');
     });

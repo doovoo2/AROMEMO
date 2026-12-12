@@ -11,6 +11,7 @@ import '../../data/avatar.dart';
 import '../../data/diary_place.dart';
 import '../../data/models.dart';
 import '../../data/record_tags.dart';
+import '../../data/weather_recommender.dart';
 import '../../state/providers.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/handwritten_text.dart';
@@ -43,6 +44,8 @@ class DiaryEntryCard extends ConsumerWidget {
     final tape = palette.tapes[seed % palette.tapes.length];
     final memo = log.memo?.trim() ?? '';
     final placeColor = RecordTagCategory.place.color;
+    final weather = WeatherKind.ofLog(log);
+    final tempC = log.weatherTempC;
     final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
 
     final perfumeRow = Row(
@@ -210,6 +213,22 @@ class DiaryEntryCard extends ConsumerWidget {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // 기록할 때 저장된 날씨(없으면 비워 둡니다).
+                                if (weather != null) ...[
+                                  Text(
+                                    tempC == null
+                                        ? weather.emoji
+                                        : '${weather.emoji} ${tempC.round()}°',
+                                    semanticsLabel: tempC == null
+                                        ? weather.label
+                                        : '${weather.label} ${tempC.round()}°C',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: palette.inkSoft,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
                                 Icon(Icons.place_outlined, size: 14, color: placeColor),
                                 const SizedBox(width: 2),
                                 Text(

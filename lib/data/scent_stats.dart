@@ -23,8 +23,8 @@ enum StatsRange {
 class WeeklyDayDigest {
   const WeeklyDayDigest({
     required this.date,
-    required this.weatherKind,
-    required this.tempC,
+    this.weatherKind,
+    this.tempC,
     required this.perfumeNames,
     required this.perfumes,
     required this.sprayCount,
@@ -32,8 +32,10 @@ class WeeklyDayDigest {
   });
 
   final DateTime date;
-  final WeatherKind weatherKind;
-  final double tempC;
+
+  /// 기록할 때 저장된 그날의 날씨. 저장된 날씨가 없으면 null(지어내지 않습니다).
+  final WeatherKind? weatherKind;
+  final double? tempC;
   final List<String> perfumeNames;
   final List<Perfume> perfumes;
   final int sprayCount;
@@ -207,7 +209,6 @@ ScentStatsReport computeScentStats({
   required Set<String> ownedIds,
   required StatsRange range,
   required DateTime now,
-  WeatherSnapshot? todayWeather,
 }) {
   final todayStart = DateTime(now.year, now.month, now.day);
   final weekStart = DateTime(now.year, now.month, now.day - 6);
@@ -325,12 +326,7 @@ ScentStatsReport computeScentStats({
   ].take(4).toList();
 
   final weeklyDays = range == StatsRange.lastWeek
-      ? _buildWeeklyDigest(
-          logs: filtered,
-          catalogById: catalogById,
-          todayStart: todayStart,
-          todayWeather: todayWeather,
-        )
+      ? _buildWeeklyDigest(logs: filtered, catalogById: catalogById)
       : const <WeeklyDayDigest>[];
 
   return ScentStatsReport(
@@ -354,8 +350,6 @@ ScentStatsReport computeScentStats({
 List<WeeklyDayDigest> _buildWeeklyDigest({
   required List<SprayLog> logs,
   required Map<String, Perfume> catalogById,
-  required DateTime todayStart,
-  required WeatherSnapshot? todayWeather,
 }) {
   final byDay = <DateTime, List<SprayLog>>{};
   for (final l in logs) {
@@ -376,8 +370,8 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
     for (final l in dayLogs) {
       sprays += l.total;
       if (savedKind == null && l.weatherKind != null) {
-        savedKind = WeatherKind.values.asNameMap()[l.weatherKind];
-        savedTemp = l.weatherTempC;
+        savedKind = WeatherKind.ofLog(l);
+        if (savedKind != null) savedTemp = l.weatherTempC;
       }
       for (final pid in l.allPerfumeIds) {
         final pObj = catalogById[pid];
@@ -392,21 +386,11 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
       }
     }
 
-    final (kind, tempC) = _resolveDayWeather(
-      day: day,
-      todayStart: todayStart,
-      todayWeather: todayWeather,
-      savedKind: savedKind,
-      savedTemp: savedTemp,
-      tags: tags,
-      memos: [for (final l in dayLogs) ?l.memo],
-    );
-
     result.add(
       WeeklyDayDigest(
         date: day,
-        weatherKind: kind,
-        tempC: tempC,
+        weatherKind: savedKind,
+        tempC: savedTemp,
         perfumeNames: perfumes,
         perfumes: perfumeObjects,
         sprayCount: sprays,
@@ -415,43 +399,4 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
     );
   }
   return result;
-}
-
-(WeatherKind, double) _resolveDayWeather({
-  required DateTime day,
-  required DateTime todayStart,
-  required WeatherSnapshot? todayWeather,
-  required WeatherKind? savedKind,
-  required double? savedTemp,
-  required List<String> tags,
-  required List<String> memos,
-}) {
-  final fallback = WeatherSnapshot.seasonalFallback(day);
-  if (savedKind != null) {
-    return (savedKind, savedTemp ?? fallback.tempC);
-  }
-  if (day == todayStart && todayWeather != null) {
-    return (todayWeather.kind, todayWeather.tempC);
-  }
-  final text = '${tags.join(' ')} ${memos.join(' ')}'.toLowerCase();
-  if (text.contains('눈') || text.contains('snow')) {
-    return (WeatherKind.snow, fallback.tempC.clamp(-4.0, 2.0));
-  }
-  if (text.contains('비') || text.contains('우산') || text.contains('rain')) {
-    return (WeatherKind.rain, fallback.tempC - 1.0);
-  }
-  if (text.contains('흐림') || text.contains('구름') || text.contains('cloud')) {
-    return (WeatherKind.cloudy, fallback.tempC);
-  }
-  // 과거 기록에 날씨 메타데이터가 없을 때는 계절 기준에 날짜별 자연스러운 변동을 부여합니다.
-  final seed = day.year * 1000 + day.month * 37 + day.day * 13;
-  const cycle = [
-    WeatherKind.clear,
-    WeatherKind.partlyCloudy,
-    WeatherKind.clear,
-    WeatherKind.cloudy,
-    WeatherKind.partlyCloudy,
-  ];
-  final delta = (seed % 5) - 2; // -2 ~ +2°C
-  return (cycle[seed % cycle.length], fallback.tempC + delta);
 }

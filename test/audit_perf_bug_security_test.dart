@@ -19,7 +19,6 @@ import 'package:fragrance_diary/data/remote_catalog_repository.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/store/diary_database.dart';
 import 'package:fragrance_diary/data/store/drift_diary_store.dart';
-import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
@@ -56,8 +55,14 @@ void main() {
     });
 
     test('CatalogApiConfig.isRemoteEnabled는 HTTPS 호스트만 활성화한다', () {
-      expect(const CatalogApiConfig(baseUrl: 'https://api.aromemo.example').isRemoteEnabled, isTrue);
-      expect(const CatalogApiConfig(baseUrl: 'http://api.aromemo.example').isRemoteEnabled, isFalse);
+      expect(
+        const CatalogApiConfig(baseUrl: 'https://api.aromemo.example').isRemoteEnabled,
+        isTrue,
+      );
+      expect(
+        const CatalogApiConfig(baseUrl: 'http://api.aromemo.example').isRemoteEnabled,
+        isFalse,
+      );
       expect(const CatalogApiConfig(baseUrl: '').isRemoteEnabled, isFalse);
       expect(
         const CatalogApiConfig(baseUrl: 'https://u:p@api.aromemo.example').isRemoteEnabled,
@@ -192,7 +197,6 @@ void main() {
         ownedIds: const {'creed_aventus', 'tf_oud_wood'},
         range: StatsRange.allTime,
         now: DateTime(2026, 12, 11),
-        todayWeather: WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 11)),
       );
       expect(report.topPerfumes.map((e) => e.perfume.id), ['creed_aventus']);
     });
@@ -286,7 +290,9 @@ void main() {
       final dbFile = File('${tmp.path}/diary.sqlite');
       final photoDir = Directory('${tmp.path}/photos');
       final db = DiaryDatabase(NativeDatabase(dbFile));
-      await db.into(db.logRows).insert(
+      await db
+          .into(db.logRows)
+          .insert(
             LogRowsCompanion.insert(
               id: 'evil',
               perfumeId: 'creed_aventus',

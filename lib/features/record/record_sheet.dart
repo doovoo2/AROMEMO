@@ -2662,7 +2662,7 @@ class _DiaryStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        // 한 줄 메모 (30자 제한)
+        // 한 줄 메모(글자 수 제한은 SprayLog.memoMaxLength)
         Column(
           key: memoFieldKey,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2699,12 +2699,19 @@ class _DiaryStep extends StatelessWidget {
               focusNode: memoFocusNode,
               textInputAction: TextInputAction.done,
               scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
-              maxLines: 1,
+              // 이모지처럼 넓은 글자도 다 보이게 칸이 아래로 늘어납니다(줄바꿈 글자는 받지 않음).
+              keyboardType: TextInputType.text,
+              minLines: 1,
+              maxLines: 3,
               maxLength: SprayLog.memoMaxLength,
-              inputFormatters: [LengthLimitingTextInputFormatter(SprayLog.memoMaxLength)],
+              inputFormatters: [
+                FilteringTextInputFormatter.singleLineFormatter,
+                LengthLimitingTextInputFormatter(SprayLog.memoMaxLength),
+              ],
               decoration: InputDecoration(
                 isDense: true,
                 counterText: '',
+                hintMaxLines: 1,
                 hintText: tr(
                   '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
                   "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
