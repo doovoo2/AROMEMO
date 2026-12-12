@@ -115,7 +115,7 @@ void main() {
       };
       final missing = [
         for (final a in assets)
-          if (!File('assets/notes/$a.png').existsSync()) a,
+          if (!File('assets/notes/$a.webp').existsSync()) a,
       ];
       expect(missing, isEmpty);
       expect(File('assets/licenses/fluentui_emoji_LICENSE.txt').existsSync(), isTrue);
@@ -124,7 +124,7 @@ void main() {
 
   test('어벤투스 분사 이펙트는 파인애플 그림 + 과즙·연기 입자', () {
     final effect = SprayEffect.forPerfume(perfumeById('creed_aventus'), const Color(0xFF000000));
-    expect(effect.sprites.first, 'assets/notes/nb_pineapple.png');
+    expect(effect.sprites.first, 'assets/notes/nb_pineapple.webp');
     expect(effect.kinds, containsAll([NoteKind.fruity, NoteKind.smoky]));
     expect(effect.sprites.length, lessThanOrEqualTo(3));
   });

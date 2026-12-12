@@ -192,7 +192,7 @@ final Map<String, String> _bottleKeyByPerfumeId = {
 
 String? bottleAssetPathFor(String perfumeId, {String? bottleKey}) {
   final key = bottleKey ?? _bottleKeyByPerfumeId[perfumeId] ?? perfumeId;
-  return bundledBottleIds.contains(key) ? 'assets/bottles/$key.png' : null;
+  return bundledBottleIds.contains(key) ? 'assets/bottles/$key.webp' : null;
 }
 
 /// 향수 병 이미지:

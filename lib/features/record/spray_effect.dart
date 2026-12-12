@@ -18,7 +18,7 @@ class SprayEffect {
   factory SprayEffect.forPerfume(Perfume? perfume, Color fallbackTint) {
     if (perfume == null) {
       return SprayEffect(
-        sprites: const ['assets/notes/nb_water_drop.png'],
+        sprites: const ['assets/notes/nb_water_drop.webp'],
         kinds: const [NoteKind.aquatic],
         tint: fallbackTint,
       );

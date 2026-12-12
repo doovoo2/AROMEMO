@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
@@ -78,11 +79,40 @@ Future<void> _loadFonts(AppLang lang) async {
     lang == AppLang.ja ? body : ['assets/fonts/NanumPenScript-Regular.ttf'],
   );
   await _loadFont('Montserrat', ['assets/fonts/Montserrat-Variable.ttf']);
+  await _loadFont(_emojiFamily, ['$_winFonts/seguiemj.ttf']);
   await _loadFont('Allura', ['assets/fonts/Allura-Regular.ttf']);
   await _loadFont('MaterialIcons', [
     '${Platform.environment['FLUTTER_ROOT'] ?? 'C:/Users/youni/dev/flutter'}'
         '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   ]);
+}
+
+/// 테스트 화면에는 글자를 다른 글꼴로 대신 찾는 기능이 꺼져 있어 이모지가 ☒로 나옵니다.
+/// 찍기 직전에 화면의 모든 글자에 이모지 글꼴을 예비 글꼴로 붙입니다.
+const _emojiFamily = 'PromoEmoji';
+
+/// 글꼴을 따로 정하지 않은 안쪽 글자는 바깥 글꼴을 물려받으므로 건드리지 않습니다
+/// (예비 글꼴만 붙이면 숫자까지 이모지 글꼴로 그려져 네모로 나옵니다).
+InlineSpan _withEmoji(InlineSpan span) {
+  if (span is! TextSpan) return span;
+  final style = span.style;
+  return TextSpan(
+    text: span.text,
+    children: span.children?.map(_withEmoji).toList(),
+    style: style?.fontFamily == null
+        ? style
+        : style!.copyWith(fontFamilyFallback: [...?style.fontFamilyFallback, _emojiFamily]),
+    recognizer: span.recognizer,
+    semanticsLabel: span.semanticsLabel,
+  );
+}
+
+void _showEmoji(RenderObject node) {
+  if (node is RenderParagraph) {
+    final text = node.text;
+    if (text is TextSpan) node.text = _withEmoji(text);
+  }
+  node.visitChildren(_showEmoji);
 }
 
 String _t(AppLang lang, String ko, String en, String ja) => switch (lang) {
@@ -98,6 +128,10 @@ const _promoIds = [
   'ysl_libre_edp',
   'creed_aventus',
 ];
+
+/// 홍보 화면의 아바타(v2). 언어마다 닉네임만 다릅니다.
+Avatar _promoAvatar(AppLang lang) =>
+    Avatar(nickname: _t(lang, '로즈', 'Rose', 'ローズ'), wcStyleId: defaultWcStyleId, faceId: 'cute');
 
 List<SprayLog> _logs(AppLang lang, DateTime now) {
   DateTime at(int daysAgo, int h, int m) => DateTime(now.year, now.month, now.day - daysAgo, h, m);
@@ -169,6 +203,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         AppLangController.storageKey: lang.name,
         'collection_v1': _promoIds,
+        'avatar_v1': jsonEncode(_promoAvatar(lang).toJson()),
         LogsController.storageKey: jsonEncode([for (final l in _logs(lang, now)) l.toJson()]),
         diarySamplesSeededKey: true,
         diaryTwoMonthSeededKey: true,
@@ -217,7 +252,8 @@ void main() {
                 } catch (_) {}
               }
             }
-            await Future<void>.delayed(const Duration(milliseconds: 60));
+            // 아바타 그림은 다른 스레드에서 물들이므로 넉넉히 기다립니다.
+            await Future<void>.delayed(const Duration(milliseconds: 250));
           });
           for (var i = 0; i < 6; i++) {
             await tester.pump(const Duration(milliseconds: 250));
@@ -228,6 +264,8 @@ void main() {
 
       Future<Uint8List> shot(String name) async {
         await settle();
+        _showEmoji(shotKey.currentContext!.findRenderObject()!);
+        await tester.pump();
         final boundary = shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         late Uint8List bytes;
         await tester.runAsync(() async {
@@ -269,16 +307,21 @@ void main() {
       screens['record'] = await shot('record');
       await back();
 
-      // 3) 기록(다이어리)
+      // 3) 아바타 꾸미기
+      await tester.tap(find.text(tr('꾸미기', 'Customize')).first);
+      screens['avatar'] = await shot('avatar');
+      await back();
+
+      // 4) 기록(다이어리)
       await tester.tap(find.text(tr('기록', 'Diary')).last);
       screens['diary'] = await shot('diary');
 
-      // 4) 통계
+      // 5) 통계
       await tester.tap(find.text(tr('통계', 'Stats')).first);
       screens['stats'] = await shot('stats');
       await back();
 
-      // 5) 향수(내 컬렉션)
+      // 6) 향수(내 컬렉션)
       await tester.tap(find.text(tr('향수', 'Perfumes')).last);
       await settle();
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
@@ -287,7 +330,7 @@ void main() {
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -190));
       screens['collection'] = await shot('collection');
 
-      // 6) 향수 상세(노트 피라미드)
+      // 7) 향수 상세(노트 피라미드)
       await tester.tap(find.textContaining(RegExp('Chanel|샤넬')).first);
       screens['detail_top'] = await shot('detail_top');
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -296));
@@ -327,7 +370,7 @@ void main() {
                 .writeAsBytesSync(bytes);
           });
         }
-        // 다섯 장을 한 줄로 줄여 붙인 모아보기.
+        // 여섯 장을 한 줄로 줄여 붙인 모아보기.
         final sheetKey = GlobalKey();
         final cell = Size(360, 360 * target.size.height / target.size.width);
         tester.view.physicalSize = Size(

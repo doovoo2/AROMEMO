@@ -28,14 +28,14 @@ enum NoteKind {
   final String fallbackAsset;
 }
 
-/// 노트 하나의 보태니컬 수채화 일러스트(`assets/notes/nb_*.png`)와 계열.
+/// 노트 하나의 보태니컬 수채화 일러스트(`assets/notes/nb_*.webp`)와 계열.
 class NoteInfo {
   const NoteInfo(this.asset, this.kind);
 
   final String asset;
   final NoteKind kind;
 
-  String get assetPath => 'assets/notes/$asset.png';
+  String get assetPath => 'assets/notes/$asset.webp';
 }
 
 /// 노트 이름(한글) → 99종 나노바나나 보태니컬 수채화 일러스트·계열 사전.

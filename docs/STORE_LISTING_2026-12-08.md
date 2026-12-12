@@ -132,6 +132,6 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 | 쓰는 곳 | 파일 |
 | --- | --- |
 | Play 그래픽 이미지(1024×500) | `docs/store_assets/promo/<언어>/play_feature_1024x500_<언어>.png` |
-| Play 휴대전화 스크린샷 | `docs/store_assets/promo/<언어>/play_*_<언어>.png` 5장 |
-| App Store 6.9형 스크린샷 | `docs/store_assets/promo/<언어>/appstore_*_<언어>.png` 5장 |
+| Play 휴대전화 스크린샷 | `docs/store_assets/promo/<언어>/play_*_<언어>.png` 6장(12-12 새 아바타로 다시 만듦) |
+| App Store 6.9형 스크린샷 | `docs/store_assets/promo/<언어>/appstore_*_<언어>.png` 6장(12-12 새 아바타로 다시 만듦) |
 | 앱 아이콘 512 | `docs/store_assets/app_icon_512.png` |

@@ -48,8 +48,8 @@ class AvatarEditorScreen extends ConsumerStatefulWidget {
 enum _WcTab {
   outfits('스타일', 'Style', Icons.checkroom_rounded),
   hairstyle('헤어', 'Hair', Icons.content_cut_rounded),
-  outfitColor('의상 컬러', 'Outfit color', Icons.palette_outlined),
-  hairColor('얼굴·피부', 'Face & skin', Icons.face_retouching_natural_rounded);
+  outfitColor('의상 컬러', 'Colors', Icons.palette_outlined),
+  hairColor('얼굴·피부', 'Face', Icons.face_retouching_natural_rounded);
 
   const _WcTab(this.labelKo, this.labelEn, this.icon);
   final String labelKo;
@@ -350,7 +350,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                             children: [
                               Row(
                                 children: [
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
                                       _showStarters
                                           ? tr(
@@ -371,7 +371,6 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Spacer(),
                                   GestureDetector(
                                     onTap: () {
                                       HapticFeedback.selectionClick();

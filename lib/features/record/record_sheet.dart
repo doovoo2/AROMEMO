@@ -22,6 +22,7 @@ import '../../data/record_tags.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_service.dart';
 import '../../state/providers.dart';
+import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/perfume_image.dart';
@@ -43,6 +44,7 @@ Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) {
     context: context,
     initialState: GlassSheetState.full,
     detents: const {GlassSheetDetent.large},
+    quality: appSheetQuality(context),
     builder: (_) => RecordSheet(initial: initial),
   );
 }
@@ -203,8 +205,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final overhang = math.max(0.0, bottom - (screenH - staticBlocked));
     // 시트가 아직 올라오는 중이면(바닥이 한참 아래) 무시하고, 다 올라온 뒤 다시 잽니다.
     if (overhang > 160) return;
-    if ((overhang - _bottomOverhang).abs() > 0.5 ||
-        (sheetBelow - _sheetBelowScreen).abs() > 0.5) {
+    if ((overhang - _bottomOverhang).abs() > 0.5 || (sheetBelow - _sheetBelowScreen).abs() > 0.5) {
       setState(() {
         _bottomOverhang = overhang;
         _sheetBelowScreen = sheetBelow;
@@ -2522,7 +2523,10 @@ class _DiaryStep extends StatelessWidget {
             decoration: InputDecoration(
               isDense: true,
               counterText: '',
-              hintText: tr('태그 직접 입력 (예: 성수동, 비오는날)', 'Type your own tag (e.g. Seongsu, rainy day)'),
+              hintText: tr(
+                '태그 직접 입력 (예: 성수동, 비오는날)',
+                'Type your own tag (e.g. Seongsu, rainy day)',
+              ),
               prefixText: '# ',
               prefixStyle: theme.textTheme.bodyMedium?.copyWith(
                 color: accent,
@@ -2561,7 +2565,9 @@ class _DiaryStep extends StatelessWidget {
                   '$memoLen/${SprayLog.memoMaxLength}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
-                    fontWeight: memoLen >= SprayLog.memoMaxLength ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: memoLen >= SprayLog.memoMaxLength
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                   ),
                 ),
               ],

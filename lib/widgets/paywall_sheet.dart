@@ -26,7 +26,9 @@ Future<bool> showPaywallSheet(
     detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
     barrierColor: appSheetBarrier(context),
     settings: appSheetGlass(context),
-    builder: (_) => _PaywallSheet(trigger: trigger),
+    quality: appSheetQuality(context),
+    // 시트가 움직이는 동안 안의 글자·그림자를 다시 그리지 않게 따로 떼어 둡니다.
+    builder: (_) => RepaintBoundary(child: _PaywallSheet(trigger: trigger)),
   );
   return result == true;
 }
@@ -130,7 +132,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset('assets/app_icon.png', fit: BoxFit.cover),
+                      child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
                     ),
                   ),
                   const SizedBox(width: 12),

@@ -38,10 +38,7 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-    _exitController = AnimationController(
-      vsync: this,
-      duration: widget.fadeDuration,
-    );
+    _exitController = AnimationController(vsync: this, duration: widget.fadeDuration);
     if (widget.enabled) {
       _introController.forward();
       _dismissTimer = Timer(widget.holdDuration, () async {
@@ -163,9 +160,8 @@ class _FloralSplashScene extends StatelessWidget {
                                   offset: const Offset(0, 12),
                                 ),
                                 BoxShadow(
-                                  color: const Color(0xFFE598AE).withValues(
-                                    alpha: isDark ? 0.16 : 0.22,
-                                  ),
+                                  color: const Color(0xFFE598AE)
+                                      .withValues(alpha: isDark ? 0.16 : 0.22),
                                   blurRadius: 42,
                                   spreadRadius: 2,
                                 ),
@@ -173,7 +169,7 @@ class _FloralSplashScene extends StatelessWidget {
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(25),
-                              child: Image.asset('assets/app_icon.png', fit: BoxFit.cover),
+                              child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -228,11 +224,7 @@ class _FloralSplashScene extends StatelessWidget {
                           Opacity(
                             opacity: subtitleOpacity,
                             child: Text(
-                              tr(
-                                '오늘의 향기를 기록하다',
-                                'Your Daily Scent Archive',
-                                '今日の香りを記す',
-                              ),
+                              tr('오늘의 향기를 기록하다', 'Your Daily Scent Archive', '今日の香りを記す'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12.5,

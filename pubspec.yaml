@@ -70,7 +70,7 @@ flutter:
 
   # 노트 그림: Microsoft Fluent Emoji 3D (MIT). 고지는 assets/licenses에 둡니다.
   assets:
-    - assets/app_icon.png
+    - assets/app_icon.webp
     - assets/notes/
     - assets/avatars/
     - assets/avatars/doll/bases/

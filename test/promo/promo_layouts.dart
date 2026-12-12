@@ -32,7 +32,7 @@ class PromoDesign {
 
   final String id;
 
-  /// 쓸 앱 화면(record · diary · detail · stats · collection).
+  /// 쓸 앱 화면(record · avatar · diary · detail · stats · collection).
   final String screen;
   final Map<AppLang, String> headline;
   final Map<AppLang, String> caption;
@@ -72,7 +72,25 @@ const promoDesigns = <PromoDesign>[
     notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
   ),
   PromoDesign(
-    id: '2_diary',
+    id: '2_avatar',
+    screen: 'avatar',
+    headline: {
+      AppLang.ko: '나를 닮은 아바타,\n오늘의 옷까지',
+      AppLang.en: 'An avatar like you,\ndressed for today',
+      AppLang.ja: 'わたしに似たアバターに\n今日の服を着せて',
+    },
+    caption: {
+      AppLang.ko: '얼굴·헤어·의상·색을 마음대로 조합',
+      AppLang.en: 'Mix faces, hair, outfits and colors',
+      AppLang.ja: '顔・髪・服・色を自由にコーデ',
+    },
+    colors: [Color(0xFFE9F6F4), Color(0xFFBFE0DB)],
+    ink: Color(0xFF1F3F3B),
+    accent: Color(0xFF3A877D),
+    notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
+  ),
+  PromoDesign(
+    id: '3_diary',
     screen: 'diary',
     headline: {
       AppLang.ko: '오늘의 향기를\n다이어리로 남기다',
@@ -91,7 +109,7 @@ const promoDesigns = <PromoDesign>[
     phoneOnTop: true,
   ),
   PromoDesign(
-    id: '3_notes',
+    id: '4_notes',
     screen: 'detail',
     headline: {
       AppLang.ko: '탑·미들·베이스,\n향의 결을 그림으로',
@@ -110,7 +128,7 @@ const promoDesigns = <PromoDesign>[
     tilt: -4,
   ),
   PromoDesign(
-    id: '4_stats',
+    id: '5_stats',
     screen: 'stats',
     headline: {
       AppLang.ko: '내 향기 취향을\n한눈에',
@@ -129,7 +147,7 @@ const promoDesigns = <PromoDesign>[
     phoneOnTop: true,
   ),
   PromoDesign(
-    id: '5_collection',
+    id: '6_collection',
     screen: 'collection',
     headline: {
       AppLang.ko: '내 향수 컬렉션,\n남은 양까지 한곳에',
@@ -284,7 +302,7 @@ class PromoPoster extends StatelessWidget {
                       child: Opacity(
                         opacity: 0.9,
                         child: Image.asset(
-                          'assets/notes/${design.notes[i]}.png',
+                          'assets/notes/${design.notes[i]}.webp',
                           width: u * [15, 16, design.phoneOnTop ? 10.5 : 12][i],
                           errorBuilder: (_, _, _) => const SizedBox(),
                         ),
@@ -357,7 +375,7 @@ class _Logo extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14 * k),
-            child: Image.asset('assets/app_icon.png', fit: BoxFit.cover),
+            child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
           ),
         ),
         SizedBox(width: 14 * k),
@@ -516,7 +534,7 @@ class PromoFeature extends StatelessWidget {
                     child: Transform.rotate(
                       angle: const [-0.25, 0.3, 0.18][i],
                       child: Image.asset(
-                        'assets/notes/$note.png',
+                        'assets/notes/$note.webp',
                         width: const [84.0, 76.0, 70.0][i],
                         errorBuilder: (_, _, _) => const SizedBox(),
                       ),

@@ -102,7 +102,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(14),
                         child: Image.asset(
-                          'assets/app_icon.png',
+                          'assets/app_icon.webp',
                           fit: BoxFit.cover,
                           filterQuality: FilterQuality.medium,
                         ),

@@ -26,7 +26,9 @@ Future<void> showSettingsSheet(BuildContext context) {
     detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
     barrierColor: appSheetBarrier(context),
     settings: appSheetGlass(context),
-    builder: (_) => const _SettingsBody(),
+    quality: appSheetQuality(context),
+    // 시트가 움직이는 동안 안의 글자·그림자를 다시 그리지 않게 따로 떼어 둡니다.
+    builder: (_) => const RepaintBoundary(child: _SettingsBody()),
   );
 }
 

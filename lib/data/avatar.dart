@@ -25,8 +25,8 @@ enum AvatarPreset {
     caption: '긴 웨이브 · 로즈 원피스',
     styleTag: 'FFT 수채화',
     isWatercolor: true,
-    frontAsset: 'assets/avatars/rose_front.png',
-    backAsset: 'assets/avatars/rose_back.png',
+    frontAsset: 'assets/avatars/rose_front.webp',
+    backAsset: 'assets/avatars/rose_back.webp',
     accentColor: Color(0xFFD88FA0),
   ),
   lavenderMist(
@@ -34,8 +34,8 @@ enum AvatarPreset {
     caption: '반묶음 · 크림 블라우스',
     styleTag: 'FFT 수채화',
     isWatercolor: true,
-    frontAsset: 'assets/avatars/lavender_front.png',
-    backAsset: 'assets/avatars/lavender_back.png',
+    frontAsset: 'assets/avatars/lavender_front.webp',
+    backAsset: 'assets/avatars/lavender_back.webp',
     accentColor: Color(0xFFB39AD8),
   ),
   honeyBob(
@@ -43,8 +43,8 @@ enum AvatarPreset {
     caption: 'C컬 단발 · 세이지 스커트',
     styleTag: 'HD 픽셀',
     isWatercolor: false,
-    frontAsset: 'assets/avatars/honey_front.png',
-    backAsset: 'assets/avatars/honey_back.png',
+    frontAsset: 'assets/avatars/honey_front.webp',
+    backAsset: 'assets/avatars/honey_back.webp',
     accentColor: Color(0xFFD49D6A),
   ),
   midnightChic(
@@ -52,8 +52,8 @@ enum AvatarPreset {
     caption: '포니테일 · 네이비 슬랙스',
     styleTag: 'HD 픽셀',
     isWatercolor: false,
-    frontAsset: 'assets/avatars/chic_front.png',
-    backAsset: 'assets/avatars/chic_back.png',
+    frontAsset: 'assets/avatars/chic_front.webp',
+    backAsset: 'assets/avatars/chic_back.webp',
     accentColor: Color(0xFF56688A),
   );
 
