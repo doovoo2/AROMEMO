@@ -912,13 +912,15 @@ class SignatureWatercolorLayerSet {
     mascWindbreaker, mascVarsityJeans, mascCoat, mascSuitVest,
   ];
 
-  static SignatureWatercolorLayerSet? byId(String? id) {
-    if (id == null) return null;
-    for (final s in all) {
-      if (s.id == id) return s;
-    }
-    return null;
-  }
+  static final Map<String, SignatureWatercolorLayerSet> _byId = {
+    for (final s in all) s.id: s,
+  };
+
+  static final Map<AvatarOutfit, SignatureWatercolorLayerSet> _byOutfit = {
+    for (final s in all.reversed) s.outfitKey: s,
+  };
+
+  static SignatureWatercolorLayerSet? byId(String? id) => id == null ? null : _byId[id];
 
   static List<SignatureWatercolorLayerSet> forCategory(WcStyleCategory c) =>
       all.where((s) => s.category == c).toList(growable: false);
@@ -930,9 +932,8 @@ class SignatureWatercolorLayerSet {
       final direct = byId(avatar.wcStyleId);
       if (direct != null) return direct;
     }
-    for (final s in all) {
-      if (s.outfitKey == avatar.outfit) return s;
-    }
+    final byOutfit = _byOutfit[avatar.outfit];
+    if (byOutfit != null) return byOutfit;
     if (avatar.silhouette == AvatarSilhouette.masculine) return mascShirt;
     if (avatar.preset == AvatarPreset.lavenderMist) return lavender;
     return rose;
@@ -2601,25 +2602,24 @@ class WcStylePreset {
     ),
   ];
 
+  static final Map<String, WcStylePreset> _byId = {
+    for (final p in all) p.id: p,
+  };
+
+  static final Map<String, WcStylePreset> _firstByLayerSetId = {
+    for (final p in all.reversed) p.layerSet.id: p,
+  };
+
   static List<WcStylePreset> forCategory(WcStyleCategory category) =>
       all.where((p) => p.category == category).toList(growable: false);
 
-  static WcStylePreset? byId(String? id) {
-    if (id == null) return null;
-    for (final p in all) {
-      if (p.id == id) return p;
-    }
-    return null;
-  }
+  static WcStylePreset? byId(String? id) => id == null ? null : _byId[id];
 
   static WcStylePreset of(Avatar avatar) {
     final exact = byId(avatar.wcStyleId);
     if (exact != null) return exact;
     final set = SignatureWatercolorLayerSet.of(avatar);
-    for (final p in all) {
-      if (p.layerSet.id == set.id) return p;
-    }
-    return all.first;
+    return _firstByLayerSetId[set.id] ?? all.first;
   }
 }
 
@@ -2752,17 +2752,16 @@ class WcHairstyle {
     locsShortV2,
   ];
 
+  static final Map<String, WcHairstyle> _byId = {
+    for (final h in forMale) h.id: h,
+    for (final h in all) h.id: h,
+  };
+
   static List<WcHairstyle> forGender({required bool male}) => male ? forMale : all;
 
   static WcHairstyle? byId(String? id) {
     if (id == null || id.isEmpty || id == 'original') return null;
-    for (final h in all) {
-      if (h.id == id) return h;
-    }
-    for (final h in forMale) {
-      if (h.id == id) return h;
-    }
-    return null;
+    return _byId[id];
   }
 }
 

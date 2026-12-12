@@ -132,7 +132,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
+                      child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 132),
                     ),
                   ),
                   const SizedBox(width: 12),

@@ -28,8 +28,12 @@ class AppSplashOverlay extends StatefulWidget {
 class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProviderStateMixin {
   late final AnimationController _introController;
   late final AnimationController _exitController;
+  late final CurvedAnimation _exitCurve;
+  late final Animation<double> _exitOpacity;
+  late final Animation<double> _exitScale;
   Timer? _dismissTimer;
   late bool _visible = widget.enabled;
+  bool _exiting = false;
 
   @override
   void initState() {
@@ -39,10 +43,14 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
       duration: const Duration(milliseconds: 900),
     );
     _exitController = AnimationController(vsync: this, duration: widget.fadeDuration);
+    _exitCurve = CurvedAnimation(parent: _exitController, curve: Curves.easeInOutCubic);
+    _exitOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(_exitCurve);
+    _exitScale = Tween<double>(begin: 1.0, end: 1.035).animate(_exitCurve);
     if (widget.enabled) {
       _introController.forward();
       _dismissTimer = Timer(widget.holdDuration, () async {
         if (!mounted) return;
+        setState(() => _exiting = true);
         await _exitController.forward();
         if (mounted) setState(() => _visible = false);
       });
@@ -52,6 +60,7 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
   @override
   void dispose() {
     _dismissTimer?.cancel();
+    _exitCurve.dispose();
     _introController.dispose();
     _exitController.dispose();
     super.dispose();
@@ -64,23 +73,20 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
       fit: StackFit.expand,
       children: [
         widget.child,
-        AnimatedBuilder(
-          animation: Listenable.merge([_introController, _exitController]),
-          builder: (context, _) {
-            final exitT = Curves.easeInOutCubic.transform(_exitController.value);
-            final opacity = (1.0 - exitT).clamp(0.0, 1.0);
-            final scale = 1.0 + 0.035 * exitT;
-            return IgnorePointer(
-              ignoring: _exitController.isAnimating,
-              child: Opacity(
-                opacity: opacity,
-                child: Transform.scale(
-                  scale: scale,
-                  child: _FloralSplashScene(intro: _introController),
+        IgnorePointer(
+          ignoring: _exiting,
+          child: FadeTransition(
+            opacity: _exitOpacity,
+            child: ScaleTransition(
+              scale: _exitScale,
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _introController,
+                  builder: (context, _) => _FloralSplashScene(intro: _introController),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ],
     );
@@ -169,7 +175,11 @@ class _FloralSplashScene extends StatelessWidget {
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(25),
-                              child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
+                              child: Image.asset(
+                                'assets/app_icon.webp',
+                                fit: BoxFit.cover,
+                                cacheWidth: 276,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 24),

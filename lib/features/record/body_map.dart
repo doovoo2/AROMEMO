@@ -153,11 +153,13 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
-                  child: AvatarView(
-                    avatar: widget.avatar,
-                    view: widget.view,
-                    viewport: front ? AvatarViewport.upper : AvatarViewport.full,
-                    fadeBottom: front,
+                  child: RepaintBoundary(
+                    child: AvatarView(
+                      avatar: widget.avatar,
+                      view: widget.view,
+                      viewport: front ? AvatarViewport.upper : AvatarViewport.full,
+                      fadeBottom: front,
+                    ),
                   ),
                 ),
                 CustomPaint(
@@ -187,13 +189,15 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     width: NoteBurst.size.width,
                     height: NoteBurst.size.height,
                     child: IgnorePointer(
-                      child: NoteBurst(
-                        effect: widget.effect,
-                        seed: b.seed,
-                        intensity: b.intensity,
-                        onDone: () {
-                          if (mounted) setState(() => _bursts.removeWhere((e) => e.id == b.id));
-                        },
+                      child: RepaintBoundary(
+                        child: NoteBurst(
+                          effect: widget.effect,
+                          seed: b.seed,
+                          intensity: b.intensity,
+                          onDone: () {
+                            if (mounted) setState(() => _bursts.removeWhere((e) => e.id == b.id));
+                          },
+                        ),
                       ),
                     ),
                   ),

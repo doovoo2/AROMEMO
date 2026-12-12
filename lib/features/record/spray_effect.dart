@@ -321,8 +321,7 @@ class _EffectPainter extends CustomPainter {
             tint.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 0.48, 1.0],
-        ).createShader(Rect.fromCircle(center: o, radius: coneLen))
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+        ).createShader(Rect.fromCircle(center: o, radius: coneLen)),
     );
 
     // 미세 분사 물방울 입자 34개
@@ -407,14 +406,8 @@ class _EffectPainter extends CustomPainter {
         ..quadraticBezierTo(0, 0, -s, 0)
         ..quadraticBezierTo(0, 0, 0, -s * 1.25)
         ..close();
-      // 별빛 글로우
-      canvas.drawCircle(
-        Offset.zero,
-        s * 0.9,
-        Paint()
-          ..color = c.withValues(alpha: 0.3 * (1 - t))
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
+      // 별빛 글로우(MaskFilter.blur 대신 RadialGradient로 GPU 블러 패스 절감)
+      _softGlowCircle(canvas, Offset.zero, s * 1.4, c, 0.34 * (1 - t));
       canvas.drawPath(
         star,
         Paint()
@@ -593,13 +586,7 @@ class _EffectPainter extends CustomPainter {
       final p = o + Offset(drift * 30 + sway * 0.6, -(14 + (22 + height * 14) * lt));
       final r = 8 + 22 * lt;
       final alpha = 0.34 * (1 - lt) * clamp01(lt * 5);
-      canvas.drawCircle(
-        p,
-        r,
-        Paint()
-          ..color = smoke.withValues(alpha: alpha)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.58),
-      );
+      _softGlowCircle(canvas, p, r * 1.55, smoke, alpha);
     }
   }
 
@@ -658,13 +645,7 @@ class _EffectPainter extends CustomPainter {
           o + Offset(math.cos(a) * d + drift, math.sin(a) * d * 0.65 - (rising ? 46 : 16) * t);
       final r = 2.0 + size * 2.6;
       final alpha = (0.75 + 0.25 * math.sin(t * 14 + i)) * (1 - t);
-      canvas.drawCircle(
-        p,
-        r * 2.1,
-        Paint()
-          ..color = c.withValues(alpha: 0.32 * alpha)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
+      _softGlowCircle(canvas, p, r * 2.6, c, 0.36 * alpha);
       canvas.drawCircle(
         p,
         r * 0.75,
@@ -681,12 +662,12 @@ class _EffectPainter extends CustomPainter {
       final d = 10 + (18 + rnd.nextDouble() * 24) * e;
       final p = o + Offset(math.cos(a) * d, math.sin(a) * d * 0.65 - 16 * t);
       final r = 14 + 22 * e;
-      canvas.drawCircle(
+      _softGlowCircle(
+        canvas,
         p,
-        r,
-        Paint()
-          ..color = Color.lerp(c, const Color(0xFFFFD6E8), 0.4)!.withValues(alpha: 0.28 * (1 - t))
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.55),
+        r * 1.5,
+        Color.lerp(c, const Color(0xFFFFD6E8), 0.4)!,
+        0.30 * (1 - t),
       );
     }
   }
@@ -742,13 +723,7 @@ class _EffectPainter extends CustomPainter {
       final col = i.isEven
           ? Color.lerp(c, Colors.white, 0.45)!
           : Color.lerp(c, const Color(0xFFFFDFEC), 0.4)!;
-      canvas.drawCircle(
-        p,
-        r,
-        Paint()
-          ..color = col.withValues(alpha: 0.28 * (1 - t))
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.58),
-      );
+      _softGlowCircle(canvas, p, r * 1.55, col, 0.30 * (1 - t));
     }
     // 둥실 뜨는 진주 보케 원들
     for (var i = 0; i < 9; i++) {
@@ -758,6 +733,24 @@ class _EffectPainter extends CustomPainter {
       final r = 2.6 + rnd.nextDouble() * 4.0;
       canvas.drawCircle(p, r, Paint()..color = Colors.white.withValues(alpha: 0.42 * (1 - t)));
     }
+  }
+
+  /// GPU MaskFilter.blur 없이 부드러운 원형 글로우를 그립니다.
+  static void _softGlowCircle(Canvas canvas, Offset c, double radius, Color color, double alpha) {
+    if (radius <= 0.1 || alpha <= 0.002) return;
+    canvas.drawCircle(
+      c,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: alpha),
+            color.withValues(alpha: alpha * 0.4),
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(Rect.fromCircle(center: c, radius: radius)),
+    );
   }
 
   /// 아쿠아: 투명하게 겹쳐 퍼지는 크리스탈 물결 링.

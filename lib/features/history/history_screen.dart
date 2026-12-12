@@ -19,7 +19,7 @@ import 'diary_entry_card.dart';
 import 'scent_stats_sheet.dart';
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
-DateTime _mondayOf(DateTime d) => _dayOf(d).subtract(Duration(days: d.weekday - 1));
+DateTime _mondayOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
 /// 기록: 월별·주간 탐색 달력 + 그날의 한 줄 + 한 장씩 넘기는 다이어리.
 class HistoryScreen extends ConsumerStatefulWidget {

@@ -20,7 +20,14 @@ class CatalogApiConfig {
   final String signingKey;
   final Duration cacheTtl;
 
-  bool get isRemoteEnabled => baseUrl.trim().isNotEmpty;
+  /// 원격 API는 반드시 HTTPS + 유효한 호스트(자격증명 없음)일 때만 활성화합니다.
+  bool get isRemoteEnabled {
+    final uri = Uri.tryParse(baseUrl.trim());
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
 
   /// 백엔드 요청 서명 헤더를 생성합니다(리플레이 방지 타임스탬프 + HMAC-SHA256).
   Map<String, String> buildSignedHeaders({

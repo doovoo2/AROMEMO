@@ -26,6 +26,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private var pendingLocationResult: MethodChannel.Result? = null
+    private var activeLocationSignal: CancellationSignal? = null
+
+    override fun onDestroy() {
+        activeLocationSignal?.cancel()
+        activeLocationSignal = null
+        pendingLocationResult = null
+        super.onDestroy()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -133,9 +141,14 @@ class MainActivity : FlutterActivity() {
                     else -> null
                 }
                 if (activeProvider != null) {
+                    activeLocationSignal?.cancel()
                     val signal = CancellationSignal()
+                    activeLocationSignal = signal
                     var replied = false
                     lm.getCurrentLocation(activeProvider, signal, mainExecutor) { loc ->
+                        if (activeLocationSignal === signal) {
+                            activeLocationSignal = null
+                        }
                         if (!replied) {
                             replied = true
                             if (loc != null) {
@@ -211,10 +224,18 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun sharePngBytes(bytes: ByteArray, filename: String, text: String): Boolean {
+        if (bytes.isEmpty() || bytes.size > 15 * 1024 * 1024) return false
         return try {
             val dir = File(cacheDir, "shared_cards").apply { mkdirs() }
-            val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val stem = filename
+                .removeSuffix(".png")
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+                .trim('_')
+                .take(64)
+                .ifEmpty { "fragrance_diary_card" }
+            val safeName = "$stem.png"
             val outFile = File(dir, safeName)
+            if (outFile.canonicalFile.parentFile != dir.canonicalFile) return false
             outFile.writeBytes(bytes)
             val uri = FileProvider.getUriForFile(
                 this,

@@ -51,6 +51,7 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   int? _jumpTo;
   int? _plannedTurns;
   bool _running = false;
+  int _epoch = 0;
 
   int get _other => _jumpTo ?? _shown + _dir;
   bool get _otherValid => _dir != 0 && _other >= 0 && _other < widget.itemCount;
@@ -63,7 +64,8 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
     final maxIdx = math.max(0, widget.itemCount - 1);
     final target = widget.index.clamp(0, maxIdx);
     if (widget.itemCount != oldWidget.itemCount) {
-      // 장 수가 바뀐 경우(기록 삭제·추가 등) 진행 중인 넘김을 안전하게 정리해 인덱스 범위를 지킵니다.
+      // 장 수가 바뀐 경우(기록 삭제·추가 등) 진행 중인 넘김을 안전하게 무효화해 인덱스 범위를 지킵니다.
+      _epoch++;
       _turn.stop();
       _turn.value = 0;
       _dir = 0;
@@ -90,9 +92,10 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   }
 
   Future<void> _runToGoal() async {
+    final epoch = _epoch;
     _running = true;
     _settling = true;
-    while (mounted && _goal != null && _goal != _shown) {
+    while (mounted && epoch == _epoch && _goal != null && _goal != _shown) {
       final int remaining = _goal! - _shown;
       final int dir = remaining < 0 ? -1 : 1;
       final int far = remaining.abs();
@@ -115,14 +118,15 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
         duration: Duration(milliseconds: isSingleTurn ? 400 : 230),
         curve: isSingleTurn ? Curves.easeOutCubic : Curves.easeInOutSine,
       );
-      if (!mounted) return;
+      if (!mounted || epoch != _epoch) return;
       setState(() {
-        _shown = next;
+        _shown = next.clamp(0, math.max(0, widget.itemCount - 1));
         _dir = 0;
         _jumpTo = null;
         _turn.value = 0;
       });
     }
+    if (epoch != _epoch) return;
     _goal = null;
     _plannedTurns = null;
     _running = false;
@@ -189,6 +193,7 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   }
 
   Future<void> _complete(double velocity) async {
+    final epoch = _epoch;
     _settling = true;
     HapticFeedback.selectionClick();
     if (!_reduceMotion) {
@@ -200,8 +205,8 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
         curve: Curves.easeOutCubic,
       );
     }
-    if (!mounted) return;
-    final next = _shown + _dir;
+    if (!mounted || epoch != _epoch) return;
+    final next = (_shown + _dir).clamp(0, math.max(0, widget.itemCount - 1)).toInt();
     setState(() {
       _shown = next;
       _dir = 0;
@@ -212,11 +217,12 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   }
 
   Future<void> _cancel() async {
+    final epoch = _epoch;
     _settling = true;
     if (!_reduceMotion) {
       await _turn.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
     }
-    if (!mounted) return;
+    if (!mounted || epoch != _epoch) return;
     setState(() {
       _dir = 0;
       _turn.value = 0;
@@ -228,9 +234,44 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final count = widget.itemCount;
+    final safeShown = count > 0 ? _shown.clamp(0, count - 1) : 0;
     Widget page(int i) => KeyedSubtree(
       key: ValueKey('page$i'),
       child: RepaintBoundary(child: _Paper(child: widget.itemBuilder(context, i))),
+    );
+
+    // 페이지 내용·뒷장·링 철은 애니메이션 바깥에서 1회만 생성해 60~120Hz 프레임마다
+    // 두 페이지 전체 위젯 트리가 재빌드되지 않게 합니다.
+    final shownPage = count > 0 ? page(safeShown) : null;
+    final otherPage = _otherValid ? page(_other) : null;
+    final behind = count - 1 - safeShown;
+    final behindEdges = [
+      for (var k = math.min(3, math.max(1, behind)); k >= 1; k--)
+        Positioned.fill(
+          left: 0,
+          top: k * 2.0,
+          right: -k * 3.0,
+          bottom: -k * 3.0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color.lerp(palette.paper, palette.paperLine, 0.25 + k * 0.12),
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(6),
+                right: Radius.circular(18),
+              ),
+              border: Border.all(color: palette.paperLine),
+            ),
+          ),
+        ),
+    ];
+    final rings = Positioned(
+      left: -6,
+      top: 0,
+      bottom: 0,
+      width: 22,
+      child: IgnorePointer(
+        child: RepaintBoundary(child: CustomPaint(painter: _RingsPainter(ink: palette.ink))),
+      ),
     );
 
     return LayoutBuilder(
@@ -239,9 +280,9 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
         return Semantics(
           container: true,
           label: tr(
-            '기록 다이어리 ${_shown + 1}/$count쪽',
-            'Diary page ${_shown + 1}/$count',
-            '記録ダイアリー ${_shown + 1}/$countページ',
+            '기록 다이어리 ${safeShown + 1}/$count쪽',
+            'Diary page ${safeShown + 1}/$count',
+            '記録ダイアリー ${safeShown + 1}/$countページ',
           ),
           onIncrease: _canTurn(1) ? () => turn(1) : null,
           onDecrease: _canTurn(-1) ? () => turn(-1) : null,
@@ -260,55 +301,24 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
               builder: (context, _) {
                 final t = _turn.value;
                 final layers = <Widget>[];
-                if (_dir == 1 && _otherValid) {
+                if (_dir == 1 && otherPage != null && shownPage != null) {
                   // 지금 장이 링을 축으로 들려 왼쪽으로 넘어가고, 아래에서 다음 장이 드러납니다.
                   layers
-                    ..add(page(_other))
+                    ..add(otherPage)
                     ..add(_CastShadow(lift: t))
-                    ..add(_TurningPage(angle: t * math.pi / 2, child: page(_shown)));
-                } else if (_dir == -1 && _otherValid) {
+                    ..add(_TurningPage(angle: t * math.pi / 2, child: shownPage));
+                } else if (_dir == -1 && otherPage != null && shownPage != null) {
                   // 지난 장이 링 쪽에서 내려와 지금 장을 덮습니다.
                   layers
-                    ..add(page(_shown))
+                    ..add(shownPage)
                     ..add(_CastShadow(lift: 1 - t))
-                    ..add(_TurningPage(angle: (1 - t) * math.pi / 2, child: page(_other)));
-                } else if (count > 0) {
-                  layers.add(page(_shown.clamp(0, count - 1)));
+                    ..add(_TurningPage(angle: (1 - t) * math.pi / 2, child: otherPage));
+                } else if (shownPage != null) {
+                  layers.add(shownPage);
                 }
-                final behind = count - 1 - _shown;
                 return Stack(
                   clipBehavior: Clip.none,
-                  children: [
-                    // 아래 깔린 남은 장들의 가장자리.
-                    for (var k = math.min(3, math.max(1, behind)); k >= 1; k--)
-                      Positioned.fill(
-                        left: 0,
-                        top: k * 2.0,
-                        right: -k * 3.0,
-                        bottom: -k * 3.0,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Color.lerp(palette.paper, palette.paperLine, 0.25 + k * 0.12),
-                            borderRadius: const BorderRadius.horizontal(
-                              left: Radius.circular(6),
-                              right: Radius.circular(18),
-                            ),
-                            border: Border.all(color: palette.paperLine),
-                          ),
-                        ),
-                      ),
-                    ...layers,
-                    // 링 철.
-                    Positioned(
-                      left: -6,
-                      top: 0,
-                      bottom: 0,
-                      width: 22,
-                      child: IgnorePointer(
-                        child: CustomPaint(painter: _RingsPainter(ink: palette.ink)),
-                      ),
-                    ),
-                  ],
+                  children: [...behindEdges, ...layers, rings],
                 );
               },
             ),

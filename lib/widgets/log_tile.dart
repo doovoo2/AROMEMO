@@ -50,13 +50,15 @@ class LogTile extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           formatTime(log.sprayedAt),
                           style: theme.textTheme.labelMedium?.copyWith(color: muted),
                         ),
-                        const SizedBox(width: 8),
                         OccasionBadge(occasion: log.occasion),
                       ],
                     ),
@@ -204,11 +206,20 @@ class LogTile extends ConsumerWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Image(
-                        image: photo,
+                        image: ResizeImage(
+                          photo,
+                          width: (58 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(64, 240),
+                        ),
                         width: 58,
                         height: 58,
                         fit: BoxFit.cover,
                         gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 58,
+                          height: 58,
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                          child: Icon(Icons.broken_image_outlined, size: 22, color: muted),
+                        ),
                       ),
                     ),
                   ),
@@ -248,7 +259,21 @@ void showSprayPhotoDialog(
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 420),
               child: InteractiveViewer(
-                child: Image(image: image, fit: BoxFit.contain, gaplessPlayback: true),
+                child: Image(
+                  image: image,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => SizedBox(
+                    height: 180,
+                    child: Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        size: 36,
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             Padding(

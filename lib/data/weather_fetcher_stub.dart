@@ -9,6 +9,17 @@ import 'weather_recommender.dart';
 
 const _nativeChannel = MethodChannel('com.fragrancediary/native');
 
+const _maxWeatherResponseBytes = 64 * 1024;
+
+Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
+  final chunks = <int>[];
+  await for (final chunk in res) {
+    if (chunks.length + chunk.length > _maxWeatherResponseBytes) return null;
+    chunks.addAll(chunk);
+  }
+  return utf8.decode(chunks);
+}
+
 /// 모바일/데스크톱(IO)용 실시간 위치(GPS) + Open-Meteo 날씨 조회.
 ///
 /// **위치 좌표는 기기에서 날씨 API(Open-Meteo)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
@@ -18,7 +29,8 @@ const _nativeChannel = MethodChannel('com.fragrancediary/native');
 /// - [manualCity]가 지정되면 해당 도시 좌표로 바로 조회합니다.
 /// - [manualCity]가 null이면 Android 네이티브 GPS(`ACCESS_COARSE_LOCATION`)를 조회하고,
 ///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다.
-Future<WeatherSnapshot> fetchCurrentLocationWeather({
+/// - 오프라인·HTTP 오류·파싱 실패 시 null을 반환해 기존 날씨/선택 도시를 덮어쓰지 않습니다.
+Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   WeatherCity? manualCity,
   bool isEnglish = false,
 }) async {
@@ -57,11 +69,12 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
     });
     final req = await client.getUrl(uri).timeout(const Duration(seconds: 4));
     final res = await req.close().timeout(const Duration(seconds: 4));
-    if (res.statusCode != 200) return WeatherSnapshot.seasonalFallback(now);
-    final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 5));
+    if (res.statusCode != 200) return null;
+    final body = await _readBoundedUtf8(res).timeout(const Duration(seconds: 5));
+    if (body == null) return null;
     final json = jsonDecode(body) as Map<String, dynamic>;
     final cur = (json['current'] as Map?)?.cast<String, dynamic>();
-    if (cur == null) return WeatherSnapshot.seasonalFallback(now);
+    if (cur == null) return null;
 
     var locationName = manualCity != null
         ? tr(manualCity.nameKo, manualCity.nameEn)
@@ -91,7 +104,7 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
       fetchedAt: now,
     );
   } catch (_) {
-    return WeatherSnapshot.seasonalFallback(now);
+    return null;
   } finally {
     client.close(force: true);
   }

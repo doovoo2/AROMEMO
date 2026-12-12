@@ -42,6 +42,12 @@ abstract class DiaryStore {
 
   /// 아직 쓰는 중인 저장이 끝날 때까지 기다립니다.
   Future<void> flush();
+
+  /// 뒤에서 쓰다가 난 마지막 오류(없으면 null).
+  Object? get lastWriteError => null;
+
+  /// 마지막 쓰기 오류 기록을 지웁니다.
+  void clearLastWriteError() {}
 }
 
 /// 저장된 JSON 목록을 항목별로 읽습니다.
@@ -224,6 +230,12 @@ class PrefsDiaryStore implements DiaryStore {
 
   @override
   Future<void> flush() async {}
+
+  @override
+  Object? get lastWriteError => null;
+
+  @override
+  void clearLastWriteError() {}
 }
 
 /// 병 설정 JSON(향수 id → 설정)을 읽습니다.

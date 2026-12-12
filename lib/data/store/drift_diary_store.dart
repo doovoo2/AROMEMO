@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bottle_supply.dart';
@@ -41,7 +41,11 @@ class DriftDiaryStore implements DiaryStore {
   Future<void> _pending = Future.value();
 
   /// 뒤에서 쓰다가 난 마지막 오류(없으면 null). 테스트와 진단용.
+  @override
   Object? lastWriteError;
+
+  @override
+  void clearLastWriteError() => lastWriteError = null;
 
   /// 저장소를 엽니다. [legacyPrefs]를 주면 예전 저장본을 한 번 옮기고 그 자리를 비웁니다.
   static Future<DriftDiaryStore> open({
@@ -132,37 +136,146 @@ class DriftDiaryStore implements DiaryStore {
     }
   }
 
-  /// 옮긴 뒤에도 예전 자리에 기록이 남아 있으면(저장소를 열지 못해 예전 방식으로 쓴 날이 있었던 경우)
-  /// 없는 기록만 받아들이고 그 자리를 비웁니다.
+  /// 옮긴 뒤에도 예전 자리에 기록·향수·조합·설정이 남아 있으면(저장소를 열지 못해 예전 방식으로 쓴 날이 있었던 경우)
+  /// 없는 항목만 받아들이고 그 자리를 비웁니다.
   Future<void> _absorbStragglers(SharedPreferences prefs, PrefsDiaryStore legacy) async {
-    if (prefs.getString(PrefsDiaryStore.logsKey) == null) return;
-    final have = {
-      for (final row in await (_db.selectOnly(_db.logRows)..addColumns([_db.logRows.id])).get())
-        row.read(_db.logRows.id),
-    };
-    final rows = <LogRowsCompanion>[];
-    for (final l in legacy.readLogs()) {
-      if (have.contains(l.id)) continue;
-      final photo = l.photoBase64;
-      rows.add(_logRow(l, photo == null ? null : await _writePhoto('log', l.id, photo)));
-    }
-    await _db.batch((b) => b.insertAllOnConflictUpdate(_db.logRows, rows));
-    for (final key in prefs.getKeys().toList()) {
-      if (key == PrefsDiaryStore.logsKey || key.startsWith(PrefsDiaryStore.photoKeyPrefix)) {
-        await prefs.remove(key);
+    final ownedKeys = [
+      for (final k in prefs.getKeys())
+        if (PrefsDiaryStore.ownsKey(k)) k,
+    ];
+    if (ownedKeys.isEmpty) return;
+
+    final logRows = <LogRowsCompanion>[];
+    if (prefs.getString(PrefsDiaryStore.logsKey) != null) {
+      final haveLogs = {
+        for (final row in await (_db.selectOnly(_db.logRows)..addColumns([_db.logRows.id])).get())
+          row.read(_db.logRows.id),
+      };
+      for (final l in legacy.readLogs()) {
+        if (haveLogs.contains(l.id)) continue;
+        final photo = l.photoBase64;
+        logRows.add(_logRow(l, photo == null ? null : await _writePhoto('log', l.id, photo)));
       }
+    }
+
+    final perfumeRows = <PerfumeRowsCompanion>[];
+    if (prefs.getString(PrefsDiaryStore.customPerfumesKey) != null ||
+        prefs.getString(PrefsDiaryStore.archivedPerfumesKey) != null) {
+      final existing = await _db.select(_db.perfumeRows).get();
+      final haveIds = {for (final r in existing) r.id};
+      var nextPos = existing.isEmpty
+          ? 0
+          : existing.map((r) => r.position).reduce((a, b) => a > b ? a : b) + 1;
+      for (final archived in const [false, true]) {
+        for (final p in legacy.readPerfumes(archived: archived)) {
+          if (haveIds.add(p.id)) {
+            perfumeRows.add(
+              PerfumeRowsCompanion.insert(
+                id: p.id,
+                archived: archived,
+                position: nextPos++,
+                body: jsonEncode(p.toJson()),
+              ),
+            );
+          }
+        }
+      }
+    }
+
+    final comboRows = <ComboRowsCompanion>[];
+    if (prefs.getString(PrefsDiaryStore.combosKey) != null) {
+      final existing = await _db.select(_db.comboRows).get();
+      final haveIds = {for (final r in existing) r.id};
+      var nextPos = existing.isEmpty
+          ? 0
+          : existing.map((r) => r.position).reduce((a, b) => a > b ? a : b) + 1;
+      for (final c in legacy.readCombos()) {
+        if (haveIds.add(c.id)) {
+          comboRows.add(
+            ComboRowsCompanion.insert(id: c.id, position: nextPos++, body: jsonEncode(c.toJson())),
+          );
+        }
+      }
+    }
+
+    final legacyCollection = legacy.readCollection();
+    final shouldImportCollection =
+        legacyCollection != null && await _meta(_collectionSetKey) == null;
+
+    final bottleRows = <BottleRowsCompanion>[];
+    if (prefs.getString(PrefsDiaryStore.bottleSettingsKey) != null) {
+      final haveIds = {
+        for (final r in await _db.select(_db.bottleRows).get()) r.perfumeId,
+      };
+      for (final e in legacy.readBottleSettings().entries) {
+        if (haveIds.add(e.key)) {
+          bottleRows.add(
+            BottleRowsCompanion.insert(perfumeId: e.key, body: jsonEncode(e.value.toJson())),
+          );
+        }
+      }
+    }
+
+    final perfumePhotoRows = <PerfumePhotoRowsCompanion>[];
+    if (prefs.getString(PrefsDiaryStore.perfumePhotosKey) != null) {
+      final haveIds = {
+        for (final r in await _db.select(_db.perfumePhotoRows).get()) r.perfumeId,
+      };
+      for (final e in legacy.readPerfumePhotos().entries) {
+        if (!haveIds.add(e.key)) continue;
+        final name = await _writePhoto('bottle', e.key, e.value);
+        if (name != null) {
+          perfumePhotoRows.add(PerfumePhotoRowsCompanion.insert(perfumeId: e.key, file: name));
+        }
+      }
+    }
+
+    await _db.transaction(() async {
+      await _db.batch((b) {
+        if (logRows.isNotEmpty) b.insertAllOnConflictUpdate(_db.logRows, logRows);
+        if (perfumeRows.isNotEmpty) b.insertAllOnConflictUpdate(_db.perfumeRows, perfumeRows);
+        if (comboRows.isNotEmpty) b.insertAllOnConflictUpdate(_db.comboRows, comboRows);
+        if (shouldImportCollection) {
+          b.insertAllOnConflictUpdate(_db.collectionRows, _collectionRowsOf(legacyCollection));
+        }
+        if (bottleRows.isNotEmpty) b.insertAllOnConflictUpdate(_db.bottleRows, bottleRows);
+        if (perfumePhotoRows.isNotEmpty) {
+          b.insertAllOnConflictUpdate(_db.perfumePhotoRows, perfumePhotoRows);
+        }
+      });
+      if (shouldImportCollection) await _setMeta(_collectionSetKey, '1');
+    });
+
+    for (final key in ownedKeys) {
+      await prefs.remove(key);
     }
   }
 
   // ── 읽기 ──────────────────────────────────────────────────────────────────
 
   Future<void> _load() async {
+    final (
+      logRowList,
+      perfumeRows,
+      comboRows,
+      collectionSetMeta,
+      bottleRows,
+      perfumePhotoRows,
+    ) = await (
+      _db.select(_db.logRows).get(),
+      (_db.select(_db.perfumeRows)..orderBy([(t) => OrderingTerm(expression: t.position)])).get(),
+      (_db.select(_db.comboRows)..orderBy([(t) => OrderingTerm(expression: t.position)])).get(),
+      _meta(_collectionSetKey),
+      _db.select(_db.bottleRows).get(),
+      _db.select(_db.perfumePhotoRows).get(),
+    ).wait;
+
     final logs = <SprayLog>[];
-    for (final row in await _db.select(_db.logRows).get()) {
+    for (final row in logRowList) {
       try {
         final log = SprayLog.fromJson(Map<String, dynamic>.from(jsonDecode(row.body) as Map));
         final name = row.photoFile;
-        final file = name == null ? null : _file(name);
+        final file = name == null ? null : _safeFile(name);
         final hasFile = file != null && file.existsSync();
         _logPhotoNames[row.id] = hasFile ? name : null;
         logs.add(hasFile ? log.withPhotoFile(file.path) : log);
@@ -174,9 +287,6 @@ class DriftDiaryStore implements DiaryStore {
 
     final perfumes = <Perfume>[];
     final archived = <Perfume>[];
-    final perfumeRows = await (_db.select(
-      _db.perfumeRows,
-    )..orderBy([(t) => OrderingTerm(expression: t.position)])).get();
     for (final row in perfumeRows) {
       try {
         final p = Perfume.fromJson(Map<String, dynamic>.from(jsonDecode(row.body) as Map));
@@ -187,9 +297,6 @@ class DriftDiaryStore implements DiaryStore {
     _archived = archived;
 
     final combos = <LayeringCombo>[];
-    final comboRows = await (_db.select(
-      _db.comboRows,
-    )..orderBy([(t) => OrderingTerm(expression: t.position)])).get();
     for (final row in comboRows) {
       try {
         combos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(jsonDecode(row.body) as Map)));
@@ -197,7 +304,7 @@ class DriftDiaryStore implements DiaryStore {
     }
     _combos = combos;
 
-    if (await _meta(_collectionSetKey) != null) {
+    if (collectionSetMeta != null) {
       final rows = await (_db.select(
         _db.collectionRows,
       )..orderBy([(t) => OrderingTerm(expression: t.position)])).get();
@@ -205,7 +312,7 @@ class DriftDiaryStore implements DiaryStore {
     }
 
     final bottles = <String, BottleSetting>{};
-    for (final row in await _db.select(_db.bottleRows).get()) {
+    for (final row in bottleRows) {
       try {
         bottles[row.perfumeId] = BottleSetting.fromJson(
           Map<String, dynamic>.from(jsonDecode(row.body) as Map),
@@ -215,9 +322,9 @@ class DriftDiaryStore implements DiaryStore {
     _bottles = bottles;
 
     final photos = <String, String>{};
-    for (final row in await _db.select(_db.perfumePhotoRows).get()) {
-      final file = _file(row.file);
-      if (!file.existsSync()) continue;
+    for (final row in perfumePhotoRows) {
+      final file = _safeFile(row.file);
+      if (file == null || !file.existsSync()) continue;
       try {
         photos[row.perfumeId] = base64Encode(await file.readAsBytes());
         _perfumePhotoNames[row.perfumeId] = row.file;
@@ -239,8 +346,13 @@ class DriftDiaryStore implements DiaryStore {
         out.add(l);
         continue;
       }
+      final file = _safeFile(_nameOf(path));
+      if (file == null) {
+        out.add(l);
+        continue;
+      }
       try {
-        out.add(l.withPhoto(base64Encode(await File(path).readAsBytes())));
+        out.add(l.withPhoto(base64Encode(await file.readAsBytes())));
       } catch (_) {
         out.add(l);
       }
@@ -268,7 +380,7 @@ class DriftDiaryStore implements DiaryStore {
   void _enqueue(Future<void> Function() op) {
     _pending = _pending.then((_) => op()).catchError((Object e, StackTrace st) {
       lastWriteError = e;
-      debugPrint('DriftDiaryStore 저장 실패: $e\n$st');
+      if (kDebugMode) debugPrint('DriftDiaryStore 저장 실패: $e\n$st');
     });
   }
 
@@ -298,7 +410,8 @@ class DriftDiaryStore implements DiaryStore {
         if (l.photoBase64 case final photo?) {
           name = await _writePhoto('log', l.id, photo);
         } else if (l.photoFile case final path?) {
-          name = _nameOf(path);
+          final candidate = _nameOf(path);
+          name = _safePhotoFileName.hasMatch(candidate) ? candidate : null;
         }
         if (old != null && old != name) stale.add(old);
         _logPhotoNames[l.id] = name;
@@ -460,24 +573,38 @@ class DriftDiaryStore implements DiaryStore {
 
   // ── 사진 파일 ─────────────────────────────────────────────────────────────
 
-  File _file(String name) => File('${_photoDir.path}${Platform.pathSeparator}$name');
+  static final _safePhotoFileName = RegExp(r'^[A-Za-z0-9_-]+\.img$');
+  static const int _maxPhotoBytes = 1024 * 1024; // 1 MB
+
+  /// 사진 폴더 안의 안전한 평면 파일 이름(`*.img`)만 허용합니다(경로 이탈 방지).
+  File? _safeFile(String name) {
+    if (!_safePhotoFileName.hasMatch(name)) return null;
+    final candidate = File('${_photoDir.path}${Platform.pathSeparator}$name');
+    final root = _photoDir.absolute.path;
+    final abs = candidate.absolute.path;
+    final prefix = root.endsWith(Platform.pathSeparator) ? root : '$root${Platform.pathSeparator}';
+    if (!abs.startsWith(prefix)) return null;
+    return candidate;
+  }
 
   static String _nameOf(String path) => path.substring(path.lastIndexOf(RegExp(r'[\\/]')) + 1);
 
-  /// 사진을 파일로 쓰고 이름을 돌려줍니다. 읽을 수 없는 사진이면 null.
+  /// 사진을 파일로 쓰고 이름을 돌려줍니다. 읽을 수 없는 사진이거나 너무 크면 null.
   /// 이름에 내용 해시를 넣어, 같은 기록의 사진이 바뀌면 파일 이름도 바뀝니다(이미지 캐시가 헷갈리지 않게).
   Future<String?> _writePhoto(String kind, String id, String base64Photo) async {
+    if (base64Photo.length > SprayLog.maxPhotoBase64Chars) return null;
     Uint8List bytes;
     try {
       bytes = base64Decode(base64Photo);
     } catch (_) {
       return null;
     }
-    if (bytes.isEmpty) return null;
+    if (bytes.isEmpty || bytes.length > _maxPhotoBytes) return null;
     final safeId = id.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
     final short = safeId.length > 48 ? safeId.substring(0, 48) : safeId;
     final name = '${kind}_${short}_${_hash(utf8.encode(id))}_${_hash(bytes)}.img';
-    final file = _file(name);
+    final file = _safeFile(name);
+    if (file == null) return null;
     if (!file.existsSync() || file.lengthSync() != bytes.length) {
       await file.writeAsBytes(bytes, flush: true);
     }
@@ -486,8 +613,8 @@ class DriftDiaryStore implements DiaryStore {
 
   Future<void> _deleteQuietly(String name) async {
     try {
-      final file = _file(name);
-      if (file.existsSync()) await file.delete();
+      final file = _safeFile(name);
+      if (file != null && file.existsSync()) await file.delete();
     } catch (_) {}
   }
 

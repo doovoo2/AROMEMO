@@ -99,11 +99,12 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: pad.top + 344,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: pad.top + 344),
                       child: Padding(
-                        padding: EdgeInsets.only(top: pad.top + 40),
+                        padding: EdgeInsets.fromLTRB(0, pad.top + 40, 0, 12),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             bottle,
                             const SizedBox(height: 10),
@@ -802,7 +803,10 @@ class _CustomActions extends ConsumerWidget {
   final Perfume perfume;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final logCount = ref.read(logsProvider).where((l) => l.perfumeId == perfume.id).length;
+    final logCount = ref
+        .read(logsProvider)
+        .where((l) => l.allPerfumeIds.contains(perfume.id))
+        .length;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -848,7 +852,11 @@ class _CustomActions extends ConsumerWidget {
   void _restore(BuildContext context, WidgetRef ref) {
     ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
     ref.read(customPerfumesProvider.notifier).add(perfume);
-    ref.read(collectionProvider.notifier).add(perfume.id);
+    final pro = ref.read(proProvider);
+    final owned = ref.read(collectionProvider);
+    if (pro.canAddToCollection(owned, perfume.id)) {
+      ref.read(collectionProvider.notifier).add(perfume.id);
+    }
     showAppToast(context, tr('향수 목록에 다시 넣었어요', 'Put back in the perfume list'));
   }
 

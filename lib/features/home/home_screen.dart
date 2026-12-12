@@ -701,8 +701,8 @@ Future<void> _showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
       final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
       void pick(WeatherCity? city) {
+        // select(city)가 weatherProvider를 재빌드하며 microtask로 1회 refresh()를 수행합니다.
         ref.read(weatherCityProvider.notifier).select(city);
-        ref.read(weatherProvider.notifier).refresh();
         Navigator.of(sheetCtx).pop();
       }
 

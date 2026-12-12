@@ -31,8 +31,10 @@ class BottleArt extends StatelessWidget {
 
   static String _monogram(String brand) {
     final words = brand.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-    return brand.substring(0, math.min(2, brand.length)).toUpperCase();
+    if (words.length >= 2) {
+      return (words[0].characters.first + words[1].characters.first).toUpperCase();
+    }
+    return brand.characters.take(2).toString().toUpperCase();
   }
 }
 
@@ -167,7 +169,11 @@ class _BottlePainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, label.center - Offset(tp.width / 2, tp.height / 2));
+    try {
+      tp.paint(canvas, label.center - Offset(tp.width / 2, tp.height / 2));
+    } finally {
+      tp.dispose();
+    }
   }
 
   @override

@@ -2,15 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:math' as math;
 
+import '../core/i18n.dart';
 import 'weather_cities.dart';
 import 'weather_recommender.dart';
+
+const _maxWeatherResponseChars = 64 * 1024;
 
 @JS('fetch')
 external JSPromise<JSObject> _jsFetch(JSString url);
 
 /// 웹 브라우저용 위치(GPS) + 수동 도시 선택 + Open-Meteo 실시간 날씨 조회.
-Future<WeatherSnapshot> fetchCurrentLocationWeather({
+///
+/// 개인위치정보 보호 원칙에 따라 반올림한 좌표(~1km)는 날씨 API(`api.open-meteo.com`)로만
+/// 전송하며, 지명 표시는 외부 역지오코딩 서비스 대신 내장 도시 목록 근접 매칭을 사용합니다.
+Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   WeatherCity? manualCity,
   bool isEnglish = false,
 }) async {
@@ -37,36 +44,20 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
         '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m'
         '&timezone=auto';
     final weatherText = await _fetchText(weatherUrl).timeout(const Duration(seconds: 6));
-    if (weatherText == null) return WeatherSnapshot.seasonalFallback(now);
+    if (weatherText == null) return null;
     final json = jsonDecode(weatherText) as Map<String, dynamic>;
     final cur = (json['current'] as Map?)?.cast<String, dynamic>();
-    if (cur == null) return WeatherSnapshot.seasonalFallback(now);
+    if (cur == null) return null;
 
     var locationName = manualCity != null
-        ? (isEnglish ? manualCity.nameEn : manualCity.nameKo)
-        : (gotGps ? (isEnglish ? 'My location' : '내 위치') : (isEnglish ? 'Seoul' : '서울'));
+        ? tr(manualCity.nameKo, manualCity.nameEn)
+        : (gotGps ? tr('내 위치', 'My location', '現在地') : tr('서울', 'Seoul', 'ソウル'));
 
     if (gotGps) {
-      try {
-        final geoUrl =
-            'https://api.bigdatacloud.net/data/reverse-geocode-client'
-            '?latitude=${lat.toStringAsFixed(2)}&longitude=${lon.toStringAsFixed(2)}'
-            '&localityLanguage=${isEnglish ? 'en' : 'ko'}';
-        final geoText = await _fetchText(geoUrl).timeout(const Duration(seconds: 4));
-        if (geoText != null) {
-          final g = jsonDecode(geoText) as Map<String, dynamic>;
-          final locality = (g['locality'] as String?)?.trim() ?? '';
-          final city = (g['city'] as String?)?.trim() ?? '';
-          final sub = (g['principalSubdivision'] as String?)?.trim() ?? '';
-          if (locality.isNotEmpty) {
-            locationName = locality;
-          } else if (city.isNotEmpty) {
-            locationName = city;
-          } else if (sub.isNotEmpty) {
-            locationName = sub;
-          }
-        }
-      } catch (_) {}
+      final nearest = _nearestKnownCity(lat, lon);
+      if (nearest != null) {
+        locationName = tr(nearest.nameKo, nearest.nameEn);
+      }
     }
 
     return WeatherSnapshot(
@@ -79,8 +70,25 @@ Future<WeatherSnapshot> fetchCurrentLocationWeather({
       fetchedAt: now,
     );
   } catch (_) {
-    return WeatherSnapshot.seasonalFallback(now);
+    return null;
   }
+}
+
+/// 외부 역지오코딩 API 호출 없이 반경 ~80km 이내 대표 도시 이름을 단말기 내에서 찾습니다.
+WeatherCity? _nearestKnownCity(double lat, double lon) {
+  WeatherCity? best;
+  var bestDistSq = double.infinity;
+  for (final city in WeatherCity.all) {
+    final dLat = city.lat - lat;
+    final dLon = (city.lon - lon) * math.cos(lat * math.pi / 180.0);
+    final distSq = dLat * dLat + dLon * dLon;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      best = city;
+    }
+  }
+  // 위도 1도 ≈ 111km → 0.72도 ≈ 80km 이내일 때만 도시명 사용
+  return bestDistSq <= 0.72 * 0.72 ? best : null;
 }
 
 Future<(double, double)?> _getBrowserPosition() {
@@ -124,5 +132,7 @@ Future<String?> _fetchText(String url) async {
   final ok = (res['ok'] as JSBoolean?)?.toDart ?? false;
   if (!ok) return null;
   final textPromise = res.callMethod<JSPromise<JSString>>('text'.toJS);
-  return (await textPromise.toDart).toDart;
+  final body = (await textPromise.toDart).toDart;
+  if (body.length > _maxWeatherResponseChars) return null;
+  return body;
 }

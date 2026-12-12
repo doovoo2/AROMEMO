@@ -176,7 +176,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(22),
-                          child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover),
+                          child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 234),
                         ),
                       ),
                     ),

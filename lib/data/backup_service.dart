@@ -32,6 +32,12 @@ class DiaryBackupData {
 
   static const String schemaTag = 'fragrance_diary_backup';
   static const int currentVersion = 1;
+  static const int maxRawChars = 15 * 1024 * 1024;
+  static const int maxLogs = 10000;
+  static const int maxCollection = 2000;
+  static const int maxCustomPerfumes = 500;
+  static const int maxPerfumePhotos = 500;
+  static const int maxCombos = 30;
 
   /// 사진까지 담은 백업인지. 사진을 뺀 백업을 복원할 때는 기기에 있던 사진을 지우지 않습니다.
   /// (이 값이 없던 예전 백업은 늘 사진을 담았으므로 true로 읽습니다.)
@@ -69,7 +75,7 @@ class DiaryBackupData {
     List<SprayLog> logs,
     DateTime? now,
   ) {
-    final collection = store.readCollection() ?? const <String>{};
+    final collection = store.readCollection() ?? CollectionController.defaults.toSet();
     final bottleSettings = store.readBottleSettings();
     final customPerfumes = store.readPerfumes(archived: false);
     final archivedPerfumes = store.readPerfumes(archived: true);
@@ -131,6 +137,11 @@ class DiaryBackupData {
     if (trimmed.isEmpty) {
       throw FormatException(tr('백업 텍스트가 비어 있어요.', 'The backup text is empty.'));
     }
+    if (trimmed.length > maxRawChars) {
+      throw FormatException(
+        tr('백업 데이터가 너무 커서 불러올 수 없어요.', 'The backup data is too large to import.'),
+      );
+    }
     final Object? decoded;
     try {
       decoded = jsonDecode(trimmed);
@@ -152,7 +163,11 @@ class DiaryBackupData {
 
     final logs = <SprayLog>[];
     if (decoded['logs'] is List) {
-      for (final e in decoded['logs'] as List) {
+      final rawLogs = decoded['logs'] as List;
+      if (rawLogs.length > maxLogs) {
+        throw FormatException(tr('백업 기록 수가 허용 한도를 넘었어요.', 'Backup log count exceeds the limit.'));
+      }
+      for (final e in rawLogs) {
         if (e is Map) {
           try {
             logs.add(SprayLog.fromJson(Map<String, dynamic>.from(e)));
@@ -163,7 +178,13 @@ class DiaryBackupData {
 
     final collection = <String>{};
     if (decoded['collection'] is List) {
-      for (final e in decoded['collection'] as List) {
+      final rawCol = decoded['collection'] as List;
+      if (rawCol.length > maxCollection) {
+        throw FormatException(
+          tr('백업 컬렉션 수가 허용 한도를 넘었어요.', 'Backup collection size exceeds the limit.'),
+        );
+      }
+      for (final e in rawCol) {
         if (e is String && e.isNotEmpty) collection.add(e);
       }
     }
@@ -171,6 +192,7 @@ class DiaryBackupData {
     final bottleSettings = <String, BottleSetting>{};
     if (decoded['bottle_settings'] is Map) {
       for (final e in (decoded['bottle_settings'] as Map).entries) {
+        if (bottleSettings.length >= maxCollection) break;
         if (e.value is Map) {
           try {
             bottleSettings['${e.key}'] = BottleSetting.fromJson(
@@ -184,6 +206,7 @@ class DiaryBackupData {
     final customPerfumes = <Perfume>[];
     if (decoded['custom_perfumes'] is List) {
       for (final e in decoded['custom_perfumes'] as List) {
+        if (customPerfumes.length >= maxCustomPerfumes) break;
         if (e is Map) {
           try {
             customPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(e)));
@@ -195,6 +218,7 @@ class DiaryBackupData {
     final archivedPerfumes = <Perfume>[];
     if (decoded['archived_perfumes'] is List) {
       for (final e in decoded['archived_perfumes'] as List) {
+        if (archivedPerfumes.length >= maxCustomPerfumes) break;
         if (e is Map) {
           try {
             archivedPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(e)));
@@ -206,7 +230,9 @@ class DiaryBackupData {
     final perfumePhotos = <String, String>{};
     if (decoded['perfume_photos'] is Map) {
       for (final e in (decoded['perfume_photos'] as Map).entries) {
-        if (e.value case final String v when v.isNotEmpty) {
+        if (perfumePhotos.length >= maxPerfumePhotos) break;
+        if (e.value case final String v
+            when v.isNotEmpty && v.length <= SprayLog.maxPhotoBase64Chars) {
           perfumePhotos['${e.key}'] = v;
         }
       }
@@ -215,6 +241,7 @@ class DiaryBackupData {
     final layeringCombos = <LayeringCombo>[];
     if (decoded['layering_combos'] is List) {
       for (final e in decoded['layering_combos'] as List) {
+        if (layeringCombos.length >= maxCombos) break;
         if (e is Map) {
           try {
             layeringCombos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(e)));
@@ -256,6 +283,7 @@ class DiaryBackupData {
   /// 검증된 백업 데이터를 [store]에 기록합니다(아바타·컬러 프리셋은 [prefs]).
   /// 사진을 뺀 백업([photosIncluded]가 false)이면 기기에 있던 기록 사진·내 병 사진은 그대로 둡니다.
   Future<void> restoreTo(DiaryStore store, SharedPreferences prefs) async {
+    store.clearLastWriteError();
     // 1) 기록 + 사진
     var restored = logs;
     if (!photosIncluded) {
@@ -280,6 +308,9 @@ class DiaryBackupData {
     if (photosIncluded) store.writePerfumePhotos(perfumePhotos);
     store.writeCombos(layeringCombos);
     await store.flush();
+    if (store.lastWriteError != null) {
+      throw StateError('Failed to persist restored diary data: ${store.lastWriteError}');
+    }
 
     // 3) 아바타·컬러 프리셋
     if (avatar != null) {

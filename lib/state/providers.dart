@@ -187,10 +187,8 @@ const diaryTwoMonthSeededKey = 'diary_samples_two_month_v1';
 
 /// 두 달치(약 9주, 주차별 2건) 확장 예시 다이어리 14건(기본 4건과 합쳐 총 18건).
 List<SprayLog> twoMonthExtraSampleLogs(DateTime now) {
-  DateTime at(int daysAgo, int hour, int minute) {
-    final d = now.subtract(Duration(days: daysAgo));
-    return DateTime(d.year, d.month, d.day, hour, minute);
-  }
+  DateTime at(int daysAgo, int hour, int minute) =>
+      DateTime(now.year, now.month, now.day - daysAgo, hour, minute);
 
   return [
     // 2주 전 (2건)
@@ -510,14 +508,16 @@ final archivedPerfumesProvider = NotifierProvider<ArchivedPerfumesController, Li
   ArchivedPerfumesController.new,
 );
 
-/// 직접 등록 향수 지우기: 그 향수로 남긴 기록이 있으면 보관함으로 옮기고, 없으면 완전히 지웁니다.
-/// 보관했으면 true. [read]에는 `ref.read`(위젯) 또는 `container.read`(테스트)를 넘깁니다.
+/// 직접 등록 향수 지우기: 그 향수로 남긴 기록이나 저장된 레이어링 조합이 있으면 보관함으로 옮기고,
+/// 없으면 완전히 지웁니다. 보관했으면 true. [read]에는 `ref.read`(위젯) 또는 `container.read`(테스트)를 넘깁니다.
 bool deleteCustomPerfume(T Function<T>(ProviderListenable<T> provider) read, Perfume perfume) {
   final hasLogs = read(logsProvider).any((l) => l.allPerfumeIds.contains(perfume.id));
+  final hasCombos = read(layeringCombosProvider).any((c) => c.perfumeIds.contains(perfume.id));
+  final keepArchived = hasLogs || hasCombos;
   read(collectionProvider.notifier).remove(perfume.id);
   read(customPerfumesProvider.notifier).remove(perfume.id);
-  if (hasLogs) read(archivedPerfumesProvider.notifier).add(perfume);
-  return hasLogs;
+  if (keepArchived) read(archivedPerfumesProvider.notifier).add(perfume);
+  return keepArchived;
 }
 
 /// 앱에서 고를 수 있는 전체 향수 = 샘플 카탈로그 + 직접 등록한 향수.
@@ -535,7 +535,7 @@ final catalogByIdProvider = Provider<Map<String, Perfume>>(
 
 /// 내 컬렉션(보유 향수 id).
 class CollectionController extends Notifier<Set<String>> {
-  static const _defaults = [
+  static const defaults = [
     'mfk_br540_extrait',
     'dior_miss_dior_parfum',
     'byredo_blanche',
@@ -544,7 +544,7 @@ class CollectionController extends Notifier<Set<String>> {
   ];
 
   @override
-  Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? _defaults.toSet();
+  Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? defaults.toSet();
 
   /// 추가되면 true, 빠지면 false.
   bool toggle(String id) {
@@ -594,9 +594,11 @@ final bottleSettingsProvider =
       BottleSettingsController.new,
     );
 
-/// 향수 한 병의 남은 횟수와 소진 예상(기록이 바뀌면 다시 셉니다).
-final bottleSupplyProvider = Provider.family<BottleSupply, String>((ref, perfumeId) {
-  final setting = ref.watch(bottleSettingsProvider)[perfumeId] ?? const BottleSetting();
+/// 향수 한 병의 남은 횟수와 소진 예상(해당 향수 병 설정·기록이 바뀌면 다시 셉니다).
+final bottleSupplyProvider = Provider.autoDispose.family<BottleSupply, String>((ref, perfumeId) {
+  final setting = ref.watch(
+    bottleSettingsProvider.select((m) => m[perfumeId] ?? const BottleSetting()),
+  );
   return bottleSupplyFor(perfumeId, ref.watch(logsProvider), setting, DateTime.now());
 });
 

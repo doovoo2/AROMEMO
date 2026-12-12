@@ -89,6 +89,8 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
     return 0.12 + 0.88 * Curves.easeOut.transform(settle);
   }
 
+  late final Listenable _repaint = Listenable.merge([_pulse, _blink]);
+
   @override
   void dispose() {
     _pulse.dispose();
@@ -108,8 +110,7 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
       for (var i = 0; i < widget.guide.spots.length; i++)
         if (widget.guide.spots[i].isExtra) (index: i, spot: widget.guide.spots[i]),
     ];
-    // 신체 그림은 펄스 애니메이션 밖에서 한 번만 만들어 둡니다. 그래야 매 프레임에는
-    // 동그라미 표시만 다시 그리고, 아바타(이미지 겹·페이드 마스크)는 다시 만들거나 그리지 않습니다.
+    // 신체 그림은 별도 RepaintBoundary에 두어 마커 펄스 프레임마다 다시 그리지 않게 합니다.
     Widget figure(BodyView view) => RepaintBoundary(
       child: AvatarView(
         avatar: widget.avatar,
@@ -140,53 +141,50 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
       child: Stack(
         children: [
           Positioned.fill(
-            // 펄스가 도는 동안 상세 화면 전체가 아니라 이 도식만 다시 그리도록 경계를 둡니다.
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_pulse, _blink]),
-                builder: (context, _) {
-                  final pulse = reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value);
-                  final blink = reduceMotion ? 1.0 : _blinkIntensity;
-                  if (dual) {
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: _FigurePane(
-                            avatar: widget.avatar,
-                            figure: frontFigure!,
-                            view: BodyView.front,
-                            badge: tr('앞모습', 'Front'),
-                            guide: widget.guide,
-                            accent: widget.accent,
-                            focusedSpotIndex: widget.focusedSpotIndex,
-                            pulse: pulse,
-                            blink: blink,
-                            showCallouts: false,
-                          ),
+            // 펄스·점멸 애니메이션이 CustomPainter repaint 리스너로만 동작해 위젯 트리 재빌드가 0회입니다.
+            child: dual
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: _FigurePane(
+                          avatar: widget.avatar,
+                          figure: frontFigure!,
+                          view: BodyView.front,
+                          badge: tr('앞모습', 'Front'),
+                          guide: widget.guide,
+                          accent: widget.accent,
+                          focusedSpotIndex: widget.focusedSpotIndex,
+                          repaint: _repaint,
+                          pulseValue: () =>
+                              reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
+                          blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
+                          showCallouts: false,
                         ),
-                        Container(
-                          width: 1,
-                          margin: const EdgeInsets.symmetric(vertical: 20),
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                      ),
+                      Container(
+                        width: 1,
+                        margin: const EdgeInsets.symmetric(vertical: 20),
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                      ),
+                      Expanded(
+                        child: _FigurePane(
+                          avatar: widget.avatar,
+                          figure: backFigure!,
+                          view: BodyView.back,
+                          badge: tr('뒷모습', 'Back'),
+                          guide: widget.guide,
+                          accent: widget.accent,
+                          focusedSpotIndex: widget.focusedSpotIndex,
+                          repaint: _repaint,
+                          pulseValue: () =>
+                              reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
+                          blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
+                          showCallouts: false,
                         ),
-                        Expanded(
-                          child: _FigurePane(
-                            avatar: widget.avatar,
-                            figure: backFigure!,
-                            view: BodyView.back,
-                            badge: tr('뒷모습', 'Back'),
-                            guide: widget.guide,
-                            accent: widget.accent,
-                            focusedSpotIndex: widget.focusedSpotIndex,
-                            pulse: pulse,
-                            blink: blink,
-                            showCallouts: false,
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  return _FigurePane(
+                      ),
+                    ],
+                  )
+                : _FigurePane(
                     avatar: widget.avatar,
                     figure: (showFront ? frontFigure : backFigure)!,
                     view: showFront ? BodyView.front : BodyView.back,
@@ -194,13 +192,12 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
                     guide: widget.guide,
                     accent: widget.accent,
                     focusedSpotIndex: widget.focusedSpotIndex,
-                    pulse: pulse,
-                    blink: blink,
+                    repaint: _repaint,
+                    pulseValue: () =>
+                        reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
+                    blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
                     showCallouts: true,
-                  );
-                },
-              ),
-            ),
+                  ),
           ),
           if (extraSpots.isNotEmpty)
             Positioned(
@@ -237,8 +234,9 @@ class _FigurePane extends StatelessWidget {
     required this.guide,
     required this.accent,
     required this.focusedSpotIndex,
-    required this.pulse,
-    required this.blink,
+    required this.repaint,
+    required this.pulseValue,
+    required this.blinkValue,
     required this.showCallouts,
   });
 
@@ -251,8 +249,9 @@ class _FigurePane extends StatelessWidget {
   final SprayGuide guide;
   final Color accent;
   final int? focusedSpotIndex;
-  final double pulse;
-  final double blink;
+  final Listenable repaint;
+  final double Function() pulseValue;
+  final double Function() blinkValue;
   final bool showCallouts;
 
   @override
@@ -268,20 +267,35 @@ class _FigurePane extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 figure,
-                CustomPaint(
-                  painter: _GuideFigurePainter(
-                    avatar: avatar,
-                    view: view,
-                    guide: guide,
-                    accent: accent,
-                    focusedSpotIndex: focusedSpotIndex,
-                    pulse: pulse,
-                    blink: blink,
-                    dark: dark,
-                    showCallouts: showCallouts,
-                    textColor: theme.colorScheme.onSurface,
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _GuideTargetPainter(
+                      repaint: repaint,
+                      avatar: avatar,
+                      view: view,
+                      guide: guide,
+                      accent: accent,
+                      focusedSpotIndex: focusedSpotIndex,
+                      pulseValue: pulseValue,
+                      blinkValue: blinkValue,
+                      dark: dark,
+                    ),
                   ),
                 ),
+                if (showCallouts)
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _GuideCalloutPainter(
+                        avatar: avatar,
+                        view: view,
+                        guide: guide,
+                        accent: accent,
+                        focusedSpotIndex: focusedSpotIndex,
+                        dark: dark,
+                        textColor: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -309,39 +323,36 @@ class _FigurePane extends StatelessWidget {
   }
 }
 
-class _GuideFigurePainter extends CustomPainter {
-  _GuideFigurePainter({
+/// 동그라미 마커·펄스만 repaint 리스너로 60fps 갱신(텍스트 레이아웃·GPU 블러 0회).
+class _GuideTargetPainter extends CustomPainter {
+  _GuideTargetPainter({
+    required Listenable repaint,
     required this.avatar,
     required this.view,
     required this.guide,
     required this.accent,
     required this.focusedSpotIndex,
-    required this.pulse,
-    required this.blink,
+    required this.pulseValue,
+    required this.blinkValue,
     required this.dark,
-    required this.showCallouts,
-    required this.textColor,
-  });
+  }) : super(repaint: repaint);
 
   final Avatar avatar;
   final BodyView view;
   final SprayGuide guide;
   final Color accent;
   final int? focusedSpotIndex;
-  final double pulse;
-  final double blink;
+  final double Function() pulseValue;
+  final double Function() blinkValue;
   final bool dark;
-  final bool showCallouts;
-  final Color textColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final geometry = AvatarGeometry.of(avatar);
     final viewport = AvatarViewport.upperFor(avatar);
     final fit = fitViewport(size, viewport);
-
-    // 1) 추천 부위 동그라미 마커 그리기 (신체 모형은 아래 AvatarView 레이어가 담당)
-    final callouts = <({Offset anchor, String label, bool left, bool emphasized})>[];
+    final pulse = pulseValue();
+    final blink = blinkValue();
 
     for (var sIdx = 0; sIdx < guide.spots.length; sIdx++) {
       final spot = guide.spots[sIdx];
@@ -357,25 +368,16 @@ class _GuideFigurePainter extends CustomPainter {
 
       for (final part in partsInView) {
         final center = fit.origin + geometry.anchorOf(part) * fit.scale;
-        _paintTargetCircle(canvas, center, fit.scale, dimmed: dimmed, emphasized: emphasized);
+        _paintTargetCircle(
+          canvas,
+          center,
+          fit.scale,
+          pulse: pulse,
+          blink: blink,
+          dimmed: dimmed,
+          emphasized: emphasized,
+        );
       }
-
-      if (showCallouts) {
-        // 좌우 대칭 부위면 번갈아 왼쪽/오른쪽 대표점을 골라 라벨이 겹치지 않게 배치합니다.
-        final useRight = callouts.length.isOdd;
-        final chosen = useRight ? partsInView.last : partsInView.first;
-        callouts.add((
-          anchor: fit.origin + geometry.anchorOf(chosen) * fit.scale,
-          label: trData(spot.label),
-          left: !useRight,
-          emphasized: emphasized || focusedSpotIndex == null,
-        ));
-      }
-    }
-
-    // 3) 넓은 단일 뷰에서는 안내선 + 부위 라벨 칩까지 깔끔하게 표시
-    if (showCallouts && callouts.isNotEmpty) {
-      _paintCallouts(canvas, size, callouts);
     }
   }
 
@@ -383,6 +385,8 @@ class _GuideFigurePainter extends CustomPainter {
     Canvas canvas,
     Offset c,
     double scale, {
+    required double pulse,
+    required double blink,
     required bool dimmed,
     required bool emphasized,
   }) {
@@ -391,17 +395,22 @@ class _GuideFigurePainter extends CustomPainter {
         math.min(7.8, math.max(5.5, 3.1 * scale)) * (emphasized ? (1.06 + 0.24 * flash) : 1.0);
     final alpha = dimmed ? 0.24 : (emphasized ? flash : 1.0);
 
-    // 바깥 숨 쉬는 파동 링 (+ 선택 시 2회 선명한 점멸 후광!)
+    // 바깥 숨 쉬는 파동 링 (RadialGradient 소프트 글로우로 GPU MaskFilter.blur 패스 제거)
     if (!dimmed) {
-      final waveR = baseR * (emphasized ? (1.28 + 0.52 * flash) : (1.22 + 0.30 * pulse));
+      final waveR = baseR * (emphasized ? (1.55 + 0.55 * flash) : (1.45 + 0.35 * pulse));
+      final glowAlpha = (emphasized ? 0.44 * flash : (0.28 - 0.12 * pulse)) * alpha;
       canvas.drawCircle(
         c,
         waveR,
         Paint()
-          ..color = accent.withValues(
-            alpha: (emphasized ? 0.44 * flash : (0.26 - 0.12 * pulse)) * alpha,
-          )
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+          ..shader = RadialGradient(
+            colors: [
+              accent.withValues(alpha: glowAlpha),
+              accent.withValues(alpha: glowAlpha * 0.45),
+              accent.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.55, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: waveR)),
       );
       canvas.drawCircle(
         c,
@@ -450,19 +459,74 @@ class _GuideFigurePainter extends CustomPainter {
     );
   }
 
-  void _paintCallouts(
-    Canvas canvas,
-    Size size,
-    List<({Offset anchor, String label, bool left, bool emphasized})> items,
-  ) {
+  @override
+  bool shouldRepaint(covariant _GuideTargetPainter old) =>
+      old.avatar != avatar ||
+      old.view != view ||
+      old.guide != guide ||
+      old.accent != accent ||
+      old.focusedSpotIndex != focusedSpotIndex ||
+      old.dark != dark;
+}
+
+/// 정적 안내선 + 부위 라벨 칩 페인터(펄스 프레임에는 재실행되지 않고, TextPainter를 즉시 해제).
+class _GuideCalloutPainter extends CustomPainter {
+  _GuideCalloutPainter({
+    required this.avatar,
+    required this.view,
+    required this.guide,
+    required this.accent,
+    required this.focusedSpotIndex,
+    required this.dark,
+    required this.textColor,
+  });
+
+  final Avatar avatar;
+  final BodyView view;
+  final SprayGuide guide;
+  final Color accent;
+  final int? focusedSpotIndex;
+  final bool dark;
+  final Color textColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final geometry = AvatarGeometry.of(avatar);
+    final viewport = AvatarViewport.upperFor(avatar);
+    final fit = fitViewport(size, viewport);
+
+    final items = <({Offset anchor, String label, bool left, bool emphasized})>[];
+    for (var sIdx = 0; sIdx < guide.spots.length; sIdx++) {
+      final spot = guide.spots[sIdx];
+      if (spot.isExtra) continue;
+      final partsInView = [
+        for (final p in spot.bodyParts)
+          if (p.view == view) p,
+      ];
+      if (partsInView.isEmpty) continue;
+      final emphasized = focusedSpotIndex == sIdx || focusedSpotIndex == null;
+      final useRight = items.length.isOdd;
+      final chosen = useRight ? partsInView.last : partsInView.first;
+      items.add((
+        anchor: fit.origin + geometry.anchorOf(chosen) * fit.scale,
+        label: trData(spot.label),
+        left: !useRight,
+        emphasized: emphasized,
+      ));
+    }
+    if (items.isEmpty) return;
+
     final leftYs = <double>[];
     final rightYs = <double>[];
 
     double resolveY(double desired, List<double> used) {
-      var y = desired.clamp(22.0, size.height - 20.0);
+      if (size.height < 42.0) return size.height / 2;
+      final maxY = size.height - 20.0;
+      var y = desired.clamp(22.0, maxY);
       for (final prev in used) {
         if ((y - prev).abs() < 26) {
-          y = (prev + 26).clamp(22.0, size.height - 20.0);
+          y = (prev + 26).clamp(22.0, maxY);
         }
       }
       used.add(y);
@@ -482,56 +546,57 @@ class _GuideFigurePainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
+      try {
+        const hPad = 8.0;
+        const vPad = 4.0;
+        final pillW = tp.width + hPad * 2;
+        final pillH = tp.height + vPad * 2;
+        final pillX = item.left ? 6.0 : size.width - pillW - 6.0;
+        final pillRect = Rect.fromLTWH(pillX, y - pillH / 2, pillW, pillH);
 
-      const hPad = 8.0;
-      const vPad = 4.0;
-      final pillW = tp.width + hPad * 2;
-      final pillH = tp.height + vPad * 2;
-      final pillX = item.left ? 6.0 : size.width - pillW - 6.0;
-      final pillRect = Rect.fromLTWH(pillX, y - pillH / 2, pillW, pillH);
+        final lineStart = Offset(item.anchor.dx + (item.left ? -10 : 10), item.anchor.dy);
+        final lineEnd = Offset(item.left ? pillRect.right : pillRect.left, y);
+        if ((lineEnd.dx - lineStart.dx).abs() > 4) {
+          final midX = (lineStart.dx + lineEnd.dx) * 0.5;
+          canvas.drawPath(
+            Path()
+              ..moveTo(lineStart.dx, lineStart.dy)
+              ..quadraticBezierTo(midX, lineEnd.dy, lineEnd.dx, lineEnd.dy),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = item.emphasized ? 1.2 : 0.85
+              ..color = accent.withValues(alpha: item.emphasized ? 0.55 : 0.25),
+          );
+        }
 
-      final lineStart = Offset(item.anchor.dx + (item.left ? -10 : 10), item.anchor.dy);
-      final lineEnd = Offset(item.left ? pillRect.right : pillRect.left, y);
-      if ((lineEnd.dx - lineStart.dx).abs() > 4) {
-        final midX = (lineStart.dx + lineEnd.dx) * 0.5;
-        canvas.drawPath(
-          Path()
-            ..moveTo(lineStart.dx, lineStart.dy)
-            ..quadraticBezierTo(midX, lineEnd.dy, lineEnd.dx, lineEnd.dy),
+        final rrect = RRect.fromRectAndRadius(pillRect, const Radius.circular(999));
+        canvas.drawRRect(
+          rrect,
+          Paint()..color = (dark ? const Color(0xFF282234) : Colors.white).withValues(alpha: 0.92),
+        );
+        canvas.drawRRect(
+          rrect,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = item.emphasized ? 1.2 : 0.85
-            ..color = accent.withValues(alpha: item.emphasized ? 0.55 : 0.25),
+            ..strokeWidth = 1.0
+            ..color = accent.withValues(alpha: item.emphasized ? 0.45 : 0.18),
         );
+        tp.paint(canvas, Offset(pillRect.left + hPad, pillRect.top + vPad));
+      } finally {
+        tp.dispose();
       }
-
-      final rrect = RRect.fromRectAndRadius(pillRect, const Radius.circular(999));
-      canvas.drawRRect(
-        rrect,
-        Paint()..color = (dark ? const Color(0xFF282234) : Colors.white).withValues(alpha: 0.92),
-      );
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0
-          ..color = accent.withValues(alpha: item.emphasized ? 0.45 : 0.18),
-      );
-      tp.paint(canvas, Offset(pillRect.left + hPad, pillRect.top + vPad));
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GuideFigurePainter old) =>
+  bool shouldRepaint(covariant _GuideCalloutPainter old) =>
       old.avatar != avatar ||
       old.view != view ||
       old.guide != guide ||
       old.accent != accent ||
       old.focusedSpotIndex != focusedSpotIndex ||
-      old.pulse != pulse ||
-      old.blink != blink ||
       old.dark != dark ||
-      old.showCallouts != showCallouts;
+      old.textColor != textColor;
 }
 
 class _ExtraBadge extends StatelessWidget {

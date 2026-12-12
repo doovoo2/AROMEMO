@@ -1,8 +1,10 @@
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
+import 'glass_sheet_style.dart';
 
 /// One UI식 큰 제목. 위쪽을 넉넉히 비워 두었다가(보는 영역)
 /// 스크롤하면 작은 반투명 바로 접힙니다.
@@ -46,30 +48,40 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     final subtitleOpacity = clamp01(1 - t * 2.2);
     final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * 2.4));
 
+    final quality = appSheetQuality(context);
+    final maxBlur = switch (quality) {
+      GlassQuality.minimal => 0.0,
+      GlassQuality.standard => 10.0,
+      GlassQuality.premium => 18.0,
+    };
+    final barBg = DecoratedBox(
+      decoration: BoxDecoration(
+        color: (dark ? Colors.black : Colors.white).withValues(
+          alpha: (maxBlur == 0 ? (dark ? 0.78 : 0.88) : (dark ? 0.35 : 0.55)) * barOpacity,
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.06 * barOpacity),
+          ),
+        ),
+      ),
+    );
+
     return Stack(
       fit: StackFit.expand,
       children: [
         if (barOpacity > 0)
-          Opacity(
-            opacity: barOpacity,
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: (dark ? Colors.black : Colors.white).withValues(
-                      alpha: dark ? 0.35 : 0.55,
+          maxBlur > 0
+              ? ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: maxBlur * barOpacity,
+                      sigmaY: maxBlur * barOpacity,
                     ),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                      ),
-                    ),
+                    child: barBg,
                   ),
-                ),
-              ),
-            ),
-          ),
+                )
+              : barBg,
         if (showBrandHeader && brandOpacity > 0.01)
           Positioned(
             left: 20,
@@ -104,6 +116,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                         child: Image.asset(
                           'assets/app_icon.webp',
                           fit: BoxFit.cover,
+                          cacheWidth: 162,
                           filterQuality: FilterQuality.medium,
                         ),
                       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -80,7 +81,7 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (ok != true) return;
+  if (ok != true || !context.mounted) return;
   final deleted = await ref.read(authProvider.notifier).deleteAccount();
   if (!context.mounted) return;
   showAppToast(
@@ -419,38 +420,33 @@ class _SettingsBody extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          Text(
-            tr('테스트 데이터', 'Test data'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.tonalIcon(
-                onPressed: () {
-                  ref.read(logsProvider.notifier).addDemoData();
-                  showAppToast(context, tr('샘플 기록을 넣었어요', 'Added sample logs'));
-                },
-                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: Text(tr('샘플 기록 넣기', 'Add sample logs')),
-              ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  ref.read(logsProvider.notifier).clear();
-                  showAppToast(
-                    context,
-                    tr('모든 기록을 지웠어요', 'Deleted all logs'),
-                    icon: Icons.delete_outline_rounded,
-                  );
-                },
-                icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: Text(tr('모든 기록 지우기', 'Delete all logs')),
-              ),
-            ],
-          ),
+          if (!kReleaseMode || kIsWeb) ...[
+            const SizedBox(height: 24),
+            Text(
+              tr('테스트 데이터', 'Test data'),
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    ref.read(logsProvider.notifier).addDemoData();
+                    showAppToast(context, tr('샘플 기록을 넣었어요', 'Added sample logs'));
+                  },
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(tr('샘플 기록 넣기', 'Add sample logs')),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _confirmClearAllLogs(context, ref),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: Text(tr('모든 기록 지우기', 'Delete all logs')),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           TextButton.icon(
             onPressed: () => showLicensePage(
@@ -474,6 +470,44 @@ class _SettingsBody extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _confirmClearAllLogs(BuildContext context, WidgetRef ref) async {
+    final theme = Theme.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('모든 기록을 지울까요?', 'Delete all logs?', 'すべての記録を削除しますか？')),
+        content: Text(
+          tr(
+            '이 기기의 모든 분사 기록과 첨부 사진이 지워져요. 되돌릴 수 없어요.',
+            'All spray logs and attached photos on this device will be permanently deleted.',
+            'この端末のすべての噴射記録と添付写真が削除されます。元に戻せません。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr('취소', 'Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+              foregroundColor: theme.colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(tr('지우기', 'Delete', '削除')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    ref.read(logsProvider.notifier).clear();
+    showAppToast(
+      context,
+      tr('모든 기록을 지웠어요', 'Deleted all logs'),
+      icon: Icons.delete_outline_rounded,
     );
   }
 
@@ -516,6 +550,7 @@ class _SettingsBody extends ConsumerWidget {
               }
 
               return AlertDialog(
+                scrollable: true,
                 title: Text(tr('백업 데이터 불러오기', 'Load backup data')),
                 content: SizedBox(
                   width: 340,
@@ -623,10 +658,25 @@ class _SettingsBody extends ConsumerWidget {
     );
     if (confirmed == null) return;
 
-    await confirmed.restoreTo(
-      container.read(diaryStoreProvider),
-      container.read(sharedPreferencesProvider),
-    );
+    try {
+      await confirmed.restoreTo(
+        container.read(diaryStoreProvider),
+        container.read(sharedPreferencesProvider),
+      );
+    } catch (_) {
+      invalidateBackupProviders(container);
+      if (!context.mounted) return;
+      showAppToast(
+        context,
+        tr(
+          '백업을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요',
+          "Couldn't save the restored backup. Check storage space and try again",
+          'バックアップを保存できませんでした。空き容量を確認してもう一度お試しください',
+        ),
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
     invalidateBackupProviders(container);
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();

@@ -11,6 +11,7 @@ import '../../data/diary_place.dart';
 import '../../data/models.dart';
 import '../../data/pro_membership.dart';
 import '../../data/scent_stats.dart';
+import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/paywall_sheet.dart';
@@ -21,14 +22,17 @@ import '../../widgets/surface_card.dart';
 import '../record/record_sheet.dart';
 
 /// 주간 · 월간 · 3개월 · 전체 향기 통계 및 향조 DNA 리포트 시트.
-Future<void> showScentStatsSheet(BuildContext context) {
+Future<void> showScentStatsSheet(BuildContext context) async {
   HapticFeedback.selectionClick();
-  return showModalBottomSheet<void>(
+  final picked = await showModalBottomSheet<Perfume?>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => const _ScentStatsSheet(),
   );
+  if (picked != null && context.mounted) {
+    await showRecordSheet(context, initial: picked);
+  }
 }
 
 class _ScentStatsSheet extends ConsumerStatefulWidget {
@@ -40,6 +44,45 @@ class _ScentStatsSheet extends ConsumerStatefulWidget {
 
 class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
   late StatsRange _range = ref.read(isProProvider) ? StatsRange.thisMonth : StatsRange.lastWeek;
+
+  // 같은 입력 조합에서 날씨 비동기 갱신 등으로 불필요한 통계 재집계를 피합니다.
+  List<SprayLog>? _cLogs;
+  Map<String, Perfume>? _cById;
+  Set<String>? _cOwned;
+  StatsRange? _cRange;
+  WeatherSnapshot? _cWeather;
+  ScentStatsReport? _cReport;
+
+  ScentStatsReport _getReport({
+    required List<SprayLog> logs,
+    required Map<String, Perfume> byId,
+    required Set<String> owned,
+    required StatsRange range,
+    required DateTime now,
+    required WeatherSnapshot todayWeather,
+  }) {
+    if (_cReport != null &&
+        identical(_cLogs, logs) &&
+        identical(_cById, byId) &&
+        identical(_cOwned, owned) &&
+        _cRange == range &&
+        identical(_cWeather, todayWeather)) {
+      return _cReport!;
+    }
+    _cLogs = logs;
+    _cById = byId;
+    _cOwned = owned;
+    _cRange = range;
+    _cWeather = todayWeather;
+    return _cReport = computeScentStats(
+      logs: logs,
+      catalogById: byId,
+      ownedIds: owned,
+      range: range,
+      now: now,
+      todayWeather: todayWeather,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,10 +99,10 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     final isLocked = pro.isStatsLocked(_range);
     final now = DateTime.now();
 
-    final rawReport = computeScentStats(
+    final rawReport = _getReport(
       logs: logs,
-      catalogById: byId,
-      ownedIds: owned,
+      byId: byId,
+      owned: owned,
       range: _range,
       now: now,
       todayWeather: todayWeather,
@@ -427,10 +470,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                       ActionChip(
                         avatar: PerfumeImage(perfume: p, size: 22),
                         label: Text(p.nameLocal, style: theme.textTheme.labelMedium),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          showRecordSheet(context, initial: p);
-                        },
+                        onPressed: () => Navigator.of(context).pop(p),
                       ),
                   ],
                 ),
@@ -502,17 +542,19 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                       children: [
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: ClipRect(
-                              child: ImageFiltered(
-                                imageFilter: ImageFilter.blur(
-                                  sigmaX: 6.5,
-                                  sigmaY: 6.5,
-                                  tileMode: TileMode.decal,
-                                ),
-                                child: SingleChildScrollView(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                                  child: statsContent,
+                            child: RepaintBoundary(
+                              child: ClipRect(
+                                child: ImageFiltered(
+                                  imageFilter: ImageFilter.blur(
+                                    sigmaX: 6.5,
+                                    sigmaY: 6.5,
+                                    tileMode: TileMode.decal,
+                                  ),
+                                  child: SingleChildScrollView(
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                                    child: statsContent,
+                                  ),
                                 ),
                               ),
                             ),
@@ -651,25 +693,21 @@ class _StatsProLockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface.withValues(alpha: dark ? 0.84 : 0.86),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: accent.withValues(alpha: 0.30)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.36 : 0.12),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: dark ? 0.90 : 0.92),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: accent.withValues(alpha: 0.30)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.36 : 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-          child: Column(
+        ],
+      ),
+      child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -785,8 +823,6 @@ class _StatsProLockCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }

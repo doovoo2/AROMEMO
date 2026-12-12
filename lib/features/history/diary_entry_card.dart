@@ -352,6 +352,7 @@ class _PhotoHero extends StatelessWidget {
             fit: BoxFit.cover,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
+            errorBuilder: (_, _, _) => ColoredBox(color: paper),
           ),
           ColoredBox(color: paper.withValues(alpha: 0.55)),
           Padding(
@@ -361,6 +362,13 @@ class _PhotoHero extends StatelessWidget {
               fit: BoxFit.contain,
               filterQuality: FilterQuality.medium,
               gaplessPlayback: true,
+              errorBuilder: (_, _, _) => Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  size: 24,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
+              ),
             ),
           ),
         ],

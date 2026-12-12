@@ -24,7 +24,7 @@ void main() {
     );
   });
 
-  test('앱(기기)에서 좌표를 받는 외부 주소는 날씨 API 하나뿐이다', () {
+  test('앱(기기)과 웹에서 좌표를 받는 외부 주소는 날씨 API 하나뿐이다', () {
     final app = sources['lib/data/weather_fetcher_stub.dart']!;
     final hosts = RegExp(r"Uri\.https\(\s*'([^']+)'").allMatches(app).map((m) => m[1]).toSet();
     expect(hosts, {'api.open-meteo.com'});
@@ -32,6 +32,13 @@ void main() {
     // 좌표는 약 1km 단위로 줄여서 보냅니다.
     expect(app, contains("'latitude': lat.toStringAsFixed(2)"));
     expect(app, contains("'longitude': lon.toStringAsFixed(2)"));
+
+    final web = sources['lib/data/weather_fetcher_web.dart']!;
+    final webHosts = RegExp(r'https://([A-Za-z0-9.-]+)').allMatches(web).map((m) => m[1]).toSet();
+    expect(webHosts, {'api.open-meteo.com'});
+    expect(web, isNot(contains('http://')));
+    expect(web, contains('latitude=\${lat.toStringAsFixed(2)}'));
+    expect(web, contains('longitude=\${lon.toStringAsFixed(2)}'));
   });
 
   test('날씨 조회 파일 밖에서는 위도·경도를 어디로도 보내지 않는다', () {

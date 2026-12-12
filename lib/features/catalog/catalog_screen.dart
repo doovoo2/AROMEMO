@@ -187,6 +187,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           'カタログ ${catalog.length - customCount}種 · 自分で登録 $customCount種',
                         )),
             topPadding: MediaQuery.paddingOf(context).top,
+            trailingWidth: 96,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -779,14 +780,36 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
     );
   }
 
+  String? _rowsCacheKey;
+  List<List<int>> _cachedRows = const [];
+
+  List<List<int>> _resolveRows(BuildContext context, double maxWidth) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final labelStyle = Theme.of(context).textTheme.labelSmall;
+    final sig = Object.hash(
+      maxWidth.round(),
+      scaler,
+      labelStyle?.fontSize,
+      labelStyle?.fontFamily,
+      widget.chips.length,
+    );
+    final labelsKey =
+        '$sig|${widget.chips.map((c) => '${c.label}:${c.count}').join(',')}';
+    if (_rowsCacheKey == labelsKey) return _cachedRows;
+    final widths = [
+      for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label, c.count),
+    ];
+    final rows = _packRows(widths, maxWidth);
+    _rowsCacheKey = labelsKey;
+    _cachedRows = rows;
+    return rows;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final widths = [
-          for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label, c.count),
-        ];
-        final rows = _packRows(widths, constraints.maxWidth);
+        final rows = _resolveRows(context, constraints.maxWidth);
         if (rows.length <= _rowsPerPage) return _buildRows(rows);
 
         final pageCount = (rows.length / _rowsPerPage).ceil();

@@ -237,7 +237,11 @@ abstract final class _DollImages {
     }();
     _cache[key] = future;
     future.then((img) {
-      if (img == null || !_cache.containsKey(key)) return;
+      if (img == null) {
+        if (identical(_cache[key], future)) _cache.remove(key);
+        return;
+      }
+      if (!identical(_cache[key], future)) return;
       final b = img.width * img.height * 4;
       _bytes[key] = b;
       _total += b;
@@ -251,33 +255,51 @@ abstract final class _DollImages {
     return future;
   }
 
-  /// 큰 그림은 화면을 그리는 스레드 밖에서 물들여 애니메이션이 끊기지 않게 합니다.
-  /// 작은 그림은 1ms 안팎이라 바로 계산합니다(웹은 다른 스레드를 쓸 수 없음).
-  static Future<Uint8List> _offThread(
-    int width,
-    Uint8List px,
-    Uint8List Function(Uint8List px) work,
-  ) async => kIsWeb || width < 384 ? work(px) : await Isolate.run(() => work(px));
-
   static Future<ui.Image> _decode(String asset, int width) async {
     final data = await rootBundle.load(asset);
     final buffer = await ui.ImmutableBuffer.fromUint8List(data.buffer.asUint8List());
+    // instantiateImageCodecFromBuffer가 내부에서 buffer.dispose()를 호출하므로 여기서는 codec만 해제합니다.
     final codec = await ui.instantiateImageCodecFromBuffer(
       buffer,
       targetWidth: width >= 512 ? null : width,
     );
-    return (await codec.getNextFrame()).image;
+    try {
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec.dispose();
+    }
   }
 
   static Future<ui.Image> _fromPremultiplied(Uint8List px, int width, int height) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(px);
-    final desc = ui.ImageDescriptor.raw(
-      buffer,
-      width: width,
-      height: height,
-      pixelFormat: ui.PixelFormat.rgba8888,
-    );
-    return (await (await desc.instantiateCodec()).getNextFrame()).image;
+    ui.ImageDescriptor? desc;
+    ui.Codec? codec;
+    try {
+      desc = ui.ImageDescriptor.raw(
+        buffer,
+        width: width,
+        height: height,
+        pixelFormat: ui.PixelFormat.rgba8888,
+      );
+      codec = await desc.instantiateCodec();
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec?.dispose();
+      desc?.dispose();
+      buffer.dispose();
+    }
+  }
+
+  /// 에셋을 디코딩해 straight RGBA 바이트와 크기를 꺼내고 원본 GPU 이미지는 즉시 해제합니다.
+  /// (`Isolate.run` 클로저 스코프에 `ui.Image` 네이티브 객체가 섞여 들어가지 않도록 분리합니다.)
+  static Future<(Uint8List, int, int)> _decodeStraightRgba(String asset, int width) async {
+    final src = await _decode(asset, width);
+    try {
+      final data = await src.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+      return (data!.buffer.asUint8List(), src.width, src.height);
+    } finally {
+      src.dispose();
+    }
   }
 
   static Future<ui.Image?> plain(String asset, int width) =>
@@ -285,32 +307,20 @@ abstract final class _DollImages {
 
   static Future<ui.Image?> recolored(String asset, Color color, double mid, int width) =>
       _remember('$asset@$width#${color.toARGB32()}', () async {
-        final src = await _decode(asset, width);
-        final data = await src.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-        return _fromPremultiplied(
-          await _offThread(
-            src.width,
-            data!.buffer.asUint8List(),
-            (px) => recolorLayer(px, color, mid: mid),
-          ),
-          src.width,
-          src.height,
-        );
+        final (raw, w, h) = await _decodeStraightRgba(asset, width);
+        final px = kIsWeb || w < 384
+            ? recolorLayer(raw, color, mid: mid)
+            : await Isolate.run(() => recolorLayer(raw, color, mid: mid));
+        return _fromPremultiplied(px, w, h);
       });
 
   static Future<ui.Image?> skinned(String asset, Color skin, Color baseSkin, int width) =>
       _remember('$asset@$width~${skin.toARGB32()}', () async {
-        final src = await _decode(asset, width);
-        final data = await src.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-        return _fromPremultiplied(
-          await _offThread(
-            src.width,
-            data!.buffer.asUint8List(),
-            (px) => tintSkin(px, skin, baseSkin),
-          ),
-          src.width,
-          src.height,
-        );
+        final (raw, w, h) = await _decodeStraightRgba(asset, width);
+        final px = kIsWeb || w < 384
+            ? tintSkin(raw, skin, baseSkin)
+            : await Isolate.run(() => tintSkin(raw, skin, baseSkin));
+        return _fromPremultiplied(px, w, h);
       });
 }
 
@@ -506,7 +516,9 @@ class _PaperDollSpriteState extends State<PaperDollSprite> {
           return AnimatedOpacity(
             opacity: _frame == null ? 0 : 1,
             duration: const Duration(milliseconds: 160),
-            child: CustomPaint(size: constraints.biggest, painter: _DollPainter(_frame)),
+            child: RepaintBoundary(
+              child: CustomPaint(size: constraints.biggest, painter: _DollPainter(_frame)),
+            ),
           );
         },
       ),

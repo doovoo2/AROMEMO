@@ -120,7 +120,7 @@ class ScentStatsReport {
 
   String _weeklyTitle() {
     final end = DateTime(anchorDate.year, anchorDate.month, anchorDate.day);
-    final start = end.subtract(const Duration(days: 6));
+    final start = DateTime(anchorDate.year, anchorDate.month, anchorDate.day - 6);
     return tr(
       '최근 1주일 결산 (${start.month}/${start.day}–${end.month}/${end.day})',
       'Weekly Recap (${_enMonth(start.month)} ${start.day}–${_enMonth(end.month)} ${end.day})',
@@ -203,14 +203,15 @@ ScentStatsReport computeScentStats({
   WeatherSnapshot? todayWeather,
 }) {
   final todayStart = DateTime(now.year, now.month, now.day);
-  final weekStart = todayStart.subtract(const Duration(days: 6));
+  final weekStart = DateTime(now.year, now.month, now.day - 6);
+  final threeMonthsStart = DateTime(now.year, now.month, now.day - 90);
 
   final filtered = logs.where((l) {
     final logDay = DateTime(l.sprayedAt.year, l.sprayedAt.month, l.sprayedAt.day);
     return switch (range) {
       StatsRange.lastWeek => !logDay.isBefore(weekStart) && !logDay.isAfter(todayStart),
       StatsRange.thisMonth => l.sprayedAt.year == now.year && l.sprayedAt.month == now.month,
-      StatsRange.last3Months => !l.sprayedAt.isBefore(now.subtract(const Duration(days: 90))),
+      StatsRange.last3Months => !logDay.isBefore(threeMonthsStart),
       StatsRange.allTime => true,
     };
   }).toList();
@@ -242,8 +243,9 @@ ScentStatsReport computeScentStats({
     }
 
     for (final pid in l.allPerfumeIds) {
-      wearByPerfume[pid] = (wearByPerfume[pid] ?? 0) + 1;
       final sprays = l.totalFor(pid); // 레이어링이면 그 향수가 뿌려진 횟수만
+      if (l.hasPerfumeBreakdown && sprays == 0) continue;
+      wearByPerfume[pid] = (wearByPerfume[pid] ?? 0) + 1;
       if (sprays > 0) sprayByPerfume[pid] = (sprayByPerfume[pid] ?? 0) + sprays;
       final perfume = catalogById[pid];
       if (perfume != null) {

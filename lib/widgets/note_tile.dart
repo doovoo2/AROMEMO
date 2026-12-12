@@ -5,6 +5,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../core/i18n.dart';
 import '../data/note_descriptions.dart';
 import '../data/notes.dart';
+import 'glass_sheet_style.dart';
 
 /// 노트 그림(3D) 한 장. 그림 파일이 없으면 계열 아이콘으로 대신합니다.
 class NoteImage extends StatelessWidget {
@@ -183,6 +184,7 @@ Future<void> showNoteGlassPopup(BuildContext context, String note) {
               constraints: const BoxConstraints(maxWidth: 320),
               child: GlassContainer.card(
                 useOwnLayer: true,
+                quality: appSheetQuality(context),
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 shape: const LiquidRoundedSuperellipse(borderRadius: 26),
                 child: Column(

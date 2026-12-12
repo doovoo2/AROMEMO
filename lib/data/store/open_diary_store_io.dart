@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:drift_flutter/drift_flutter.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +29,7 @@ Future<DiaryStore> openDiaryStore(SharedPreferences prefs) async {
       legacyPrefs: prefs,
     );
   } catch (e, st) {
-    debugPrint('SQLite 저장소를 열지 못해 예전 방식으로 씁니다: $e\n$st');
+    if (kDebugMode) debugPrint('SQLite 저장소를 열지 못해 예전 방식으로 씁니다: $e\n$st');
     try {
       await db?.close();
     } catch (_) {}

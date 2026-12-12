@@ -89,9 +89,12 @@ class LayeringCombo {
       }
     }
     final name = '${json['name'] ?? ''}'.trim();
+    final safeName = name.runes.length > nameMaxLength
+        ? String.fromCharCodes(name.runes.take(nameMaxLength))
+        : name;
     return LayeringCombo(
       id: '${json['id'] ?? 'combo-${ids.join('+')}'}',
-      name: name.length > nameMaxLength ? name.substring(0, nameMaxLength) : name,
+      name: safeName,
       perfumeIds: ids,
       points: points,
       createdAt: DateTime.tryParse('${json['created_at'] ?? ''}') ?? DateTime(2026),

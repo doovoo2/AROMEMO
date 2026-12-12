@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 /// 화면 위쪽에 잠깐 떴다 사라지는 알림(시트를 닫은 뒤에도 남도록 최상위 Overlay 사용).
@@ -10,7 +12,13 @@ void showAppToast(
   if (overlay == null) return;
   late final OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) => _Toast(message: message, icon: icon, onDone: () => entry.remove()),
+    builder: (_) => _Toast(
+      message: message,
+      icon: icon,
+      onDone: () {
+        if (entry.mounted) entry.remove();
+      },
+    ),
   );
   overlay.insert(entry);
 }
@@ -32,20 +40,33 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 360),
     reverseDuration: const Duration(milliseconds: 220),
   );
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutBack,
+    reverseCurve: Curves.easeIn,
+  );
+  late final Animation<Offset> _slide = Tween(
+    begin: const Offset(0, -0.6),
+    end: Offset.zero,
+  ).animate(_curve);
+  Timer? _hideTimer;
 
   @override
   void initState() {
     super.initState();
     _controller.forward();
-    Future<void>.delayed(const Duration(milliseconds: 2200), () async {
+    _hideTimer = Timer(const Duration(milliseconds: 2200), () async {
       if (!mounted) return;
       await _controller.reverse();
+      if (!mounted) return;
       widget.onDone();
     });
   }
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
+    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -54,11 +75,6 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final curve = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack,
-      reverseCurve: Curves.easeIn,
-    );
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 12,
       left: 24,
@@ -67,7 +83,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
         child: FadeTransition(
           opacity: _controller,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, -0.6), end: Offset.zero).animate(curve),
+            position: _slide,
             child: Center(
               child: Material(
                 type: MaterialType.transparency,

@@ -325,6 +325,17 @@ class SprayLog {
   static const int memoMaxLength = 20;
   static const int maxLayeredCount = 2;
   static const int maxTotalSprays = 99;
+  static const int maxTags = 20;
+  static const int maxTagLength = 40;
+  static const int maxPhotoBase64Chars = 1400000; // 약 1MB 디코드 상한
+
+  /// 번들에 포함된 예시 사진 경로만 허용합니다(임의 에셋 경로 주입 방지).
+  static const Set<String> allowedPhotoAssets = {
+    'assets/diary/cafe_latte.jpg',
+    'assets/diary/park_autumn.jpg',
+    'assets/diary/sea_sunset.jpg',
+    'assets/diary/room_book.jpg',
+  };
 
   final String id;
   final String perfumeId;
@@ -470,10 +481,29 @@ class SprayLog {
       }
     });
     final rawTags = (json['tags'] as List?) ?? const [];
-    final tags = [
-      for (final t in rawTags)
-        if ('$t'.trim().isNotEmpty) '$t'.trim(),
-    ];
+    final tags = <String>[];
+    for (final t in rawTags) {
+      final s = '$t'.trim();
+      if (s.isEmpty) continue;
+      final runes = s.runes;
+      tags.add(runes.length <= maxTagLength ? s : String.fromCharCodes(runes.take(maxTagLength)));
+      if (tags.length >= maxTags) break;
+    }
+    final rawMemo = json['memo'] as String?;
+    String? memo;
+    if (rawMemo != null) {
+      final runes = rawMemo.runes;
+      memo = runes.length <= memoMaxLength
+          ? rawMemo
+          : String.fromCharCodes(runes.take(memoMaxLength));
+    }
+    final rawPhoto = json['photo_base64'] as String?;
+    final photoBase64 =
+        rawPhoto != null && rawPhoto.isNotEmpty && rawPhoto.length <= maxPhotoBase64Chars
+            ? rawPhoto
+            : null;
+    final rawAsset = json['photo_asset'] as String?;
+    final photoAsset = rawAsset != null && allowedPhotoAssets.contains(rawAsset) ? rawAsset : null;
     final primaryId = json['perfume_id'] as String;
     final rawLayered = (json['layered_perfume_ids'] as List?) ?? const [];
     final layered = <String>[];
@@ -519,9 +549,9 @@ class SprayLog {
       layeredPerfumeIds: layered,
       perfumePoints: perfumePoints,
       tags: tags,
-      memo: json['memo'] as String?,
-      photoBase64: json['photo_base64'] as String?,
-      photoAsset: json['photo_asset'] as String?,
+      memo: memo,
+      photoBase64: photoBase64,
+      photoAsset: photoAsset,
       weatherKind: json['weather_kind'] as String?,
       weatherTempC: (json['weather_temp_c'] as num?)?.toDouble(),
     );

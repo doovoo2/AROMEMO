@@ -155,6 +155,8 @@ class DiarySceneView extends StatelessWidget {
 
           final bgAsset = watercolorSceneAssetFor(spec.place);
           final phaseVeil = _phaseBackdropOverlay(spec.phase);
+          final dpr = MediaQuery.devicePixelRatioOf(context);
+          final sceneCacheW = (constraints.maxWidth * dpr).ceil().clamp(320, 1024);
 
           return ClipRect(
             child: Stack(
@@ -164,7 +166,8 @@ class DiarySceneView extends StatelessWidget {
                 Image.asset(
                   bgAsset,
                   fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
+                  cacheWidth: sceneCacheW,
+                  filterQuality: FilterQuality.medium,
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => CustomPaint(painter: _WatercolorBackPainter(spec)),
                 ),
@@ -342,6 +345,10 @@ class SceneBackdrop extends StatelessWidget {
                     Image.asset(
                       watercolorSceneAssetFor(spec.place),
                       fit: BoxFit.cover,
+                      cacheWidth: (MediaQuery.sizeOf(context).width *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .ceil()
+                          .clamp(320, 1024),
                       filterQuality: FilterQuality.medium,
                       gaplessPlayback: true,
                       errorBuilder: (_, _, _) =>

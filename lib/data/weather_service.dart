@@ -45,11 +45,13 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   static WeatherSnapshot? latest;
 
   String? _lastQueryKey;
+  int _seq = 0;
 
   @override
   WeatherSnapshot build() {
     final city = ref.watch(weatherCityProvider);
-    final key = '${city?.id ?? 'auto'}|${L.current.name}';
+    final lang = ref.watch(appLangProvider);
+    final key = '${city?.id ?? 'auto'}|${lang.name}';
     final fallback = WeatherSnapshot.seasonalFallback(DateTime.now());
     if (_lastQueryKey != key) {
       _lastQueryKey = key;
@@ -60,9 +62,11 @@ class WeatherController extends Notifier<WeatherSnapshot> {
 
   /// 날씨를 다시 받습니다. 성공하면 true(버튼이 결과를 알려 줄 수 있게).
   Future<bool> refresh() async {
+    final seq = ++_seq;
     try {
       final city = ref.read(weatherCityProvider);
       final next = await fetcher.fetchCurrentLocationWeather(manualCity: city, isEnglish: L.isEn);
+      if (!ref.mounted || seq != _seq || next == null) return false;
       latest = next;
       state = next;
       return true;

@@ -386,10 +386,17 @@ class _NoteInputState extends State<_NoteInput> {
     super.dispose();
   }
 
+  static const _maxNotesPerTier = 20;
+  static const _maxNoteChars = 30;
+
   void _add(String raw) {
     final next = [...widget.notes];
     for (final s in raw.split(RegExp(r'[,，、/\n]'))) {
-      final note = s.trim();
+      if (next.length >= _maxNotesPerTier) break;
+      final trimmed = s.trim();
+      final note = trimmed.characters.length > _maxNoteChars
+          ? trimmed.characters.take(_maxNoteChars).toString()
+          : trimmed;
       if (note.isNotEmpty && !next.contains(note)) next.add(note);
     }
     widget.onChanged(next);
@@ -400,12 +407,14 @@ class _NoteInputState extends State<_NoteInput> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final q = _text.trim();
+    final q = _text.trim().toLowerCase();
     final suggestions = q.isEmpty
         ? const <String>[]
         : [
             for (final k in noteDictionary.keys)
-              if (k.contains(q) && !widget.notes.contains(k)) k,
+              if (!widget.notes.contains(k) &&
+                  (k.toLowerCase().contains(q) || trData(k).toLowerCase().contains(q)))
+                k,
           ].take(8).toList();
 
     return Padding(
@@ -439,6 +448,7 @@ class _NoteInputState extends State<_NoteInput> {
             ),
           TextField(
             controller: _controller,
+            inputFormatters: [LengthLimitingTextInputFormatter(_maxNoteChars)],
             onChanged: (v) {
               if (v.contains(',') || v.contains('，')) {
                 _add(v);
@@ -474,7 +484,7 @@ class _NoteInputState extends State<_NoteInput> {
                   for (final s in suggestions)
                     ActionChip(
                       avatar: NoteImage(s, size: 18),
-                      label: Text(s),
+                      label: Text(trData(s)),
                       onPressed: () => _add(s),
                     ),
                 ],

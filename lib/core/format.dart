@@ -64,8 +64,8 @@ String formatTime(DateTime d) {
 
 /// 기록 화면의 날짜 머리글: 오늘 / 어제 / 11월 28일 (금) / 11月28日 (金)
 String formatDayHeader(DateTime day, DateTime now) {
-  final today = DateTime(now.year, now.month, now.day);
-  final target = DateTime(day.year, day.month, day.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final target = DateTime.utc(day.year, day.month, day.day);
   final diff = today.difference(target).inDays;
   if (diff == 0) return tr('오늘', 'Today');
   if (diff == 1) return tr('어제', 'Yesterday');
@@ -79,5 +79,6 @@ String formatDayHeader(DateTime day, DateTime now) {
 double clamp01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
 
 /// 한글 문장을 낱말 사이에서만 줄바꿈하도록 글자 사이에 단어 결합자(U+2060)를 넣습니다.
-/// ('…차분한 하' / '루'처럼 한 글자만 넘어가는 일을 막습니다.)
-String keepWords(String text) => text.split(' ').map((w) => w.split('').join('⁠')).join(' ');
+/// ('…차분한 하' / '루'처럼 한 글자만 넘어가는 일을 막습니다. runes로 이모지 서로게이트 쌍을 보존합니다.)
+String keepWords(String text) =>
+    text.split(' ').map((w) => w.runes.map(String.fromCharCode).join('\u2060')).join(' ');

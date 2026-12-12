@@ -45,7 +45,7 @@ Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) {
     initialState: GlassSheetState.full,
     detents: const {GlassSheetDetent.large},
     quality: appSheetQuality(context),
-    builder: (_) => RecordSheet(initial: initial),
+    builder: (_) => RepaintBoundary(child: RecordSheet(initial: initial)),
   );
 }
 
@@ -88,12 +88,14 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     for (final ms in const [350, 700, 1200]) {
       _measureTimers.add(Timer(Duration(milliseconds: ms), _measureBottomOverhang));
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
   }
 
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
     if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
     final view = View.of(context);
     final nextKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
     final wasOpen = _lastKeyboardHeight > 0.5;
@@ -779,21 +781,29 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final memoText = _memoController.text.trim();
     final clippedMemo = memoText.isEmpty
         ? null
-        : (memoText.length > SprayLog.memoMaxLength
-              ? memoText.substring(0, SprayLog.memoMaxLength)
+        : (memoText.characters.length > SprayLog.memoMaxLength
+              ? memoText.characters.take(SprayLog.memoMaxLength).toString()
               : memoText);
+    // 레이어링 중 실제 분사 횟수가 0회인 향수는 제외해 통계 왜곡을 막습니다.
+    final sprayedIds = [
+      for (final pid in _sprayIds)
+        if (_totalOf(pid) > 0) pid,
+    ];
+    final effectiveMainId = sprayedIds.isNotEmpty ? sprayedIds.first : id;
+    final effectiveLayeredIds = sprayedIds.length > 1 ? sprayedIds.sublist(1) : const <String>[];
+    final effectiveLayered = effectiveLayeredIds.isNotEmpty;
     final currentWeather = WeatherController.latest;
     final log = SprayLog(
       id: 'log-${DateTime.now().microsecondsSinceEpoch}',
-      perfumeId: id,
+      perfumeId: effectiveMainId,
       sprayedAt: DateTime.now(),
       occasion: _occasion,
       points: _counts,
-      layeredPerfumeIds: List.of(_layeredIds),
+      layeredPerfumeIds: effectiveLayeredIds,
       // 레이어링이면 어떤 향수를 어디에 몇 번 뿌렸는지 향수별로 남깁니다.
-      perfumePoints: _layering
+      perfumePoints: effectiveLayered
           ? {
-              for (final pid in _sprayIds)
+              for (final pid in sprayedIds)
                 if (_totalOf(pid) > 0) pid: Map.of(_countsBy[pid]!),
             }
           : const {},
@@ -805,14 +815,14 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     );
     ref.read(logsProvider.notifier).add(log);
     HapticFeedback.mediumImpact();
-    final name = _nameOf(id);
+    final name = _nameOf(effectiveMainId);
     final perPerfume = [
       for (final pid in log.allPerfumeIds)
         if (log.totalFor(pid) > 0) (_nameOf(pid), log.totalFor(pid)),
     ];
     showAppToast(
       context,
-      _layering
+      effectiveLayered
           ? tr(
               '기록했어요 · ${perPerfume.map((e) => '${e.$1} ${e.$2}회').join(' · ')}',
               'Logged · ${perPerfume.map((e) => '${e.$1} ×${e.$2}').join(' · ')}',
@@ -847,96 +857,177 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final ordered = ownedOnly.isNotEmpty
         ? ownedOnly
         : catalog.where((p) => !excluded.contains(p.id)).toList();
-    final picked = await showModalBottomSheet<Perfume>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        var q = '';
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final theme = Theme.of(ctx);
-            final filtered = q.trim().isEmpty
-                ? ordered.take(60).toList()
-                : ordered.where((p) => p.matches(q)).take(60).toList();
-            return SafeArea(
-              child: SizedBox(
-                height: MediaQuery.sizeOf(ctx).height * 0.68,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tr('레이어링 향수 추가', 'Add layered perfume'),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            onChanged: (v) => setSheetState(() => q = v),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
-                              prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                              filled: true,
-                              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(AppRadii.chip),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+    final searchCtrl = TextEditingController();
+    final Perfume? picked;
+    try {
+      picked = await showModalBottomSheet<Perfume>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheetCtx) {
+          return StatefulBuilder(
+            builder: (ctx, setSheetState) {
+              final theme = Theme.of(ctx);
+              final q = searchCtrl.text;
+              final filtered = q.trim().isEmpty
+                  ? ordered.take(60).toList()
+                  : ordered.where((p) => p.matches(q)).take(60).toList();
+              final kb = MediaQuery.viewInsetsOf(ctx).bottom;
+              return SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: kb),
+                  child: SizedBox(
+                    height: math.min(
+                      MediaQuery.sizeOf(ctx).height * 0.68,
+                      math.max(220.0, MediaQuery.sizeOf(ctx).height - kb - 80),
                     ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: filtered.length,
-                        itemBuilder: (_, i) {
-                          final p = filtered[i];
-                          final owned = collection.contains(p.id);
-                          return ListTile(
-                            leading: PerfumeImage(perfume: p, size: 42),
-                            title: Text(
-                              p.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr('레이어링 향수 추가', 'Add layered perfume'),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              '${p.familyLocal} · ${p.concentration.short}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall,
-                            ),
-                            trailing: owned
-                                ? Icon(
-                                    Icons.bookmark_rounded,
-                                    size: 16,
-                                    color: theme.colorScheme.primary,
-                                  )
-                                : null,
-                            onTap: () => Navigator.of(sheetCtx).pop(p),
-                          );
-                        },
-                      ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: searchCtrl,
+                                onChanged: (_) => setSheetState(() {}),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
+                                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                                  filled: true,
+                                  fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(AppRadii.chip),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: filtered.length,
+                            itemBuilder: (_, i) {
+                              final p = filtered[i];
+                              final owned = collection.contains(p.id);
+                              return ListTile(
+                                leading: PerfumeImage(perfume: p, size: 42),
+                                title: Text(
+                                  p.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${p.familyLocal} · ${p.concentration.short}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                                trailing: owned
+                                    ? Icon(
+                                        Icons.bookmark_rounded,
+                                        size: 16,
+                                        color: theme.colorScheme.primary,
+                                      )
+                                    : null,
+                                onTap: () => Navigator.of(sheetCtx).pop(p),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      searchCtrl.dispose();
+    }
     if (picked != null && mounted && !_layeredIds.contains(picked.id)) _addLayered(picked.id);
+  }
+
+  // 카탈로그 필터·정렬 결과 캐시(부위 탭·키보드 프레임마다 1,017종 재스캔 방지).
+  List<Perfume>? _mCatalog;
+  Set<String>? _mCollection;
+  String? _mPinnedId;
+  bool? _mSearching;
+  String? _mQuery;
+  CatalogSort? _mSort;
+  bool? _mAscending;
+  String? _mCategoryFilter;
+  AppLang? _mLang;
+  List<Perfume> _mOwnedPool = const [];
+  List<Perfume> _mSearchedOwned = const [];
+  List<CategoryFilterOption> _mCategoryOptions = const [];
+  String? _mActiveCategoryFilter;
+  List<Perfume> _mPickList = const [];
+
+  void _ensurePickCache(List<Perfume> catalog, Set<String> collection) {
+    if (identical(_mCatalog, catalog) &&
+        identical(_mCollection, collection) &&
+        _mPinnedId == _pinnedId &&
+        _mSearching == _searching &&
+        _mQuery == _query &&
+        _mSort == _sort &&
+        _mAscending == _ascending &&
+        _mCategoryFilter == _categoryFilter &&
+        _mLang == L.current) {
+      return;
+    }
+    _mCatalog = catalog;
+    _mCollection = collection;
+    _mPinnedId = _pinnedId;
+    _mSearching = _searching;
+    _mQuery = _query;
+    _mSort = _sort;
+    _mAscending = _ascending;
+    _mCategoryFilter = _categoryFilter;
+    _mLang = L.current;
+    // 보유 향수만 표시(상세 화면에서 바로 진입하거나 방금 추가한 향수는 함께 유지)
+    final pinned = <Perfume>[];
+    final rest = <Perfume>[];
+    for (final p in catalog) {
+      if (p.id == _pinnedId) {
+        pinned.add(p);
+      } else if (collection.contains(p.id)) {
+        rest.add(p);
+      }
+    }
+    _mOwnedPool = [...pinned, ...rest];
+    _mSearchedOwned = _searching && _query.trim().isNotEmpty
+        ? [
+            for (final p in _mOwnedPool)
+              if (p.matches(_query)) p,
+          ]
+        : _mOwnedPool;
+    _mCategoryOptions = categoryFiltersFor(_mSearchedOwned, _sort, ascending: _ascending);
+    _mActiveCategoryFilter = _mCategoryOptions.any((c) => c.key == _categoryFilter)
+        ? _categoryFilter
+        : null;
+    final organizedGroups = organizeCatalog(
+      _mSearchedOwned,
+      sort: _sort,
+      ascending: _ascending,
+      categoryFilter: _mActiveCategoryFilter,
+    );
+    _mPickList = [for (final g in organizedGroups) ...g.items];
   }
 
   @override
@@ -953,28 +1044,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final savedCombo = _layering
         ? combos.where((c) => c.samePerfumes(_sprayIds)).firstOrNull
         : null;
-    // 보유 향수만 표시(상세 화면에서 바로 진입하거나 방금 추가한 향수는 함께 유지)
-    final ownedPool = [
-      ...catalog.where((p) => p.id == _pinnedId),
-      ...catalog.where((p) => p.id != _pinnedId && collection.contains(p.id)),
-    ];
-    final searchedOwned = _searching && _query.trim().isNotEmpty
-        ? [
-            for (final p in ownedPool)
-              if (p.matches(_query)) p,
-          ]
-        : ownedPool;
-    final categoryOptions = categoryFiltersFor(searchedOwned, _sort, ascending: _ascending);
-    final activeCategoryFilter = categoryOptions.any((c) => c.key == _categoryFilter)
-        ? _categoryFilter
-        : null;
-    final organizedGroups = organizeCatalog(
-      searchedOwned,
-      sort: _sort,
-      ascending: _ascending,
-      categoryFilter: activeCategoryFilter,
-    );
-    final pickList = [for (final g in organizedGroups) ...g.items];
+    _ensurePickCache(catalog, collection);
+    final ownedPool = _mOwnedPool;
+    final searchedOwned = _mSearchedOwned;
+    final categoryOptions = _mCategoryOptions;
+    final activeCategoryFilter = _mActiveCategoryFilter;
+    final pickList = _mPickList;
     final selected = _perfumeId == null ? null : byId[_perfumeId];
     // 탭할 때 터지는 노트 그림은 지금 뿌리는 향수(레이어링이면 고른 향수)로.
     final effect = SprayEffect.forPerfume(byId[_activeKey] ?? selected, accent);
@@ -1434,7 +1509,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       memoController: _memoController,
       memoFocusNode: _memoFocus,
       memoFieldKey: _memoFieldKey,
-      onMemoChanged: () => setState(() {}),
       photoBytes: _photoBytes,
       pickingPhoto: _pickingPhoto,
       onPickGallery: () => _pickPhoto(ImageSource.gallery),
@@ -1470,7 +1544,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final view = View.of(context);
     final rawKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
     final keyboard = math.max(MediaQuery.viewInsetsOf(context).bottom, rawKeyboard);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
     final keyboardInset = keyboard > 0 ? keyboard + _sheetBelowScreen : 0.0;
     final bottomInset = math.max(keyboardInset, _bottomOverhang);
     final keyboardOpen = keyboard > 0;
@@ -2426,7 +2499,6 @@ class _DiaryStep extends StatelessWidget {
     required this.memoController,
     required this.memoFocusNode,
     required this.memoFieldKey,
-    required this.onMemoChanged,
     required this.photoBytes,
     required this.pickingPhoto,
     required this.onPickGallery,
@@ -2445,7 +2517,6 @@ class _DiaryStep extends StatelessWidget {
   final TextEditingController memoController;
   final FocusNode memoFocusNode;
   final GlobalKey memoFieldKey;
-  final VoidCallback onMemoChanged;
   final Uint8List? photoBytes;
   final bool pickingPhoto;
   final VoidCallback onPickGallery;
@@ -2457,7 +2528,6 @@ class _DiaryStep extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.58);
     final accent = theme.colorScheme.primary;
-    final memoLen = memoController.text.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2561,14 +2631,20 @@ class _DiaryStep extends StatelessWidget {
                   style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const Spacer(),
-                Text(
-                  '$memoLen/${SprayLog.memoMaxLength}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
-                    fontWeight: memoLen >= SprayLog.memoMaxLength
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: memoController,
+                  builder: (context, val, _) {
+                    final memoLen = val.text.characters.length;
+                    return Text(
+                      '$memoLen/${SprayLog.memoMaxLength}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
+                        fontWeight: memoLen >= SprayLog.memoMaxLength
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -2581,7 +2657,6 @@ class _DiaryStep extends StatelessWidget {
               maxLines: 1,
               maxLength: SprayLog.memoMaxLength,
               inputFormatters: [LengthLimitingTextInputFormatter(SprayLog.memoMaxLength)],
-              onChanged: (_) => onMemoChanged(),
               decoration: InputDecoration(
                 isDense: true,
                 counterText: '',
@@ -2791,6 +2866,7 @@ class _PhotoPreviewCard extends StatelessWidget {
               bytes,
               width: 68,
               height: 68,
+              cacheWidth: 204,
               fit: BoxFit.cover,
               gaplessPlayback: true,
             ),

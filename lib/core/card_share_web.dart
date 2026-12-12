@@ -33,7 +33,12 @@ Future<bool> shareOrDownloadCardPng({
     body?.callMethod('appendChild'.toJS, anchor);
     anchor.callMethod('click'.toJS);
     body?.callMethod('removeChild'.toJS, anchor);
-    _revokeObjectUrl(url);
+    // Safari·Firefox의 비동기 다운로드 시작이 중단되지 않도록 ObjectURL 해제를 지연합니다.
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      try {
+        _revokeObjectUrl(url);
+      } catch (_) {}
+    });
     return true;
   } catch (_) {
     return false;

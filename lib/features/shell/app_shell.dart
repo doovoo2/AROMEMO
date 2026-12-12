@@ -23,14 +23,18 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _screens = <Widget>[HomeScreen(), CatalogScreen(), HistoryScreen()];
 
   int _tab = 0;
+  final Set<int> _visited = {0};
 
   @override
   Widget build(BuildContext context) {
     final quality = ref.watch(glassQualityProvider);
-    final logs = ref.watch(logsProvider);
     final accent = Theme.of(context).colorScheme.primary;
-    final byId = ref.watch(catalogByIdProvider);
-    final tint = logs.isEmpty ? null : byId[logs.first.perfumeId]?.color;
+    final latestPerfumeId = ref.watch(
+      logsProvider.select((logs) => logs.isEmpty ? null : logs.first.perfumeId),
+    );
+    final tint = ref.watch(
+      catalogByIdProvider.select((byId) => latestPerfumeId == null ? null : byId[latestPerfumeId]?.color),
+    );
 
     return GlassScaffold(
       background: AppBackground(tint: tint),
@@ -38,10 +42,14 @@ class _AppShellState extends ConsumerState<AppShell> {
         index: _tab,
         children: [
           for (var i = 0; i < _screens.length; i++)
-            // 보이지 않는 탭의 반복 애니메이션(아바타 숨쉬기·분사 가이드 맥박)은 멈춥니다.
+            // 방문하지 않은 탭은 첫 프레임에서 마운트하지 않아 콜드 스타트와 메모리를 아끼고,
+            // 보이지 않는 탭의 반복 애니메이션은 멈춥니다.
             HeroMode(
               enabled: i == _tab,
-              child: TickerMode(enabled: i == _tab, child: _screens[i]),
+              child: TickerMode(
+                enabled: i == _tab,
+                child: _visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
+              ),
             ),
         ],
       ),
@@ -67,7 +75,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         onTabSelected: (i) {
           if (i == _tab) return;
           HapticFeedback.selectionClick();
-          setState(() => _tab = i);
+          setState(() {
+            _tab = i;
+            _visited.add(i);
+          });
         },
         extraButton: GlassTabBarExtraButton(
           icon: const Icon(Icons.water_drop_rounded),

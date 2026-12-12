@@ -75,8 +75,12 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         return;
       }
       final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
+      final ByteData? byteData;
+      try {
+        byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      } finally {
+        image.dispose();
+      }
       if (byteData == null) return;
 
       final bytes = byteData.buffer.asUint8List();
@@ -103,6 +107,14 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             : tr('저장에 실패했어요. 다시 시도해 주세요.', 'Export failed. Please try again.'),
         icon: ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
       );
+    } catch (_) {
+      if (mounted) {
+        showAppToast(
+          context,
+          tr('저장에 실패했어요. 다시 시도해 주세요.', 'Export failed. Please try again.'),
+          icon: Icons.error_outline_rounded,
+        );
+      }
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -272,7 +284,13 @@ class _LogPoster9x16 extends StatelessWidget {
       children: [
         // 1) 전면 배경: 첨부 사진이 있으면 사진을 풀블리드 메인 비주얼로, 없으면 수채화 배경 장면
         if (hasPhoto)
-          Image(image: photo, fit: BoxFit.cover, gaplessPlayback: true)
+          Image(
+            image: photo,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) =>
+                SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0),
+          )
         else
           SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0),
         // 2) 상·하단 가독성을 살리면서도 사진이 선명하게 드러나는 가벼운 에디토리얼 베일
@@ -312,45 +330,61 @@ class _LogPoster9x16 extends StatelessWidget {
               // 상단 날짜 & 장소 칩
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SCENT OF THE DAY',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.6,
-                          color: headerSubColor,
-                          shadows: headerShadows,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SCENT OF THE DAY',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.6,
+                            color: headerSubColor,
+                            shadows: headerShadows,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${formatDateLong(log.sprayedAt)} · ${formatTime(log.sprayedAt)}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: headerTitleColor,
-                          shadows: headerShadows,
+                        Text(
+                          '${formatDateLong(log.sprayedAt)} · ${formatTime(log.sprayedAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: headerTitleColor,
+                            shadows: headerShadows,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  _PosterGlassCard(
-                    radius: 999,
-                    blur: 8,
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    baseColor: Colors.white,
-                    topAlpha: hasPhoto ? 0.36 : 0.42,
-                    bottomAlpha: hasPhoto ? 0.22 : 0.28,
-                    child: Text(
-                      '#${place.label}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: hasPhoto ? palette.ink : palette.accent,
-                        shadows: glassInkShadows,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 0,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: _PosterGlassCard(
+                        radius: 999,
+                        blur: 8,
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        baseColor: Colors.white,
+                        topAlpha: hasPhoto ? 0.36 : 0.42,
+                        bottomAlpha: hasPhoto ? 0.22 : 0.28,
+                        child: Text(
+                          '#${place.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: hasPhoto ? palette.ink : palette.accent,
+                            shadows: glassInkShadows,
+                          ),
+                        ),
                       ),
                     ),
                   ),
