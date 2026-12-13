@@ -403,9 +403,9 @@ class _SettingsBody extends ConsumerWidget {
                             'バックアップをコピーしました（$summary）',
                           )
                         : tr(
-                            '사진이 많아 사진을 뺀 백업을 복사했어요 ($summary)',
-                            'Too many photos, so the backup was copied without photos ($summary)',
-                            '写真が多いため、写真を除いたバックアップをコピーしました（$summary）',
+                            '사진을 제외하고 백업을 복사했어요 ($summary)',
+                            'Copied the backup without photos ($summary)',
+                            '写真を除いてバックアップをコピーしました（$summary）',
                           ),
                     icon: Icons.copy_all_rounded,
                   );
@@ -586,7 +586,23 @@ class _SettingsBody extends ConsumerWidget {
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
                           onPressed: () async {
-                            final clip = await Clipboard.getData(Clipboard.kTextPlain);
+                            final ClipboardData? clip;
+                            try {
+                              clip = await Clipboard.getData(Clipboard.kTextPlain);
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              controller.clear();
+                              setState(() {
+                                parsed = null;
+                                pastedChars = 0;
+                                errorText = tr(
+                                  '클립보드를 읽지 못했어요.',
+                                  'Could not read the clipboard.',
+                                  'クリップボードを読み取れませんでした。',
+                                );
+                              });
+                              return;
+                            }
                             if (!context.mounted) return;
                             final text = clip?.text ?? '';
                             // 사진이 든 백업은 수십만 자라, 입력칸에 그대로 넣으면 그리는 데만

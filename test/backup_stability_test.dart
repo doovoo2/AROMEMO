@@ -30,6 +30,122 @@ Future<(SharedPreferences, ProviderContainer)> _device() async {
 }
 
 void main() {
+  final base = {
+    'schema': DiaryBackupData.schemaTag,
+    'version': 1,
+    'collection': ['a'],
+  };
+  test('기록 목록이 누락되거나 목록 형식이 아니면 빈 다이어리로 복원하지 않는다', () {
+    for (final input in [
+      base,
+      {...base, 'logs': null},
+      {...base, 'logs': {}},
+    ]) {
+      expect(() => DiaryBackupData.parse(jsonEncode(input)), throwsFormatException);
+    }
+  });
+
+  test('중복 기록 ID가 있는 백업은 조용히 한 건을 덮어쓰지 않는다', () {
+    final log = _log('same').toJson();
+    final raw = jsonEncode({
+      ...base,
+      'logs': [
+        log,
+        {...log, 'memo': 'different'},
+      ],
+    });
+    expect(() => DiaryBackupData.parse(raw), throwsFormatException);
+  });
+
+  for (final key in ['custom_perfumes', 'archived_perfumes', 'layering_combos']) {
+    test('같은 표에서 ID가 겹쳐 복원 뒤 한 항목이 사라지는 백업은 거부한다 ($key)', () {
+      final item = {
+        'id': 'same',
+        'perfume_ids': ['a', 'b'],
+      };
+      final raw = jsonEncode({
+        ...base,
+        'logs': [],
+        key: [
+          item,
+          {...item, 'name': 'second'},
+        ],
+      });
+      expect(() => DiaryBackupData.parse(raw), throwsFormatException);
+    });
+  }
+
+  test('기기에 중복 ID가 있으면 복원할 수 없는 백업을 복사하지 않는다', () async {
+    final (prefs, _) = await _device();
+    PrefsDiaryStore(prefs).writeLogs([_log('dup'), _log('dup')]);
+    final written = <String>[];
+    final result = await copyBackupToClipboard(prefs, write: (s) async => written.add(s));
+    expect(result, isNull);
+    expect(written, isEmpty);
+  });
+
+  test('사진 포함 여부가 잘못된 백업은 기존 사진을 지울 수 없게 거부한다', () {
+    final raw = jsonEncode({...base, 'logs': [], 'photos_included': 'false'});
+    expect(() => DiaryBackupData.parse(raw), throwsFormatException);
+  });
+
+  test('사진 제외 백업의 인라인 사진은 기기 사진을 덮어쓸 수 없다', () async {
+    final (prefs, _) = await _device();
+    final raw = jsonEncode({
+      ...base,
+      'logs': [_log('log-a', photo: 'YWJj').toJson()],
+      'photos_included': false,
+      'perfume_photos': {'a': 'YWJj'},
+    });
+    final parsed = DiaryBackupData.parse(raw);
+    await parsed.restoreToPrefs(prefs);
+    expect(PrefsDiaryStore(prefs).readLogs().single.photoBase64, 'cGhvdG9B');
+    expect(parsed.perfumePhotos, isEmpty);
+    expect(parsed.excludedPhotoCount, 2);
+    expect(jsonDecode(parsed.toJsonString())['photos_included'], isFalse);
+  });
+
+  test('기온 숫자가 범위를 벗어나도 기록과 메모는 다시 저장할 수 있다', () {
+    final raw = jsonEncode({
+      ...base,
+      'logs': [
+        {..._log('temp').toJson(), 'memo': 'keep', 'weather_temp_c': 'huge'},
+      ],
+    }).replaceFirst('"huge"', '1e400');
+    final parsed = DiaryBackupData.parse(raw);
+    expect(parsed.logs.single.weatherTempC, isNull);
+    expect(DiaryBackupData.parse(parsed.toJsonString()).logs.single.memo, 'keep');
+  });
+
+  test('복원 한도를 넘는 사진 모음은 클립보드에 보내기 전에 뺀다', () async {
+    final (prefs, _) = await _device();
+    final photo = 'YWFh' * (SprayLog.maxPhotoBytes ~/ 3);
+    final store = PrefsDiaryStore(prefs);
+    store.writePerfumePhotos({for (var i = 0; i < 12; i++) 'p$i': photo});
+    final written = <String>[];
+    final copy = await copyBackupToClipboard(
+      prefs,
+      store: store,
+      write: (s) async => written.add(s),
+    );
+    expect(copy?.photosIncluded, isFalse);
+    expect(DiaryBackupData.parse(written.single).logs, hasLength(2));
+  });
+
+  test('복원 한도를 넘는 컬렉션은 복사 성공으로 알리지 않는다', () async {
+    final (prefs, _) = await _device();
+    final store = PrefsDiaryStore(prefs);
+    store.writeCollection({for (var i = 0; i <= DiaryBackupData.maxCollection; i++) 'p$i'});
+    final written = <String>[];
+    final copy = await copyBackupToClipboard(
+      prefs,
+      store: store,
+      write: (s) async => written.add(s),
+    );
+    expect(copy, isNull);
+    expect(written, isEmpty);
+  });
+
   group('백업 안정성(2026-12-05 오후)', () {
     test('클립보드 한도를 넘으면 사진을 뺀 백업으로 다시 복사하고, 그렇게 표시한다', () async {
       final (prefs, _) = await _device();

@@ -90,12 +90,9 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
       } catch (_) {}
     }
 
-    return WeatherSnapshot(
+    return WeatherSnapshot.fromCurrent(
+      cur,
       locationName: locationName,
-      tempC: (cur['temperature_2m'] as num?)?.toDouble() ?? 14.0,
-      humidity: (cur['relative_humidity_2m'] as num?)?.round() ?? 50,
-      windKmh: (cur['wind_speed_10m'] as num?)?.toDouble() ?? 6.0,
-      kind: WeatherKind.fromWmoCode((cur['weather_code'] as num?)?.toInt() ?? 0),
       isLiveLocation: gotGps,
       fetchedAt: now,
     );
@@ -111,6 +108,7 @@ Future<String?> _getForecast(Uri uri) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
       final req = await client.getUrl(uri).timeout(const Duration(seconds: 8));
+      req.followRedirects = false;
       final res = await req.close().timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
       return await _readBoundedUtf8(res).timeout(const Duration(seconds: 8));

@@ -72,6 +72,164 @@ void main() {
   List<String> photoFiles() =>
       photoDir().existsSync() ? [for (final f in photoDir().listSync()) f.path] : [];
 
+  test('DB 저장 실패를 디버그 출력할 때 메모와 기록 ID를 포함하지 않는다', () async {
+    final db = DiaryDatabase(NativeDatabase(dbFile()));
+    final store = await DriftDiaryStore.open(db: db, photoDir: photoDir());
+    addTearDown(store.close);
+    await db.customStatement(
+      "CREATE TRIGGER reject_log BEFORE INSERT ON log_rows BEGIN SELECT RAISE(ABORT, 'failed'); END",
+    );
+    final original = debugPrint;
+    final messages = <String>[];
+    try {
+      debugPrint = (message, {wrapWidth}) => messages.add(message ?? '');
+      store.writeLogs([_log('private_diary_id', 1)]);
+      await store.flush();
+    } finally {
+      debugPrint = original;
+    }
+    expect(store.lastWriteError, isNotNull);
+    expect(messages.join(), isNot(contains('private_diary_id')));
+  });
+
+  test('복원 직전 대기 중이던 쓰기가 복원 뒤의 변경을 먼저 소비하지 않는다', () async {
+    final store = await open();
+    store.writeCollection({'before'});
+    final restore = store.replaceAllFromBackup(
+      logs: [_log('restored', 3)],
+      collection: {'restored'},
+      bottleSettings: const {},
+      customPerfumes: const [],
+      archivedPerfumes: const [],
+      perfumePhotos: const {},
+      layeringCombos: const [],
+      photosIncluded: true,
+    );
+    store.writeCollection({'after'});
+    store.writePerfumePhotos({'after': _photoA});
+    store.writePerfumes([_custom], archived: false);
+    store.writeBottleSettings({'after': const BottleSetting(ml: 30)});
+    await restore;
+    await store.flush();
+    final photos = store.readPerfumePhotos();
+    final collection = store.readCollection();
+    await store.close();
+    final reopened = await open();
+    addTearDown(reopened.close);
+    expect(reopened.readCollection(), {'after'});
+    expect(collection, reopened.readCollection());
+    expect(reopened.readPerfumePhotos(), {'after': _photoA});
+    expect(photos, reopened.readPerfumePhotos());
+    expect(reopened.readBottleSettings()['after']?.ml, 30);
+    expect(reopened.readPerfumes(archived: false).single.id, _custom.id);
+  });
+
+  test('복원 도중 추가했다 취소한 기록이 같은 ID의 복원 기록을 지우지 않는다', () async {
+    final store = await open();
+    final restore = store.replaceAllFromBackup(
+      logs: [_log('same', 1, photo: _photoA)],
+      collection: const {},
+      bottleSettings: const {},
+      customPerfumes: const [],
+      archivedPerfumes: const [],
+      perfumePhotos: const {},
+      layeringCombos: const [],
+      photosIncluded: true,
+    );
+    store.writeLogs([_log('same', 2)]);
+    store.writeLogs([]);
+    await restore;
+    await store.flush();
+    final memory = store.readLogs().map((l) => l.id).toList();
+    await store.close();
+    final reopened = await open();
+    addTearDown(reopened.close);
+    expect(memory, ['same']);
+    expect(reopened.readLogs().map((l) => l.id), memory);
+    expect((await reopened.readLogsWithPhotoData()).single.photoBase64, _photoA);
+  });
+
+  test('읽지 못한 DB 행과 복원할 ID가 겹치면 원본을 덮어쓰지 않는다', () async {
+    final db = DiaryDatabase(NativeDatabase(dbFile()));
+    await db.customStatement(
+      "INSERT INTO log_rows (id, perfume_id, sprayed_at, body) VALUES ('broken', 'x', 0, '{bad')",
+    );
+    final store = await DriftDiaryStore.open(db: db, photoDir: photoDir());
+    addTearDown(store.close);
+    final restore = store.replaceAllFromBackup(
+      logs: [_log('broken', 1, photo: _photoA)],
+      collection: const {},
+      bottleSettings: const {},
+      customPerfumes: const [],
+      archivedPerfumes: const [],
+      perfumePhotos: const {},
+      layeringCombos: const [],
+      photosIncluded: true,
+    );
+    await expectLater(restore, throwsA(anything));
+    expect((await db.select(db.logRows).get()).single.body, '{bad');
+    expect(photoFiles(), isEmpty);
+    expect(store.readLogs(), isEmpty);
+  });
+
+  test('복원 도중 삭제한 기록의 백업 사진 파일도 정리한다', () async {
+    final store = await open();
+    addTearDown(store.close);
+    store.writeLogs([_log('same', 1)]);
+    await store.flush();
+    final restore = store.replaceAllFromBackup(
+      logs: [_log('same', 2, photo: _photoB)],
+      collection: const {},
+      bottleSettings: const {},
+      customPerfumes: const [],
+      archivedPerfumes: const [],
+      perfumePhotos: const {},
+      layeringCombos: const [],
+      photosIncluded: true,
+    );
+    store.writeLogs([]);
+    await restore;
+    await store.flush();
+    expect(store.readLogs(), isEmpty);
+    expect(photoFiles(), isEmpty);
+  });
+
+  for (final bottle in [false, true]) {
+    test('앱을 다시 열기 전에 사라진 ${bottle ? "병" : "기록"} 사진도 백업에서 감지한다', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = await open();
+      store.writeLogs([_log('missing', 1, photo: bottle ? null : _photoA)]);
+      if (bottle) store.writePerfumePhotos({'a': _photoB});
+      await store.close();
+      await File(photoFiles().single).delete();
+      final reopened = await open();
+      addTearDown(reopened.close);
+      final copy = await copyBackupToClipboard(prefs, store: reopened, write: (_) async {});
+      expect(copy?.photosIncluded, isFalse);
+      expect(copy?.data.logs.single.id, 'missing');
+    });
+  }
+
+  test('기록 사진을 읽지 못하면 사진 포함 백업이라고 복사하지 않는다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = await open();
+    store.writeLogs([_log('missing', 1, photo: _photoA)]);
+    await store.close();
+    final reopened = await open();
+    addTearDown(reopened.close);
+    await File(reopened.readLogs().single.photoFile!).delete();
+    final written = <String>[];
+    final copied = await copyBackupToClipboard(
+      prefs,
+      store: reopened,
+      write: (s) async => written.add(s),
+    );
+    expect(copied?.photosIncluded, isFalse);
+    expect(DiaryBackupData.parse(written.single).logs.single.id, 'missing');
+  });
+
   test('예전 저장본을 SQLite로 옮기고, 옮긴 뒤 예전 자리를 비운다', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

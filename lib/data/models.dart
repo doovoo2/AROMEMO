@@ -588,7 +588,10 @@ class SprayLog {
       photoBase64: photoBase64,
       photoAsset: photoAsset,
       weatherKind: json['weather_kind'] as String?,
-      weatherTempC: (json['weather_temp_c'] as num?)?.toDouble(),
+      weatherTempC: switch (json['weather_temp_c']) {
+        final num value when value.isFinite => value.toDouble(),
+        _ => null,
+      },
       weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
     );
   }

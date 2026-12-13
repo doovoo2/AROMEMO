@@ -100,6 +100,18 @@ void main() {
     expect(find.text('날씨 위치 선택'), findsOneWidget);
   });
 
+  testWidgets('자동 위치를 다시 선택하면 기본 서울 대신 실제 위치를 한 번 더 조회한다', (tester) async {
+    final fake = await pump(tester, const RecordWeatherRow(), result: _weather(name: '서울'));
+    await tester.tap(find.text('도시 고르기'));
+    await tester.pumpAndSettle();
+    fake.result = _weather(live: true);
+    final before = fake.calls;
+    await tester.tap(find.text('현재 위치 자동 (GPS)'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, before + 1);
+    expect(find.text('⛅ 6° 구름 조금 · 부산'), findsOneWidget);
+  });
+
   testWidgets('기록 화면: 조회에 실패하면 다시 시도할 수 있다', (tester) async {
     final fake = await pump(tester, const RecordWeatherRow(), cityId: 'busan');
     expect(find.text('날씨를 받지 못해 날씨 없이 저장돼요'), findsOneWidget);

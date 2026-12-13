@@ -117,6 +117,52 @@ Future<void> _runRestoreDialogTest(WidgetTester tester, {required bool shouldFai
 }
 
 void main() {
+  testWidgets('클립보드 읽기 실패 뒤 이전 백업을 잘못 복원하지 않는다', (tester) async {
+    L.current = AppLang.ko;
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') throw PlatformException(code: 'unavailable');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          theme: AppTheme.light(AppPreset.values.first),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showSettingsSheet(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final load = find.text('백업 불러오기');
+    await tester.ensureVisible(load);
+    await tester.tap(load);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), DiaryBackupData.fromPrefs(prefs).toJsonString());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('복원 예정'), findsOneWidget);
+    await tester.tap(find.text('클립보드 붙여넣기'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('복원 예정'), findsNothing);
+    expect(find.text('클립보드를 읽지 못했어요.'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, '복원하기')).onPressed,
+      isNull,
+    );
+  });
+
   tearDown(() => L.current = AppLang.ko);
 
   testWidgets('복원 성공은 진행 창만 닫고 설정 시트와 완료 안내를 남긴다', (tester) async {

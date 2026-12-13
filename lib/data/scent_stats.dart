@@ -215,9 +215,11 @@ ScentStatsReport computeScentStats({
   final threeMonthsStart = DateTime(now.year, now.month, now.day - 90);
 
   final filtered = logs.where((l) {
+    if (range == StatsRange.allTime) return true;
     final logDay = DateTime(l.sprayedAt.year, l.sprayedAt.month, l.sprayedAt.day);
+    if (logDay.isAfter(todayStart)) return false;
     return switch (range) {
-      StatsRange.lastWeek => !logDay.isBefore(weekStart) && !logDay.isAfter(todayStart),
+      StatsRange.lastWeek => !logDay.isBefore(weekStart),
       StatsRange.thisMonth => l.sprayedAt.year == now.year && l.sprayedAt.month == now.month,
       StatsRange.last3Months => !logDay.isBefore(threeMonthsStart),
       StatsRange.allTime => true,
@@ -318,7 +320,7 @@ ScentStatsReport computeScentStats({
   final cutoff30 = now.subtract(const Duration(days: 30));
   final recent30Ids = <String>{
     for (final l in logs)
-      if (!l.sprayedAt.isBefore(cutoff30)) ...l.allPerfumeIds,
+      if (!l.sprayedAt.isBefore(cutoff30) && !l.sprayedAt.isAfter(now)) ...l.allPerfumeIds,
   };
   final neglectedOwned = <Perfume>[
     for (final id in ownedIds)
@@ -360,9 +362,9 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
   final result = <WeeklyDayDigest>[];
   for (final day in sortedDays) {
     final dayLogs = byDay[day]!;
-    final perfumes = <String>[];
-    final perfumeObjects = <Perfume>[];
-    final tags = <String>[];
+    final perfumes = <String>{};
+    final perfumeObjects = <String, Perfume>{};
+    final tags = <String>{};
     var sprays = 0;
     WeatherKind? savedKind;
     double? savedTemp;
@@ -375,15 +377,11 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
       }
       for (final pid in l.allPerfumeIds) {
         final pObj = catalogById[pid];
-        if (pObj != null && !perfumeObjects.any((e) => e.id == pObj.id)) {
-          perfumeObjects.add(pObj);
-        }
-        final name = pObj?.nameLocal;
-        if (name != null && !perfumes.contains(name)) perfumes.add(name);
+        if (pObj == null) continue;
+        perfumeObjects.putIfAbsent(pObj.id, () => pObj);
+        perfumes.add(pObj.nameLocal);
       }
-      for (final t in l.tags) {
-        if (!tags.contains(t)) tags.add(t);
-      }
+      tags.addAll(l.tags);
     }
 
     result.add(
@@ -391,10 +389,10 @@ List<WeeklyDayDigest> _buildWeeklyDigest({
         date: day,
         weatherKind: savedKind,
         tempC: savedTemp,
-        perfumeNames: perfumes,
-        perfumes: perfumeObjects,
+        perfumeNames: perfumes.toList(),
+        perfumes: perfumeObjects.values.toList(),
         sprayCount: sprays,
-        hashtags: tags,
+        hashtags: tags.toList(),
       ),
     );
   }

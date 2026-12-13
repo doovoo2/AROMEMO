@@ -8,6 +8,11 @@ import '../bottle_supply.dart';
 import '../layering_combo.dart';
 import '../models.dart';
 
+/// 모든 사진을 담을 수 없으면 부분 백업 대신 사진 제외 백업으로 전환합니다.
+class BackupPhotosUnavailable implements Exception {
+  const BackupPhotosUnavailable();
+}
+
 /// 다이어리 데이터(기록·사진·컬렉션·직접 등록 향수·조합·병 설정)를 읽고 쓰는 자리.
 ///
 /// 화면 상태는 읽기를 기다리지 않도록, 읽기는 모두 바로 돌려줍니다.
@@ -23,7 +28,8 @@ abstract class DiaryStore {
   void writeLogs(List<SprayLog> next);
 
   /// 백업용: 파일로 저장된 사진까지 `photoBase64`로 채운 기록.
-  Future<List<SprayLog>> readLogsWithPhotoData();
+  /// [maxPhotoChars]를 넘거나 사진을 읽을 수 없으면 [BackupPhotosUnavailable]을 던집니다.
+  Future<List<SprayLog>> readLogsWithPhotoData({int? maxPhotoChars});
 
   List<Perfume> readPerfumes({required bool archived});
   void writePerfumes(List<Perfume> perfumes, {required bool archived});
@@ -205,7 +211,17 @@ class PrefsDiaryStore implements DiaryStore {
   }
 
   @override
-  Future<List<SprayLog>> readLogsWithPhotoData() async => readLogs();
+  Future<List<SprayLog>> readLogsWithPhotoData({int? maxPhotoChars}) async {
+    final logs = readLogs();
+    if (maxPhotoChars != null) {
+      int remaining = maxPhotoChars;
+      for (final log in logs) {
+        remaining -= log.photoBase64?.length ?? 0;
+        if (remaining < 0) throw const BackupPhotosUnavailable();
+      }
+    }
+    return logs;
+  }
 
   @override
   List<Perfume> readPerfumes({required bool archived}) =>

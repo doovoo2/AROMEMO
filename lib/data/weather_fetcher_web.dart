@@ -60,12 +60,9 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
       }
     }
 
-    return WeatherSnapshot(
+    return WeatherSnapshot.fromCurrent(
+      cur,
       locationName: locationName,
-      tempC: (cur['temperature_2m'] as num?)?.toDouble() ?? 14.0,
-      humidity: (cur['relative_humidity_2m'] as num?)?.round() ?? 50,
-      windKmh: (cur['wind_speed_10m'] as num?)?.toDouble() ?? 6.0,
-      kind: WeatherKind.fromWmoCode((cur['weather_code'] as num?)?.toInt() ?? 0),
       isLiveLocation: gotGps,
       fetchedAt: now,
     );

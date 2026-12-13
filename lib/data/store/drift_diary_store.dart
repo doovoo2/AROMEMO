@@ -88,7 +88,8 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
 
   void _recordWriteError(Object error, StackTrace stackTrace) {
     _setWriteError(error);
-    if (kDebugMode) debugPrint('DriftDiaryStore 저장 실패: $error\n$stackTrace');
+    // SQLite 오류 원문에는 메모·지역명 등 바인딩한 값이 포함될 수 있습니다.
+    if (kDebugMode) debugPrint('DriftDiaryStore 저장 실패: ${error.runtimeType}\n$stackTrace');
   }
 
   /// 저장소를 엽니다. [legacyPrefs]를 주면 예전 저장본을 한 번 옮기고 그 자리를 비웁니다.
@@ -406,7 +407,8 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         final name = row.photoFile;
         final file = name == null ? null : _safeFile(name);
         final hasFile = file != null && file.existsSync();
-        _logPhotoNames[row.id] = hasFile ? name : null;
+        // DB가 사진을 가리키는데 파일만 없으면 완전한 백업으로 내보낼 수 없습니다.
+        _logPhotoNames[row.id] = file == null ? null : name;
         logs.add(hasFile ? log.withPhotoFile(file.path) : log);
       } catch (_) {
         // 읽지 못한 줄은 그대로 둡니다(지우지 않음). 나중에 되살릴 수 있습니다.
@@ -453,10 +455,13 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     final photos = <String, String>{};
     for (final row in perfumePhotoRows) {
       final file = _safeFile(row.file);
-      if (file == null || !file.existsSync()) continue;
+      if (file == null) continue;
+      _perfumePhotoNames[row.perfumeId] = row.file;
       try {
-        photos[row.perfumeId] = base64Encode(await file.readAsBytes());
-        _perfumePhotoNames[row.perfumeId] = row.file;
+        final bytes = await file.readAsBytes();
+        if (bytes.isNotEmpty && bytes.length <= SprayLog.maxPhotoBytes) {
+          photos[row.perfumeId] = base64Encode(bytes);
+        }
       } catch (_) {}
     }
     _perfumePhotos = photos;
@@ -466,24 +471,39 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
   List<SprayLog> readLogs() => _logs;
 
   @override
-  Future<List<SprayLog>> readLogsWithPhotoData() async {
+  Future<List<SprayLog>> readLogsWithPhotoData({int? maxPhotoChars}) async {
     await flush();
+    if (_perfumePhotoNames.length != _perfumePhotos.length || _dirtyPerfumePhotos.isNotEmpty) {
+      throw const BackupPhotosUnavailable();
+    }
     final out = <SprayLog>[];
     for (final l in _logs) {
       final path = l.photoFile;
+      if (path == null && l.photoBase64 == null && _logPhotoNames[l.id] != null) {
+        throw const BackupPhotosUnavailable();
+      }
       if (l.photoBase64 != null || path == null) {
+        if (maxPhotoChars != null) {
+          maxPhotoChars -= l.photoBase64?.length ?? 0;
+          if (maxPhotoChars < 0) throw const BackupPhotosUnavailable();
+        }
         out.add(l);
         continue;
       }
       final file = _safeFile(_nameOf(path));
-      if (file == null) {
-        out.add(l);
-        continue;
-      }
+      if (file == null) throw const BackupPhotosUnavailable();
       try {
-        out.add(l.withPhoto(base64Encode(await file.readAsBytes())));
-      } catch (_) {
-        out.add(l);
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty || bytes.length > SprayLog.maxPhotoBytes) {
+          throw const BackupPhotosUnavailable();
+        }
+        if (maxPhotoChars != null) {
+          maxPhotoChars -= ((bytes.length + 2) ~/ 3) * 4;
+          if (maxPhotoChars < 0) throw const BackupPhotosUnavailable();
+        }
+        out.add(l.withPhoto(base64Encode(bytes)));
+      } on FileSystemException {
+        throw const BackupPhotosUnavailable();
       }
     }
     return out;
@@ -516,7 +536,11 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     });
   }
 
-  void _enqueueDirtyWrites() => _enqueue(_persistDirtyWrites);
+  void _enqueueDirtyWrites() {
+    // 복원보다 앞선 작업이 복원 뒤에 접수된 변경까지 저장 완료로 처리하지 않도록 합니다.
+    final through = _revision;
+    _enqueue(() => _persistDirtyWrites(through));
+  }
 
   @override
   Future<void> flush() => _pending;
@@ -527,10 +551,10 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     return flush();
   }
 
-  Future<void> _persistDirtyWrites() async {
+  Future<void> _persistDirtyWrites(int through) async {
     for (final id in _dirtyLogs.keys.toList()) {
       final revision = _dirtyLogRevisions[id];
-      if (revision == null || !_dirtyLogs.containsKey(id)) continue;
+      if (revision == null || revision > through || !_dirtyLogs.containsKey(id)) continue;
       try {
         await _persistLog(id, _dirtyLogs[id], revision);
       } catch (error, stackTrace) {
@@ -540,7 +564,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
 
     for (final archived in _dirtyPerfumeTables.toList()) {
       final revision = _dirtyPerfumeRevisions[archived];
-      if (revision == null) continue;
+      if (revision == null || revision > through) continue;
       final values = archived ? _archived : _perfumes;
       try {
         await _db.transaction(() async {
@@ -559,7 +583,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     }
 
     final comboRevision = _dirtyCombosRevision;
-    if (comboRevision != null) {
+    if (comboRevision != null && comboRevision <= through) {
       final values = _combos;
       try {
         await _db.transaction(() async {
@@ -573,7 +597,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     }
 
     final collectionRevision = _dirtyCollectionRevision;
-    if (collectionRevision != null) {
+    if (collectionRevision != null && collectionRevision <= through) {
       final values = _collection ?? const <String>{};
       try {
         await _db.transaction(() async {
@@ -588,7 +612,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     }
 
     final bottlesRevision = _dirtyBottlesRevision;
-    if (bottlesRevision != null) {
+    if (bottlesRevision != null && bottlesRevision <= through) {
       final values = _bottles;
       try {
         await _db.transaction(() async {
@@ -601,7 +625,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       }
     }
 
-    await _persistDirtyPerfumePhotos();
+    await _persistDirtyPerfumePhotos(through);
     if (!_hasDirtyWrites) _setWriteError(null);
   }
 
@@ -666,10 +690,13 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     if (oldName != null && oldName != name) await _deletePhotoIfUnreferenced(oldName);
   }
 
-  Future<void> _persistDirtyPerfumePhotos() async {
+  Future<void> _persistDirtyPerfumePhotos(int through) async {
     if (_dirtyPerfumePhotos.isEmpty) return;
-    final requested = Map<String, String?>.from(_dirtyPerfumePhotos);
-    final revisions = Map<String, int>.from(_dirtyPerfumePhotoRevisions);
+    final revisions = {
+      for (final entry in _dirtyPerfumePhotoRevisions.entries)
+        if (entry.value <= through) entry.key: entry.value,
+    };
+    final requested = {for (final id in revisions.keys) id: _dirtyPerfumePhotos[id]};
     final prepared = <String, ({String? value, String? name})>{};
     final createdById = <String, Set<String>>{};
     for (final id in requested.keys) {
@@ -913,7 +940,12 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         }
         targetNames[log.id] = photoName;
         final safeFile = photoName == null ? null : _safeFile(photoName);
-        targetLogs.add(_withoutInlinePhoto(log, safeFile?.path));
+        targetLogs.add(
+          _withoutInlinePhoto(
+            log,
+            photosIncluded || safeFile?.existsSync() == true ? safeFile?.path : null,
+          ),
+        );
         targetLogRows.add(_logRow(log, photoName));
       }
       final nextLogs = sortLogsNewestFirst(targetLogs);
@@ -950,7 +982,8 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
           if (knownLogIds.isNotEmpty) {
             batch.deleteWhere(_db.logRows, (table) => table.id.isIn(knownLogIds));
           }
-          batch.insertAllOnConflictUpdate(_db.logRows, targetLogRows);
+          // 남아 있는 행은 앱이 읽지 못한 기록입니다. ID가 겹치면 덮어쓰지 않고 롤백합니다.
+          batch.insertAll(_db.logRows, targetLogRows);
           batch.deleteWhere(_db.perfumeRows, (table) => const Constant(true));
           batch.insertAll(_db.perfumeRows, perfumeRows);
           batch.deleteWhere(_db.comboRows, (table) => const Constant(true));
@@ -971,11 +1004,10 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       final baselineById = {for (final log in logsAtRequest) log.id: log};
       final currentById = {for (final log in _logs) log.id: log};
       final mergedById = {for (final log in nextLogs) log.id: log};
-      for (final id in {...baselineById.keys, ...currentById.keys}) {
+      for (final id in {...baselineById.keys, ...currentById.keys, ..._dirtyLogs.keys}) {
         final before = baselineById[id];
         final current = currentById[id];
-        if (identical(before, current) &&
-            baselineById.containsKey(id) == currentById.containsKey(id)) {
+        if (identical(before, current)) {
           final revision = _dirtyLogRevisions[id];
           if (revision != null && revision > cutoff) {
             _dirtyLogRevisions.remove(id);
@@ -983,44 +1015,15 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
           }
           continue;
         }
+        // 실제 변경분은 복원 뒤에 대기 중인 writeLogs가 DB에 반영합니다.
         if (current == null) {
           mergedById.remove(id);
-          if (before != null) {
-            final revision = _dirtyLogRevisions[id];
-            if (revision == null || revision <= cutoff) {
-              final nextRevision = ++_revision;
-              _dirtyLogs[id] = null;
-              _dirtyLogRevisions[id] = nextRevision;
-            }
-          } else {
-            _dirtyLogRevisions.remove(id);
-            _dirtyLogs.remove(id);
-          }
-          committedLogNames.remove(id);
-          continue;
-        }
-        mergedById[id] = current;
-        final revision = _dirtyLogRevisions[id];
-        if (revision == null || revision <= cutoff) {
-          final nextRevision = ++_revision;
-          _dirtyLogs[id] = current;
-          _dirtyLogRevisions[id] = nextRevision;
-        }
-        if (current.photoFile != null) {
-          final candidate = _nameOf(current.photoFile!);
-          if (_safePhotoFileName.hasMatch(candidate) &&
-              _safeFile(candidate)?.existsSync() == true) {
-            committedLogNames[id] = candidate;
-          } else {
-            committedLogNames[id] = null;
-          }
-        } else if (current.photoBase64 == null) {
-          committedLogNames[id] = null;
         } else {
-          committedLogNames.putIfAbsent(id, () => null);
+          mergedById[id] = current;
         }
       }
       _logs = sortLogsNewestFirst(mergedById.values.toList());
+      // 다음 쓰기가 성공할 때까지 실제 DB가 참조하는 복원 사진 이름을 유지합니다.
       _logPhotoNames = committedLogNames;
       if (_collectionRevision <= cutoff) _collection = nextCollection;
       if (_bottlesRevision <= cutoff) _bottles = nextBottles;

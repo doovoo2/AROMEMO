@@ -151,7 +151,9 @@ WeatherSnapshot? weatherForRecording({
   required WeatherCity? selectedCity,
   DateTime? now,
 }) {
-  if (snapshot == null || snapshot.cityId != selectedCity?.id) return null;
+  if (snapshot == null || snapshot.isPlaceholder || snapshot.cityId != selectedCity?.id) {
+    return null;
+  }
   if (selectedCity == null && !snapshot.isLiveLocation) return null;
   final age = (now ?? DateTime.now()).difference(snapshot.fetchedAt);
   if (age.isNegative || age > _maxRecordWeatherAge) return null;

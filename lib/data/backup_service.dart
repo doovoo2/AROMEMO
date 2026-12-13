@@ -11,6 +11,7 @@ import 'avatar.dart';
 import 'bottle_supply.dart';
 import 'layering_combo.dart';
 import 'models.dart';
+import 'store/diary_store.dart' show BackupPhotosUnavailable;
 
 /// 기기 변경·재설치 시 사용자의 다이어리 데이터를 안전하게 옮기기 위한 JSON 백업 모델.
 /// Android `allowBackup="false"`로 기기 외부 자동 유출을 막는 대신, 사용자가 직접
@@ -64,6 +65,12 @@ class DiaryBackupData {
   final Avatar? avatar;
   final AppPreset? appPreset;
 
+  bool get _hasDuplicateIds =>
+      logs.map((log) => log.id).toSet().length != logs.length ||
+      customPerfumes.map((p) => p.id).toSet().length != customPerfumes.length ||
+      archivedPerfumes.map((p) => p.id).toSet().length != archivedPerfumes.length ||
+      layeringCombos.map((combo) => combo.id).toSet().length != layeringCombos.length;
+
   /// 현재 저장된 상태를 한 덩어리 백업 객체로 모읍니다(shared_preferences 저장 방식).
   factory DiaryBackupData.fromPrefs(SharedPreferences prefs, {DateTime? now}) {
     final store = PrefsDiaryStore(prefs);
@@ -75,19 +82,36 @@ class DiaryBackupData {
     DiaryStore store,
     SharedPreferences prefs, {
     DateTime? now,
-  }) async => DiaryBackupData._collect(store, prefs, await store.readLogsWithPhotoData(), now);
+  }) async {
+    await store.flush();
+    final photos = store.readPerfumePhotos();
+    var remaining = maxRawChars;
+    for (final photo in photos.values) {
+      remaining -= photo.length;
+    }
+    if (photos.length <= maxPerfumePhotos && remaining >= 0) {
+      try {
+        final logs = await store.readLogsWithPhotoData(maxPhotoChars: remaining);
+        return DiaryBackupData._collect(store, prefs, logs, now);
+      } on BackupPhotosUnavailable {
+        // 누락된 사진이 있는 백업으로 기존 기기 사진을 지우지 않습니다.
+      }
+    }
+    return DiaryBackupData._collect(store, prefs, store.readLogs(), now, photosIncluded: false);
+  }
 
   factory DiaryBackupData._collect(
     DiaryStore store,
     SharedPreferences prefs,
     List<SprayLog> logs,
-    DateTime? now,
-  ) {
+    DateTime? now, {
+    bool photosIncluded = true,
+  }) {
     final collection = store.readCollection() ?? CollectionController.defaults.toSet();
     final bottleSettings = store.readBottleSettings();
     final customPerfumes = store.readPerfumes(archived: false);
     final archivedPerfumes = store.readPerfumes(archived: true);
-    final perfumePhotos = store.readPerfumePhotos();
+    final perfumePhotos = photosIncluded ? store.readPerfumePhotos() : const <String, String>{};
 
     Avatar? avatar;
     final rawAvatar = prefs.getString('avatar_v1');
@@ -104,6 +128,7 @@ class DiaryBackupData {
 
     return DiaryBackupData(
       exportedAt: now ?? DateTime.now(),
+      photosIncluded: photosIncluded,
       logs: logs,
       collection: collection,
       bottleSettings: bottleSettings,
@@ -118,6 +143,7 @@ class DiaryBackupData {
 
   /// 백업 JSON 문자열로 직렬화합니다.
   String toJsonString({bool includePhotos = true}) {
+    includePhotos = includePhotos && photosIncluded;
     final map = <String, Object?>{
       'schema': schemaTag,
       'version': currentVersion,
@@ -169,6 +195,11 @@ class DiaryBackupData {
 
     final exportedAt = DateTime.tryParse('${decoded['exported_at'] ?? ''}') ?? DateTime.now();
 
+    final photoFlag = decoded['photos_included'];
+    if (decoded.containsKey('photos_included') && photoFlag is! bool) {
+      throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));
+    }
+    final photosIncluded = photoFlag != false;
     var excludedPhotoCount = 0;
     var skippedItemCount = 0;
     final logs = <SprayLog>[];
@@ -185,7 +216,7 @@ class DiaryBackupData {
         final row = Map<String, dynamic>.from(item);
         if (row.containsKey('photo_base64') && row['photo_base64'] != null) {
           final photo = row['photo_base64'];
-          if (photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
+          if (!photosIncluded || photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
             excludedPhotoCount++;
             row.remove('photo_base64');
           }
@@ -196,8 +227,9 @@ class DiaryBackupData {
           skippedItemCount++;
         }
       }
-    } else if (rawLogsValue != null) {
-      skippedItemCount++;
+    } else {
+      // 기록이 0건인 정상 백업도 logs: []를 명시합니다.
+      throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));
     }
 
     final collection = <String>{};
@@ -302,7 +334,7 @@ class DiaryBackupData {
         final photo = entry.value;
         if (entry.key is! String) {
           skippedItemCount++;
-        } else if (photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
+        } else if (!photosIncluded || photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
           excludedPhotoCount++;
         } else {
           perfumePhotos[entry.key as String] = photo;
@@ -355,7 +387,7 @@ class DiaryBackupData {
       skippedItemCount++;
     }
 
-    return DiaryBackupData(
+    final backup = DiaryBackupData(
       exportedAt: exportedAt,
       logs: logs,
       collection: collection,
@@ -366,10 +398,20 @@ class DiaryBackupData {
       layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,
-      photosIncluded: decoded['photos_included'] != false,
+      photosIncluded: photosIncluded,
       excludedPhotoCount: excludedPhotoCount,
       skippedItemCount: skippedItemCount,
     );
+    if (backup._hasDuplicateIds) {
+      throw FormatException(
+        tr(
+          '백업에 같은 ID의 항목이 여러 개 있어요.',
+          'The backup contains duplicate item IDs.',
+          'バックアップに同じIDの項目が複数あります。',
+        ),
+      );
+    }
+    return backup;
   }
 
   /// 검증된 백업 데이터를 [SharedPreferences]에 기록합니다(shared_preferences 저장 방식).
@@ -446,12 +488,21 @@ Future<CopiedBackup?> copyBackupToClipboard(
   Future<void> Function(String text)? write,
 }) async {
   final writer = write ?? (text) => Clipboard.setData(ClipboardData(text: text));
-  final backup = store == null
-      ? DiaryBackupData.fromPrefs(prefs, now: now)
-      : await DiaryBackupData.fromStore(store, prefs, now: now);
-  for (final includePhotos in const [true, false]) {
+  final backup = await DiaryBackupData.fromStore(store ?? PrefsDiaryStore(prefs), prefs, now: now);
+  if (backup.logs.length > DiaryBackupData.maxLogs ||
+      backup.collection.length > DiaryBackupData.maxCollection ||
+      backup.bottleSettings.length > DiaryBackupData.maxCollection ||
+      backup.customPerfumes.length > DiaryBackupData.maxCustomPerfumes ||
+      backup.archivedPerfumes.length > DiaryBackupData.maxCustomPerfumes ||
+      backup.layeringCombos.length > DiaryBackupData.maxCombos ||
+      backup._hasDuplicateIds) {
+    return null;
+  }
+  for (final includePhotos in [if (backup.photosIncluded) true, false]) {
     try {
-      await writer(backup.toJsonString(includePhotos: includePhotos));
+      final text = backup.toJsonString(includePhotos: includePhotos);
+      if (text.length > DiaryBackupData.maxRawChars) continue;
+      await writer(text);
       return (data: backup, photosIncluded: includePhotos);
     } catch (_) {
       // 다음(사진 뺀 백업)으로 다시 시도합니다.

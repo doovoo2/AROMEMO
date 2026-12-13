@@ -75,6 +75,44 @@ class WeatherSnapshot {
     fetchedAt: fetchedAt,
   );
 
+  /// 일부 값이 빠진 응답을 임의의 기온·맑음으로 채워 기록하지 않습니다.
+  static WeatherSnapshot? fromCurrent(
+    Map<String, dynamic> current, {
+    required String locationName,
+    required bool isLiveLocation,
+    required DateTime fetchedAt,
+  }) {
+    final temp = current['temperature_2m'];
+    final humidity = current['relative_humidity_2m'];
+    final wind = current['wind_speed_10m'];
+    final code = current['weather_code'];
+    if (temp is! num ||
+        !temp.isFinite ||
+        humidity is! num ||
+        !humidity.isFinite ||
+        humidity < 0 ||
+        humidity > 100 ||
+        wind is! num ||
+        !wind.isFinite ||
+        wind < 0 ||
+        code is! num ||
+        !code.isFinite ||
+        code < 0 ||
+        code > 99 ||
+        code != code.toInt()) {
+      return null;
+    }
+    return WeatherSnapshot(
+      locationName: locationName,
+      tempC: temp.toDouble(),
+      humidity: humidity.round(),
+      windKmh: wind.toDouble(),
+      kind: WeatherKind.fromWmoCode(code.toInt()),
+      isLiveLocation: isLiveLocation,
+      fetchedAt: fetchedAt,
+    );
+  }
+
   /// 오프라인/권한 거부 시 계절에 맞춘 자연스러운 기본 날씨.
   factory WeatherSnapshot.seasonalFallback(DateTime now, {bool placeholder = true}) {
     final m = now.month;
