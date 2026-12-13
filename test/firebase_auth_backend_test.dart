@@ -74,29 +74,29 @@ void main() {
       expect(firebase.currentUser, same(user));
     });
 
-    test('연결 해제 중에 로그인 계정이 바뀌면 삭제를 막는다', () async {
+    test('삭제 뒤 연결 해제 중에 다른 계정이 로그인되면 그 세션은 로그아웃하지 않는다', () async {
       google.onDisconnect = () => firebase.currentUser = SdkUser(calls, 'other');
-      expect(await backend.deleteAccount(), AuthOutcome.unknown);
-      expect(calls, ['authenticate', 'reauthenticate', 'disconnect']);
+      expect(await backend.deleteAccount(), AuthOutcome.success);
+      expect(calls, ['authenticate', 'reauthenticate', 'delete', 'disconnect']);
       expect(backend.current!.uid, 'other');
     });
 
-    test('삭제 요청이 실패하면 로그아웃하지 않는다', () async {
+    test('삭제 요청이 실패하면 Google 연결을 끊지 않고 로그아웃하지 않는다', () async {
       user.deleteError = 'network-request-failed';
       expect(await backend.deleteAccount(), AuthOutcome.network);
-      expect(calls, ['authenticate', 'reauthenticate', 'disconnect', 'delete']);
+      expect(calls, ['authenticate', 'reauthenticate', 'delete']);
       expect(firebase.currentUser, same(user));
     });
 
     for (final failDisconnect in [false, true]) {
-      test('재인증 → 연결 해제 → 삭제 → 로그아웃 순서를 지킨다 (연결 해제 실패 $failDisconnect)', () async {
+      test('재인증 → 삭제 → 연결 해제 → 로그아웃 순서를 지킨다 (연결 해제 실패 $failDisconnect)', () async {
         if (failDisconnect) google.onDisconnect = () => throw StateError('disconnect');
         expect(await backend.deleteAccount(), AuthOutcome.success);
         expect(calls, [
           'authenticate',
           'reauthenticate',
-          'disconnect',
           'delete',
+          'disconnect',
           'firebase.signOut',
           'google.signOut',
         ]);

@@ -96,7 +96,7 @@ class FirebaseAuthBackend implements AuthBackend {
     try {
       await _google!.disconnect();
     } catch (_) {
-      // 연결 취소가 실패해도 재인증을 마친 계정의 삭제는 계속합니다.
+      // 계정은 이미 삭제됐으므로 연결 취소 실패를 삭제 실패로 알리지 않습니다.
     }
   }
 
@@ -114,11 +114,12 @@ class FirebaseAuthBackend implements AuthBackend {
     }
     try {
       await _reauthenticateGoogle(user);
-      await _disconnectGoogle();
       await _deleteUser(user);
     } catch (error) {
       return _outcome(error);
     }
+    // 삭제가 끝난 뒤에 끊어야 삭제 실패 시 Google 연결만 끊긴 계정이 남지 않습니다.
+    await _disconnectGoogle();
     // Firebase 삭제 성공 후 세션 정리 오류를 삭제 실패로 알리지 않습니다.
     try {
       final active = _auth!.currentUser;
