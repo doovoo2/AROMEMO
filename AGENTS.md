@@ -80,7 +80,11 @@ Astra 결과에서 볼 점: 분석·테스트 결과를 어느 범위로 돌렸�
 ### 확정된 제품 결정(바꾸지 않음)
 - 무료 한도: 컬렉션 5종, 통계 1주일, 레이어링 잠금. PRO는 광고 없음.
 - PRO 가격: 월 ₩4,900 / $3.99, 연 ₩39,000 / $29.99(7일 무료 체험), 평생 ₩79,000 / $59.99.
-- 로그인 버튼: 한국어 Google·Apple·네이버·카카오 / 일본어 Google·Apple·LINE·X / 영어 Google·Apple. Facebook 없음.
+- 로그인 버튼: 한국어 Google·Apple·네이버·카카오 / 일본어 Google·Apple·LINE / 영어 Google·Apple.
+  Apple은 iPhone에서만 보임. Facebook·X 없음(12-13). 설계: `docs/briefs/2026-12-13-login-design.md`.
+- 로그인: 처음 로그인할 때 한 번 "만 14세 이상" 확인. 서버에는 Firebase 로그인 기록만 두고 일기는 기기에만 저장.
+  카카오·네이버·LINE은 회원 식별자만 받음(이름·이메일 요청 안 함).
+- 개인정보처리방침·이용약관·탈퇴 안내 페이지는 Firebase Hosting(`aromemo.web.app`)에 3개 언어로 둠.
 - 아바타는 v2(깔끔한 선 2D) 종이인형 방식. 지금 아바타 아이템은 전부 무료, 출시 뒤 계절 스페셜만 PRO.
 - 날씨: OpenWeather 기기 직접 호출, 출처 표기("Weather data provided by OpenWeather" + 링크 + 로고) 필수.
 
