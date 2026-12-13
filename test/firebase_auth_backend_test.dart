@@ -261,7 +261,7 @@ void main() {
       expect(backend.current, isNull);
     });
 
-    for (final code in ['CANCEL', '0']) {
+    for (final code in ['CANCEL']) {
       test('LINE 로그인 취소($code)는 서버 호출 없이 canceled를 반환한다', () async {
         line.loginError = PlatformException(code: code);
         expect(await backend.signIn(SocialProvider.line), AuthOutcome.canceled);

@@ -386,7 +386,7 @@ class FirebaseAuthBackend implements AuthBackend {
       _ => AuthOutcome.unknown,
     },
     PlatformException(:final code) => switch (code) {
-      'CANCELED' || 'CANCEL' || '0' => AuthOutcome.canceled,
+      'CANCELED' || 'CANCEL' => AuthOutcome.canceled,
       'NETWORK_ERROR' => AuthOutcome.network,
       _ => AuthOutcome.unknown,
     },
