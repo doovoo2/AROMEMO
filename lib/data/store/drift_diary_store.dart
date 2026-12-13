@@ -30,6 +30,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
   static const _collectionSetKey = 'collection_set';
 
   List<SprayLog> _logs = const [];
+  bool _unreadableRows = false;
 
   /// 기록 id → 사진 파일 이름(없으면 null). 읽지 못한 줄은 건드리지 않도록 아는 id만 둡니다.
   Map<String, String?> _logPhotoNames = {};
@@ -406,6 +407,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         final log = SprayLog.fromJson(Map<String, dynamic>.from(jsonDecode(row.body) as Map));
         final name = row.photoFile;
         final file = name == null ? null : _safeFile(name);
+        if (log.id != row.id || (name != null && file == null)) _unreadableRows = true;
         final hasFile = file != null && file.existsSync();
         // DB가 사진을 가리키는데 파일만 없으면 완전한 백업으로 내보낼 수 없습니다.
         _logPhotoNames[row.id] = file == null ? null : name;
@@ -465,6 +467,35 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       } catch (_) {}
     }
     _perfumePhotos = photos;
+    _unreadableRows =
+        _unreadableRows ||
+        logs.length != logRowList.length ||
+        perfumes.length + archived.length != perfumeRows.length ||
+        combos.length != comboRows.length ||
+        bottles.length != bottleRows.length ||
+        _perfumePhotoNames.length != perfumePhotoRows.length;
+  }
+
+  /// 파일 백업은 저장이 끝난 원본만 사용하고, 기록 사진은 한 장씩 읽습니다.
+  List<SprayLog> verifiedFileBackupLogs() {
+    if (_unreadableRows ||
+        _hasDirtyWrites ||
+        lastWriteError != null ||
+        _logPhotoNames.length != _logs.length ||
+        _perfumePhotoNames.length != _perfumePhotos.length) {
+      throw const BackupPhotosUnavailable();
+    }
+    return [
+      for (final log in _logs)
+        if (!_logPhotoNames.containsKey(log.id))
+          throw const BackupPhotosUnavailable()
+        else if (_logPhotoNames[log.id] case final name?)
+          log.withPhotoFile(_safeFile(name)!.path)
+        else if (log.photoFile != null || log.photoBase64 != null)
+          throw const BackupPhotosUnavailable()
+        else
+          log,
+    ];
   }
 
   @override

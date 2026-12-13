@@ -1,0 +1,64 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/data/store/diary_database.dart';
+import 'package:fragrance_diary/data/store/drift_diary_store.dart';
+import 'package:fragrance_diary/features/settings/diary_file_buttons.dart';
+import 'package:fragrance_diary/state/providers.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('파일 백업 비밀번호 길이·재입력 확인과 취소, 세 언어', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final store = await tester.runAsync(() async {
+      final tmp = Directory.systemTemp.createTempSync('aromemo_ui');
+      final db = await DriftDiaryStore.open(
+        db: DiaryDatabase(NativeDatabase.memory()),
+        photoDir: tmp,
+      );
+      addTearDown(() async {
+        await db.close();
+        tmp.deleteSync(recursive: true);
+      });
+      return db;
+    });
+    try {
+      for (final (lang, save, submit, cancel) in [
+        (AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
+        (AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
+        (AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
+      ]) {
+        L.current = lang;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [diaryStoreProvider.overrideWithValue(store!)],
+            child: MaterialApp(
+              home: Scaffold(body: diaryFileButtons((_) async => fail('unexpected restore'))),
+            ),
+          ),
+        );
+        await tester.tap(find.text(save));
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(FilledButton, submit);
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        await tester.enterText(find.byType(TextField).first, 'long enough password');
+        await tester.enterText(find.byType(TextField).last, 'wrong');
+        await tester.pump();
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        await tester.enterText(find.byType(TextField).last, 'long enough password');
+        await tester.pump();
+        expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+        await tester.tap(find.text(cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      }
+    } finally {
+      L.current = AppLang.ko;
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+}

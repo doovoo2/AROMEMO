@@ -10,8 +10,11 @@ param([switch]$Store, [string]$Copy = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$previousStoreBuild = $env:AROMEMO_STORE_BUILD
+$previousPassword = $env:AROMEMO_UPLOAD_PASSWORD
 Push-Location $root
 try {
+    $env:AROMEMO_STORE_BUILD = if ($Store) { '1' } else { '0' }
     $flutter = (Get-Command flutter -ErrorAction SilentlyContinue).Source
     if (-not $flutter) { $flutter = Join-Path $env:USERPROFILE 'dev\flutter\bin\flutter.bat' }
     if (-not (Test-Path $flutter)) { throw 'Flutter를 찾을 수 없습니다.' }
@@ -20,7 +23,7 @@ try {
     $version = ((Get-Content pubspec.yaml -Encoding UTF8 | Select-String '^version:\s*(\S+)').Matches[0].Groups[1].Value)
     $commit = (git rev-parse --short HEAD)
     $hasKey = Test-Path 'android\key.properties'
-    if (git status --porcelain -- lib assets android pubspec.yaml) {
+    if (git status --porcelain -- lib assets android pubspec.yaml pubspec.lock tool/build_release.ps1) {
         if ($Store) { throw '커밋하지 않은 변경이 있습니다. 커밋한 뒤 스토어용 빌드를 만드세요.' }
         Write-Warning '커밋하지 않은 변경이 들어간 빌드입니다.'
         $commit = "$commit-dirty"
@@ -28,10 +31,22 @@ try {
     if ($Store -and -not $hasKey) {
         throw '업로드 키(android\key.properties)가 없어 스토어용 빌드를 만들 수 없습니다.'
     }
-    if (-not $hasKey) { Write-Warning '업로드 키가 없어 디버그 키로 서명합니다(폰 테스트용, 스토어 업로드 불가).' }
+    if (-not $Store) {
+        Write-Warning '기존 테스트 앱을 업데이트할 수 있도록 디버그 키로 서명합니다.'
+        $env:AROMEMO_UPLOAD_PASSWORD = $null
+    } elseif (-not $previousPassword -and
+        -not (Select-String -Quiet -LiteralPath 'android\key.properties' -Pattern '^\s*storePassword\s*=\s*\S')) {
+        $protectedFile = Join-Path $env:USERPROFILE '.aromemo-signing\password.dpapi'
+        $secret = if (Test-Path -LiteralPath $protectedFile) {
+            Get-Content -LiteralPath $protectedFile | ConvertTo-SecureString
+        } else { Read-Host '업로드 키 비밀번호' -AsSecureString }
+        $env:AROMEMO_UPLOAD_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
+        $secret.Dispose()
+        if (-not $env:AROMEMO_UPLOAD_PASSWORD) { throw '비밀번호가 필요합니다.' }
+    }
 
     $kind = if ($Store) { 'store' } else { 'test' }
-    $symbols = "symbols\$version-$commit-$kind"
+    $symbols = "symbols\$version-$commit-$kind-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
     $common = @('--release', '--obfuscate', "--split-debug-info=$symbols")
     if ($Store) {
         & $flutter build appbundle @common
@@ -41,6 +56,9 @@ try {
         $out = 'build\app\outputs\flutter-apk\app-release.apk'
     }
     if ($LASTEXITCODE -ne 0) { throw "빌드 실패(코드 $LASTEXITCODE)" }
+    if (-not (Test-Path -LiteralPath $out -PathType Leaf)) { throw '빌드 결과를 찾을 수 없습니다.' }
+    Get-FileHash -LiteralPath $out -Algorithm SHA256 |
+        Select-Object -ExpandProperty Hash | Set-Content -LiteralPath (Join-Path $symbols 'SHA256.txt') -Encoding ascii
 
     $ext = [IO.Path]::GetExtension($out)
     $name = "Aromemo-$version-$commit-$kind$ext" -replace '\+', '_'
@@ -50,5 +68,7 @@ try {
     '{0}  ({1:N1} MB)' -f (Resolve-Path $out), ((Get-Item $out).Length / 1MB)
     "오류 해독용 파일: $symbols"
 } finally {
+    $env:AROMEMO_STORE_BUILD = $previousStoreBuild
+    $env:AROMEMO_UPLOAD_PASSWORD = $previousPassword
     Pop-Location
 }

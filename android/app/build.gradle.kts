@@ -12,13 +12,25 @@ plugins {
 //   storePassword=...
 //   keyAlias=upload
 //   keyPassword=...
-// 파일이 없으면 지금처럼 디버그 키로 서명합니다(기기 테스트용, 스토어 업로드 불가).
+// 기존 설치를 유지하기 위해 테스트 APK는 항상 같은 디버그 키로 서명합니다.
+val storeBuild = System.getenv("AROMEMO_STORE_BUILD") == "1"
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("key.properties")
-    if (file.exists()) FileInputStream(file).use { load(it) }
+    if (storeBuild && file.exists()) {
+        FileInputStream(file).use { load(it) }
+        System.getenv("AROMEMO_UPLOAD_PASSWORD")?.let {
+            setProperty("storePassword", it)
+            setProperty("keyPassword", it)
+        }
+    }
 }
 val hasUploadKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
     .all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+if (storeBuild) {
+    require(hasUploadKey) { "Incomplete upload key configuration." }
+    require(file(keystoreProperties.getProperty("storeFile")).isFile) { "Missing upload keystore." }
+    require(!keystoreProperties.getProperty("keyAlias").equals("androiddebugkey", true))
+}
 
 android {
     namespace = "com.aromemo.app"
@@ -58,7 +70,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName(if (hasUploadKey) "release" else "debug")
+            signingConfig = signingConfigs.getByName(if (storeBuild) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -17,6 +17,56 @@ class SecureStorageCodec {
 
   static const prefix = 'mfd_enc_v1:';
   static const _deviceKeyPref = '_mfd_sec_k1';
+  static const _migrated = '_mfd_sec_protected_v1';
+  static final _keys = Expando<Uint8List>();
+  static final _locked = Expando<bool>();
+
+  static bool locked(SharedPreferences prefs) => _locked[prefs] == true;
+
+  static Uint8List _decodeKey(String value) {
+    final bytes = base64Url.decode(value);
+    if (bytes.length != 32) throw const FormatException('Invalid key size');
+    return bytes;
+  }
+
+  static Uint8List _newKey() => Uint8List.fromList(List.generate(32, (_) => _rng.nextInt(256)));
+
+  /// 모바일에서 ProviderScope를 열기 전에 실행합니다. 암호문 형식과 기존 키를 유지합니다.
+  static Future<bool> protectDeviceKey(
+    SharedPreferences prefs, {
+    required Future<String?> Function() read,
+    required Future<void> Function(String) write,
+  }) async {
+    _locked[prefs] = true;
+    try {
+      final old = prefs.getString(_deviceKeyPref);
+      final stored = await read();
+      if (stored != null && old != null && old != stored) return false;
+      if (stored == null &&
+          old == null &&
+          (prefs.getBool(_migrated) == true ||
+              prefs.getKeys().any((k) {
+                final v = prefs.get(k);
+                return v is String && v.startsWith(prefix);
+              }))) {
+        return false;
+      }
+      final encoded = stored ?? old ?? base64UrlEncode(_newKey());
+      final bytes = _decodeKey(encoded);
+      if (stored == null) {
+        await write(encoded);
+        if (await read() != encoded) return false;
+      }
+      if (prefs.getBool(_migrated) != true && !await prefs.setBool(_migrated, true)) return false;
+      if (old != null && !await prefs.remove(_deviceKeyPref)) return false;
+      _keys[prefs] = bytes;
+      _locked[prefs] = false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static const _nonceLen = 16;
   static const _macLen = 32;
 
@@ -24,29 +74,19 @@ class SecureStorageCodec {
   static final _encDomain = utf8.encode('mfd.local.enc.v1');
   static final _macDomain = utf8.encode('mfd.local.mac.v1');
 
-  static final Random _rng = _createSecureRandom();
+  // 보안 난수를 제공할 수 없는 기기에서는 예측 가능한 키로 대체하지 않습니다.
+  static final Random _rng = Random.secure();
 
-  static Random _createSecureRandom() {
-    try {
-      return Random.secure();
-    } catch (_) {
-      return Random(DateTime.now().microsecondsSinceEpoch);
-    }
-  }
-
-  /// 기기별 256비트 마스터 키를 읽거나 최초 실행 시 생성합니다.
+  /// 모바일은 검증한 키만 사용합니다. 웹과 단위 테스트는 종전 저장 방식을 유지합니다.
   static Uint8List _deviceKey(SharedPreferences prefs) {
+    final protected = _keys[prefs];
+    if (locked(prefs) || (protected == null && prefs.getBool(_migrated) == true)) {
+      throw StateError('Device key unavailable');
+    }
+    if (protected != null) return protected;
     final existing = prefs.getString(_deviceKeyPref);
-    if (existing != null && existing.isNotEmpty) {
-      try {
-        final decoded = base64Url.decode(existing);
-        if (decoded.length == 32) return decoded;
-      } catch (_) {}
-    }
-    final fresh = Uint8List(32);
-    for (var i = 0; i < fresh.length; i++) {
-      fresh[i] = _rng.nextInt(256);
-    }
+    if (existing != null) return _decodeKey(existing);
+    final fresh = _newKey();
     prefs.setString(_deviceKeyPref, base64UrlEncode(fresh));
     return fresh;
   }
@@ -60,9 +100,13 @@ class SecureStorageCodec {
   /// - `mfd_enc_v1:`으로 시작하면 복호화 + HMAC 검증(변조 시 `null`).
   /// - 평문(이전 버전 저장본)이면 그대로 반환합니다.
   static String? decryptString(SharedPreferences prefs, String? stored) {
-    if (stored == null) return null;
+    if (stored == null || locked(prefs)) return null;
     if (!stored.startsWith(prefix)) return stored;
-    return decryptWithKey(_deviceKey(prefs), stored);
+    try {
+      return decryptWithKey(_deviceKey(prefs), stored);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// 지정된 32바이트 키로 암호화합니다(단위 테스트·외부 키스토어 연동용).
@@ -168,8 +212,7 @@ class SecureStorageCodec {
   }
 
   /// HMAC-SHA256 결과를 소문자 16진수 문자열로 반환합니다(API 요청 서명용).
-  static String hmacSha256Hex(List<int> key, List<int> message) =>
-      _toHex(hmacSha256(key, message));
+  static String hmacSha256Hex(List<int> key, List<int> message) => _toHex(hmacSha256(key, message));
 
   /// SHA-256 해시를 소문자 16진수 문자열로 반환합니다.
   static String sha256Hex(String input) => _toHex(sha256(utf8.encode(input)));
@@ -185,14 +228,70 @@ class SecureStorageCodec {
   /// 순수 Dart SHA-256 (FIPS 180-4).
   static Uint8List sha256(List<int> data) {
     const k = <int>[
-      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+      0x428a2f98,
+      0x71374491,
+      0xb5c0fbcf,
+      0xe9b5dba5,
+      0x3956c25b,
+      0x59f111f1,
+      0x923f82a4,
+      0xab1c5ed5,
+      0xd807aa98,
+      0x12835b01,
+      0x243185be,
+      0x550c7dc3,
+      0x72be5d74,
+      0x80deb1fe,
+      0x9bdc06a7,
+      0xc19bf174,
+      0xe49b69c1,
+      0xefbe4786,
+      0x0fc19dc6,
+      0x240ca1cc,
+      0x2de92c6f,
+      0x4a7484aa,
+      0x5cb0a9dc,
+      0x76f988da,
+      0x983e5152,
+      0xa831c66d,
+      0xb00327c8,
+      0xbf597fc7,
+      0xc6e00bf3,
+      0xd5a79147,
+      0x06ca6351,
+      0x14292967,
+      0x27b70a85,
+      0x2e1b2138,
+      0x4d2c6dfc,
+      0x53380d13,
+      0x650a7354,
+      0x766a0abb,
+      0x81c2c92e,
+      0x92722c85,
+      0xa2bfe8a1,
+      0xa81a664b,
+      0xc24b8b70,
+      0xc76c51a3,
+      0xd192e819,
+      0xd6990624,
+      0xf40e3585,
+      0x106aa070,
+      0x19a4c116,
+      0x1e376c08,
+      0x2748774c,
+      0x34b0bcb5,
+      0x391c0cb3,
+      0x4ed8aa4a,
+      0x5b9cca4f,
+      0x682e6ff3,
+      0x748f82ee,
+      0x78a5636f,
+      0x84c87814,
+      0x8cc70208,
+      0x90befffa,
+      0xa4506ceb,
+      0xbef9a3f7,
+      0xc67178f2,
     ];
 
     var h0 = 0x6a09e667;

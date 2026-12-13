@@ -7,39 +7,16 @@
 - 콘솔 화면과 요금은 자주 바뀝니다. 메뉴 이름이 다르면 비슷한 이름을 찾으시고, 요금은 가입 화면의 공지를 기준으로 하세요.
 - **비밀번호·비밀 키를 채팅에 붙여 넣지 마세요.** 파일은 아래에 적힌 위치에 직접 넣어 주시면 됩니다. 비밀 값이 든 파일은 깃에 올리지 않게 제가 막아 둡니다.
 
-## 0. 먼저: 업로드 키 만들기 (10분)
+## 0. 업로드 키 보관 (12월 13일 갱신)
 
-Google·카카오·네이버 로그인은 앱 서명의 지문(SHA-1)을 요구합니다. 그래서 키를 먼저 만듭니다.
-
-1. PowerShell에서 실행(비밀번호는 직접 정해서 입력, **잃어버리면 복구 불가** — 따로 적어 두세요):
-
-   ```powershell
-   keytool -genkey -v -keystore "$env:USERPROFILE\aromemo-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-   ```
-
-2. `D:\Fragrance Diary\android\key.properties` 파일을 만들고 아래 네 줄을 적습니다.
-
-   ```
-   storePassword=<정한 비밀번호>
-   keyPassword=<정한 비밀번호>
-   keyAlias=upload
-   storeFile=C:/Users/<사용자 이름>/aromemo-upload.jks
-   ```
-
-3. 지문 확인(SHA-1, SHA-256 두 줄을 메모장에 복사해 둡니다):
-
-   ```powershell
-   keytool -list -v -keystore "$env:USERPROFILE\aromemo-upload.jks" -alias upload
-   ```
-
-- `.jks` 파일과 비밀번호는 다른 곳(USB, 비밀번호 관리자)에도 보관하세요.
-- 빌드 설정은 이미 연결돼 있어, `key.properties`만 있으면 릴리스 빌드가 그 키로 서명됩니다(없으면 디버그 키로 서명).
-- **저에게 넘길 것**: "키 만들었어요" 한마디.
+업로드 키는 이미 생성했습니다. [키와 비밀번호 백업 절차](RELEASE_PREP_2026-12-13.md)를 따르세요. 새 키를 다시 만들지 마세요.
+테스트 APK는 기존 디버그 인증서를 유지하며 스토어용 AAB는 빌드 스크립트의 `-Store` 옵션으로 별도 서명합니다.
+소셜 로그인은 실제로 설치된 앱의 서명 지문을 등록합니다. 테스트 APK는 디버그 인증서, Play 배포 버전은 Play Console의 앱 서명 인증서를 확인하세요.
 
 ## 1. Firebase (로그인·계정 삭제·충돌 수집)
 
 1. https://console.firebase.google.com → 프로젝트 추가 → 이름 `aromemo`. Google 애널리틱스는 켜도 되고 꺼도 됩니다(켜면 개인정보처리방침에 적어야 함 — 초안에는 아직 없음).
-2. **Android 앱 추가**: 패키지 이름 `com.aromemo.app`, 0단계의 SHA-1·SHA-256 입력 → `google-services.json` 내려받기.
+2. **Android 앱 추가**: 패키지 이름 `com.aromemo.app`, 0단계에서 구분한 설치 앱의 SHA-1·SHA-256 입력 → `google-services.json` 내려받기.
 3. **iOS 앱 추가**: 번들 ID `com.aromemo.app` → `GoogleService-Info.plist` 내려받기. (Apple 개발자 계정이 없어도 등록은 됩니다.)
 4. 빌드 → Authentication → 시작하기 → 로그인 방법에서 **Google** 사용 설정. Apple·X는 개발자 계정·키가 생긴 뒤에 켭니다(5·6번).
 5. **요금제를 Blaze(종량제)로 올리기**: 카카오·네이버·LINE 로그인에 필요한 서버 함수(Cloud Functions)가 Blaze에서만 됩니다. 결제 카드 등록이 필요합니다.

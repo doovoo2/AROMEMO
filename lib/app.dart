@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/i18n.dart';
+import 'core/secure_storage_codec.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
@@ -17,7 +18,8 @@ class FragranceDiaryApp extends ConsumerWidget {
     final preset = ref.watch(appPresetProvider);
     final auth = ref.watch(authProvider);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    final showLogin = !auth.onboardingDone && !isWidgetTest;
+    final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
+    final showLogin = !locked && !auth.onboardingDone && !isWidgetTest;
     L.current = ref.watch(appLangProvider);
     // 언어를 바꾸면 열려 있는 시트·화면까지 모두 새 언어로 다시 그립니다(상태는 그대로).
     ref.listen(appLangProvider, (_, next) {
@@ -38,7 +40,29 @@ class FragranceDiaryApp extends ConsumerWidget {
       scrollBehavior: const _DragEverywhereScrollBehavior(),
       // GlassScaffold는 Material Scaffold가 아니므로, 투명 Material로 감싸
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
-      builder: (context, child) => Material(type: MaterialType.transparency, child: child!),
+      builder: (context, child) => Material(
+        type: MaterialType.transparency,
+        child: locked
+            ? Column(
+                children: [
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        tr(
+                          '보안 저장소를 열지 못했어요. 계정·PRO 변경은 저장되지 않아요. 기기를 잠금 해제한 후 앱을 다시 열어 주세요.',
+                          'Secure storage is unavailable. Account and PRO changes won’t be saved. Unlock your device and reopen the app.',
+                          '安全なストレージを開けません。アカウントとPROの変更は保存されません。端末のロックを解除してアプリを再起動してください。',
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: child!),
+                ],
+              )
+            : child!,
+      ),
       home: AppSplashOverlay(
         enabled: !isWidgetTest,
         child: showLogin ? const LoginScreen() : const AppShell(),

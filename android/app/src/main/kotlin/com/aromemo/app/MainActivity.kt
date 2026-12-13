@@ -27,6 +27,13 @@ class MainActivity : FlutterActivity() {
 
     private var pendingLocationResult: MethodChannel.Result? = null
     private var activeLocationSignal: CancellationSignal? = null
+    private val backupDocuments by lazy { BackupDocuments(this) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!backupDocuments.finish(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
 
     override fun onDestroy() {
         activeLocationSignal?.cancel()
@@ -40,6 +47,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "saveDiaryFile", "openDiaryFile" -> backupDocuments.pick(
+                        call.argument<String>("name"), call.method == "saveDiaryFile", result
+                    )
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
                     "reverseGeocode" -> handleReverseGeocode(
                         call.argument<Double>("lat"),

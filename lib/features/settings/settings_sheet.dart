@@ -18,6 +18,7 @@ import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
 import '../avatar/avatar_editor_screen.dart';
+import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
 Future<void> showSettingsSheet(BuildContext context) {
@@ -365,6 +366,10 @@ class _SettingsBody extends ConsumerWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 10),
+          diaryFileButtons(
+            (data) =>
+                _restoreConfirmed(context, ProviderScope.containerOf(context, listen: false), data),
+          ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -682,7 +687,14 @@ class _SettingsBody extends ConsumerWidget {
       },
     );
     if (confirmed == null || !context.mounted) return;
+    await _restoreConfirmed(context, container, confirmed);
+  }
 
+  Future<void> _restoreConfirmed(
+    BuildContext context,
+    ProviderContainer container,
+    DiaryBackupData confirmed,
+  ) async {
     final navigator = Navigator.of(context, rootNavigator: true);
     final preferenceErrors = <String>{};
     showDialog<void>(

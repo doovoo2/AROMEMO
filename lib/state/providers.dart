@@ -729,6 +729,7 @@ class ProMembershipController extends Notifier<ProState> {
         : const ProState();
     state = next;
     final prefs = ref.read(sharedPreferencesProvider);
+    if (SecureStorageCodec.locked(prefs)) return;
     final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
     prefs.setString(storageKey, encrypted);
   }
@@ -818,6 +819,7 @@ class AuthController extends Notifier<AuthState> {
   Future<bool> deleteAccount() async {
     if (!state.isSignedIn) return false;
     final prefs = ref.read(sharedPreferencesProvider);
+    if (SecureStorageCodec.locked(prefs)) return false;
     await prefs.remove(storageKey);
     // 화면은 게스트 상태로 이어 가고, 지운 흔적만 남깁니다(계정 정보는 저장하지 않음).
     _persist(const AuthState(user: null, onboardingDone: true));
@@ -827,6 +829,7 @@ class AuthController extends Notifier<AuthState> {
   void _persist(AuthState next) {
     state = next;
     final prefs = ref.read(sharedPreferencesProvider);
+    if (SecureStorageCodec.locked(prefs)) return;
     final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
     prefs.setString(storageKey, encrypted);
   }

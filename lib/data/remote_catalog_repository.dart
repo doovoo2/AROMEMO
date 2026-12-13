@@ -62,6 +62,7 @@ class EncryptedCatalogCache {
   final SharedPreferences _prefs;
 
   void saveCatalogPayload(Map<String, dynamic> payload, {DateTime? now}) {
+    if (SecureStorageCodec.locked(_prefs)) return;
     final envelope = {
       'saved_at': (now ?? DateTime.now().toUtc()).toIso8601String(),
       'payload': payload,
@@ -75,6 +76,7 @@ class EncryptedCatalogCache {
   }
 
   void saveRecommendationPayload(Map<String, dynamic> payload, {DateTime? now}) {
+    if (SecureStorageCodec.locked(_prefs)) return;
     final envelope = {
       'saved_at': (now ?? DateTime.now().toUtc()).toIso8601String(),
       'payload': payload,

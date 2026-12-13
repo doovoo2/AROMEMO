@@ -77,6 +77,25 @@ class DiaryBackupData {
     return DiaryBackupData._collect(store, prefs, store.readLogs(), now);
   }
 
+  /// 원본 사진 경로는 앱 내부에서만 사용합니다. 파일에 경로를 직렬화하지 않습니다.
+  factory DiaryBackupData.fileSnapshot(
+    DiaryStore store,
+    SharedPreferences prefs,
+    List<SprayLog> verifiedLogs,
+  ) {
+    if (prefs.getKeys().any((key) => key.startsWith('legacy_unreadable_photo_v1_'))) {
+      throw const BackupPhotosUnavailable();
+    }
+    final data = DiaryBackupData._collect(store, prefs, verifiedLogs, null);
+    if (data._hasDuplicateIds ||
+        data.layeringCombos.length > maxCombos ||
+        data.perfumePhotos.length > maxPerfumePhotos ||
+        (prefs.containsKey('avatar_v1') && data.avatar == null)) {
+      throw const FormatException('Incomplete diary');
+    }
+    return data;
+  }
+
   /// [store]에 저장된 상태를 백업 객체로 모읍니다. 파일로 저장된 사진까지 읽어 담습니다.
   static Future<DiaryBackupData> fromStore(
     DiaryStore store,
