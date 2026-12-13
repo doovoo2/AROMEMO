@@ -164,7 +164,9 @@ Google Play가 요구하는 **웹 탈퇴 요청 주소**는 Hosting의 안내 �
 | U1 콘솔 설정·패키지 승인(아래) | 사용자 | — | — |
 | **T1** 앱 로그인 기반 + Google, 가짜 로그인 제거 | Astra **xhigh** | `feature/auth-core` | U1의 Google 부분 |
 | **T2** 서버 함수(카카오·LINE, 계정 삭제) + 테스트 | Astra **xhigh** | `feature/auth-functions`(별도 워크트리) | U1의 Blaze·비밀값. T1과 동시 진행 가능(폴더가 다름) |
-| T3 카카오·LINE(·네이버) 앱 연결, 수단별 로그아웃·탈퇴 | Astra xhigh | `feature/auth-social` | T1·T2 합친 뒤 |
+| T3 카카오·LINE 앱 연결, 모든 수단 서버 탈퇴(카카오·LINE은 제공자 토큰 재확인), LINE 권한 해제 — 지시서 `2026-12-14-auth-T3-social.md` | Astra xhigh | `feature/auth-social` | T1·T2 합친 뒤 |
+| T3b 네이버(회원 식별자 방식 기본) | Astra xhigh | `feature/auth-naver` | 네이버 개발자 앱 등록·패키지 승인 뒤 |
+| App Check 켜기(`firebase_app_check`, 기록만) | Astra high | — | Play 내부 테스트 시작 때 |
 | T4 로그인·설정 화면 다듬기, 14세 확인, 문구 3개 언어 | Neon high | `feature/auth-ui` | T1 합친 뒤 |
 | T5 Hosting 페이지(개인정보처리방침·이용약관·탈퇴 안내 3개 언어) | Neon high | `feature/hosting-pages` | 운영자 정보(사용자) |
 | 검수 | Opus | — | 각 작업 뒤 |
@@ -176,8 +178,8 @@ T3·T4·T5 지시서는 T1이 합쳐진 뒤 실제 코드 기준으로 씁니다
 1. ✅ 12-13: Firebase 콘솔 → Authentication → **Google** 사용 설정
 2. ✅ 12-13: 테스트 서명 지문 등록, Google 켠 뒤 `google-services.json`을 다시 받아 `D:\Fragrance Diary\android\app\`에 둠(OAuth 클라이언트 확인). Play 등록 뒤 Play Console **앱 서명 인증서** 지문 추가(업로드 키 지문은 필요 없음)
 3. 요금제 **Blaze** 전환 + 예산 알림 설정(T2 배포 전까지)
-4. 카카오 개발자: 앱 만들기, 카카오 로그인 켜기, 동의 항목은 아무것도 켜지 않기, Android 패키지·키 해시 등록 → 네이티브 앱 키(앱에 들어가는 공개 값)와 앱 ID를 알려 주기. Admin 키는 T2 배포 때 직접 비밀값으로 입력
-5. LINE 개발자: Provider·LINE Login 채널, 패키지 등록 → 채널 ID 알려 주기(공개 값)
+4. 카카오 개발자: ✅ 12-13 앱 만들기(앱 ID `1692661`, 사업자 등록 없이 생성, 비즈 앱 불필요), 카카오 로그인 ON, Android `com.aromemo.app` + 테스트 서명 키 해시 `rKbetDv0lq138GnqODrLwFxUnNs=` 등록, 네이티브 앱 키(공개 값) `738a0dbccf19985a2752fd9868964992`. 남은 것: 업로드·Play 앱 서명 키 해시(Play 등록 뒤). 원래 항목: 카카오 로그인 켜기, 동의 항목은 아무것도 켜지 않기, Android 패키지·키 해시 등록 → 네이티브 앱 키(앱에 들어가는 공개 값)와 앱 ID를 알려 주기. Admin 키는 T2 배포 때 직접 비밀값으로 입력
+5. LINE 개발자: ✅ 12-14 Provider·LINE Login 채널(Japan, Mobile app) 생성, 채널 ID(공개 값) `2013162548`. 상태 Developing(출시 전 Published로 전환). 원래 항목: Provider·LINE Login 채널, 패키지 등록 → 채널 ID 알려 주기(공개 값)
 6. 네이버 개발자: V1 결과가 나온 뒤
 7. 패키지 승인: `firebase_auth`, `google_sign_in`, `cloud_functions`, `firebase_app_check`(T1·T3),
    `kakao_flutter_sdk_user`, `flutter_line_sdk`(T3), 서버 쪽 npm `firebase-functions`, `firebase-admin`, 개발용 `typescript`·테스트 도구(T2)
