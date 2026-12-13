@@ -141,6 +141,18 @@ Google Play가 요구하는 **웹 탈퇴 요청 주소**는 Hosting의 안내 �
 | --- | --- | --- |
 | V1 | 네이버 접근 토큰이 **우리 앱(client_id)에 발급된 것인지** 서버에서 확인하는 방법, `/v1/nid/me`의 `id`가 앱마다 다른 값인지 | 둘 중 하나라도 되면 구현. 둘 다 안 되면 서버에서 인증 코드를 교환하는 방식으로 바꾸거나 네이버를 첫 출시에서 뺌. Opus에게 결과 보고 |
 | V2 | LINE 로그인 채널에서 `deauthorize`용 채널 액세스 토큰을 받을 수 있는지 | 안 되면 탈퇴 때 SDK `logout`만 함 |
+
+**V1·V2 결과(12-13, T2 Astra 조사 + Opus 검수)** — T3 지시서에 반영
+
+- **V1 네이버**: `/v1/nid/verify` 응답에 `client_id`가 없어 접근 토큰만으로는 우리 앱에서 발급됐는지 확인할 수 없음.
+  `/v1/nid/me`의 `response.id`는 앱마다 다른 값(다른 앱 토큰으로는 우리 사용자 uid를 만들 수 없음).
+  토큰 삭제는 현행 명세 `POST /oauth2.0/revoke`(`client_id`, `client_secret`, `token`).
+  → **T3에서는 네이버 OIDC의 서명된 ID 토큰을 서버가 검증(`aud` = 우리 client_id)하는 방식으로 설계**하고, 안 되면 회원 식별자 방식으로 대체.
+- **V2 LINE**: LINE 로그인 채널에서도 채널 액세스 토큰(v2.1 또는 Stateless)을 받아 `POST /user/v1/deauthorize`를 쓸 수 있고,
+  LINE 개발 지침이 탈퇴 시 권한 해제를 요구함. → **T3에서 탈퇴 때 앱이 사용자 액세스 토큰을 `deleteMyAccount`에 넘기고 서버가 권한 해제**.
+  채널 액세스 토큰 발급용 비밀값은 `defineSecret`에만 둠.
+- **서버 삭제 순서**: 제공자 연결 끊기 → Firebase 사용자 삭제(T2 그대로). 계정을 먼저 지우면 연결 끊기 실패 시 다시 시도할 길이 없기 때문.
+  앱에서 직접 지우는 Google은 반대로 삭제 → 연결 끊기(T1, 실패해도 무시).
 | V3 | `google_sign_in` 최신 버전의 Android 설정(Credential Manager, `serverClientId`) | 지시서대로 |
 | V4 | 새 패키지의 네이티브 라이브러리가 16KB 페이지를 지원하는지 | `build_release.ps1`의 `zipalign -P 16` 검사 통과 |
 | V5 | 카카오 키 해시 등록(테스트 서명, 업로드 키, Play 앱 서명 키) | 사용자 콘솔 작업 |
