@@ -1,0 +1,89 @@
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { defineSecret, defineString } from "firebase-functions/params";
+import { HttpsError, onCall, type CallableFunction } from "firebase-functions/v2/https";
+import { isObject, loginInput, unlinkKakao, verifyKakao, verifyLine } from "./social.js";
+
+initializeApp();
+
+const kakaoAppId = defineString("KAKAO_APP_ID");
+const lineChannelId = defineString("LINE_CHANNEL_ID");
+const kakaoAdminKey = defineSecret("KAKAO_ADMIN_KEY");
+
+const options = {
+  region: "asia-northeast3",
+  minInstances: 0,
+  maxInstances: 10,
+  memory: "256MiB",
+  timeoutSeconds: 15,
+  // SDK의 callable-request-verification 로그로 App Check 상태만 확인한다.
+  // 공개 출시 전에 두 함수 모두 여기서 true로 변경한다.
+  enforceAppCheck: false,
+} as const;
+
+// 두 함수는 문자열 필드만 있는 객체 또는 null을 받는다.
+function validEnvelope(body: unknown): boolean {
+  if (!isObject(body) || !Object.hasOwn(body, "data") || Object.keys(body).length !== 1) {
+    return false;
+  }
+  const { data } = body;
+  if (data === null) return true;
+  if (!isObject(data) || Object.hasOwn(data, "@type")) return false;
+  return Object.values(data).every((value) => typeof value === "string");
+}
+
+// SDK는 핸들러 실행 전에 data 누락이나 잘못된 @type을 원문과 함께 기록한다.
+// 이 경우 본문을 비우고 SDK가 거절하게 한다. Proxy로 배포 메타데이터와 run을 유지한다.
+function safeBody<T>(callable: CallableFunction<unknown, T>) {
+  return new Proxy(callable, {
+    apply(target, _this, [req, res]: Parameters<typeof callable>) {
+      if (!validEnvelope(req.body)) req.body = null;
+      return target(req, res);
+    },
+  });
+}
+
+export const exchangeSocialToken = safeBody(onCall(options, async (request) => {
+  const login = loginInput(request.data);
+  const uid = login.provider === "kakao"
+    ? await verifyKakao(login.token, kakaoAppId.value())
+    : await verifyLine(login.token, login.nonce, lineChannelId.value());
+  try {
+    return await getAuth().createCustomToken(uid, { sp: login.provider });
+  } catch {
+    throw new HttpsError("unavailable", "Token creation failed.");
+  }
+}));
+
+async function deleteBillingCustomer(_uid: string): Promise<void> {
+  // 3단계에서 결제 고객 삭제를 연결한다.
+}
+
+export const deleteMyAccount = safeBody(onCall(
+  { ...options, secrets: [kakaoAdminKey] },
+  async ({ auth, data }) => {
+    if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
+    const signedIn = auth.token.auth_time;
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isSafeInteger(signedIn) || signedIn > now || now - signedIn > 300) {
+      throw new HttpsError("failed-precondition", "Recent sign-in required.");
+    }
+    // 삭제 대상은 검증된 Firebase 인증 정보에서만 결정한다.
+    if (data != null && (!isObject(data) || Object.keys(data).length !== 0)) {
+      throw new HttpsError("invalid-argument", "Unexpected account data.");
+    }
+    const uid = auth.uid;
+    if (uid.startsWith("kakao:")) {
+      await unlinkKakao(uid.slice("kakao:".length), kakaoAdminKey.value());
+    }
+    await deleteBillingCustomer(uid);
+    try {
+      await getAuth().deleteUser(uid);
+    } catch (error) {
+      if (!isObject(error) || error.code !== "auth/user-not-found") {
+        throw new HttpsError("unavailable", "Account deletion failed.");
+      }
+    }
+    return { deleted: true };
+  },
+));

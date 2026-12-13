@@ -59,4 +59,15 @@ void main() {
     expect(code, isNot(contains('http.')));
     expect(RegExp(r'\b(lat|lon|latitude|longitude)\b').hasMatch(code), isFalse);
   });
+
+  test('서버 함수는 위치 좌표 키를 쓰지 않는다', () {
+    final files = Directory('functions/src').listSync(recursive: true).whereType<File>();
+    expect(files, isNotEmpty);
+    final coordinate = RegExp(r'\b(lat|lon|latitude|longitude|lng)\b', caseSensitive: false);
+    final offenders = [
+      for (final file in files)
+        if (coordinate.hasMatch(file.readAsStringSync())) file.path,
+    ];
+    expect(offenders, isEmpty, reason: '서버 함수에 위치 좌표 키가 생겼습니다');
+  });
 }

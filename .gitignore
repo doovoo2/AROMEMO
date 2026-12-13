@@ -57,3 +57,7 @@ app.*.map.json
 *.aromemo
 google-services.json
 GoogleService-Info.plist
+functions/node_modules/
+functions/lib/
+functions/.env*
+functions/.secret.local
