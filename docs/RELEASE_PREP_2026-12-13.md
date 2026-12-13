@@ -43,6 +43,8 @@ Set-Location -LiteralPath 'D:\Fragrance Diary'
 ### 빌드와 운영
 
 - `tool\build_release.ps1 -Copy 'D:\Fragrance Diary\build'`는 기존 디버그 서명의 ARM64 테스트 APK를 생성한다. Android 테스트 서명의 SHA-1은 `AC:A6:DE:B4:3B:F4:96:AD:77:F0:69:EA:38:3A:CB:C0:5C:54:9C:DB`이다.
+- 이 테스트 APK에만 ARM64 네이티브 라이브러리 압축을 적용한다. 빌드 스크립트는 복사 전에 앱과 Flutter 엔진의 압축 여부, 다른 아키텍처의 혼입 여부를 확인한다. 일반 개발 빌드와 Play용 AAB에는 이 설정을 적용하지 않는다.
+- `3fc268f`와 같은 앱 코드로 비교했을 때 APK는 66.4 MiB에서 54.5 MiB로 줄었다. [Android가 설치 시 라이브러리를 별도로 추출](https://developer.android.com/guide/practices/page-sizes)하므로 APK와 추출 파일을 합친 용량은 기존보다 약 9.1 MiB 늘어날 수 있다. 실제 설치 용량은 기기에서 확인한다.
 - 스토어에는 소스 변경을 커밋한 뒤 `tool\build_release.ps1 -Store`로 만든 AAB를 사용한다. `android/key.properties`에는 경로와 별칭만 기록했다. 스크립트가 같은 Windows 계정에서 빌드할 때 암호를 읽어 프로세스 환경으로 전달한다. 새 PC에서는 기존 키 파일을 복원하고 경로와 별칭을 지정한다. 보호 파일이 없으면 스크립트가 암호를 묻는다.
 - 빌드마다 `symbols/` 하위의 타임스탬프 폴더에 심벌과 결과 파일의 SHA-256을 남긴다. 출시 APK 또는 AAB와 함께 보존한다. Play 배포 버전 로그인에는 Play Console의 **앱 서명 인증서** 지문도 등록한다.
 

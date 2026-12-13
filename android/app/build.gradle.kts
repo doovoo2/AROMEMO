@@ -16,6 +16,8 @@ plugins {
 //   keyPassword=...
 // 기존 설치를 유지하기 위해 테스트 APK는 항상 같은 디버그 키로 서명합니다.
 val storeBuild = System.getenv("AROMEMO_STORE_BUILD") == "1"
+val arm64TestApk = System.getenv("AROMEMO_STORE_BUILD") == "0" &&
+    providers.gradleProperty("target-platform").orNull == "android-arm64"
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (storeBuild && file.exists()) {
@@ -57,6 +59,22 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        if (arm64TestApk) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.add("arm64-v8a")
+            }
+        }
+    }
+
+    // 테스트 APK 전송 용량을 줄인다. 설치 시 Android가 라이브러리를 풀어 둔다.
+    if (arm64TestApk) {
+        packaging {
+            jniLibs {
+                useLegacyPackaging = true
+            }
+        }
     }
 
     signingConfigs {

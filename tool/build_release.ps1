@@ -57,6 +57,24 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { throw "빌드 실패(코드 $LASTEXITCODE)" }
     if (-not (Test-Path -LiteralPath $out -PathType Leaf)) { throw '빌드 결과를 찾을 수 없습니다.' }
+    if (-not $Store) {
+        # Flutter나 Gradle이 바뀌어도 실제 APK에 ARM64 라이브러리만 압축됐는지 확인합니다.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $apk = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $out).Path)
+        try {
+            foreach ($name in 'libapp.so', 'libflutter.so') {
+                $entry = $apk.GetEntry("lib/arm64-v8a/$name")
+                if (-not $entry -or $entry.CompressedLength -ge $entry.Length) {
+                    throw "ARM64 라이브러리나 압축 설정을 확인하세요: $name"
+                }
+            }
+            if ($apk.Entries.FullName -like 'lib/*/*.so' | Where-Object { $_ -notlike 'lib/arm64-v8a/*' }) {
+                throw '테스트 APK에 ARM64 이외의 라이브러리가 포함됐습니다.'
+            }
+        } finally {
+            $apk.Dispose()
+        }
+    }
     Get-FileHash -LiteralPath $out -Algorithm SHA256 |
         Select-Object -ExpandProperty Hash | Set-Content -LiteralPath (Join-Path $symbols 'SHA256.txt') -Encoding ascii
 
