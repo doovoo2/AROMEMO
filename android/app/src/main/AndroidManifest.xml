@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 오늘의 날씨(Open-Meteo, HTTPS) 조회 -->
+    <!-- 날씨 조회 및 선택적 오류 보고 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 대략적 위치(도시 단위, 선택 허용): 국내·해외 어디서나 현재 위치의 날씨 기반 향수 추천 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -10,6 +10,9 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false">
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

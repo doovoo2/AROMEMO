@@ -5,6 +5,8 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 // 스토어 업로드 키. android/key.properties(깃 제외 대상)에 아래 네 값을 넣으면 릴리스가 그 키로 서명됩니다.

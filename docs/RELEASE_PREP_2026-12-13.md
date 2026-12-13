@@ -45,7 +45,20 @@ Set-Location -LiteralPath 'D:\Fragrance Diary'
 - `tool\build_release.ps1 -Copy 'D:\Fragrance Diary\build'`는 기존 디버그 서명의 ARM64 테스트 APK를 생성한다. Android 테스트 서명의 SHA-1은 `AC:A6:DE:B4:3B:F4:96:AD:77:F0:69:EA:38:3A:CB:C0:5C:54:9C:DB`이다.
 - 스토어에는 소스 변경을 커밋한 뒤 `tool\build_release.ps1 -Store`로 만든 AAB를 사용한다. `android/key.properties`에는 경로와 별칭만 기록했다. 스크립트가 같은 Windows 계정에서 빌드할 때 암호를 읽어 프로세스 환경으로 전달한다. 새 PC에서는 기존 키 파일을 복원하고 경로와 별칭을 지정한다. 보호 파일이 없으면 스크립트가 암호를 묻는다.
 - 빌드마다 `symbols/` 하위의 타임스탬프 폴더에 심벌과 결과 파일의 SHA-256을 남긴다. 출시 APK 또는 AAB와 함께 보존한다. Play 배포 버전 로그인에는 Play Console의 **앱 서명 인증서** 지문도 등록한다.
-- [Firebase 콘솔](https://console.firebase.google.com/)에서 Android 패키지와 iOS 번들 ID `com.aromemo.app`을 각각 등록한다. 프로젝트와 패키지 추가를 확인한 뒤 [Flutter용 Crashlytics 설정](https://firebase.google.com/docs/crashlytics/flutter/get-started)을 진행한다. 현재 Firebase 설정이 없다. `firebase_core`, `firebase_crashlytics`는 이번 승인 범위에 포함되지 않았다. 수집 범위와 [사용자 선택](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)을 정하고, 테스트 오류가 심벌과 함께 콘솔에서 해석되며 메모·키·사진·위치가 노출되지 않는지 검증한다.
+
+### Firebase Crashlytics
+
+- Firebase 프로젝트 `aromemo`에 Android와 iOS를 각각 `com.aromemo.app`으로 등록했다. 새 PC에서는 [프로젝트 설정](https://console.firebase.google.com/project/aromemo/settings/general)에서 두 구성 파일을 받아 `android/app/google-services.json`과 `ios/Runner/GoogleService-Info.plist`에 둔다. 두 파일은 Git에서 제외한다. Google 로그인 설정을 바꾸면 Android 구성 파일을 다시 받는다.
+- [오류 보고](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)는 기기별로 기본 꺼짐이다. 설정에서 켜면 Firebase Crashlytics가 충돌 정보를 전송한다. 끈 뒤에는 앱을 완전히 종료하고 다시 연다. 꺼진 상태로 시작할 때 SDK의 미전송 보고서 삭제를 요청한다. Flutter 코드에서는 예외 본문·사용자 ID·진단 로그를 첨부하지 않고 오류 유형과 필터링한 호출 스택만 전달한다. 네이티브 SDK가 만드는 보고서도 실기기에서 별도로 확인한다.
+- Android는 Gradle 플러그인으로 R8 매핑을 처리한다. 난독화된 Dart 스택을 해독하려면 **각 APK·AAB 빌드 직후** 빌드가 출력한 정확한 심벌 폴더로 아래 명령을 실행한다. `-WhatIf`를 붙이면 로컬 변환만 확인한다. 빌드 도구는 Gradle 플러그인과 같은 버전을 사용한다. [Firebase CLI](https://firebase.google.com/docs/crashlytics/flutter/get-started)로도 같은 작업을 할 수 있다.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tool\upload_crashlytics_symbols.ps1 -Symbols 'symbols\<해당 빌드 폴더>'
+```
+
+1. 기존 테스트 앱 위에 새 APK를 설치한 뒤 설정 → **오류 보고 보내기**를 켠다. **테스트 오류 기록**을 한 번 누르고, 앱을 완전히 종료한 뒤 다시 연다. 이 버튼은 빌드 스크립트의 테스트 APK에서만 표시된다.
+2. [Crashlytics 콘솔](https://console.firebase.google.com/project/aromemo/crashlytics)에서 Android 앱의 비치명적 오류 `AromemoTestReport`를 찾는다. 호출 위치가 해독되고 일기 내용·사진 경로·키·위치가 없는지 확인한다. 버튼의 성공 안내는 기기에서 기록했다는 뜻이며 서버 수신은 콘솔에서 확인한다.
+3. iOS는 Runner에 plist를 포함하고 Swift Package Manager용 dSYM 업로드 단계를 추가했다. Mac에서 기기용 빌드 및 [dSYM 처리](https://firebase.google.com/docs/crashlytics/ios/get-deobfuscated-reports)를 확인한다. 테스트할 때만 `--dart-define=AROMEMO_TEST_REPORT=true`를 사용하고 배포 빌드에서는 생략한다.
 
 ## 3. 무료 상업용 날씨 API 검토
 

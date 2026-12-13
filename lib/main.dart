@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/crash_reporting.dart';
 import 'core/i18n.dart';
 import 'core/secure_storage_codec.dart';
 import 'data/store/open_diary_store.dart';
@@ -14,6 +17,7 @@ import 'state/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(CrashReporting.instance.initialize());
   // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/licenses/fluentui_emoji_LICENSE.txt');

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/crash_reporting.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
@@ -18,6 +19,7 @@ import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
 import '../avatar/avatar_editor_screen.dart';
+import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
@@ -425,6 +427,10 @@ class _SettingsBody extends ConsumerWidget {
               ),
             ],
           ),
+          if (CrashReporting.supported) ...[
+            const SizedBox(height: 20),
+            CrashReportingSetting(reporting: CrashReporting.instance),
+          ],
           if (!kReleaseMode || kIsWeb) ...[
             const SizedBox(height: 24),
             Text(

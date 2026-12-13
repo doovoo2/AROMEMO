@@ -49,6 +49,8 @@ app.*.map.json
 
 # 출시 빌드의 오류 해독용 파일(tool/build_release.ps1). 스토어에 올린 버전은 따로 백업합니다.
 /symbols/
+/.crashlytics/
+/android/.kotlin/
 *.jks
 *.keystore
 *.p12

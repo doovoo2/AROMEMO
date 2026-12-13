@@ -52,7 +52,7 @@ try {
         & $flutter build appbundle @common
         $out = 'build\app\outputs\bundle\release\app-release.aab'
     } else {
-        & $flutter build apk @common --target-platform android-arm64
+        & $flutter build apk @common --target-platform android-arm64 --dart-define=AROMEMO_TEST_REPORT=true
         $out = 'build\app\outputs\flutter-apk\app-release.apk'
     }
     if ($LASTEXITCODE -ne 0) { throw "빌드 실패(코드 $LASTEXITCODE)" }

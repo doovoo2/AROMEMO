@@ -1,6 +1,6 @@
 # Aromemo: My Fragrance Diary Privacy Policy (draft)
 
-> **Draft.** Fill in the items in `[ ]`. Sign-in, purchases, ads and crash reporting are described as planned for Phase 1 (Firebase, RevenueCat, AdMob, Crashlytics). Update this if the release build differs, and have it reviewed by a lawyer before publishing.
+> **Draft.** Fill in the items in `[ ]`. This covers optional error reporting and planned sign-in, purchases and ads. Update this if the release build differs, and have it reviewed by a lawyer before publishing.
 
 Effective date: [YYYY-MM-DD]
 Operator: [operator or business name] ("we")
@@ -21,7 +21,7 @@ Contact: [contact email]
 | Account | User identifier, email and name from your sign-in provider (Google, Apple, Kakao, Naver, LINE) | Recognise you, link your subscription, answer requests | When you sign in |
 | Purchases | Product, purchase/renewal/expiry/refund times, store transaction identifier, subscription status | Provide PRO features, restore purchases, handle refunds and disputes | When you buy or restore |
 | Advertising | Advertising ID (ADID/IDFA), device and OS information, IP address, ad impressions and clicks | Show ads, prevent fraud, personalised ads if you consent | While ads are shown to free users |
-| Crashes | Device model, OS version, app version, crash time and error log, installation identifier | Find and fix errors | When the app crashes or reports an error |
+| Error reports (optional) | Device model, OS and app versions, crash time, stack trace and installation identifiers | Find and fix errors | When an error or crash occurs on a device with reporting enabled |
 | Location (optional) | Approximate latitude and longitude | Local weather and perfume suggestions | When you allow location and load the weather |
 
 We do **not** collect: your logs, notes, photos, collection or avatar (device only), card numbers, contacts, or a history of your location.
@@ -35,7 +35,7 @@ Camera and photo access are used only when you attach a photo to a log. Photos s
 | Account data | Deleted without delay when you delete your account |
 | Purchase records | 5 years, as required by Korean e-commerce law |
 | Complaint and dispute records | 3 years, as required by the same law |
-| Crash data | Up to 90 days |
+| Crash data | Deletion begins after 90 days |
 | Advertising data | According to the ad partner's policy |
 | Location | Not stored |
 
@@ -44,7 +44,7 @@ Camera and photo access are used only when you attach a photo to a log. Photos s
 | Recipient | Data | Purpose | Country | Retention |
 | --- | --- | --- | --- | --- |
 | Google LLC (Firebase Authentication) | Account data | Sign-in | USA and others | Until account deletion |
-| Google LLC (Firebase Crashlytics) | Crash data | Error analysis | USA and others | Up to 90 days |
+| Google LLC (Firebase Crashlytics) | Crash data | Error analysis | USA and others | Deletion begins after 90 days |
 | Google LLC (AdMob) | Advertising data | Ads | USA and others | Google's policy |
 | RevenueCat, Inc. | Purchase data, user identifier | Subscription validation and restore | USA | Until account deletion or the legal retention period |
 | Open-Meteo | Latitude and longitude (rounded to about 1 km) | Weather | Europe and others | The provider's policy |
@@ -53,6 +53,8 @@ Camera and photo access are used only when you attach a photo to a log. Photos s
 Sign-in providers and the app stores process your data under their own policies.
 
 ## 5. Your choices and rights
+
+**Send error reports** in Settings is off by default. Turn it on to send reports to Firebase Crashlytics. To stop sending reports, turn it off and fully close and reopen the app. Unsent crash reports may temporarily remain on the device.
 
 - **Delete your account**: Settings → Delete account. If you cannot use the app, ask at [account deletion web address] or by email; we act within [N] days.
 - **Delete data on your device**: Settings → Delete all logs, or uninstall the app.
