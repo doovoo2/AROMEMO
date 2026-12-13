@@ -161,8 +161,8 @@ T3·T4·T5 지시서는 T1이 합쳐진 뒤 실제 코드 기준으로 씁니다
 
 ### U1. 사용자가 할 일
 
-1. Firebase 콘솔 → Authentication → 시작하기 → **Google** 사용 설정
-2. 프로젝트 설정 → Android 앱에 SHA-1·SHA-256 추가: 테스트 서명(`AC:A6:DE:B4:…:9C:DB`), 업로드 키. 추가 후 `google-services.json`을 다시 받아 `android/app/`에 둠
+1. ✅ 12-13: Firebase 콘솔 → Authentication → **Google** 사용 설정
+2. ✅ 12-13: 테스트 서명 지문 등록, Google 켠 뒤 `google-services.json`을 다시 받아 `D:\Fragrance Diary\android\app\`에 둠(OAuth 클라이언트 확인). Play 등록 뒤 Play Console **앱 서명 인증서** 지문 추가(업로드 키 지문은 필요 없음)
 3. 요금제 **Blaze** 전환 + 예산 알림 설정(T2 배포 전까지)
 4. 카카오 개발자: 앱 만들기, 카카오 로그인 켜기, 동의 항목은 아무것도 켜지 않기, Android 패키지·키 해시 등록 → 네이티브 앱 키(앱에 들어가는 공개 값)와 앱 ID를 알려 주기. Admin 키는 T2 배포 때 직접 비밀값으로 입력
 5. LINE 개발자: Provider·LINE Login 채널, 패키지 등록 → 채널 ID 알려 주기(공개 값)
