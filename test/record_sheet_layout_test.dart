@@ -217,7 +217,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('AROMEMO 타이틀이 2.1초부터 서서히 사라져 2.52초에 홈이 보인다', (tester) async {
+  testWidgets('AROMEMO 타이틀이 0.9초에 나타나고 1.58초부터 서서히 사라져 2초에 끝난다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(AppPreset.values.first),
@@ -235,8 +235,10 @@ void main() {
       of: find.byType(AppSplashOverlay),
       matching: find.byType(FadeTransition),
     );
-    await tester.pump(const Duration(milliseconds: 1050));
-    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump(const Duration(milliseconds: 600));
+    final logo = find.ancestor(of: find.text('AROMEMO'), matching: find.byType(Opacity));
+    expect(tester.widget<Opacity>(logo.first).opacity, 1);
+    await tester.pump(const Duration(milliseconds: 680));
     expect(tester.widget<FadeTransition>(fade).opacity.value, 1);
     await tester.pump(const Duration(milliseconds: 210));
     expect(tester.widget<FadeTransition>(fade).opacity.value, inExclusiveRange(0, 1));

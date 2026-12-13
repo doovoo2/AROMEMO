@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
 
-/// 앱 실행 직후 약 2.5초간 플로럴 수채화 배경 위로 AROMEMO 브랜드 로고를 띄우는 스플래시 오버레이.
+/// 앱 실행 직후 2초간 플로럴 수채화 배경 위로 AROMEMO 브랜드 로고를 띄우는 스플래시 오버레이.
 class AppSplashOverlay extends StatefulWidget {
   const AppSplashOverlay({
     super.key,
     required this.child,
     this.enabled = true,
-    this.holdDuration = const Duration(milliseconds: 2100),
+    this.holdDuration = const Duration(milliseconds: 1580),
     this.fadeDuration = const Duration(milliseconds: 420),
   });
 
