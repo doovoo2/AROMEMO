@@ -1,18 +1,21 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/auth/auth_backend.dart';
 import 'package:fragrance_diary/core/format.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/secure_storage_codec.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
-import 'package:fragrance_diary/data/auth_user.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/remote_catalog_repository.dart';
 import 'package:fragrance_diary/features/auth/login_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_auth_backend.dart';
 
 void main() {
   group('SecureStorageCodec (로컬 암호화 & 변조 감지)', () {
@@ -96,110 +99,109 @@ void main() {
   });
 
   group('AuthController & LoginScreen (소셜 로그인)', () {
-    test('persists encrypted social login session and supports sign-out', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+    tearDown(() => L.current = AppLang.ko);
 
-      final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      );
-      addTearDown(container.dispose);
-
-      expect(container.read(authProvider).isSignedIn, isFalse);
-
-      container
-          .read(authProvider.notifier)
-          .signInWith(SocialProvider.kakao, displayName: '민지', email: 'minji@kakao.com');
-
-      final state = container.read(authProvider);
-      expect(state.isSignedIn, isTrue);
-      expect(state.user?.provider, SocialProvider.kakao);
-      expect(state.onboardingDone, isTrue);
-
-      // SharedPreferences에 평문 이메일이 노출되지 않고 암호화 저장되어야 합니다.
-      final raw = prefs.getString(AuthController.storageKey);
-      expect(raw, isNotNull);
-      expect(raw!.startsWith(SecureStorageCodec.prefix), isTrue);
-      expect(raw.contains('minji@kakao.com'), isFalse);
-
-      // 새 컨테이너에서 복호화 복원 검증
-      final reloaded = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      );
-      addTearDown(reloaded.dispose);
-      expect(reloaded.read(authProvider).user?.provider, SocialProvider.kakao);
-      expect(reloaded.read(authProvider).user?.email, 'minji@kakao.com');
-
-      reloaded.read(authProvider.notifier).signOut();
-      expect(reloaded.read(authProvider).isSignedIn, isFalse);
-    });
-
-    testWidgets('LoginScreen renders Google, Apple, Naver, Kakao, and Guest buttons', (
-      tester,
-    ) async {
+    Future<ProviderContainer> openLogin(WidgetTester tester, FakeAuthBackend backend) async {
       SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
       final prefs = await SharedPreferences.getInstance();
-      L.current = AppLang.ko;
-
+      addTearDown(backend.close);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            authBackendProvider.overrideWithValue(backend),
+          ],
           child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
         ),
       );
+      return ProviderScope.containerOf(tester.element(find.byType(LoginScreen)));
+    }
 
-      expect(find.byKey(const Key('login_btn_google')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_apple')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_naver')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_kakao')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_guest')), findsOneWidget);
+    if (kIsWeb) {
+      testWidgets('웹에서는 로그인 버튼 없이 앱 안내와 게스트만 표시한다', (tester) async {
+        final container = await openLogin(
+          tester,
+          FakeAuthBackend(supported: SocialProvider.values),
+        );
+        for (final lang in AppLang.values) {
+          L.current = lang;
+          container.read(appLangProvider.notifier).select(lang);
+          await tester.pumpAndSettle();
+          expect(find.text(loginInAppMessage), findsOneWidget);
+          expect(find.byKey(const Key('login_btn_guest')), findsOneWidget);
+          for (final provider in SocialProvider.values) {
+            expect(find.byKey(Key('login_btn_${provider.code}')), findsNothing);
+          }
+        }
+      });
+      return;
+    }
 
-      await tester.tap(find.byKey(const Key('login_btn_naver')));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets('Google만 지원하면 언어와 관계없이 Google과 게스트만 표시한다', (tester) async {
+      final container = await openLogin(tester, FakeAuthBackend());
+      for (final lang in AppLang.values) {
+        container.read(appLangProvider.notifier).select(lang);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('login_btn_guest')), findsOneWidget);
+        for (final provider in SocialProvider.values) {
+          expect(
+            find.byKey(Key('login_btn_${provider.code}')),
+            provider == SocialProvider.google ? findsOneWidget : findsNothing,
+          );
+        }
+      }
+      await tester.tap(find.byKey(const Key('login_btn_google')));
+      await tester.pumpAndSettle();
+      expect(container.read(authProvider).account?.provider, SocialProvider.google);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-
-      final container = ProviderScope.containerOf(tester.element(find.byType(LoginScreen)));
-      expect(container.read(authProvider).user?.provider, SocialProvider.naver);
     });
 
-    testWidgets('LoginScreen adapts social providers per language (ko / ja / en)', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets('언어별 로그인 수단과 순서가 확정 목록과 일치한다', (tester) async {
+      final container = await openLogin(tester, FakeAuthBackend(supported: SocialProvider.values));
+      for (final entry in const {
+        AppLang.ko: ['google', 'apple', 'naver', 'kakao'],
+        AppLang.ja: ['google', 'apple', 'line'],
+        AppLang.en: ['google', 'apple'],
+      }.entries) {
+        container.read(appLangProvider.notifier).select(entry.key);
+        await tester.pumpAndSettle();
+        expect(SocialProvider.forLanguage(entry.key).map((p) => p.code), entry.value);
+        final buttons = find.byWidgetPredicate((widget) {
+          final key = widget.key;
+          return key is ValueKey<String> && key.value.startsWith('login_btn_');
+        });
+        expect(
+          tester.widgetList(buttons).map((w) => w.key),
+          [...entry.value, 'guest'].map((code) => Key('login_btn_$code')),
+        );
+      }
+    });
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-          child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
-        ),
-      );
-      final container = ProviderScope.containerOf(tester.element(find.byType(LoginScreen)));
-
-      // 한국어: Google · Apple · 네이버 · 카카오
-      container.read(appLangProvider.notifier).select(AppLang.ko);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('login_btn_naver')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_kakao')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_line')), findsNothing);
-      expect(find.byKey(const Key('login_btn_facebook')), findsNothing);
-
-      // 일본어: Google · Apple · LINE · X
-      container.read(appLangProvider.notifier).select(AppLang.ja);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('login_btn_line')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_x')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_naver')), findsNothing);
-      expect(find.byKey(const Key('login_btn_kakao')), findsNothing);
-
-      // 영어: Google · Apple만 (Facebook·X 없음)
-      container.read(appLangProvider.notifier).select(AppLang.en);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('login_btn_google')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_apple')), findsOneWidget);
-      expect(find.byKey(const Key('login_btn_facebook')), findsNothing);
-      expect(find.byKey(const Key('login_btn_x')), findsNothing);
-      expect(find.byKey(const Key('login_btn_line')), findsNothing);
-      expect(find.byKey(const Key('login_btn_naver')), findsNothing);
+    testWidgets('로그인 취소는 조용히 처리하고 실패 종류에 맞는 알림만 표시한다', (tester) async {
+      final backend = FakeAuthBackend();
+      final container = await openLogin(tester, backend);
+      for (final entry in const {
+        AuthOutcome.canceled: null,
+        AuthOutcome.network: '인터넷 연결',
+        AuthOutcome.differentCredential: '처음 사용한 방법',
+        AuthOutcome.unavailable: '사용할 수 없어요',
+        AuthOutcome.unknown: '로그인하지 못했어요',
+      }.entries) {
+        backend.signInResult = entry.key;
+        await tester.tap(find.byKey(const Key('login_btn_google')));
+        await tester.pumpAndSettle();
+        expect(container.read(authProvider).isGuest, isTrue);
+        expect(container.read(authProvider).onboardingDone, isFalse);
+        expect(container.read(authProvider).busyProvider, isNull);
+        if (entry.value == null) {
+          expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+        } else {
+          expect(find.textContaining(entry.value!), findsOneWidget);
+        }
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      }
     });
   });
 

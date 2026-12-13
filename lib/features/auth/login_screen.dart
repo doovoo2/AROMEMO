@@ -1,19 +1,17 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_backend.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
-import '../../data/auth_user.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 
-/// 소셜 로그인 화면 (Google · Apple · 네이버 · 카카오 · 게스트).
-///
-/// - 앱 최초 실행 시(게스트/로그인 선택 전) 또는 설정 시트의 계정 카드에서 열립니다.
-/// - Apple Sign-In은 macOS/Xcode + Apple Developer Service ID 설정이 필요하므로,
-///   iOS/macOS 외 플랫폼에서는 안내 다이얼로그(미리보기 로그인 선택 가능)를 띄웁니다.
+String get loginInAppMessage => tr('로그인은 앱에서 할 수 있어요', 'Sign in using the app', 'ログインはアプリでできます');
+
+/// 앱 최초 실행 시 또는 설정의 계정 카드에서 열립니다.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.popOnComplete = false});
 
@@ -28,83 +26,58 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  SocialProvider? _busyProvider;
-
-  bool get _isAppleNativePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
-
   Future<void> _handleSocialTap(SocialProvider provider) async {
-    if (_busyProvider != null) return;
+    if (ref.read(authProvider).busyProvider != null) return;
     HapticFeedback.lightImpact();
-
-    if (provider == SocialProvider.apple && !_isAppleNativePlatform) {
-      final proceedPreview = await _showApplePlatformNotice();
-      if (proceedPreview != true || !mounted) return;
-    }
-
-    setState(() => _busyProvider = provider);
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 220));
-      if (!mounted) return;
-      ref.read(authProvider.notifier).signInWith(provider, isPreviewSession: true);
-      showAppToast(
-        context,
-        tr(
-          '${provider.labelKo} 계정으로 연결했어요',
-          'Signed in with ${provider.labelEn}',
-          '${provider.labelJa}でサインインしました',
-        ),
-        icon: Icons.verified_user_rounded,
-      );
-      if (widget.popOnComplete && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      }
-    } finally {
-      if (mounted) setState(() => _busyProvider = null);
+    final outcome = await ref.read(authProvider.notifier).signIn(provider);
+    if (!mounted) return;
+    final message = switch (outcome) {
+      AuthOutcome.success => tr(
+        '${provider.labelKo} 계정으로 연결했어요',
+        'Signed in with ${provider.labelEn}',
+        '${provider.labelJa}でサインインしました',
+      ),
+      AuthOutcome.network => tr(
+        '인터넷 연결을 확인하고 다시 시도해 주세요',
+        'Check your internet connection and try again',
+        'インターネット接続を確認して、もう一度お試しください',
+      ),
+      AuthOutcome.differentCredential => tr(
+        '이미 다른 방법으로 가입한 이메일이에요. 처음 사용한 방법으로 로그인해 주세요',
+        'This email is already in use. Sign in with your original sign-in method.',
+        'このメールアドレスは登録済みです。最初に使った方法でログインしてください',
+      ),
+      AuthOutcome.unavailable => tr(
+        '이 기기에서는 이 로그인 방법을 사용할 수 없어요',
+        'This sign-in method is unavailable on this device',
+        'この端末ではこのログイン方法を利用できません',
+      ),
+      AuthOutcome.unknown => tr(
+        '로그인하지 못했어요. 잠시 후 다시 시도해 주세요',
+        'Could not sign in. Please try again later.',
+        'ログインできませんでした。しばらくしてからもう一度お試しください',
+      ),
+      AuthOutcome.canceled => null,
+    };
+    if (message == null) return;
+    final success = outcome == AuthOutcome.success;
+    showAppToast(
+      context,
+      message,
+      icon: success ? Icons.verified_user_rounded : Icons.error_outline_rounded,
+    );
+    if (success && widget.popOnComplete && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
     }
   }
 
   void _handleGuestTap() {
-    if (_busyProvider != null) return;
+    if (ref.read(authProvider).busyProvider != null) return;
     HapticFeedback.selectionClick();
     ref.read(authProvider.notifier).continueAsGuest();
     if (widget.popOnComplete && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
-  }
-
-  Future<bool?> _showApplePlatformNotice() {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.apple_rounded, size: 22),
-            const SizedBox(width: 8),
-            Expanded(child: Text(tr('Apple 로그인 안내', 'Sign in with Apple', 'Appleでサインインのご案内'))),
-          ],
-        ),
-        content: Text(
-          tr(
-            '실제 Apple 네이티브 로그인은 iOS/macOS(Xcode) 및 Apple Developer Service ID 등록 후 활성화됩니다.\n\n현재 환경에서는 미리보기 세션으로 UI와 흐름을 먼저 체험할 수 있어요.',
-            'Native Sign in with Apple requires iOS/macOS (Xcode) and an Apple Developer Service ID.\n\nYou can still preview the signed-in flow on this device.',
-            'ネイティブのAppleサインインはiOS/macOS（Xcode）およびApple Developer Service IDの登録後に有効になります。\n\n現在の環境ではプレビューセッションとして体験できます。',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(tr('닫기', 'Close', '閉じる')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(tr('미리보기로 계속', 'Continue Preview', 'プレビューで続行')),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -113,6 +86,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final palette = theme.extension<AppPalette>()!;
     final isDark = theme.brightness == Brightness.dark;
     final lang = ref.watch(appLangProvider);
+    final backend = ref.watch(authBackendProvider);
+    final providers = SocialProvider.forLanguage(lang).where(backend.supports);
+    final busy = ref.watch(authProvider.select((state) => state.busyProvider));
     final ink = theme.colorScheme.onSurface;
     final muted = ink.withValues(alpha: 0.62);
     final gold = isDark ? const Color(0xFFD8B878) : const Color(0xFF9C7B3E);
@@ -176,7 +152,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(22),
-                          child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 234),
+                          child: Image.asset(
+                            'assets/app_icon.webp',
+                            fit: BoxFit.cover,
+                            cacheWidth: 234,
+                          ),
                         ),
                       ),
                     ),
@@ -229,28 +209,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 30),
 
-                    // 언어·지역별 주요 로그인 버튼 (한: Google·Apple·네이버·카카오 / 일: Google·Apple·LINE·메일 / 미·유럽: Google·Apple·Facebook·Email)
-                    for (final provider in SocialProvider.forLanguage(lang)) ...[
-                      _buildProviderButton(provider, isDark: isDark, ink: ink),
-                      const SizedBox(height: 11),
-                    ],
-
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            tr('또는', 'or', 'または'),
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
+                    if (kIsWeb)
+                      Text(loginInAppMessage, textAlign: TextAlign.center)
+                    else
+                      for (final provider in providers) ...[
+                        _buildProviderButton(provider, busy == provider, isDark: isDark, ink: ink),
+                        const SizedBox(height: 11),
                       ],
-                    ),
-                    const SizedBox(height: 10),
 
+                    if (providers.isNotEmpty && !kIsWeb) ...[
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              tr('또는', 'or', 'または'),
+                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     // 게스트 둘러보기
                     TextButton(
                       key: const Key('login_btn_guest'),
@@ -269,7 +252,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // 암호화 보안 안내 문구
+                    // 기기 보관 안내
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -278,9 +261,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Flexible(
                           child: Text(
                             tr(
-                              '계정 및 로컬 캐시는 기기 내 암호화되어 안전하게 보호됩니다.',
-                              'Account sessions and local cache are encrypted on-device.',
-                              'アカウントとローカルキャッシュは端末内で暗号化され安全に保護されます。',
+                              '로그인해도 일기와 사진은 이 기기에만 저장돼요.',
+                              'Your diary and photos stay on this device when you sign in.',
+                              'ログインしても日記と写真はこの端末にのみ保存されます。',
                             ),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
@@ -298,7 +281,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildProviderButton(SocialProvider provider, {required bool isDark, required Color ink}) {
+  Widget _buildProviderButton(
+    SocialProvider provider,
+    bool busy, {
+    required bool isDark,
+    required Color ink,
+  }) {
     return switch (provider) {
       SocialProvider.google => _SocialButton(
         key: const Key('login_btn_google'),
@@ -307,13 +295,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         foreground: isDark ? Colors.white : const Color(0xFF1F1F1F),
         borderColor: ink.withValues(alpha: isDark ? 0.16 : 0.12),
         leading: const _GoogleMark(),
-        busy: _busyProvider == SocialProvider.google,
+        busy: busy,
         onPressed: () => _handleSocialTap(SocialProvider.google),
       ),
       SocialProvider.apple => _SocialButton(
         key: const Key('login_btn_apple'),
         label: tr('Apple로 계속하기', 'Continue with Apple', 'Appleで続ける'),
-        trailingBadge: _isAppleNativePlatform ? null : 'iOS',
         background: isDark ? Colors.white : const Color(0xFF111111),
         foreground: isDark ? const Color(0xFF111111) : Colors.white,
         leading: Icon(
@@ -321,7 +308,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           size: 22,
           color: isDark ? const Color(0xFF111111) : Colors.white,
         ),
-        busy: _busyProvider == SocialProvider.apple,
+        busy: busy,
         onPressed: () => _handleSocialTap(SocialProvider.apple),
       ),
       SocialProvider.naver => _SocialButton(
@@ -338,7 +325,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             height: 1.0,
           ),
         ),
-        busy: _busyProvider == SocialProvider.naver,
+        busy: busy,
         onPressed: () => _handleSocialTap(SocialProvider.naver),
       ),
       SocialProvider.kakao => _SocialButton(
@@ -347,7 +334,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         background: const Color(0xFFFEE500),
         foreground: const Color(0xFF191919),
         leading: const Icon(Icons.chat_bubble_rounded, size: 18, color: Color(0xFF191919)),
-        busy: _busyProvider == SocialProvider.kakao,
+        busy: busy,
         onPressed: () => _handleSocialTap(SocialProvider.kakao),
       ),
       SocialProvider.line => _SocialButton(
@@ -356,45 +343,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         background: const Color(0xFF06C755),
         foreground: Colors.white,
         leading: const Icon(Icons.chat_rounded, size: 19, color: Colors.white),
-        busy: _busyProvider == SocialProvider.line,
+        busy: busy,
         onPressed: () => _handleSocialTap(SocialProvider.line),
       ),
-      SocialProvider.facebook => _SocialButton(
-        key: const Key('login_btn_facebook'),
-        label: tr('Facebook으로 계속하기', 'Continue with Facebook', 'Facebookで続ける'),
-        background: const Color(0xFF1877F2),
-        foreground: Colors.white,
-        leading: const Text(
-          'f',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            height: 1.0,
-          ),
-        ),
-        busy: _busyProvider == SocialProvider.facebook,
-        onPressed: () => _handleSocialTap(SocialProvider.facebook),
-      ),
-      SocialProvider.x => _SocialButton(
-        key: const Key('login_btn_x'),
-        label: tr('X로 계속하기', 'Continue with X', 'Xで続ける'),
-        background: isDark ? const Color(0xFF23272F) : const Color(0xFF0F1419),
-        foreground: Colors.white,
-        borderColor: isDark ? ink.withValues(alpha: 0.18) : null,
-        leading: const Text(
-          '𝕏',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            height: 1.0,
-          ),
-        ),
-        busy: _busyProvider == SocialProvider.x,
-        onPressed: () => _handleSocialTap(SocialProvider.x),
-      ),
-      SocialProvider.guest => const SizedBox.shrink(),
     };
   }
 }
@@ -408,7 +359,6 @@ class _SocialButton extends StatelessWidget {
     required this.leading,
     required this.onPressed,
     this.borderColor,
-    this.trailingBadge,
     this.busy = false,
   });
 
@@ -417,7 +367,6 @@ class _SocialButton extends StatelessWidget {
   final Color foreground;
   final Color? borderColor;
   final Widget leading;
-  final String? trailingBadge;
   final bool busy;
   final VoidCallback onPressed;
 
@@ -461,22 +410,6 @@ class _SocialButton extends StatelessWidget {
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                        )
-                      : trailingBadge != null
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: foreground.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            trailingBadge!,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: foreground.withValues(alpha: 0.85),
-                            ),
-                          ),
                         )
                       : const SizedBox.shrink(),
                 ),

@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+
+import 'firebase_startup.dart';
 
 /// Only the native SDK persists this device's choice. A diary restore must
 /// never enable reporting, and the manifest/plist default is off.
@@ -10,10 +11,7 @@ class CrashReporting extends ChangeNotifier {
   static final instance = CrashReporting();
   static const testReportEnabled = bool.fromEnvironment('AROMEMO_TEST_REPORT');
 
-  static bool get supported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  static bool get supported => supportsNativeFirebase;
 
   FirebaseCrashlytics? _sdk;
   bool _enabled = false;
@@ -50,7 +48,7 @@ class CrashReporting extends ChangeNotifier {
 
   static Future<FirebaseCrashlytics> _connect() async {
     // Android reads the generated resources, Apple reads the bundled plist.
-    await Firebase.initializeApp();
+    await firebaseApp;
     return FirebaseCrashlytics.instance;
   }
 

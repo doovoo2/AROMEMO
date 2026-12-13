@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,8 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/auth/auth_backend.dart';
+import '../core/auth/firebase_auth_backend.dart';
 import '../core/i18n.dart';
 import '../core/photo_picker.dart';
 import '../core/secure_storage_codec.dart';
@@ -744,94 +747,97 @@ final proProvider = NotifierProvider<ProMembershipController, ProState>(
 /// 현재 사용자가 PRO 권한을 가지고 있는지(광고 삭제 · 무제한 컬렉션 · 레이어링 · 전체 통계 해금).
 final isProProvider = Provider<bool>((ref) => ref.watch(proProvider.select((s) => s.isPro)));
 
-/// 소셜 로그인(Google · Apple · 네이버 · 카카오) 및 게스트 세션 상태(암호화 저장).
+final _firebaseBackendProvider = FutureProvider<AuthBackend>((_) => FirebaseAuthBackend.connect());
+
+/// 초기화가 끝나기 전에도 첫 화면과 게스트 기능을 사용할 수 있습니다.
+final authBackendProvider = Provider<AuthBackend>(
+  (ref) => ref.watch(_firebaseBackendProvider).value ?? const FirebaseAuthBackend.unavailable(),
+);
+
 class AuthController extends Notifier<AuthState> {
-  static const storageKey = 'auth_session_v1';
+  static const onboardingKey = 'onboarding_done_v1';
+  static const _legacyKey = 'auth_session_v1';
 
   @override
   AuthState build() {
     final prefs = ref.watch(sharedPreferencesProvider);
-    final raw = SecureStorageCodec.decryptString(prefs, prefs.getString(storageKey));
-    if (raw == null || raw.isEmpty) return const AuthState();
+    final backend = ref.watch(authBackendProvider);
+    final account = backend.current;
+    final done = prefs.getBool(onboardingKey) == true;
+    // 예전 세션은 복호화하지 않습니다. 저장소가 잠겨 있어도 키의 유무만 확인합니다.
+    final migrate = prefs.containsKey(_legacyKey);
+    if (migrate || (!done && account != null)) unawaited(_saveOnboarding(prefs));
+
+    final subscription = backend.changes.listen(
+      _accountChanged,
+      onError: (Object _) => _accountChanged(null),
+    );
+    ref.onDispose(subscription.cancel);
+    return AuthState(account: account, onboardingDone: done || migrate || account != null);
+  }
+
+  static Future<void> _saveOnboarding(SharedPreferences prefs) async {
     try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        return AuthState.fromJson(Map<String, dynamic>.from(decoded));
+      if (await prefs.setBool(onboardingKey, true) && prefs.containsKey(_legacyKey)) {
+        await prefs.remove(_legacyKey);
       }
-    } catch (_) {}
-    return const AuthState();
+    } catch (_) {
+      // 설정 쓰기에 실패해도 현재 세션은 유지하고 다음 실행 때 다시 이전합니다.
+    }
   }
 
-  void signInWith(
-    SocialProvider provider, {
-    String? displayName,
-    String? email,
-    bool isPreviewSession = false,
-    DateTime? now,
-  }) {
-    final ts = now ?? DateTime.now();
-    final user = AuthUser(
-      uid: '${provider.code}_${ts.millisecondsSinceEpoch}',
-      provider: provider,
-      displayName:
-          displayName ??
-          switch (provider) {
-            SocialProvider.google => 'Google Member',
-            SocialProvider.apple => 'Apple Member',
-            SocialProvider.naver => '네이버 회원',
-            SocialProvider.kakao => '카카오 회원',
-            SocialProvider.line => 'LINE ユーザー',
-            SocialProvider.facebook => 'Facebook Member',
-            SocialProvider.x => 'X Member',
-            SocialProvider.guest => 'Guest',
-          },
-      email: email,
-      signedInAt: ts,
-      isPreviewSession: isPreviewSession,
-    );
-    _persist(AuthState(user: user, onboardingDone: true));
-  }
-
-  void continueAsGuest({DateTime? now}) {
-    final ts = now ?? DateTime.now();
-    _persist(
-      AuthState(
-        user: AuthUser(
-          uid: 'guest_${ts.millisecondsSinceEpoch}',
-          provider: SocialProvider.guest,
-          displayName: 'Guest',
-          signedInAt: ts,
-        ),
-        onboardingDone: true,
-      ),
+  void _accountChanged(AuthAccount? account) {
+    if (account == state.account) return;
+    if (account != null && !state.onboardingDone) {
+      unawaited(_saveOnboarding(ref.read(sharedPreferencesProvider)));
+    }
+    state = AuthState(
+      account: account,
+      onboardingDone: state.onboardingDone || account != null,
+      busyProvider: state.busyProvider,
     );
   }
 
-  void signOut() {
-    _persist(const AuthState(user: null, onboardingDone: true));
+  void continueAsGuest() {
+    if (state.busyProvider != null || state.onboardingDone) return;
+    state = const AuthState(onboardingDone: true);
+    unawaited(_saveOnboarding(ref.read(sharedPreferencesProvider)));
   }
 
-  /// 계정 삭제. 로그아웃과 달리 이 기기에 저장된 계정 정보(이름·이메일·로그인 수단)를 통째로 지웁니다.
-  /// 기록·사진·컬렉션은 계정이 아니라 기기에 있는 데이터라 그대로 둡니다.
-  ///
-  /// Phase 1에서 실제 인증 서버를 붙이면, 서버의 계정·구독 연결 삭제를 여기서 먼저 호출하고
-  /// 성공했을 때만 아래를 실행해야 합니다(실패하면 false를 돌려 화면에서 다시 시도하게).
-  Future<bool> deleteAccount() async {
-    if (!state.isSignedIn) return false;
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (SecureStorageCodec.locked(prefs)) return false;
-    await prefs.remove(storageKey);
-    // 화면은 게스트 상태로 이어 가고, 지운 흔적만 남깁니다(계정 정보는 저장하지 않음).
-    _persist(const AuthState(user: null, onboardingDone: true));
-    return true;
+  Future<AuthOutcome> signIn(SocialProvider provider) {
+    final backend = ref.read(authBackendProvider);
+    if (!backend.supports(provider)) return Future.value(AuthOutcome.unavailable);
+    return _run(provider, () => backend.signIn(provider));
   }
 
-  void _persist(AuthState next) {
-    state = next;
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (SecureStorageCodec.locked(prefs)) return;
-    final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
-    prefs.setString(storageKey, encrypted);
+  Future<AuthOutcome> signOut() => _run(state.account?.provider, () async {
+    await ref.read(authBackendProvider).signOut();
+    return AuthOutcome.success;
+  });
+
+  Future<AuthOutcome> deleteAccount() {
+    final backend = ref.read(authBackendProvider);
+    if (state.account != backend.current) return Future.value(AuthOutcome.unavailable);
+    return _run(state.account?.provider, backend.deleteAccount);
+  }
+
+  Future<AuthOutcome> _run(SocialProvider? provider, Future<AuthOutcome> Function() action) async {
+    if (provider == null) return AuthOutcome.unavailable;
+    if (state.busyProvider != null) return AuthOutcome.canceled;
+    state = AuthState(
+      account: state.account,
+      onboardingDone: state.onboardingDone,
+      busyProvider: provider,
+    );
+    try {
+      return await action();
+    } catch (_) {
+      return AuthOutcome.unknown;
+    } finally {
+      if (ref.mounted) {
+        state = AuthState(account: state.account, onboardingDone: state.onboardingDone);
+      }
+    }
   }
 }
 

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 로컬 저장소(SharedPreferences)의 민감 데이터(로그인 세션·PRO 멤버십·캐시 등)를
+/// 로컬 저장소(SharedPreferences)의 민감 데이터(PRO 멤버십·캐시 등)를
 /// 기기별 무작위 256비트 키 + SHA-256 CTR 스트림 암호화 + HMAC-SHA256 무결성 검증으로
 /// 보호하는 순수 Dart 암호화 코덱입니다.
 ///

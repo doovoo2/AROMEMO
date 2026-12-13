@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
@@ -12,6 +13,8 @@ import 'package:fragrance_diary/widgets/paywall_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_auth_backend.dart';
+
 class _StaticWeather extends WeatherController {
   @override
   WeatherSnapshot build() => WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 5, 9));
@@ -25,7 +28,11 @@ void main() {
 
   const sizes = {
     'phone': Size(360, 740),
+    'fold_cover': Size(372, 900),
     'fold_inner': Size(714, 832),
+    'fold_ultra_inner': Size(757, 840),
+    'fold_inner_landscape': Size(832, 714),
+    'flip_main': Size(412, 1000),
     'flip_cover': Size(340, 330),
   };
 
@@ -51,10 +58,13 @@ void main() {
           await settle();
         }
 
+        final backend = FakeAuthBackend();
+        addTearDown(backend.close);
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
+              authBackendProvider.overrideWithValue(backend),
               weatherProvider.overrideWith(_StaticWeather.new),
             ],
             child: MaterialApp(
@@ -92,6 +102,13 @@ void main() {
         for (final name in const ['login', 'paywall', 'settings', 'stats']) {
           await tester.tap(find.text(name));
           await settle();
+          if (kIsWeb && (name == 'login' || name == 'settings')) {
+            expect(find.text(loginInAppMessage), findsOneWidget);
+          } else if (name == 'login') {
+            expect(find.byKey(const Key('login_btn_google')), findsOneWidget);
+          } else if (name == 'settings') {
+            expect(find.text(tr('로그인', 'Sign in', 'ログイン')), findsOneWidget);
+          }
           // 화면을 끝까지 내려 아래쪽 위젯도 그려 봅니다.
           final scrollables = find.byType(Scrollable);
           if (scrollables.evaluate().length > 1) {

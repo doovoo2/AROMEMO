@@ -28,7 +28,10 @@ void main() {
   setUp(() async {
     root = Directory.systemTemp.createTempSync('aromemo_archive');
     archive = File('${root.path}/test.aromemo');
-    SharedPreferences.setMockInitialValues({'auth_session_v1': 'private'});
+    SharedPreferences.setMockInitialValues({
+      'auth_session_v1': 'private',
+      'onboarding_done_v1': true,
+    });
     prefs = await SharedPreferences.getInstance();
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -71,13 +74,20 @@ void main() {
       prefs,
       original.verifiedFileBackupLogs(),
     );
+    final json = snapshot.toJsonString(includePhotos: false);
+    expect(json, isNot(contains('auth_session_v1')));
+    expect(json, isNot(contains('onboarding_done_v1')));
+    expect(json, isNot(contains('private')));
     expect((await DiaryBackupData.fromStore(original, prefs)).photosIncluded, isFalse);
     final info = await DiaryArchive.write(archive, snapshot, password);
     expect(info.photos, 13);
     await original.close();
     expect(latin1.decode(archive.readAsBytesSync()), isNot(contains('PRIVATE')));
     final data = await DiaryArchive.read(archive, password);
-    SharedPreferences.setMockInitialValues({'auth_session_v1': 'other'});
+    SharedPreferences.setMockInitialValues({
+      'auth_session_v1': 'other',
+      'onboarding_done_v1': false,
+    });
     prefs = await SharedPreferences.getInstance();
     final fresh = await open('fresh');
     await data.restoreTo(fresh, prefs);
@@ -96,6 +106,7 @@ void main() {
     expect(jsonDecode(prefs.getString('avatar_v1')!)['nickname'], '향기');
     expect(prefs.getString('app_preset_v1'), AppPreset.values.last.name);
     expect(prefs.getString('auth_session_v1'), 'other');
+    expect(prefs.getBool('onboarding_done_v1'), isFalse);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('잘못된 비밀번호·변조·잘림·추가 바이트를 모두 거부한다', () async {

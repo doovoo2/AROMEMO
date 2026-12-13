@@ -1,50 +1,69 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/auth/auth_backend.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
-import 'package:fragrance_diary/data/auth_user.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 계정 삭제(양쪽 스토어 필수 기능): 계정 정보는 지우고, 기기의 기록은 남깁니다.
+import 'support/fake_auth_backend.dart';
+
 void main() {
   tearDown(() => L.current = AppLang.ko);
+  late FakeAuthBackend backend;
 
   Future<ProviderContainer> signedIn() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    backend = FakeAuthBackend();
+    addTearDown(backend.close);
     final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authBackendProvider.overrideWithValue(backend),
+      ],
     );
-    container
-        .read(authProvider.notifier)
-        .signInWith(SocialProvider.google, displayName: 'Tester', email: 'tester@example.com');
+    await container.read(authProvider.notifier).signIn(SocialProvider.google);
     return container;
   }
 
-  test('계정 정보가 저장소에서 사라지고 게스트 상태가 된다', () async {
+  test('삭제 후 게스트로 남고 다시 켜도 로그인 화면으로 돌아가지 않는다', () async {
     final container = await signedIn();
     addTearDown(container.dispose);
     final prefs = container.read(sharedPreferencesProvider);
     expect(container.read(authProvider).isSignedIn, isTrue);
 
-    expect(await container.read(authProvider.notifier).deleteAccount(), isTrue);
-
-    final state = container.read(authProvider);
-    expect(state.isSignedIn, isFalse);
-    expect(state.user, isNull);
-    // 다시 켜도 로그인 화면으로 돌아가지 않고(온보딩 완료), 계정 정보는 남아 있지 않습니다.
-    expect(state.onboardingDone, isTrue);
+    expect(await container.read(authProvider.notifier).deleteAccount(), AuthOutcome.success);
+    expect(container.read(authProvider).account, isNull);
     final fresh = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authBackendProvider.overrideWithValue(backend),
+      ],
     );
     addTearDown(fresh.dispose);
-    expect(fresh.read(authProvider).user, isNull);
-    expect(prefs.getString(AuthController.storageKey)!.contains('tester@example.com'), isFalse);
+    expect(fresh.read(authProvider).isGuest, isTrue);
+    expect(fresh.read(authProvider).onboardingDone, isTrue);
+    expect(prefs.getKeys(), {AuthController.onboardingKey});
   });
+
+  for (final result in [AuthOutcome.canceled, AuthOutcome.network, AuthOutcome.unknown]) {
+    test('재인증 취소·삭제 실패 시 계정과 기록이 유지된다 (${result.name})', () async {
+      final container = await signedIn();
+      addTearDown(container.dispose);
+      container.read(logsProvider.notifier).addDemoData();
+      final logs = container.read(logsProvider);
+      final account = container.read(authProvider).account;
+      backend.deleteResult = result;
+      expect(await container.read(authProvider.notifier).deleteAccount(), result);
+      expect(container.read(authProvider).account, account);
+      expect(container.read(authProvider).busyProvider, isNull);
+      expect(container.read(logsProvider), logs);
+    });
+  }
 
   test('기기의 기록은 지우지 않는다 · 게스트는 삭제할 계정이 없다', () async {
     final container = await signedIn();
@@ -55,7 +74,8 @@ void main() {
 
     await container.read(authProvider.notifier).deleteAccount();
     expect(container.read(logsProvider).length, before);
-    expect(await container.read(authProvider.notifier).deleteAccount(), isFalse);
+    expect(await container.read(authProvider.notifier).deleteAccount(), AuthOutcome.unavailable);
+    expect(backend.deleteAttempts, 1);
   });
 
   for (final lang in AppLang.values) {
@@ -87,6 +107,11 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
+      expect(
+        find.text(tr('Google 계정으로 로그인됨', 'Signed in with Google', 'Googleでログイン中')),
+        findsOneWidget,
+      );
+      expect(find.textContaining(backend.current!.uid), findsNothing);
       final label = tr('계정 삭제', 'Delete account', 'アカウントを削除');
       await tester.tap(find.text(label));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
@@ -95,7 +120,19 @@ void main() {
       await tester.tap(find.text(tr('취소', 'Cancel')));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(container.read(authProvider).isSignedIn, isTrue);
+      expect(backend.deleteAttempts, 0);
 
+      // 삭제를 확인했더라도 계정 선택을 취소하면 조용히 설정으로 돌아갑니다.
+      backend.deleteResult = AuthOutcome.canceled;
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, label));
+      await tester.pumpAndSettle();
+      expect(backend.deleteAttempts, 1);
+      expect(container.read(authProvider).isSignedIn, isTrue);
+      expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+
+      backend.deleteResult = AuthOutcome.success;
       await tester.tap(find.text(label));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.tap(find.widgetWithText(FilledButton, label));

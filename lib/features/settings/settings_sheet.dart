@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_backend.dart';
 import '../../core/crash_reporting.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
@@ -41,6 +42,8 @@ const _inlinePasteLimit = 20000;
 
 /// 계정 삭제 확인 창. 무엇이 지워지고 무엇이 남는지, 구독은 따로 해지해야 함을 알립니다.
 Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final account = ref.read(authProvider).account;
+  if (account == null) return;
   final theme = Theme.of(context);
   final ok = await showDialog<bool>(
     context: context,
@@ -49,18 +52,18 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
       content: SingleChildScrollView(
         child: Text(
           tr(
-            '· 지워지는 것: 계정 정보(이름·이메일·로그인 연결)\n'
-                '· 남는 것: 이 기기에 저장된 기록·사진·컬렉션\n'
+            'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
+                '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
                 '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
                 'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
                 '삭제한 계정은 되돌릴 수 없어요.',
-            '· Deleted: your account details (name, email, sign-in link)\n'
-                '· Kept: the logs, photos and collection stored on this device\n'
+            'Sign in again with the same account to delete your Aromemo account.\n\n'
+                '· Your logs, photos and collection will stay on this device.\n'
                 '· An active subscription keeps billing after the account is deleted. '
                 'Cancel it in Google Play or App Store subscriptions.\n\n'
                 'A deleted account cannot be restored.',
-            '· 削除されるもの：アカウント情報（名前・メール・ログイン連携）\n'
-                '· 残るもの：この端末に保存された記録・写真・コレクション\n'
+            'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
+                '· この端末の記録・写真・コレクションは残ります。\n'
                 '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
                 'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
                 '削除したアカウントは元に戻せません。',
@@ -84,9 +87,10 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (ok != true || !context.mounted) return;
-  final deleted = await ref.read(authProvider.notifier).deleteAccount();
-  if (!context.mounted) return;
+  if (ok != true || !context.mounted || ref.read(authProvider).account != account) return;
+  final outcome = await ref.read(authProvider.notifier).deleteAccount();
+  if (!context.mounted || outcome == AuthOutcome.canceled) return;
+  final deleted = outcome == AuthOutcome.success;
   showAppToast(
     context,
     deleted
@@ -97,6 +101,23 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
             'アカウントを削除できませんでした。少ししてからもう一度お試しください',
           ),
     icon: deleted ? Icons.person_remove_rounded : Icons.error_outline_rounded,
+  );
+}
+
+Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+  final result = await ref.read(authProvider.notifier).signOut();
+  if (!context.mounted || result == AuthOutcome.canceled) return;
+  final success = result == AuthOutcome.success;
+  showAppToast(
+    context,
+    success
+        ? tr('로그아웃했어요', 'Signed out', 'サインアウトしました')
+        : tr(
+            '로그아웃하지 못했어요. 다시 시도해 주세요',
+            'Could not sign out. Please try again.',
+            'ログアウトできませんでした。もう一度お試しください',
+          ),
+    icon: success ? Icons.logout_rounded : Icons.error_outline_rounded,
   );
 }
 
@@ -118,6 +139,10 @@ class _SettingsBody extends ConsumerWidget {
     final lang = ref.watch(appLangProvider);
     final pro = ref.watch(proProvider);
     final auth = ref.watch(authProvider);
+    final provider = auth.account?.provider;
+    final backend = ref.watch(authBackendProvider);
+    final canSignIn = !kIsWeb && SocialProvider.forLanguage(lang).any(backend.supports);
+    final busy = auth.busyProvider != null;
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.72);
     return SingleChildScrollView(
@@ -148,43 +173,30 @@ class _SettingsBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        auth.isSignedIn
-                            ? '${auth.user!.provider.label} · ${auth.user!.displayName}'
-                            : tr('게스트 모드', 'Guest Mode', 'ゲストモード'),
+                        provider == null
+                            ? tr('게스트 모드', 'Guest Mode', 'ゲストモード')
+                            : tr(
+                                '${provider.label} 계정으로 로그인됨',
+                                'Signed in with ${provider.label}',
+                                '${provider.label}でログイン中',
+                              ),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      Text(
-                        auth.isSignedIn
-                            ? (auth.user!.email ??
-                                  tr(
-                                    '기기 내 암호화 세션으로 보호 중',
-                                    'Protected with on-device encryption',
-                                    '端末内暗号化セッションで保護中',
-                                  ))
-                            : tr(
-                                'Google · Apple · 네이버 · 카카오 로그인',
-                                'Sign in with Google · Apple',
-                                'Google・Apple・LINE・Xでサインイン',
-                              ),
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
-                      ),
+                      if (kIsWeb)
+                        Text(
+                          loginInAppMessage,
+                          style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
+                        ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 if (auth.isSignedIn)
                   TextButton(
-                    onPressed: () {
-                      ref.read(authProvider.notifier).signOut();
-                      showAppToast(
-                        context,
-                        tr('로그아웃했어요', 'Signed out', 'サインアウトしました'),
-                        icon: Icons.logout_rounded,
-                      );
-                    },
+                    onPressed: busy ? null : () => _signOut(context, ref),
                     child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
                   )
-                else
+                else if (canSignIn)
                   FilledButton.tonal(
                     onPressed: () {
                       final nav = Navigator.of(context);
@@ -205,7 +217,7 @@ class _SettingsBody extends ConsumerWidget {
                   foregroundColor: theme.colorScheme.error,
                   visualDensity: VisualDensity.compact,
                 ),
-                onPressed: () => _confirmDeleteAccount(context, ref),
+                onPressed: busy ? null : () => _confirmDeleteAccount(context, ref),
                 child: Text(tr('계정 삭제', 'Delete account', 'アカウントを削除')),
               ),
             ),

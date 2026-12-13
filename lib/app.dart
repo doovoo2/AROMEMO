@@ -19,7 +19,7 @@ class FragranceDiaryApp extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
-    final showLogin = !locked && !auth.onboardingDone && !isWidgetTest;
+    final showLogin = !auth.onboardingDone && !isWidgetTest;
     L.current = ref.watch(appLangProvider);
     // 언어를 바꾸면 열려 있는 시트·화면까지 모두 새 언어로 다시 그립니다(상태는 그대로).
     ref.listen(appLangProvider, (_, next) {
@@ -51,9 +51,9 @@ class FragranceDiaryApp extends ConsumerWidget {
                       padding: const EdgeInsets.all(8),
                       child: Text(
                         tr(
-                          '보안 저장소를 열지 못했어요. 계정·PRO 변경은 저장되지 않아요. 기기를 잠금 해제한 후 앱을 다시 열어 주세요.',
-                          'Secure storage is unavailable. Account and PRO changes won’t be saved. Unlock your device and reopen the app.',
-                          '安全なストレージを開けません。アカウントとPROの変更は保存されません。端末のロックを解除してアプリを再起動してください。',
+                          '보안 저장소를 열지 못했어요. PRO 변경은 저장되지 않아요. 기기를 잠금 해제한 후 앱을 다시 열어 주세요.',
+                          'Secure storage is unavailable. PRO changes won’t be saved. Unlock your device and reopen the app.',
+                          '安全なストレージを開けません。PROの変更は保存されません。端末のロックを解除してアプリを再起動してください。',
                         ),
                       ),
                     ),
