@@ -156,6 +156,25 @@ void main() {
     expect(reporting.enabled, isTrue);
   });
 
+  testWidgets('Android adapts only the new Dart AOT label without moving the PC', (_) async {
+    const prefix = '    #00 abs 0000006faf71b993 virt 00000000005e4993 ';
+    const current = '${prefix}_kDartSnapshotText+0x364993';
+    const legacy = '${prefix}_kDartIsolateSnapshotInstructions+0x364993';
+    const build = "build_id: '564bef2df9d912f3d7d487285d0281de'";
+    const unchanged = '#01 abs 1100 virt 0020 _otherSymbol+0x10';
+    final stack = StackTrace.fromString(
+      '$build\n$current\n$unchanged\n$current?private=1\n/private/photo.jpg',
+    );
+    final result = CrashReporting.safeStack(stack);
+    expect(result.toString(), '$build\n$legacy\n$unchanged');
+    expect(CrashReporting.safeStack(result).toString(), result.toString());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('other platforms preserve the Dart VM frame', (_) async {
+    const frame = '    #00 abs 12ab virt 0012 _kDartSnapshotText+0x12';
+    expect(CrashReporting.safeStack(StackTrace.fromString(frame)).toString(), frame);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('settings gate test reports by build and consent in three languages', (tester) async {
     final initial = L.current;
     addTearDown(() => L.current = initial);

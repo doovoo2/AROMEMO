@@ -36,8 +36,22 @@ foreach ($file in $files) {
     & $java @common -generateNativeSymbols -unstrippedLibrary $file.FullName
     if ($LASTEXITCODE -ne 0) { throw 'Crashlytics symbol generation failed.' }
 }
-$generated = @(Get-ChildItem -LiteralPath $out -File -Recurse | Where-Object { $_.Length -gt 0 })
-if ($generated.Count -lt $files.Count) { throw 'Missing generated symbols.' }
+$generated = @(Get-ChildItem -LiteralPath $out -File -Filter '*.sym')
+if ($generated.Count -ne $files.Count) { throw 'Unexpected number of Breakpad files.' }
+
+# Sanitize only the fresh Breakpad output. The original ELF files stay local.
+$dart = (Get-Command dart.bat -ErrorAction SilentlyContinue).Source
+if (!$dart) { $dart = Join-Path $env:USERPROFILE 'dev/flutter/bin/dart.bat' }
+& $dart (Join-Path $PSScriptRoot 'crashlytics_symbols.dart') prepare $out
+if ($LASTEXITCODE -ne 0) { throw 'Symbol privacy check failed. Nothing was uploaded.' }
+
+# Buildtools consumes its upload cache. Keep sanitized maps for offline decoding.
+$archive = Join-Path $dir 'breakpad'
+[void][IO.Directory]::CreateDirectory($archive)
+foreach ($file in $generated) {
+    [IO.File]::Copy($file.FullName, (Join-Path $archive $file.Name), $true)
+}
+Write-Output "Sanitized maps: $archive"
 if ($PSCmdlet.ShouldProcess("aromemo / Android / $dir", 'Upload generated symbols to Firebase Crashlytics')) {
     & $java @common -uploadNativeSymbols -googleAppId $appId
     if ($LASTEXITCODE -ne 0) { throw 'Crashlytics symbol upload failed.' }

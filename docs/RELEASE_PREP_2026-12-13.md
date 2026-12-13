@@ -50,7 +50,7 @@ Set-Location -LiteralPath 'D:\Fragrance Diary'
 
 - Firebase 프로젝트 `aromemo`에 Android와 iOS를 각각 `com.aromemo.app`으로 등록했다. 새 PC에서는 [프로젝트 설정](https://console.firebase.google.com/project/aromemo/settings/general)에서 두 구성 파일을 받아 `android/app/google-services.json`과 `ios/Runner/GoogleService-Info.plist`에 둔다. 두 파일은 Git에서 제외한다. Google 로그인 설정을 바꾸면 Android 구성 파일을 다시 받는다.
 - [오류 보고](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)는 기기별로 기본 꺼짐이다. 설정에서 켜면 Firebase Crashlytics가 충돌 정보를 전송한다. 끈 뒤에는 앱을 완전히 종료하고 다시 연다. 꺼진 상태로 시작할 때 SDK의 미전송 보고서 삭제를 요청한다. Flutter 코드에서는 예외 본문·사용자 ID·진단 로그를 첨부하지 않고 오류 유형과 필터링한 호출 스택만 전달한다. 네이티브 SDK가 만드는 보고서도 실기기에서 별도로 확인한다.
-- Android는 Gradle 플러그인으로 R8 매핑을 처리한다. 난독화된 Dart 스택을 해독하려면 **각 APK·AAB 빌드 직후** 빌드가 출력한 정확한 심벌 폴더로 아래 명령을 실행한다. `-WhatIf`를 붙이면 로컬 변환만 확인한다. 빌드 도구는 Gradle 플러그인과 같은 버전을 사용한다. [Firebase CLI](https://firebase.google.com/docs/crashlytics/flutter/get-started)로도 같은 작업을 할 수 있다.
+- Android는 Gradle 플러그인으로 R8 매핑을 처리한다. **각 APK·AAB 빌드 직후, 첫 오류 전송 전에** 빌드가 출력한 심벌 폴더로 아래 명령을 실행한다. `-WhatIf`를 붙이면 로컬 변환과 보관까지만 실행한다. [Flutter 심벌 업로드](https://firebase.google.com/docs/crashlytics/flutter/get-started)에 쓰는 Breakpad 파일에서 개발 PC의 사용자·프로젝트 경로를 제거하고 파일 번호와 주소를 유지한다. 원본 `.symbols`는 로컬에 둔다. 원본 폴더를 Firebase CLI에 직접 넘기면 경로 제거를 건너뛰게 된다.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tool\upload_crashlytics_symbols.ps1 -Symbols 'symbols\<해당 빌드 폴더>'
@@ -59,6 +59,16 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tool\upload_cras
 1. 기존 테스트 앱 위에 새 APK를 설치한 뒤 설정 → **오류 보고 보내기**를 켠다. **테스트 오류 기록**을 한 번 누르고, 앱을 완전히 종료한 뒤 다시 연다. 이 버튼은 빌드 스크립트의 테스트 APK에서만 표시된다.
 2. [Crashlytics 콘솔](https://console.firebase.google.com/project/aromemo/crashlytics)에서 Android 앱의 비치명적 오류 `AromemoTestReport`를 찾는다. 호출 위치가 해독되고 일기 내용·사진 경로·키·위치가 없는지 확인한다. 버튼의 성공 안내는 기기에서 기록했다는 뜻이며 서버 수신은 콘솔에서 확인한다.
 3. iOS는 Runner에 plist를 포함하고 Swift Package Manager용 dSYM 업로드 단계를 추가했다. Mac에서 기기용 빌드 및 [dSYM 처리](https://firebase.google.com/docs/crashlytics/ios/get-deobfuscated-reports)를 확인한다. 테스트할 때만 `--dart-define=AROMEMO_TEST_REPORT=true`를 사용하고 배포 빌드에서는 생략한다.
+
+#### Android 스택에 주소만 표시될 때
+
+Dart 3.14의 새 심벌명이 포함된 보고서가 해독되지 않는 [FlutterFire 사례](https://github.com/firebase/flutterfire/issues/18993)가 있다. Android에서 Crashlytics로 전달하는 프레임 중 `abs`·`virt`·오프셋을 모두 가진 `_kDartSnapshotText`만 기존 이름 `_kDartIsolateSnapshotInstructions`로 바꾼다. 주소와 빌드 ID는 그대로 유지한다. 새 APK에서 생성한 이벤트로 콘솔 표시를 확인한다. SDK 또는 서버에서 새 형식이 지원되면 호환 처리 제거를 검토한다.
+
+콘솔의 스택 추적 탭에서 TXT를 내려받아 아래 명령으로 로컬 해독할 수 있다. 앱 버전이 같아도 빌드가 다르면 주소가 달라진다. `SHA256.txt`로 배포한 APK를 대조하고 해당 기기 ABI의 `.sym`을 고른다. 스택에 빌드 ID가 있으면 도구가 일치 여부를 검사한다. 결과는 `virt` 주소 기준이며 줄 정보가 없으면 `unresolved`로 표시한다.
+
+```powershell
+dart tool/crashlytics_symbols.dart decode 'symbols\<해당 빌드 폴더>\breakpad\<해당 ABI 파일>.sym' 'build\trace.txt'
+```
 
 ## 3. 무료 상업용 날씨 API 검토
 

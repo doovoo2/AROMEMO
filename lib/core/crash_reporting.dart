@@ -101,8 +101,27 @@ class CrashReporting extends ChangeNotifier {
     r'|^\s*#\d+ abs [a-f0-9]+(?: virt [a-f0-9]+)?(?: [\w.$+<>-]+)?$',
   );
 
+  // Dart 3.14 renamed the AOT text symbol. Older Android Crashlytics parsers
+  // may leave these frames raw (flutterfire#18993). Only adapt the label sent
+  // to Crashlytics. The VM's abs, virt, offset and build ID must not change.
+  static final _androidText = RegExp(
+    r'^(\s*#\d+ abs [a-f0-9]+ virt [a-f0-9]+ )_kDartSnapshotText(\+0x[a-f0-9]+)$',
+  );
+
   static StackTrace safeStack(StackTrace? stack) {
     final frames = (stack ?? StackTrace.current).toString().split('\n');
-    return StackTrace.fromString(frames.where(_frame.hasMatch).take(80).join('\n'));
+    final allowed = frames.where(_frame.hasMatch).take(80);
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return StackTrace.fromString(allowed.join('\n'));
+    }
+    return StackTrace.fromString(
+      allowed
+          .map((line) {
+            final match = _androidText.firstMatch(line);
+            if (match == null) return line;
+            return '${match[1]}_kDartIsolateSnapshotInstructions${match[2]}';
+          })
+          .join('\n'),
+    );
   }
 }
