@@ -485,6 +485,10 @@ class PaperDollSprite extends StatefulWidget {
 }
 
 class _PaperDollSpriteState extends State<PaperDollSprite> {
+  // 새 페이지의 첫 프레임에 같은 모습의 아바타가 이미 그려져 있으면 바로 보여 준다.
+  // 약한 참조라 화면과 레이어 캐시가 해제한 이미지를 별도로 붙잡지 않는다.
+  static final _recent = <PaperDollSpec, WeakReference<_DollFrame>>{};
+
   PaperDollSpec? _spec;
   int _width = 0;
   _DollFrame? _frame;
@@ -496,9 +500,14 @@ class _PaperDollSpriteState extends State<PaperDollSprite> {
     if (spec == _spec && width == _width) return;
     _spec = spec;
     _width = width;
+    // 장마다 높이가 다를 수 있으므로 현재 크기에 맞는 그림은 그대로 요청한다.
+    _frame ??= _recent[spec]?.target;
     _loadFrame(spec, width).then((frame) {
       // 그사이 다른 아바타로 바뀌었으면 버립니다. 바뀌는 동안은 앞 그림을 그대로 둡니다.
       if (!mounted || spec != _spec || width != _width || frame == null) return;
+      _recent.remove(spec);
+      _recent[spec] = WeakReference(frame);
+      if (_recent.length > 8) _recent.remove(_recent.keys.first);
       setState(() => _frame = frame);
     });
   }

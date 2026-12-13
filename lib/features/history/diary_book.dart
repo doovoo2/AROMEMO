@@ -235,10 +235,11 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
     final palette = AppPalette.of(context);
     final count = widget.itemCount;
     final safeShown = count > 0 ? _shown.clamp(0, count - 1) : 0;
-    Widget page(int i) => KeyedSubtree(
-      key: ValueKey('page$i'),
-      child: RepaintBoundary(child: _Paper(child: widget.itemBuilder(context, i))),
-    );
+    Widget page(int i) => RepaintBoundary(child: _Paper(child: widget.itemBuilder(context, i)));
+
+    // 정지·회전 중에도 같은 키와 위젯 구조를 유지해 아바타와 사진을 다시 로드하지 않는다.
+    Widget layer(int i, Widget child, [double lift = 0]) =>
+        _TurningPage(key: ValueKey('page$i'), progress: lift, child: child);
 
     // 페이지 내용·뒷장·링 철은 애니메이션 바깥에서 1회만 생성해 60~120Hz 프레임마다
     // 두 페이지 전체 위젯 트리가 재빌드되지 않게 합니다.
@@ -270,7 +271,9 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
       bottom: 0,
       width: 22,
       child: IgnorePointer(
-        child: RepaintBoundary(child: CustomPaint(painter: _RingsPainter(ink: palette.ink))),
+        child: RepaintBoundary(
+          child: CustomPaint(painter: _RingsPainter(ink: palette.ink)),
+        ),
       ),
     );
 
@@ -304,22 +307,19 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
                 if (_dir == 1 && otherPage != null && shownPage != null) {
                   // 지금 장이 링을 축으로 들려 왼쪽으로 넘어가고, 아래에서 다음 장이 드러납니다.
                   layers
-                    ..add(otherPage)
+                    ..add(layer(_other, otherPage))
                     ..add(_CastShadow(lift: t))
-                    ..add(_TurningPage(angle: t * math.pi / 2, child: shownPage));
+                    ..add(layer(safeShown, shownPage, t));
                 } else if (_dir == -1 && otherPage != null && shownPage != null) {
                   // 지난 장이 링 쪽에서 내려와 지금 장을 덮습니다.
                   layers
-                    ..add(shownPage)
+                    ..add(layer(safeShown, shownPage))
                     ..add(_CastShadow(lift: 1 - t))
-                    ..add(_TurningPage(angle: (1 - t) * math.pi / 2, child: otherPage));
+                    ..add(layer(_other, otherPage, 1 - t));
                 } else if (shownPage != null) {
-                  layers.add(shownPage);
+                  layers.add(layer(safeShown, shownPage));
                 }
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [...behindEdges, ...layers, rings],
-                );
+                return Stack(clipBehavior: Clip.none, children: [...behindEdges, ...layers, rings]);
               },
             ),
           ),
@@ -366,17 +366,16 @@ class _Paper extends StatelessWidget {
 
 /// 링을 축(왼쪽 끝)으로 들려 넘어가는 장: 원근감 + 들릴수록 어두워지는 그늘.
 class _TurningPage extends StatelessWidget {
-  const _TurningPage({required this.angle, required this.child});
+  const _TurningPage({super.key, required this.progress, required this.child});
 
-  /// 0 = 펼쳐 놓음, π/2 = 링 쪽으로 세워짐.
-  final double angle;
+  /// 0 = 펼쳐 놓음, 1 = 링 쪽으로 세워짐.
+  final double progress;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     // 90°(π/2) 부근의 원근 특이점에서 CanvasKit 텍스처가 깨지는 현상을 막기 위해
     // 최대 회전각을 살짝 제한하고 끝부분에서 부드럽게 페이드아웃합니다.
-    final progress = (angle / (math.pi / 2)).clamp(0.0, 1.0);
     final safeAngle = progress * math.pi * 0.44;
     final fade = progress > 0.80 ? ((1 - progress) / 0.20).clamp(0.0, 1.0) : 1.0;
     final s = math.sin(safeAngle);
@@ -384,33 +383,36 @@ class _TurningPage extends StatelessWidget {
       opacity: fade,
       child: Transform(
         alignment: Alignment.centerLeft,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0007)
-          ..rotateY(safeAngle),
+        transform: progress == 0
+            ? Matrix4.identity()
+            : (Matrix4.identity()
+                ..setEntry(3, 2, 0.0007)
+                ..rotateY(safeAngle)),
         child: Stack(
           fit: StackFit.passthrough,
           children: [
             child,
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(6),
-                      right: Radius.circular(18),
-                    ),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.28 * s),
-                        Colors.black.withValues(alpha: 0.06 * s),
-                        Colors.white.withValues(alpha: 0.10 * s),
-                      ],
-                      stops: const [0, 0.55, 1],
+            if (progress > 0)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(6),
+                        right: Radius.circular(18),
+                      ),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.black.withValues(alpha: 0.28 * s),
+                          Colors.black.withValues(alpha: 0.06 * s),
+                          Colors.white.withValues(alpha: 0.10 * s),
+                        ],
+                        stops: const [0, 0.55, 1],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

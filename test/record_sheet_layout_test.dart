@@ -217,7 +217,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('플로럴 AROMEMO 로딩 스플래시가 1.8초 뒤 자동으로 사라진다', (tester) async {
+  testWidgets('AROMEMO 타이틀이 2.1초부터 서서히 사라져 2.52초에 홈이 보인다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(AppPreset.values.first),
@@ -231,9 +231,19 @@ void main() {
     expect(find.text('AROMEMO'), findsOneWidget);
     expect(find.text('My Fragrance Diary'), findsOneWidget);
 
-    // 1.35s hold + 0.42s fade = 1.77s → 2.0s 후 스플래시 제거 완료
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump(const Duration(milliseconds: 600));
+    final fade = find.descendant(
+      of: find.byType(AppSplashOverlay),
+      matching: find.byType(FadeTransition),
+    );
+    await tester.pump(const Duration(milliseconds: 1050));
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(tester.widget<FadeTransition>(fade).opacity.value, 1);
+    await tester.pump(const Duration(milliseconds: 210));
+    expect(tester.widget<FadeTransition>(fade).opacity.value, inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 210));
+    expect(tester.widget<FadeTransition>(fade).opacity.value, 0);
+    // 투명해진 오버레이가 다음 프레임에 위젯 트리에서도 제거된다.
+    await tester.pump(const Duration(milliseconds: 16));
     expect(find.text('AROMEMO'), findsNothing);
     expect(find.text('HOME_READY'), findsOneWidget);
     expect(tester.takeException(), isNull);
