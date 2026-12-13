@@ -2,13 +2,22 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { HttpsError, onCall, type CallableFunction } from "firebase-functions/v2/https";
-import { isObject, loginInput, unlinkKakao, verifyKakao, verifyLine } from "./social.js";
+import {
+  deauthorizeLine,
+  deleteSocialInput,
+  isObject,
+  loginInput,
+  unlinkKakao,
+  verifyKakao,
+  verifyLine,
+} from "./social.js";
 
 initializeApp();
 
 const kakaoAppId = defineString("KAKAO_APP_ID");
 const lineChannelId = defineString("LINE_CHANNEL_ID");
 const kakaoAdminKey = defineSecret("KAKAO_ADMIN_KEY");
+const lineChannelSecret = defineSecret("LINE_CHANNEL_SECRET");
 
 const options = {
   region: "asia-northeast3",
@@ -60,21 +69,42 @@ async function deleteBillingCustomer(_uid: string): Promise<void> {
 }
 
 export const deleteMyAccount = safeBody(onCall(
-  { ...options, secrets: [kakaoAdminKey] },
+  { ...options, secrets: [kakaoAdminKey, lineChannelSecret] },
   async ({ auth, data }) => {
     if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
-    const signedIn = auth.token.auth_time;
-    const now = Math.floor(Date.now() / 1000);
-    if (!Number.isSafeInteger(signedIn) || signedIn > now || now - signedIn > 300) {
-      throw new HttpsError("failed-precondition", "Recent sign-in required.");
-    }
-    // 삭제 대상은 검증된 Firebase 인증 정보에서만 결정한다.
-    if (data != null && (!isObject(data) || Object.keys(data).length !== 0)) {
-      throw new HttpsError("invalid-argument", "Unexpected account data.");
-    }
     const uid = auth.uid;
     if (uid.startsWith("kakao:")) {
-      await unlinkKakao(uid.slice("kakao:".length), kakaoAdminKey.value());
+      const input = deleteSocialInput(data, "kakao");
+      const memberId = uid.slice("kakao:".length);
+      if (!/^[1-9]\d*$/.test(memberId) || !Number.isSafeInteger(Number(memberId))) {
+        throw new HttpsError("unavailable", "Invalid account identifier.");
+      }
+      const verifiedUid = await verifyKakao(input.token, kakaoAppId.value());
+      if (verifiedUid !== uid) {
+        throw new HttpsError("permission-denied", "Account mismatch.");
+      }
+      await unlinkKakao(memberId, kakaoAdminKey.value());
+    } else if (uid.startsWith("line:")) {
+      const input = deleteSocialInput(data, "line");
+      const sub = uid.slice("line:".length);
+      if (!/^U[0-9a-f]{32}$/.test(sub)) {
+        throw new HttpsError("unavailable", "Invalid account identifier.");
+      }
+      const verifiedUid = await verifyLine(input.token, input.nonce, lineChannelId.value());
+      if (verifiedUid !== uid) {
+        throw new HttpsError("permission-denied", "Account mismatch.");
+      }
+      await deauthorizeLine(input.accessToken, lineChannelId.value(), lineChannelSecret.value());
+    } else {
+      // 삭제 대상은 검증된 Firebase 인증 정보에서만 결정한다.
+      if (data != null && (!isObject(data) || Object.keys(data).length !== 0)) {
+        throw new HttpsError("invalid-argument", "Unexpected account data.");
+      }
+      const signedIn = auth.token.auth_time;
+      const now = Math.floor(Date.now() / 1000);
+      if (!Number.isSafeInteger(signedIn) || signedIn > now || now - signedIn > 300) {
+        throw new HttpsError("failed-precondition", "Recent sign-in required.");
+      }
     }
     await deleteBillingCustomer(uid);
     try {

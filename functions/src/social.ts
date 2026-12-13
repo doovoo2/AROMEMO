@@ -22,6 +22,18 @@ function unavailable(): never {
   throw new HttpsError("unavailable", "Provider unavailable.");
 }
 
+function validOpaqueToken(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 8192 && /^[A-Za-z0-9._~+/-]+=*$/.test(value);
+}
+
+function validJwt(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 8192 && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value);
+}
+
+function validNonce(value: unknown): value is string {
+  return typeof value === "string" && /^[!-~]{1,256}$/.test(value);
+}
+
 export function loginInput(data: unknown) {
   if (!isObject(data)) invalid();
   const { provider, token, nonce } = data;
@@ -30,21 +42,59 @@ export function loginInput(data: unknown) {
   }
   if (provider !== "kakao" && provider !== "line") invalid();
   if (Object.keys(data).some((key) => !["provider", "token", "nonce"].includes(key))) invalid();
-  if (typeof token !== "string" || token.length > 8192 || !/^[A-Za-z0-9._~+/-]+=*$/.test(token)) {
-    invalid();
-  }
-  if (nonce !== undefined && (typeof nonce !== "string" || !/^[!-~]{1,256}$/.test(nonce))) {
-    invalid();
-  }
+  if (!validOpaqueToken(token)) invalid();
+  if (nonce !== undefined && !validNonce(nonce)) invalid();
   if (provider === "line") {
-    if (!nonce || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) invalid();
+    if (!nonce || !validJwt(token)) invalid();
     return { provider, token, nonce } as const;
   }
   return { provider, token } as const;
 }
 
+export function deleteSocialInput(data: unknown, expected: "kakao"): {
+  readonly provider: "kakao";
+  readonly token: string;
+};
+export function deleteSocialInput(data: unknown, expected: "line"): {
+  readonly provider: "line";
+  readonly token: string;
+  readonly nonce: string;
+  readonly accessToken: string;
+};
+export function deleteSocialInput(data: unknown, expected: "kakao" | "line") {
+  if (!isObject(data) || data.provider !== expected) invalid();
+  const keys = Object.keys(data);
+  if (expected === "kakao") {
+    if (keys.length !== 2 || !Object.hasOwn(data, "token") || !validOpaqueToken(data.token)) {
+      invalid();
+    }
+    return { provider: "kakao", token: data.token } as const;
+  }
+  if (
+    keys.length !== 4 ||
+    !Object.hasOwn(data, "token") ||
+    !Object.hasOwn(data, "nonce") ||
+    !Object.hasOwn(data, "accessToken") ||
+    !validJwt(data.token) ||
+    !validNonce(data.nonce) ||
+    !validOpaqueToken(data.accessToken)
+  ) {
+    invalid();
+  }
+  return {
+    provider: "line",
+    token: data.token,
+    nonce: data.nonce,
+    accessToken: data.accessToken,
+  } as const;
+}
+
 // 외부 응답과 예외는 본문, 토큰, 회원번호를 포함할 수 있어 그대로 전달하지 않는다.
-async function providerRequest(url: string, init: RequestInit, operation: "verify" | "unlink") {
+async function providerRequest(
+  url: string,
+  init: RequestInit,
+  operation: "verify" | "unlink" | "deauthorize",
+) {
   const signal = AbortSignal.timeout(5000);
   const verifying = operation === "verify";
   let status: number;
@@ -52,8 +102,12 @@ async function providerRequest(url: string, init: RequestInit, operation: "verif
   try {
     const response = await fetch(url, { ...init, signal, redirect: "error" });
     status = response.status;
-    // 인증 실패 응답의 본문은 읽지 않는다. 연결 해제는 400일 때 오류 코드가 필요하다.
-    if (status === 200 || (!verifying && status === 400)) {
+    if (operation === "deauthorize" && status === 204) {
+      await response.body?.cancel();
+      return { status, body: {} as Fields };
+    }
+    // 인증 실패 응답의 본문은 읽지 않는다. 연결 해제는 400일 때 오류 코드·메시지가 필요하다.
+    if ((operation !== "deauthorize" && status === 200) || (!verifying && status === 400)) {
       body = await response.json();
     } else {
       await response.body?.cancel();
@@ -109,4 +163,56 @@ export async function unlinkKakao(memberId: string, adminKey: string): Promise<v
   if (status !== 200 || !positiveInteger(body.id) || String(body.id) !== memberId) {
     unavailable();
   }
+}
+
+async function verifyLineAccessToken(accessToken: string, channelId: string): Promise<void> {
+  if (!/^[1-9]\d*$/.test(channelId)) unavailable();
+  const url = new URL("https://api.line.me/oauth2/v2.1/verify");
+  url.searchParams.set("access_token", accessToken);
+  const { body } = await providerRequest(url.toString(), { method: "GET" }, "verify");
+  if (body.client_id !== channelId || !positiveInteger(body.expires_in)) rejected();
+}
+
+async function issueLineChannelToken(channelId: string, channelSecret: string): Promise<string> {
+  if (!/^[1-9]\d*$/.test(channelId) || !channelSecret) unavailable();
+  const { status, body } = await providerRequest("https://api.line.me/oauth2/v3/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: channelId,
+      client_secret: channelSecret,
+    }),
+  }, "unlink");
+  if (
+    status !== 200 ||
+    typeof body.access_token !== "string" ||
+    !body.access_token ||
+    typeof body.token_type !== "string" ||
+    body.token_type.toLowerCase() !== "bearer" ||
+    !positiveInteger(body.expires_in)
+  ) {
+    unavailable();
+  }
+  return body.access_token;
+}
+
+export async function deauthorizeLine(
+  accessToken: string,
+  channelId: string,
+  channelSecret: string,
+): Promise<void> {
+  await verifyLineAccessToken(accessToken, channelId);
+  const channelToken = await issueLineChannelToken(channelId, channelSecret);
+  const { status, body } = await providerRequest("https://api.line.me/user/v1/deauthorize", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + channelToken,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ userAccessToken: accessToken }),
+  }, "deauthorize");
+  if (status === 204) return;
+  // 사용자가 LINE 앱에서 이미 해제했거나 이전 시도에서 해제된 경우.
+  if (status === 400 && body.message === "invalid token") return;
+  unavailable();
 }

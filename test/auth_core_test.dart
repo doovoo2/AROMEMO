@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/auth/auth_backend.dart';
 import 'package:fragrance_diary/core/auth/firebase_auth_backend.dart';
+import 'package:fragrance_diary/core/auth/provider_keys.dart';
 import 'package:fragrance_diary/core/secure_storage_codec.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,5 +143,32 @@ void main() {
       }
     }
     expect(legacyUses, ["lib/state/providers.dart: static const _legacyKey = '$legacyKey';"]);
+  });
+
+  test('앱 코드에 소셜 비밀값(Admin 키·Channel secret)이 없고 Android 카카오 키가 일치한다', () {
+    for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final source = file.readAsStringSync();
+      for (final forbidden in [
+        'KAKAO_ADMIN_KEY',
+        'LINE_CHANNEL_SECRET',
+        'KakaoAK',
+        'client_secret',
+        'kakaoAdminKey',
+        'lineChannelSecret',
+        'firebase_app_check',
+      ]) {
+        expect(source, isNot(contains(forbidden)), reason: file.path);
+      }
+    }
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(
+      gradle,
+      contains('manifestPlaceholders["kakaoNativeAppKey"] = "${ProviderKeys.kakaoNativeAppKey}"'),
+    );
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('com.kakao.sdk.flutter.auth.AuthCodeHandlerActivity'));
+    expect(manifest, contains(r'android:scheme="kakao${kakaoNativeAppKey}"'));
+    expect(manifest, contains('android:name="com.kakao.talk"'));
   });
 }

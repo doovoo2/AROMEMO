@@ -1,35 +1,99 @@
 import 'dart:async';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_line_sdk/flutter_line_sdk.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao_sdk;
 
 import '../firebase_startup.dart';
 import 'auth_backend.dart';
+import 'provider_keys.dart';
+
+typedef _LineTokens = ({String idToken, String nonce, String accessToken});
 
 class FirebaseAuthBackend implements AuthBackend {
-  FirebaseAuthBackend(FirebaseAuth this._auth, GoogleSignIn this._google);
+  FirebaseAuthBackend(
+    FirebaseAuth this._auth, {
+    required FirebaseFunctions this._functions,
+    this._google,
+    this._kakao,
+    Future<bool> Function()? isKakaoTalkInstalled,
+    this._line,
+  }) : _isKakaoTalkInstalled = isKakaoTalkInstalled ?? kakao_sdk.isKakaoTalkInstalled;
 
-  const FirebaseAuthBackend.unavailable() : _auth = null, _google = null;
+  const FirebaseAuthBackend.unavailable()
+    : _auth = null,
+      _functions = null,
+      _google = null,
+      _kakao = null,
+      _isKakaoTalkInstalled = null,
+      _line = null;
+
+  static const _functionsRegion = 'asia-northeast3';
 
   final FirebaseAuth? _auth;
+  final FirebaseFunctions? _functions;
   final GoogleSignIn? _google;
+  final kakao_sdk.UserApi? _kakao;
+  final Future<bool> Function()? _isKakaoTalkInstalled;
+  final LineSDK? _line;
 
   // Android의 웹 OAuth 클라이언트 ID는 Google Services 플러그인이 제공합니다.
-  static final _googleReady = GoogleSignIn.instance.initialize();
+  static Future<void>? _googleInit;
+  static Future<void>? _kakaoInit;
+  static Future<void>? _lineInit;
+
+  static Future<GoogleSignIn?> _connectGoogle() async {
+    try {
+      await (_googleInit ??= GoogleSignIn.instance.initialize());
+      final google = GoogleSignIn.instance;
+      if (google.supportsAuthenticate()) return google;
+    } catch (_) {
+      _googleInit = null;
+    }
+    return null;
+  }
+
+  static Future<kakao_sdk.UserApi?> _connectKakao() async {
+    try {
+      await (_kakaoInit ??= kakao_sdk.KakaoSdk.init(nativeAppKey: ProviderKeys.kakaoNativeAppKey));
+      return kakao_sdk.UserApi.instance;
+    } catch (_) {
+      _kakaoInit = null;
+    }
+    return null;
+  }
+
+  static Future<LineSDK?> _connectLine() async {
+    try {
+      await (_lineInit ??= LineSDK.instance.setup(ProviderKeys.lineChannelId));
+      return LineSDK.instance;
+    } catch (_) {
+      _lineInit = null;
+    }
+    return null;
+  }
 
   static Future<FirebaseAuthBackend> connect() async {
-    // iOS는 Google 리디렉션 URL 스킴을 설정한 뒤 활성화합니다.
+    // iOS는 각 소셜 URL 스킴과 Apple 로그인을 4단계에서 설정한 뒤 활성화합니다.
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return const FirebaseAuthBackend.unavailable();
     }
     try {
       await firebaseApp;
-      await _googleReady;
-      final google = GoogleSignIn.instance;
-      if (google.supportsAuthenticate()) {
-        return FirebaseAuthBackend(FirebaseAuth.instance, google);
-      }
+      final auth = FirebaseAuth.instance;
+      final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
+      final (google, kakao, line) = await (_connectGoogle(), _connectKakao(), _connectLine()).wait;
+      return FirebaseAuthBackend(
+        auth,
+        functions: functions,
+        google: google,
+        kakao: kakao,
+        line: line,
+      );
     } catch (_) {
       // 설정이나 플러그인이 없는 환경에서도 기기의 일기는 사용할 수 있습니다.
     }
@@ -37,10 +101,17 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   static AuthAccount? _account(User? user) {
-    if (user == null || !user.providerData.any((info) => info.providerId == 'google.com')) {
-      return null;
+    if (user == null) return null;
+    if (user.uid.startsWith('kakao:') && user.uid.length > 'kakao:'.length) {
+      return AuthAccount(uid: user.uid, provider: SocialProvider.kakao);
     }
-    return AuthAccount(uid: user.uid, provider: SocialProvider.google);
+    if (user.uid.startsWith('line:') && user.uid.length > 'line:'.length) {
+      return AuthAccount(uid: user.uid, provider: SocialProvider.line);
+    }
+    if (user.providerData.any((info) => info.providerId == 'google.com')) {
+      return AuthAccount(uid: user.uid, provider: SocialProvider.google);
+    }
+    return null;
   }
 
   @override
@@ -51,35 +122,146 @@ class FirebaseAuthBackend implements AuthBackend {
       _auth?.authStateChanges().map(_account) ?? const Stream.empty();
 
   @override
-  bool supports(SocialProvider provider) => _auth != null && provider == SocialProvider.google;
+  bool supports(SocialProvider provider) {
+    if (_auth == null || _functions == null) return false;
+    return switch (provider) {
+      SocialProvider.google => _google != null,
+      SocialProvider.kakao => _kakao != null,
+      SocialProvider.line => _line != null,
+      SocialProvider.apple || SocialProvider.naver => false,
+    };
+  }
 
   Future<AuthCredential> _googleCredential() async {
-    final account = await _google!.authenticate();
+    final google = _google;
+    if (google == null) throw AuthOutcome.unavailable;
+    final account = await google.authenticate();
     final token = account.authentication.idToken;
     if (token == null || token.isEmpty) throw AuthOutcome.unavailable;
     return GoogleAuthProvider.credential(idToken: token);
+  }
+
+  static bool _isKakaoCanceled(Object error) => switch (error) {
+    PlatformException(:final code) => code == 'CANCELED',
+    kakao_sdk.KakaoClientException(:final reason) => reason == kakao_sdk.ClientErrorCause.cancelled,
+    kakao_sdk.KakaoAuthException(:final error) => error == kakao_sdk.AuthErrorCause.accessDenied,
+    _ => false,
+  };
+
+  Future<String> _kakaoAccessToken() async {
+    final kakao = _kakao;
+    final checkTalk = _isKakaoTalkInstalled;
+    if (kakao == null || checkTalk == null) throw AuthOutcome.unavailable;
+
+    var talkInstalled = false;
+    try {
+      talkInstalled = await checkTalk();
+    } catch (_) {
+      talkInstalled = false;
+    }
+
+    final token = talkInstalled
+        ? await _loginKakaoTalkOrAccount(kakao)
+        : await kakao.loginWithKakaoAccount();
+
+    if (token.accessToken.isEmpty) throw AuthOutcome.unavailable;
+    return token.accessToken;
+  }
+
+  Future<kakao_sdk.OAuthToken> _loginKakaoTalkOrAccount(kakao_sdk.UserApi kakao) async {
+    try {
+      return await kakao.loginWithKakaoTalk();
+    } catch (error) {
+      if (_isKakaoCanceled(error)) throw AuthOutcome.canceled;
+      // 카카오톡 미로그인 등 취소 외 오류는 카카오계정 로그인으로 한 번 더 시도합니다.
+      return kakao.loginWithKakaoAccount();
+    }
+  }
+
+  Future<_LineTokens> _lineTokens() async {
+    final line = _line;
+    if (line == null) throw AuthOutcome.unavailable;
+    // 식별자(sub)만 받기 위해 profile 없이 openid 범위만 요청합니다.
+    final result = await line.login(scopes: const ['openid']);
+    final idToken = result.accessToken.idTokenRaw;
+    final nonce = result.idTokenNonce;
+    final accessToken = result.accessToken.value;
+    if (idToken == null ||
+        idToken.isEmpty ||
+        nonce == null ||
+        nonce.isEmpty ||
+        accessToken.isEmpty) {
+      throw AuthOutcome.unavailable;
+    }
+    return (idToken: idToken, nonce: nonce, accessToken: accessToken);
+  }
+
+  Future<String> _exchangeSocialToken(Map<String, String> payload) async {
+    final functions = _functions;
+    if (functions == null) throw AuthOutcome.unavailable;
+    final result = await functions.httpsCallable('exchangeSocialToken').call<Object?>(payload);
+    final customToken = result.data;
+    if (customToken is! String || customToken.isEmpty) throw AuthOutcome.unknown;
+    return customToken;
   }
 
   @override
   Future<AuthOutcome> signIn(SocialProvider provider) async {
     if (!supports(provider)) return AuthOutcome.unavailable;
     try {
-      final credential = await _googleCredential();
-      await _auth!.signInWithCredential(credential);
+      switch (provider) {
+        case SocialProvider.google:
+          final credential = await _googleCredential();
+          await _auth!.signInWithCredential(credential);
+        case SocialProvider.kakao:
+          final accessToken = await _kakaoAccessToken();
+          final customToken = await _exchangeSocialToken({
+            'provider': 'kakao',
+            'token': accessToken,
+          });
+          await _auth!.signInWithCustomToken(customToken);
+        case SocialProvider.line:
+          final tokens = await _lineTokens();
+          final customToken = await _exchangeSocialToken({
+            'provider': 'line',
+            'token': tokens.idToken,
+            'nonce': tokens.nonce,
+          });
+          await _auth!.signInWithCustomToken(customToken);
+        case SocialProvider.apple:
+        case SocialProvider.naver:
+          return AuthOutcome.unavailable;
+      }
       return AuthOutcome.success;
     } catch (error) {
       return _outcome(error);
     }
   }
 
+  Future<void> _signOutProvider(SocialProvider? provider) async {
+    try {
+      switch (provider) {
+        case SocialProvider.google:
+          await _google?.signOut();
+        case SocialProvider.kakao:
+          await _kakao?.logout();
+        case SocialProvider.line:
+          await _line?.logout();
+        case SocialProvider.apple:
+        case SocialProvider.naver:
+        case null:
+          await _google?.signOut();
+      }
+    } catch (_) {
+      // 이미 종료한 Firebase 세션을 소셜 SDK 정리 실패로 되돌릴 수 없습니다.
+    }
+  }
+
   @override
   Future<void> signOut() async {
+    final provider = current?.provider;
     await _auth?.signOut();
-    try {
-      await _google?.signOut();
-    } catch (_) {
-      // 이미 종료한 Firebase 세션을 Google SDK 정리 실패로 되돌릴 수 없습니다.
-    }
+    await _signOutProvider(provider);
   }
 
   Future<void> _reauthenticateGoogle(User user) async {
@@ -90,41 +272,82 @@ class FirebaseAuthBackend implements AuthBackend {
     if (result.user?.uid != user.uid || _auth.currentUser?.uid != user.uid) {
       throw AuthOutcome.unknown;
     }
+    // 서버가 갱신된 auth_time을 받도록 ID 토큰을 즉시 새로 받습니다.
+    await user.getIdToken(true);
   }
 
-  Future<void> _disconnectGoogle() async {
+  Future<void> _callDeleteMyAccount(User user, Map<String, String> payload) async {
+    final functions = _functions;
+    if (functions == null) throw AuthOutcome.unavailable;
+    if (_auth?.currentUser?.uid != user.uid) throw AuthOutcome.unknown;
+    final result = await functions.httpsCallable('deleteMyAccount').call<Object?>(payload);
+    final data = result.data;
+    if (data is! Map || data['deleted'] != true) throw AuthOutcome.unknown;
+  }
+
+  Future<void> _cleanupProviderAfterDelete(SocialProvider provider) async {
     try {
-      await _google!.disconnect();
+      switch (provider) {
+        case SocialProvider.google:
+          await _google?.disconnect();
+        case SocialProvider.kakao:
+          await _kakao?.logout();
+        case SocialProvider.line:
+          // 서버 권한 해제가 끝난 뒤에야 로컬 액세스 토큰을 폐기합니다.
+          await _line?.logout();
+        case SocialProvider.apple:
+        case SocialProvider.naver:
+          break;
+      }
     } catch (_) {
-      // 계정은 이미 삭제됐으므로 연결 취소 실패를 삭제 실패로 알리지 않습니다.
+      // 계정은 이미 삭제됐으므로 SDK 정리 실패를 삭제 실패로 알리지 않습니다.
     }
-  }
-
-  // T3에서 서버의 deleteMyAccount 호출로 교체합니다.
-  Future<void> _deleteUser(User user) async {
-    if (_auth!.currentUser?.uid != user.uid) throw AuthOutcome.unknown;
-    await user.delete();
   }
 
   @override
   Future<AuthOutcome> deleteAccount() async {
     final user = _auth?.currentUser;
-    if (user == null || _account(user)?.provider != SocialProvider.google) {
+    final account = _account(user);
+    if (user == null || account == null || !supports(account.provider)) {
       return AuthOutcome.unavailable;
     }
     try {
-      await _reauthenticateGoogle(user);
-      await _deleteUser(user);
+      switch (account.provider) {
+        case SocialProvider.google:
+          await _reauthenticateGoogle(user);
+          await _callDeleteMyAccount(user, const {});
+        case SocialProvider.kakao:
+          final accessToken = await _kakaoAccessToken();
+          await _callDeleteMyAccount(user, {'provider': 'kakao', 'token': accessToken});
+        case SocialProvider.line:
+          final tokens = await _lineTokens();
+          await _callDeleteMyAccount(user, {
+            'provider': 'line',
+            'token': tokens.idToken,
+            'nonce': tokens.nonce,
+            'accessToken': tokens.accessToken,
+          });
+        case SocialProvider.apple:
+        case SocialProvider.naver:
+          return AuthOutcome.unavailable;
+      }
     } catch (error) {
       return _outcome(error);
     }
-    // 삭제가 끝난 뒤에 끊어야 삭제 실패 시 Google 연결만 끊긴 계정이 남지 않습니다.
-    await _disconnectGoogle();
-    // Firebase 삭제 성공 후 세션 정리 오류를 삭제 실패로 알리지 않습니다.
+
+    // 서버 삭제가 끝난 뒤에 SDK 연결·세션을 정리합니다.
+    await _cleanupProviderAfterDelete(account.provider);
     try {
       final active = _auth!.currentUser;
-      if (active == null || active.uid == user.uid) await signOut();
-    } catch (_) {}
+      if (active == null || active.uid == user.uid) {
+        await _auth.signOut();
+        if (account.provider == SocialProvider.google) {
+          await _signOutProvider(SocialProvider.google);
+        }
+      }
+    } catch (_) {
+      // Firebase 삭제 성공 후 세션 정리 오류를 삭제 실패로 알리지 않습니다.
+    }
     return AuthOutcome.success;
   }
 
@@ -136,6 +359,11 @@ class FirebaseAuthBackend implements AuthBackend {
       GoogleSignInExceptionCode.providerConfigurationError => AuthOutcome.unavailable,
       _ => AuthOutcome.unknown,
     },
+    FirebaseFunctionsException(:final code) => switch (code) {
+      'unavailable' || 'deadline-exceeded' => AuthOutcome.network,
+      'unimplemented' || 'failed-precondition' => AuthOutcome.unavailable,
+      _ => AuthOutcome.unknown,
+    },
     FirebaseAuthException(:final code) => switch (code) {
       'network-request-failed' => AuthOutcome.network,
       'account-exists-with-different-credential' => AuthOutcome.differentCredential,
@@ -143,6 +371,23 @@ class FirebaseAuthBackend implements AuthBackend {
       'app-not-authorized' ||
       'invalid-api-key' ||
       'configuration-not-found' => AuthOutcome.unavailable,
+      _ => AuthOutcome.unknown,
+    },
+    kakao_sdk.KakaoClientException(:final reason) => switch (reason) {
+      kakao_sdk.ClientErrorCause.cancelled => AuthOutcome.canceled,
+      kakao_sdk.ClientErrorCause.notSupported => AuthOutcome.unavailable,
+      _ => AuthOutcome.unknown,
+    },
+    kakao_sdk.KakaoAuthException(:final error) => switch (error) {
+      kakao_sdk.AuthErrorCause.accessDenied => AuthOutcome.canceled,
+      kakao_sdk.AuthErrorCause.invalidClient ||
+      kakao_sdk.AuthErrorCause.misconfigured ||
+      kakao_sdk.AuthErrorCause.unauthorized => AuthOutcome.unavailable,
+      _ => AuthOutcome.unknown,
+    },
+    PlatformException(:final code) => switch (code) {
+      'CANCELED' || 'CANCEL' || '0' => AuthOutcome.canceled,
+      'NETWORK_ERROR' => AuthOutcome.network,
       _ => AuthOutcome.unknown,
     },
     TimeoutException() => AuthOutcome.network,

@@ -49,6 +49,9 @@ dependencies:
   firebase_crashlytics: ^6.1.0
   firebase_auth: ^7.1.0
   google_sign_in: ^7.2.0
+  cloud_functions: ^7.1.0
+  kakao_flutter_sdk_user: ^2.1.0
+  flutter_line_sdk: ^3.0.0
 
 dev_dependencies:
   flutter_test:

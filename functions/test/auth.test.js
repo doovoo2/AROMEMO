@@ -9,12 +9,14 @@ import { deleteMyAccount, exchangeSocialToken } from "../lib/index.js";
 const now = 1_800_000_000;
 const kakao = { provider: "kakao", token: randomUUID() };
 const member = { id: 12345678901, app_id: 1234, expires_in: 600 };
-const uid = "kakao:" + member.id;
+const kakaoUid = "kakao:" + member.id;
 const line = {
   provider: "line",
   token: [randomUUID(), randomUUID(), randomUUID()].join("."),
   nonce: randomUUID(),
 };
+const lineAccessToken = [randomUUID(), randomUUID(), randomUUID()].join(".");
+const lineDelete = { ...line, accessToken: lineAccessToken };
 const claims = {
   iss: "https://access.line.me",
   sub: "U" + randomUUID().replaceAll("-", ""),
@@ -22,22 +24,28 @@ const claims = {
   exp: now + 60,
   nonce: line.nonce,
 };
+const lineUid = "line:" + claims.sub;
+const googleUid = "google-user-123";
+const channelToken = "stateless-" + randomUUID();
 const custom = randomUUID();
-const auth = { uid, token: { auth_time: now } };
+const kakaoAuth = { uid: kakaoUid, token: { auth_time: now - 3600 } };
+const lineAuth = { uid: lineUid, token: { auth_time: now - 3600 } };
+const googleAuth = { uid: googleUid, token: { auth_time: now } };
 const signIn = (data) => exchangeSocialToken.run({ data });
-const remove = (auth) => deleteMyAccount.run({ auth, data: null });
+const remove = (auth, data = null) => deleteMyAccount.run({ auth, data });
 
 // 별도 테스트 프로세스에서만 난수와 가상 앱 ID를 쓴다. 실제 SDK 네트워크 호출은 없다.
 process.env.KAKAO_APP_ID = String(member.app_id);
 process.env.LINE_CHANNEL_ID = claims.aud;
 process.env.KAKAO_ADMIN_KEY = randomUUID();
+process.env.LINE_CHANNEL_SECRET = randomUUID();
 
 function setup(t, reply) {
   const actions = [];
   t.mock.method(Date, "now", () => now * 1000);
-  const fetch = t.mock.method(globalThis, "fetch", async () => {
+  const fetch = t.mock.method(globalThis, "fetch", async (url, init) => {
     actions.push("fetch");
-    return typeof reply === "function" ? reply() : Response.json(reply);
+    return typeof reply === "function" ? reply(url, init) : Response.json(reply);
   });
   const issue = t.mock.method(getAuth(), "createCustomToken", async () => {
     actions.push("issue");
@@ -47,6 +55,42 @@ function setup(t, reply) {
     actions.push("erase");
   });
   return { actions, fetch, issue, erase };
+}
+
+function lineDeleteResponder(overrides = {}) {
+  return (url, init) => {
+    if (url === "https://api.line.me/oauth2/v2.1/verify" && init.method === "POST") {
+      return overrides.idToken ? overrides.idToken(url, init) : Response.json(claims);
+    }
+    if (url.startsWith("https://api.line.me/oauth2/v2.1/verify?") && init.method === "GET") {
+      return overrides.accessToken
+        ? overrides.accessToken(url, init)
+        : Response.json({ client_id: claims.aud, expires_in: 600, scope: "openid" });
+    }
+    if (url === "https://api.line.me/oauth2/v3/token") {
+      return overrides.channelToken
+        ? overrides.channelToken(url, init)
+        : Response.json({ access_token: channelToken, token_type: "Bearer", expires_in: 900 });
+    }
+    if (url === "https://api.line.me/user/v1/deauthorize") {
+      return overrides.deauthorize
+        ? overrides.deauthorize(url, init)
+        : new Response(null, { status: 204 });
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+}
+
+function kakaoDeleteResponder(overrides = {}) {
+  return (url, init) => {
+    if (url === "https://kapi.kakao.com/v1/user/access_token_info") {
+      return overrides.verify ? overrides.verify(url, init) : Response.json(member);
+    }
+    if (url === "https://kapi.kakao.com/v1/user/unlink") {
+      return overrides.unlink ? overrides.unlink(url, init) : Response.json({ id: member.id });
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
 }
 
 function fails(promise, code) {
@@ -64,7 +108,7 @@ test("카카오는 Bearer로 앱을 확인하고 회원번호와 sp만 서명한
   assert.equal(init.headers.Authorization, "Bearer " + kakao.token);
   assert.equal(init.redirect, "error");
   assert.ok(init.signal instanceof AbortSignal);
-  assert.deepEqual(issue.mock.calls[0].arguments, [uid, { sp: "kakao" }]);
+  assert.deepEqual(issue.mock.calls[0].arguments, [kakaoUid, { sp: "kakao" }]);
 });
 
 test("LINE은 채널과 nonce를 검증 API에 보내고 sub와 sp만 서명한다", async (t) => {
@@ -80,7 +124,7 @@ test("LINE은 채널과 nonce를 검증 API에 보내고 sub와 sp만 서명한�
   assert.deepEqual(Object.fromEntries(init.body), {
     id_token: line.token, client_id: claims.aud, nonce: line.nonce,
   });
-  assert.deepEqual(issue.mock.calls[0].arguments, ["line:" + claims.sub, { sp: "line" }]);
+  assert.deepEqual(issue.mock.calls[0].arguments, [lineUid, { sp: "line" }]);
 });
 
 for (const [name, data] of [
@@ -90,7 +134,7 @@ for (const [name, data] of [
   ["숫자 토큰", { ...kakao, token: 42 }],
   ["긴 토큰", { ...kakao, token: "a".repeat(8193) }],
   ["헤더 개행", { ...kakao, token: "a\r\nb" }],
-  ["요청자가 넣은 uid", { ...kakao, uid }],
+  ["요청자가 넣은 uid", { ...kakao, uid: kakaoUid }],
   ["LINE ID 토큰 형식", { ...line, token: kakao.token }],
   ["LINE nonce 누락", { provider: "line", token: line.token }],
   ["LINE nonce 공백", { ...line, nonce: " " }],
@@ -143,20 +187,32 @@ for (const [name, input, reply, code] of [
   });
 }
 
-for (const [action, run, code] of [
-  ["검증", () => signIn(kakao), "deadline-exceeded"],
-  ["연결 해제", () => remove(auth), "unavailable"],
-]) {
-  test("카카오 " + action + " 시간 초과 시 Firebase 작업을 중단한다", async (t) => {
-    const { actions, fetch } = setup(t);
-    const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
-    fetch.mock.mockImplementation(async (_, { signal }) => signal.throwIfAborted());
-    await fails(run(), code);
-    assert.deepEqual(timeout.mock.calls[0].arguments, [5000]);
-    assert.equal(fetch.mock.callCount(), 1);
-    assert.deepEqual(actions, []);
+test("카카오 검증 시간 초과 시 Firebase 작업을 중단한다", async (t) => {
+  const { actions, fetch } = setup(t);
+  const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
+  fetch.mock.mockImplementation(async (_, { signal }) => signal.throwIfAborted());
+  await fails(signIn(kakao), "deadline-exceeded");
+  assert.deepEqual(timeout.mock.calls[0].arguments, [5000]);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.deepEqual(actions, []);
+});
+
+test("카카오 연결 해제 시간 초과 시 Firebase 계정을 보존한다", async (t) => {
+  const { actions, fetch } = setup(t);
+  const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
+  let step = 0;
+  fetch.mock.mockImplementation(async (_, { signal }) => {
+    step++;
+    if (step === 1) {
+      actions.push("verify");
+      return Response.json(member);
+    }
+    return signal.throwIfAborted();
   });
-}
+  await fails(remove(kakaoAuth, kakao), "unavailable");
+  assert.deepEqual(timeout.mock.calls[1].arguments, [5000]);
+  assert.deepEqual(actions, ["verify"]);
+});
 
 test("인증 정보가 없으면 계정을 지울 수 없다", async (t) => {
   const { actions } = setup(t);
@@ -167,38 +223,98 @@ test("인증 정보가 없으면 계정을 지울 수 없다", async (t) => {
 for (const [reason, time] of [
   ["5분 초과", now - 301], ["미래", now + 1], ["누락", undefined], ["문자열", String(now)],
 ]) {
-  test("인증 시각 " + reason + " 시 다시 로그인을 요구한다", async (t) => {
+  test("Google 계정은 인증 시각 " + reason + " 시 다시 로그인을 요구한다", async (t) => {
     const { actions } = setup(t);
-    await fails(remove({ uid, token: { auth_time: time } }), "failed-precondition");
+    await fails(remove({ uid: googleUid, token: { auth_time: time } }), "failed-precondition");
     assert.deepEqual(actions, []);
   });
 }
 
-test("삭제할 uid를 요청 본문으로 지정할 수 없다", async (t) => {
-  const { actions } = setup(t);
-  await fails(deleteMyAccount.run({ auth, data: { uid: "other" } }), "invalid-argument");
-  assert.deepEqual(actions, []);
+for (const [name, data] of [
+  ["uid 지정", { uid: "other" }],
+  ["카카오 토큰 전달", kakao],
+  ["LINE 토큰 전달", lineDelete],
+  ["문자열 본문", "unexpected"],
+]) {
+  test("Google 계정 삭제 시 " + name + " 입력을 거부한다", async (t) => {
+    const { actions } = setup(t);
+    await fails(remove(googleAuth, data), "invalid-argument");
+    assert.deepEqual(actions, []);
+  });
+}
+
+test("Google 계정은 5분 경계에서 빈 입력으로 외부 호출 없이 지우고 이미 지운 사용자도 성공 처리한다", async (t) => {
+  const { actions, erase } = setup(t);
+  assert.deepEqual(
+    await remove({ uid: googleUid, token: { auth_time: now - 300 } }, {}),
+    { deleted: true },
+  );
+  assert.deepEqual(actions, ["erase"]);
+  assert.deepEqual(erase.mock.calls[0].arguments, [googleUid]);
+  erase.mock.mockImplementationOnce(async () => { throw { code: "auth/user-not-found" }; });
+  assert.deepEqual(await remove(googleAuth, null), { deleted: true });
+  assert.equal(erase.mock.callCount(), 2);
 });
+
+for (const [name, authObj, data] of [
+  ["카카오 빈 입력", kakaoAuth, null],
+  ["카카오 빈 객체", kakaoAuth, {}],
+  ["카카오 uid에 LINE 입력", kakaoAuth, lineDelete],
+  ["카카오 추가 필드", kakaoAuth, { ...kakao, nonce: line.nonce }],
+  ["카카오 빈 토큰", kakaoAuth, { provider: "kakao", token: "" }],
+  ["LINE 빈 입력", lineAuth, null],
+  ["LINE 빈 객체", lineAuth, {}],
+  ["LINE uid에 카카오 입력", lineAuth, kakao],
+  ["LINE accessToken 누락", lineAuth, line],
+  ["LINE nonce 누락", lineAuth, { provider: "line", token: line.token, accessToken: lineAccessToken }],
+  ["LINE 추가 필드", lineAuth, { ...lineDelete, uid: lineUid }],
+  ["LINE ID 토큰 형식 오류", lineAuth, { ...lineDelete, token: kakao.token }],
+  ["LINE accessToken 공백", lineAuth, { ...lineDelete, accessToken: "bad token" }],
+]) {
+  test("계정 삭제 시 " + name + "을 거부하고 외부 호출을 하지 않는다", async (t) => {
+    const { actions } = setup(t);
+    await fails(remove(authObj, data), "invalid-argument");
+    assert.deepEqual(actions, []);
+  });
+}
 
 test("카카오 회원번호 형식이 잘못되면 연결 해제와 삭제를 하지 않는다", async (t) => {
   const { actions } = setup(t);
-  await fails(remove({ ...auth, uid: "kakao:1.5" }), "unavailable");
+  await fails(remove({ ...kakaoAuth, uid: "kakao:1.5" }, kakao), "unavailable");
   assert.deepEqual(actions, []);
 });
 
-test("인증 5분 경계에서 카카오 연결을 먼저 끊은 뒤 Firebase 사용자를 지운다", async (t) => {
-  const { actions, fetch, erase } = setup(t, { id: member.id });
-  assert.deepEqual(await remove({ uid, token: { auth_time: now - 300 } }), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "erase"]);
-  const [url, init] = fetch.mock.calls[0].arguments;
-  assert.equal(url, "https://kapi.kakao.com/v1/user/unlink");
-  assert.equal(init.method, "POST");
-  assert.equal(init.redirect, "error");
-  assert.ok(init.headers.Authorization === "KakaoAK " + process.env.KAKAO_ADMIN_KEY);
-  assert.deepEqual(Object.fromEntries(init.body), {
+test("LINE 식별자 형식이 잘못되면 검증과 삭제를 하지 않는다", async (t) => {
+  const { actions } = setup(t);
+  await fails(remove({ ...lineAuth, uid: "line:invalid" }, lineDelete), "unavailable");
+  assert.deepEqual(actions, []);
+});
+
+test("카카오는 오래된 세션에서도 토큰 재확인 → 연결 끊기 → Firebase 삭제 순서를 지킨다", async (t) => {
+  const { actions, fetch, erase } = setup(t, kakaoDeleteResponder());
+  assert.deepEqual(await remove(kakaoAuth, kakao), { deleted: true });
+  assert.deepEqual(actions, ["fetch", "fetch", "erase"]);
+  const [verifyUrl, verifyInit] = fetch.mock.calls[0].arguments;
+  assert.equal(verifyUrl, "https://kapi.kakao.com/v1/user/access_token_info");
+  assert.equal(verifyInit.method, "GET");
+  assert.equal(verifyInit.headers.Authorization, "Bearer " + kakao.token);
+  const [unlinkUrl, unlinkInit] = fetch.mock.calls[1].arguments;
+  assert.equal(unlinkUrl, "https://kapi.kakao.com/v1/user/unlink");
+  assert.equal(unlinkInit.method, "POST");
+  assert.equal(unlinkInit.redirect, "error");
+  assert.equal(unlinkInit.headers.Authorization, "KakaoAK " + process.env.KAKAO_ADMIN_KEY);
+  assert.deepEqual(Object.fromEntries(unlinkInit.body), {
     target_id_type: "user_id", target_id: String(member.id),
   });
-  assert.deepEqual(erase.mock.calls[0].arguments, [uid]);
+  assert.deepEqual(erase.mock.calls[0].arguments, [kakaoUid]);
+});
+
+test("카카오 재확인 uid가 다르면 permission-denied로 거부하고 해제·삭제를 하지 않는다", async (t) => {
+  const { actions } = setup(t, kakaoDeleteResponder({
+    verify: () => Response.json({ ...member, id: member.id + 1 }),
+  }));
+  await fails(remove(kakaoAuth, kakao), "permission-denied");
+  assert.deepEqual(actions, ["fetch"]);
 });
 
 for (const [name, reply] of [
@@ -209,39 +325,143 @@ for (const [name, reply] of [
   ["응답 손상", () => new Response("{")],
 ]) {
   test("카카오 연결 해제 중 " + name + " 발생 시 Firebase 계정을 보존한다", async (t) => {
-    const { actions } = setup(t, reply);
-    await fails(remove(auth), "unavailable");
-    assert.deepEqual(actions, ["fetch"]);
+    const { actions } = setup(t, kakaoDeleteResponder({ unlink: reply }));
+    await fails(remove(kakaoAuth, kakao), "unavailable");
+    assert.deepEqual(actions, ["fetch", "fetch"]);
   });
 }
 
-test("연결 해제 후 Firebase 삭제가 실패해도 재시도에서 이미 해제된 상태를 허용한다", async (t) => {
-  const { actions, fetch, erase } = setup(t, { id: member.id });
+test("카카오 연결 해제 후 Firebase 삭제가 실패해도 재시도에서 이미 해제된 상태를 허용한다", async (t) => {
+  let unlinkReply = () => Response.json({ id: member.id });
+  const { actions, erase } = setup(t, kakaoDeleteResponder({ unlink: () => unlinkReply() }));
   erase.mock.mockImplementationOnce(async () => {
     actions.push("erase failed");
     throw new Error();
   });
-  await fails(remove(auth), "unavailable");
-  assert.deepEqual(actions, ["fetch", "erase failed"]);
-  fetch.mock.mockImplementationOnce(async () => {
+  await fails(remove(kakaoAuth, kakao), "unavailable");
+  assert.deepEqual(actions, ["fetch", "fetch", "erase failed"]);
+  unlinkReply = () => {
     actions.push("already unlinked");
     return Response.json({ code: -101 }, { status: 400 });
-  });
-  assert.deepEqual(await remove(auth), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "erase failed", "already unlinked", "erase"]);
+  };
+  assert.deepEqual(await remove(kakaoAuth, kakao), { deleted: true });
+  assert.deepEqual(
+    actions,
+    ["fetch", "fetch", "erase failed", "fetch", "fetch", "already unlinked", "erase"],
+  );
 });
 
-test("카카오 외 계정은 외부 호출 없이 지우고 이미 지운 사용자도 성공 처리한다", async (t) => {
-  const { actions, erase } = setup(t);
-  await remove({ ...auth, uid: "line:" + claims.sub });
-  assert.deepEqual(actions, ["erase"]);
-  erase.mock.mockImplementationOnce(async () => { throw { code: "auth/user-not-found" }; });
-  assert.deepEqual(await remove({ ...auth, uid: "other" }), { deleted: true });
-  assert.equal(erase.mock.callCount(), 2);
+test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 채널 토큰 발급 → 권한 해제 → Firebase 삭제 순서를 지킨다", async (t) => {
+  const { actions, fetch, erase } = setup(t, lineDeleteResponder());
+  assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "erase"]);
+
+  const [idUrl, idInit] = fetch.mock.calls[0].arguments;
+  assert.equal(idUrl, "https://api.line.me/oauth2/v2.1/verify");
+  assert.equal(idInit.method, "POST");
+  assert.deepEqual(Object.fromEntries(idInit.body), {
+    id_token: line.token, client_id: claims.aud, nonce: line.nonce,
+  });
+
+  const [accessUrl, accessInit] = fetch.mock.calls[1].arguments;
+  assert.equal(
+    accessUrl,
+    "https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(lineAccessToken),
+  );
+  assert.equal(accessInit.method, "GET");
+  assert.equal(accessInit.redirect, "error");
+
+  const [tokenUrl, tokenInit] = fetch.mock.calls[2].arguments;
+  assert.equal(tokenUrl, "https://api.line.me/oauth2/v3/token");
+  assert.equal(tokenInit.method, "POST");
+  assert.equal(tokenInit.redirect, "error");
+  assert.deepEqual(Object.fromEntries(tokenInit.body), {
+    grant_type: "client_credentials",
+    client_id: claims.aud,
+    client_secret: process.env.LINE_CHANNEL_SECRET,
+  });
+
+  const [deauthUrl, deauthInit] = fetch.mock.calls[3].arguments;
+  assert.equal(deauthUrl, "https://api.line.me/user/v1/deauthorize");
+  assert.equal(deauthInit.method, "POST");
+  assert.equal(deauthInit.redirect, "error");
+  assert.equal(deauthInit.headers.Authorization, "Bearer " + channelToken);
+  assert.equal(deauthInit.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(deauthInit.body), { userAccessToken: lineAccessToken });
+
+  assert.deepEqual(erase.mock.calls[0].arguments, [lineUid]);
+});
+
+test("LINE 재확인 uid가 다르면 permission-denied로 거부하고 액세스 토큰 검증·해제·삭제를 하지 않는다", async (t) => {
+  const { actions } = setup(t, lineDeleteResponder({
+    idToken: () => Response.json({ ...claims, sub: "U" + "0".repeat(32) }),
+  }));
+  await fails(remove(lineAuth, lineDelete), "permission-denied");
+  assert.deepEqual(actions, ["fetch"]);
+});
+
+for (const [name, reply] of [
+  ["다른 채널", () => Response.json({ client_id: "9999", expires_in: 600 })],
+  ["만료", () => Response.json({ client_id: claims.aud, expires_in: 0 })],
+  ["400 거부", () => new Response(null, { status: 400 })],
+]) {
+  test("LINE 액세스 토큰 검증 실패(" + name + ") 시 채널 토큰 발급·해제·삭제를 하지 않는다", async (t) => {
+    const { actions } = setup(t, lineDeleteResponder({ accessToken: reply }));
+    await fails(remove(lineAuth, lineDelete), "unauthenticated");
+    assert.deepEqual(actions, ["fetch", "fetch"]);
+  });
+}
+
+for (const [name, reply] of [
+  ["503 오류", () => new Response(null, { status: 503 })],
+  ["400 거부", () => Response.json({ error: "invalid_client" }, { status: 400 })],
+  ["빈 토큰", () => Response.json({ access_token: "", token_type: "Bearer", expires_in: 900 })],
+  ["잘못된 token_type", () => Response.json({ access_token: channelToken, token_type: "Basic", expires_in: 900 })],
+  ["만료 0", () => Response.json({ access_token: channelToken, token_type: "Bearer", expires_in: 0 })],
+  ["연결 끊김", () => { throw new TypeError(); }],
+]) {
+  test("LINE Stateless 채널 토큰 발급 실패(" + name + ") 시 Firebase 계정을 보존한다", async (t) => {
+    const { actions } = setup(t, lineDeleteResponder({ channelToken: reply }));
+    await fails(remove(lineAuth, lineDelete), "unavailable");
+    assert.deepEqual(actions, ["fetch", "fetch", "fetch"]);
+  });
+}
+
+for (const [name, reply] of [
+  ["503 일시 오류", () => new Response(null, { status: 503 })],
+  ["401 인증 오류", () => new Response(null, { status: 401 })],
+  ["400 다른 메시지", () => Response.json({ message: "bad request" }, { status: 400 })],
+  ["400 손상된 JSON", () => new Response("{", { status: 400 })],
+  ["연결 끊김", () => { throw new TypeError(); }],
+]) {
+  test("LINE 권한 해제 실패(" + name + ") 시 Firebase 계정을 보존한다", async (t) => {
+    const { actions } = setup(t, lineDeleteResponder({ deauthorize: reply }));
+    await fails(remove(lineAuth, lineDelete), "unavailable");
+    assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch"]);
+  });
+}
+
+test("LINE 권한 해제가 이미 완료된 상태(400 invalid token)이면 Firebase 삭제를 계속한다", async (t) => {
+  const { actions, erase } = setup(t, lineDeleteResponder({
+    deauthorize: () => Response.json({ message: "invalid token" }, { status: 400 }),
+  }));
+  assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "erase"]);
+  assert.deepEqual(erase.mock.calls[0].arguments, [lineUid]);
+});
+
+test("LINE 권한 해제 시간 초과 시 Firebase 계정을 보존한다", async (t) => {
+  const { actions } = setup(t, lineDeleteResponder({
+    deauthorize: (_, { signal }) => signal.throwIfAborted(),
+  }));
+  const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
+  await fails(remove(lineAuth, lineDelete), "unavailable");
+  assert.deepEqual(timeout.mock.calls[3].arguments, [5000]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch"]);
 });
 
 // .run()은 SDK의 요청 파싱과 검증 로그를 거치지 않으므로 HTTP 진입점도 호출한다.
-async function post(body) {
+async function post(fn, body) {
   const req = {
     method: "POST", body, headers: { "content-type": "application/json" },
     header(name) { return this.headers[name.toLowerCase()]; },
@@ -252,41 +472,88 @@ async function post(body) {
     status(code) { this.code = code; return this; },
     send(payload) { this.payload = payload; this.emit("finish"); },
   });
-  await exchangeSocialToken(req, res);
+  await fn(req, res);
   return { code: res.code, payload: res.payload };
 }
 
-test("App Check 미제공 시에도 호출되며 잘못된 본문과 외부 오류를 로그에 남기지 않는다", async (t) => {
+test("App Check 미제공 시에도 호출되며 잘못된 본문과 외부 오류·비밀값을 로그에 남기지 않는다", async (t) => {
   const { issue, fetch, erase } = setup(t, member);
   const marker = randomUUID();
-  const external = new Error([marker, uid, kakao.token, process.env.KAKAO_ADMIN_KEY].join(" "));
+  const external = new Error([
+    marker,
+    kakaoUid,
+    lineUid,
+    kakao.token,
+    line.token,
+    line.nonce,
+    lineAccessToken,
+    channelToken,
+    process.env.KAKAO_ADMIN_KEY,
+    process.env.LINE_CHANNEL_SECRET,
+  ].join(" "));
   const logs = [];
   const writes = [process.stdout, process.stderr].map((stream) =>
     t.mock.method(stream, "write", (chunk) => { logs.push(String(chunk)); return true; }));
   const failures = [];
   try {
-    assert.deepEqual(await post({ data: kakao }), { code: 200, payload: { result: custom } });
-    for (const malformed of [kakao, { data: { ...kakao, "@type": marker } }, { data: { nested: kakao } }]) {
-      const response = await post(malformed);
+    assert.deepEqual(
+      await post(exchangeSocialToken, { data: kakao }),
+      { code: 200, payload: { result: custom } },
+    );
+    for (const malformed of [
+      kakao,
+      { data: { ...kakao, "@type": marker } },
+      { data: { nested: kakao } },
+      { data: { ...lineDelete, "@type": marker } },
+    ]) {
+      const response = await post(exchangeSocialToken, malformed);
       assert.equal(response.code, 400);
       failures.push(response.payload);
+      const delResponse = await post(deleteMyAccount, malformed);
+      assert.equal(delResponse.code, 400);
+      failures.push(delResponse.payload);
     }
     issue.mock.mockImplementationOnce(async () => { throw external; });
-    failures.push((await post({ data: kakao })).payload);
+    failures.push((await post(exchangeSocialToken, { data: kakao })).payload);
     fetch.mock.mockImplementationOnce(async () => { throw external; });
-    failures.push((await post({ data: line })).payload);
-    fetch.mock.mockImplementationOnce(async () => Response.json({ msg: marker }, { status: 400 }));
-    await fails(remove(auth), "unavailable");
+    failures.push((await post(exchangeSocialToken, { data: line })).payload);
+
+    fetch.mock.mockImplementation(kakaoDeleteResponder({
+      unlink: () => Response.json({ msg: marker }, { status: 400 }),
+    }));
+    await fails(remove(kakaoAuth, kakao), "unavailable");
+
+    fetch.mock.mockImplementation(lineDeleteResponder({
+      channelToken: () => { throw external; },
+    }));
+    await fails(remove(lineAuth, lineDelete), "unavailable");
+
+    fetch.mock.mockImplementation(lineDeleteResponder({
+      deauthorize: () => Response.json({ message: marker }, { status: 400 }),
+    }));
+    await fails(remove(lineAuth, lineDelete), "unavailable");
+
+    fetch.mock.mockImplementation(lineDeleteResponder());
     erase.mock.mockImplementationOnce(async () => { throw external; });
-    await fails(remove(auth), "unavailable");
+    await fails(remove(lineAuth, lineDelete), "unavailable");
   } finally {
     for (const write of writes) write.mock.restore();
   }
   assert.ok(logs.some((entry) => entry.includes('"app":"MISSING"')));
-  assert.equal(failures[3].error.status, "UNAVAILABLE");
-  assert.equal(failures[4].error.status, "UNAVAILABLE");
   const output = logs.join("") + JSON.stringify(failures);
-  for (const value of [kakao.token, line.token, line.nonce, uid, custom, marker, process.env.KAKAO_ADMIN_KEY]) {
-    assert.ok(!output.includes(value));
+  for (const value of [
+    kakao.token,
+    line.token,
+    line.nonce,
+    lineAccessToken,
+    channelToken,
+    kakaoUid,
+    lineUid,
+    custom,
+    marker,
+    process.env.KAKAO_ADMIN_KEY,
+    process.env.LINE_CHANNEL_SECRET,
+  ]) {
+    assert.ok(!output.includes(value), "Sensitive value leaked: " + value);
   }
 });

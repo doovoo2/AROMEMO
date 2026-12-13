@@ -59,6 +59,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 카카오 네이티브 앱 키(공개 값). lib/core/auth/provider_keys.dart와 같은 값을 씁니다.
+        manifestPlaceholders["kakaoNativeAppKey"] = "738a0dbccf19985a2752fd9868964992"
 
         if (arm64TestApk) {
             ndk {
