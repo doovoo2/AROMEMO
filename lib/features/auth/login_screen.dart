@@ -64,16 +64,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
           ),
         ),
+        // 나이 확인은 어느 한쪽 답을 유도하지 않도록 두 버튼을 같은 모양·크기로 둡니다.
         actions: [
-          TextButton(
-            key: const Key('age14_btn_no'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(tr('아니요', 'No', 'いいえ')),
-          ),
-          FilledButton(
-            key: const Key('age14_btn_yes'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(tr('네, 만 14세 이상이에요', "Yes, I'm 14 or older", 'はい、14歳以上です')),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton(
+                key: const Key('age14_btn_yes'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(
+                  tr('네, 만 14세 이상이에요', "Yes, I'm 14 or older", 'はい、14歳以上です'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const Key('age14_btn_no'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  tr('아니요, 만 14세 미만이에요', "No, I'm under 14", 'いいえ、14歳未満です'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
         ],
       ),
