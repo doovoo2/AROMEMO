@@ -567,12 +567,16 @@ void main() {
       expect(firebase.currentUser, same(user));
     });
 
-    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
-      functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
-      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
-      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
-      expect(firebase.currentUser, same(user));
-    });
+    for (final failLogout in [false, true]) {
+      test('서버가 permission-denied(다른 계정 선택)를 주면 Firebase 세션은 두고 '
+          '다른 계정의 네이버 기기 토큰만 지운다 (SDK 정리 실패 $failLogout)', () async {
+        if (failLogout) naver.logoutError = StateError('already logged out');
+        functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
+        expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
+        expect(calls, ['naver.logIn', 'functions.deleteMyAccount', 'naver.logOut']);
+        expect(firebase.currentUser, same(user));
+      });
+    }
 
     test('서버 실패 시 SDK 정리와 로그아웃을 하지 않고 세션을 유지한다', () async {
       functions.errors['deleteMyAccount'] = TestFunctionsException('unavailable');
@@ -657,58 +661,6 @@ void main() {
         expect(calls, isNot(contains('signInWithCustomToken')));
         expect(backend.current, isNull);
       });
-    }
-  });
-
-  group('네이버 계정 삭제', () {
-    late SdkUser user;
-    setUp(() {
-      user = SdkUser(calls, 'naver:AbC_12345+/=', providerIds: const []);
-      firebase.currentUser = user;
-    });
-
-    test('재로그인 취소 시 서버 삭제와 로그아웃을 하지 않고 세션을 유지한다', () async {
-      naver.loginError = AuthOutcome.canceled;
-      expect(await backend.deleteAccount(), AuthOutcome.canceled);
-      expect(calls, ['naver.logIn']);
-      expect(firebase.currentUser, same(user));
-    });
-
-    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
-      functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
-      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
-      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
-      expect(firebase.currentUser, same(user));
-    });
-
-    test('서버 실패 시 SDK 정리와 로그아웃을 하지 않고 세션을 유지한다', () async {
-      functions.errors['deleteMyAccount'] = TestFunctionsException('unavailable');
-      expect(await backend.deleteAccount(), AuthOutcome.network);
-      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
-      expect(firebase.currentUser, same(user));
-    });
-
-    for (final failLogout in [false, true]) {
-      test(
-        '토큰 재확인 → 서버 삭제 → 네이버 SDK logOut → Firebase 로그아웃 순서를 지킨다 (SDK 정리 실패 $failLogout)',
-        () async {
-          if (failLogout) naver.logoutError = StateError('already logged out');
-          expect(await backend.deleteAccount(), AuthOutcome.success);
-          expect(functions.lastParameters, {'provider': 'naver', 'token': naver.accessToken});
-          expect(calls, [
-            'naver.logIn',
-            'functions.deleteMyAccount',
-            'naver.logOut',
-            'firebase.signOut',
-          ]);
-          expect(
-            calls.indexOf('naver.logOut'),
-            greaterThan(calls.indexOf('functions.deleteMyAccount')),
-          );
-          expect(calls, isNot(contains('signInWithCustomToken')));
-          expect(backend.current, isNull);
-        },
-      );
     }
   });
 

@@ -382,7 +382,15 @@ class FirebaseAuthBackend implements AuthBackend {
           return AuthOutcome.unavailable;
       }
     } catch (error) {
-      return _outcome(error);
+      final outcome = _outcome(error);
+      if (outcome == AuthOutcome.accountMismatch && account.provider == SocialProvider.naver) {
+        // 네이버 SDK는 저장된 토큰이 있으면 로그인 창 없이 갱신합니다. 다른 계정의 토큰이
+        // 남으면 다음 탈퇴 시도도 계속 불일치하므로, Firebase 세션은 두고 기기 토큰만 지웁니다.
+        try {
+          await _naver?.logOut();
+        } catch (_) {}
+      }
+      return outcome;
     }
 
     // 서버 삭제가 끝난 뒤에 SDK 연결·세션을 정리합니다.
