@@ -61,3 +61,6 @@ functions/node_modules/
 functions/lib/
 functions/.env*
 functions/.secret.local
+
+# Firebase CLI 배포 캐시
+.firebase/
