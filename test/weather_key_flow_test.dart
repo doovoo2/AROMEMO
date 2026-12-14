@@ -29,6 +29,17 @@ class _FakeKeySource implements WeatherKeySource {
   }
 }
 
+class _MutableKeySource implements WeatherKeySource {
+  String? key;
+  int calls = 0;
+
+  @override
+  Future<String?> openWeatherKey() async {
+    calls++;
+    return key;
+  }
+}
+
 class _FakeRemoteConfig extends Fake implements FirebaseRemoteConfig {
   _FakeRemoteConfig({this.activatedValue, this.fetchedValue, this.failFetch = false});
 
@@ -253,6 +264,31 @@ void main() {
     expect(fakeSource.calls, 1);
   });
 
+  test('키가 없어 실패한 뒤 키가 생기면 다음 새로고침에서 날씨를 받는다', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      _nativeChannel,
+      (call) async => call.method == 'getCoarseLocation' ? {'lat': 37.57, 'lon': 126.98} : null,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final source = _MutableKeySource();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        weatherKeySourceProvider.overrideWithValue(source),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await HttpOverrides.runZoned(() async {
+      expect(await container.read(weatherProvider.notifier).refresh(), isFalse);
+      source.key = _validKey;
+      expect(await container.read(weatherProvider.notifier).refresh(), isTrue);
+      expect(container.read(weatherStatusProvider), WeatherFetchStatus.ready);
+    }, createHttpClient: (_) => _HttpClient((_) async => _HttpRequest(_sampleBody)));
+    expect(source.calls, 2);
+  });
+
   group('FirebaseWeatherKeySource', () {
     test('미지원 플랫폼에서는 Firebase에 연결하지 않고 즉시 null을 반환한다', () async {
       var connectCalls = 0;
@@ -294,6 +330,19 @@ void main() {
       final source = FirebaseWeatherKeySource(isSupported: () => true, connect: () async => rc);
 
       expect(await source.openWeatherKey(), isNull);
+    });
+
+    test('키를 받지 못했으면 다음 호출 때 다시 가져오고, 받은 뒤에는 다시 가져오지 않는다', () async {
+      final rc = _FakeRemoteConfig(failFetch: true);
+      final source = FirebaseWeatherKeySource(isSupported: () => true, connect: () async => rc);
+
+      expect(await source.openWeatherKey(), isNull);
+      rc
+        ..failFetch = false
+        ..fetchedValue = _validKey;
+      expect(await source.openWeatherKey(), _validKey);
+      expect(await source.openWeatherKey(), _validKey);
+      expect(rc.fetchAndActivateCalls, 2);
     });
 
     test('Firebase 초기화 실패 시 예외를 던지지 않고 null을 반환한다', () async {

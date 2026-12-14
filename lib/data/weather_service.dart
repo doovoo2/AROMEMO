@@ -127,6 +127,8 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       final apiKey = await ref.read(openWeatherApiKeyProvider.future);
       if (!ref.mounted || seq != _seq) return false;
       if (apiKey == null) {
+        // 키를 못 받았으면 다음 새로고침(앱 복귀·버튼) 때 다시 받아 봅니다.
+        ref.invalidate(openWeatherApiKeyProvider);
         status.set(WeatherFetchStatus.failed);
         return false;
       }

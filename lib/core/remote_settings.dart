@@ -42,8 +42,13 @@ class FirebaseWeatherKeySource implements WeatherKeySource {
   final bool Function() _isSupported;
   Future<String?>? _cached;
 
+  /// 받은 키는 실행 중 재사용하고, 받지 못했으면(첫 실행 오프라인, 콘솔에 키를 아직 안 넣음)
+  /// 다음 새로고침 때 다시 시도합니다. 성공한 가져오기 뒤 1시간 안의 재요청은 SDK가 기기 값으로 답합니다.
   @override
-  Future<String?> openWeatherKey() => _cached ??= _load();
+  Future<String?> openWeatherKey() => _cached ??= _load().then((key) {
+    if (key == null) _cached = null;
+    return key;
+  });
 
   Future<String?> _load() async {
     if (!_isSupported()) return null;
