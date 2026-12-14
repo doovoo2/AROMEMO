@@ -16,7 +16,7 @@ import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
 import '../../pixel/diary_scene.dart';
 import '../../state/providers.dart';
-import '../../widgets/ad_placeholder.dart';
+import '../../widgets/ad_banner.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/diary_scene_view.dart';
@@ -175,7 +175,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-        const SliverToBoxAdapter(child: AdPlaceholder()),
+        const SliverToBoxAdapter(child: AdBanner()),
         const SliverToBoxAdapter(child: SizedBox(height: 118)),
       ],
     );

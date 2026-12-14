@@ -7,6 +7,7 @@ import 'core/secure_storage_codec.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
+import 'state/ads_controller.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
 
@@ -14,6 +15,10 @@ final _billingLifecycle = Provider<void>((ref) {
   final billing = ref.watch(billingProvider.notifier);
   final listener = AppLifecycleListener(onResume: () => billing.refresh());
   ref.onDispose(listener.dispose);
+});
+
+final _adsLifecycle = Provider<void>((ref) {
+  ref.watch(adsProvider.notifier);
 });
 
 class FragranceDiaryApp extends ConsumerWidget {
@@ -24,6 +29,7 @@ class FragranceDiaryApp extends ConsumerWidget {
     final preset = ref.watch(appPresetProvider);
     final auth = ref.watch(authProvider);
     ref.watch(_billingLifecycle);
+    ref.watch(_adsLifecycle);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
     final showLogin = !auth.onboardingDone && !isWidgetTest;

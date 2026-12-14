@@ -17,7 +17,7 @@ import '../../data/perfume_metadata.dart';
 import '../../data/pro_membership.dart';
 import '../../data/spray_guide.dart';
 import '../../state/providers.dart';
-import '../../widgets/ad_placeholder.dart';
+import '../../widgets/ad_banner.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
@@ -157,7 +157,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
                   const SliverToBoxAdapter(child: BrandDisclaimer()),
                   const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-                  const SliverToBoxAdapter(child: AdPlaceholder()),
+                  const SliverToBoxAdapter(child: AdBanner()),
                   SliverToBoxAdapter(child: SizedBox(height: pad.bottom + 120)),
                 ],
               );

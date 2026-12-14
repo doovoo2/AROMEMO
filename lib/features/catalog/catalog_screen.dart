@@ -8,7 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/catalog_sort.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
-import '../../widgets/ad_placeholder.dart';
+import '../../widgets/ad_banner.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/large_title_header.dart';
@@ -438,7 +438,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
         const SliverToBoxAdapter(child: BrandDisclaimer()),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-        const SliverToBoxAdapter(child: AdPlaceholder()),
+        const SliverToBoxAdapter(child: AdBanner()),
         const SliverToBoxAdapter(child: SizedBox(height: 150)),
       ],
     );
@@ -793,8 +793,7 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
       labelStyle?.fontFamily,
       widget.chips.length,
     );
-    final labelsKey =
-        '$sig|${widget.chips.map((c) => '${c.label}:${c.count}').join(',')}';
+    final labelsKey = '$sig|${widget.chips.map((c) => '${c.label}:${c.count}').join(',')}';
     if (_rowsCacheKey == labelsKey) return _cachedRows;
     final widths = [
       for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label, c.count),

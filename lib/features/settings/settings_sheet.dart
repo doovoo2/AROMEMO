@@ -13,6 +13,7 @@ import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
 import '../../data/pro_membership.dart';
+import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -224,6 +225,7 @@ class _SettingsBody extends ConsumerWidget {
     final avatar = ref.watch(avatarProvider);
     final lang = ref.watch(appLangProvider);
     final pro = ref.watch(proProvider);
+    final ads = ref.watch(adsProvider);
     final auth = ref.watch(authProvider);
     final authReady = ref.watch(authReadyProvider);
     final provider = authReady ? auth.account?.provider : null;
@@ -580,6 +582,14 @@ class _SettingsBody extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
+          if (!pro.isPro && ads.privacyOptionsRequired)
+            TextButton.icon(
+              key: const ValueKey('settings_ad_privacy_options'),
+              onPressed: () => ref.read(adsProvider.notifier).showPrivacyOptionsForm(),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+              label: Text(tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定')),
+            ),
           TextButton.icon(
             onPressed: () => showLicensePage(
               context: context,
