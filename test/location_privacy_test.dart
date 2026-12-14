@@ -89,4 +89,47 @@ void main() {
     ];
     expect(offenders, isEmpty, reason: '서버 함수에 위치 좌표 키가 생겼습니다');
   });
+
+  test('광고 코드에는 위치 좌표 키·키워드·콘텐츠 주소·연령 태그·로그·충돌 보고가 없다', () {
+    final adFiles = {
+      for (final e in sources.entries)
+        if (e.key.startsWith('lib/core/ads/') ||
+            e.key == 'lib/state/ads_controller.dart' ||
+            e.key == 'lib/widgets/ad_banner.dart')
+          e.key: e.value,
+    };
+    expect(adFiles.keys, contains('lib/core/ads/ad_config.dart'));
+    expect(adFiles.keys, contains('lib/core/ads/ads_service_io.dart'));
+    expect(adFiles.keys, contains('lib/state/ads_controller.dart'));
+    expect(adFiles.keys, contains('lib/widgets/ad_banner.dart'));
+
+    final coordKey = RegExp(r"'(latitude|longitude|lat|lon|lng)'\s*:");
+    final logCall = RegExp(r'\blog\(');
+    const forbidden = [
+      'keywords',
+      'contentUrl',
+      'neighboringContentUrls',
+      'customTargeting',
+      'publisherProvidedId',
+      'tagForChildDirectedTreatment',
+      'tagForUnderAgeOfConsent',
+      'ageRestrictedTreatment',
+      'testDeviceIds',
+      'print(',
+      'debugPrint(',
+      'recordError',
+      'FirebaseCrashlytics',
+      'CrashReporting',
+    ];
+    for (final entry in adFiles.entries) {
+      final path = entry.key;
+      final code = entry.value;
+      expect(coordKey.hasMatch(code), isFalse, reason: '$path 에 좌표 키가 있습니다');
+      expect(logCall.hasMatch(code), isFalse, reason: '$path 에 log( 호출이 있습니다');
+      for (final token in forbidden) {
+        expect(code, isNot(contains(token)), reason: '$path 에 금지 토큰($token)이 있습니다');
+      }
+    }
+    expect(sources['lib/core/ads/ads_service_io.dart'], contains('const gma.AdRequest()'));
+  });
 }

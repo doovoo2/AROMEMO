@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
+import 'package:fragrance_diary/state/ads_controller.dart';
 import 'package:fragrance_diary/state/providers.dart';
-import 'package:fragrance_diary/widgets/ad_placeholder.dart';
+import 'package:fragrance_diary/widgets/ad_banner.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_ads.dart';
 import 'support/fake_billing.dart';
 
 void main() {
@@ -36,28 +38,43 @@ void main() {
       expect(pro.canAddToCollection(five, 'f'), isTrue);
     });
 
-    testWidgets('PRO 활성화 시 광고 배너(AdPlaceholder)가 즉시 사라진다', (tester) async {
-      SharedPreferences.setMockInitialValues({});
+    testWidgets('PRO 활성화 시 광고 배너(AdBanner)가 즉시 사라진다', (tester) async {
+      SharedPreferences.setMockInitialValues({AuthController.onboardingKey: true});
       final prefs = await SharedPreferences.getInstance();
+      final ads = FakeAdsService()..autoCompleteBanner = true;
+      final billing = FakeBilling()..enabled = false;
+      addTearDown(billing.updates.close);
       final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs), proOverride(free)],
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authReadyProvider.overrideWithValue(true),
+          billingServiceProvider.overrideWithValue(billing),
+          proOverride(free),
+          adsServiceProvider.overrideWithValue(ads),
+        ],
       );
       addTearDown(container.dispose);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: Scaffold(body: AdPlaceholder())),
+          child: const MaterialApp(home: Scaffold(body: AdBanner())),
         ),
       );
-      expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fake_ad_widget_1')), findsOneWidget);
 
       container.updateOverrides([
         sharedPreferencesProvider.overrideWithValue(prefs),
+        authReadyProvider.overrideWithValue(true),
+        billingServiceProvider.overrideWithValue(billing),
         proOverride(),
+        adsServiceProvider.overrideWithValue(ads),
       ]);
       await tester.pump();
-      expect(find.byIcon(Icons.campaign_outlined), findsNothing);
+      expect(find.byKey(const ValueKey('fake_ad_widget_1')), findsNothing);
+      expect(ads.bannerRequests.single.handle.disposeCalls, 1);
     });
   });
 }
