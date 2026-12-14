@@ -151,8 +151,8 @@ RevenueCat 문서가 추측 가능한 ID를 쓰지 말라고 합니다. 우리 F
 
 | 작업 | 담당·강도 | 브랜치 | 선행 |
 | --- | --- | --- | --- |
-| **S1** 날씨 OpenWeather 전환 + Remote Config 키 + 출처 표기 + 위치 테스트 | Astra high | `feature/weather-openweather` | `firebase_remote_config` 승인. 키 없이도 구현·테스트 가능(가짜 응답) |
-| **S2** 결제 기반: RevenueCat 연결, PRO 상태 흐름, 가짜 구매 제거, 복원·관리, `getBillingId`·`deleteBillingCustomer` 서버, `-BillingTest` 빌드 | Astra xhigh | `feature/billing` | `purchases_flutter` 승인. 실제 시험 구매는 Test Store 키 받은 뒤 |
+| **S1** 날씨 OpenWeather 전환 + Remote Config 키 + 출처 표기 + 위치 테스트([지시서](2026-12-15-stage3-S1-weather.md)) | Neon xhigh(12-15 변경: 사용자 Neon 선호) | `feature/weather-openweather` | `firebase_remote_config` 승인. 키 없이도 구현·테스트 가능(가짜 응답) |
+| **S2** 결제 기반: RevenueCat 연결, PRO 상태 흐름, 가짜 구매 제거, 복원·관리, `getBillingId`·`deleteBillingCustomer` 서버, `-BillingTest` 빌드([지시서](2026-12-15-stage3-S2-billing.md)) | Astra xhigh | `feature/billing` | `purchases_flutter` 승인. 실제 시험 구매는 Test Store 키 받은 뒤 |
 | **S3** 광고: SDK·UMP·배너 위젯·개인정보 옵션, PRO 미로드, 테스트/실제 ID 분리 | Astra xhigh | `feature/ads` | `google_mobile_ads` 승인, S2 합친 뒤(PRO 상태 흐름에 의존) |
 | **S4** 페이월·광고·출처 표기 화면 다듬기(스토어 가격, 체험 문구, 약관 링크, 3개 언어, 7개 화면 크기) | Neon high | `feature/paywall-ui` | S2·S3 합친 뒤 |
 | **S5** 약관·개인정보 페이지 3개 언어 갱신(6장) + Opus 법률 검토 | Neon high | `feature/hosting-stage3` | S1~S3 합친 뒤(실제 동작 기준) |
