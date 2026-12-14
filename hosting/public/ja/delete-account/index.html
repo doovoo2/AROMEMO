@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>アカウント削除のご案内 — Aromemo</title>
+  <meta name="description" content="Aromemo: My Fragrance Diaryのアカウント削除手順および削除される情報のご案内です。">
+  <link rel="icon" type="image/webp" href="/assets/app_icon.webp">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="/ja/">
+        <img class="brand-icon" src="/assets/app_icon.webp" alt="Aromemo" width="36" height="36">
+        <span class="brand-text">
+          <span class="brand-name">Aromemo</span>
+          <span class="brand-sub">My Fragrance Diary</span>
+        </span>
+      </a>
+      <nav class="lang-nav" aria-label="言語切替">
+        <a href="/ko/delete-account" hreflang="ko">韓国語 (KO)</a>
+        <a href="/en/delete-account" hreflang="en">English</a>
+        <a href="/ja/delete-account" aria-current="page" hreflang="ja">日本語</a>
+      </nav>
+    </header>
+
+    <nav class="doc-nav" aria-label="ドキュメント一覧">
+      <a href="/ja/privacy">プライバシーポリシー</a>
+      <a href="/ja/terms">利用規約</a>
+      <a href="/ja/delete-account" aria-current="page">アカウント削除のご案内</a>
+    </nav>
+
+    <main class="card">
+      <h1 class="page-title">アカウント削除のご案内</h1>
+      <div class="meta-row">
+        <span>アプリ名: Aromemo: My Fragrance Diary</span>
+        <span>運営者: {{OPERATOR_NAME}}</span>
+        <span>施行日: {{EFFECTIVE_DATE}}</span>
+      </div>
+
+      <div class="callout callout-warn">
+        <p><strong>定期購入（PRO）の解約に関するご注意</strong></p>
+        <p>Aromemoのアカウントを削除しても、有料の定期購入は自動的に解約されません。課金を停止するには、<strong>Google Play</strong> または <strong>App Store</strong> の定期購入管理画面からご自身で解約手続きを行ってください。</p>
+      </div>
+
+      <section class="doc-section" id="in-app">
+        <h2>1. アプリ内でアカウントを削除する方法（推奨）</h2>
+        <p>端末にアプリがインストールされておりログインできる場合は、以下の手順で即時に削除できます。</p>
+        <ol class="steps">
+          <li><strong>Aromemo</strong> アプリを開き、<strong>設定</strong>画面へ進みます。</li>
+          <li>上部の<strong>アカウント</strong>欄の下にある<strong>アカウントを削除</strong>をタップします。</li>
+          <li>確認ダイアログの内容を確認し、<strong>アカウントを削除</strong>をタップします。</li>
+          <li>本人確認のため、<strong>現在ログイン中のものと同じアカウント</strong>でもう一度ログインします。</li>
+        </ol>
+        <p>再認証が完了すると、アカウントとソーシャル連携がただちに削除され、ログアウト状態に戻ります。削除したアカウントは元に戻せません。</p>
+      </section>
+
+      <section class="doc-section" id="by-email">
+        <h2>2. アプリを使わずにメールで削除を依頼する方法</h2>
+        <p>アプリをすでに削除した、または端末を利用できない場合は、以下のメールアドレスからアカウント削除を依頼できます。</p>
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>受付メールアドレス</dt>
+              <dd><a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>記載いただきたい内容</dt>
+              <dd>ご利用のログイン手段（Google、LINE、Kakaoのいずれか）と、アカウント削除をご希望の旨</dd>
+            </div>
+            <div class="kv-item">
+              <dt>本人確認</dt>
+              <dd>第三者による不正な削除を防ぐため、同じログイン手段での再ログインなど本人確認をお願いする場合があります。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>処理期間</dt>
+              <dd>ご依頼の受付および本人確認の完了後、<strong>7日以内</strong>にアカウントを削除し結果を返信いたします。</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="data-impact">
+        <h2>3. 削除される情報と残る情報</h2>
+
+        <div class="info-box">
+          <p class="info-box-title">即時に削除される情報</p>
+          <ul>
+            <li><strong>Firebase Authenticationアカウント記録</strong>: アカウント識別子（UID）およびGoogleログイン時にFirebaseが保存したメールアドレス・表示名・プロフィール写真URL</li>
+            <li><strong>ソーシャル連携</strong>: LINEの連携権限取消、Kakaoの連携解除、Googleの連携解除</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">アカウント削除では消えない情報・一定期間後に自動削除される情報</p>
+          <ul>
+            <li><strong>端末内の日記・写真・コレクション・アバター・設定</strong>: これらのデータは利用者の端末内のみに保存されており、運営者からは削除できません。端末から完全に消去するには、アプリをアンインストールするか端末のアプリデータ消去を行ってください。</li>
+            <li><strong>サーバーアクセス記録</strong>: Google Cloud標準のリクエストログ（IPアドレス・アクセス日時等）はセキュリティ・障害確認のため保存され、<strong>約30日後に自動削除</strong>されます。</li>
+            <li><strong>任意のエラー報告（Firebase Crashlytics）</strong>: 設定でオンにしていた場合のみ送信された記録（日記内容・写真パス・ユーザーID・位置情報は含まれません）は、<strong>最大90日後に自動削除</strong>されます。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="doc-section" id="subscription">
+        <h2>4. 有料定期購入（PRO）について</h2>
+        <p>決済および定期購入の管理はGoogle Play・App Storeが直接行っています。アカウントを削除しただけでは請求が止まりませんので、次回更新日前に必ず各アプリストアの定期購入管理から解約してください。</p>
+      </section>
+
+      <section class="doc-section" id="support">
+        <h2>5. お問い合わせ</h2>
+        <p>アカウント削除に関するご質問は <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a> までお問い合わせください。個人情報の取り扱い全体については<a href="/ja/privacy">プライバシーポリシー</a>をご確認ください。</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Aromemo: My Fragrance Diary ・ 運営者: {{OPERATOR_NAME}}</div>
+      <div class="footer-links">
+        <a href="/ja/">ドキュメント一覧</a>
+        <a href="/ja/privacy">プライバシーポリシー</a>
+        <a href="/ja/terms">利用規約</a>
+        <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

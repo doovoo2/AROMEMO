@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>계정 삭제 안내 — Aromemo</title>
+  <meta name="description" content="Aromemo: My Fragrance Diary 계정 삭제 방법 및 삭제되는 정보 안내">
+  <link rel="icon" type="image/webp" href="/assets/app_icon.webp">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="/ko/">
+        <img class="brand-icon" src="/assets/app_icon.webp" alt="Aromemo" width="36" height="36">
+        <span class="brand-text">
+          <span class="brand-name">Aromemo</span>
+          <span class="brand-sub">My Fragrance Diary</span>
+        </span>
+      </a>
+      <nav class="lang-nav" aria-label="언어 선택">
+        <a href="/ko/delete-account" aria-current="page" hreflang="ko">한국어</a>
+        <a href="/en/delete-account" hreflang="en">English</a>
+        <a href="/ja/delete-account" hreflang="ja">日本語</a>
+      </nav>
+    </header>
+
+    <nav class="doc-nav" aria-label="문서 이동">
+      <a href="/ko/privacy">개인정보처리방침</a>
+      <a href="/ko/terms">이용약관</a>
+      <a href="/ko/delete-account" aria-current="page">계정 삭제 안내</a>
+    </nav>
+
+    <main class="card">
+      <h1 class="page-title">계정 삭제 안내</h1>
+      <div class="meta-row">
+        <span>앱 이름: Aromemo: My Fragrance Diary</span>
+        <span>운영자: {{OPERATOR_NAME}}</span>
+        <span>시행일: {{EFFECTIVE_DATE}}</span>
+      </div>
+
+      <div class="callout callout-warn">
+        <p><strong>구독(PRO) 해지 주의</strong></p>
+        <p>Aromemo 계정을 삭제해도 유료 구독 결제는 자동으로 해지되지 않습니다. 구독 중이라면 <strong>Google Play</strong> 또는 <strong>App Store</strong>의 구독 관리 화면에서 직접 해지해 주세요.</p>
+      </div>
+
+      <section class="doc-section" id="in-app">
+        <h2>1. 앱에서 바로 계정 삭제하기(권장)</h2>
+        <p>앱이 설치되어 있고 로그인할 수 있다면 아래 순서로 즉시 계정을 삭제할 수 있습니다.</p>
+        <ol class="steps">
+          <li><strong>Aromemo</strong> 앱을 열고 <strong>설정</strong> 화면으로 이동합니다.</li>
+          <li>상단 <strong>계정</strong> 영역 아래의 <strong>계정 삭제</strong>를 누릅니다.</li>
+          <li>안내 내용을 확인한 뒤 확인 창에서 <strong>계정 삭제</strong>를 누릅니다.</li>
+          <li>본인 확인을 위해 <strong>지금 로그인한 것과 같은 계정</strong>으로 다시 한 번 로그인합니다.</li>
+        </ol>
+        <p>재인증이 끝나면 계정과 소셜 연결이 즉시 삭제되고 로그아웃 상태로 돌아갑니다. 삭제된 계정은 되돌릴 수 없습니다.</p>
+      </section>
+
+      <section class="doc-section" id="by-email">
+        <h2>2. 앱 없이 이메일로 계정 삭제 요청하기</h2>
+        <p>앱을 이미 삭제했거나 기기에 접근할 수 없는 경우, 아래 이메일로 계정 삭제를 요청하실 수 있습니다.</p>
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>요청 이메일</dt>
+              <dd><a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>함께 적어 주세요</dt>
+              <dd>사용한 로그인 수단(Google, 카카오, LINE 중 해당 항목)과 계정 삭제 요청 내용</dd>
+            </div>
+            <div class="kv-item">
+              <dt>본인 확인</dt>
+              <dd>다른 사람이 계정을 임의로 삭제하는 것을 막기 위해, 같은 로그인 수단으로 다시 로그인하는 등 본인 확인 절차를 요청할 수 있습니다.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>처리 기한</dt>
+              <dd>요청 접수 및 본인 확인 완료 후 <strong>7일 이내</strong>에 계정을 삭제하고 결과를 회신합니다.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="data-impact">
+        <h2>3. 삭제되는 정보와 남는 정보</h2>
+
+        <div class="info-box">
+          <p class="info-box-title">즉시 삭제되는 정보</p>
+          <ul>
+            <li><strong>Firebase Authentication 계정 기록</strong>: 계정 고유 식별자(UID) 및 Google 로그인 시 Firebase가 저장한 이메일·이름·프로필 사진 URL</li>
+            <li><strong>소셜 계정 연결</strong>: 카카오 연결 끊기, LINE 연동 권한 해제, Google 연결 끊기</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">삭제되지 않거나 일정 기간 뒤 자동 삭제되는 정보</p>
+          <ul>
+            <li><strong>기기의 일기·사진·컬렉션·아바타·설정</strong>: 이 정보는 이용자 기기에만 저장되며 운영자 서버에 없으므로 운영자가 지울 수 없습니다. 기기에서 완전히 지우려면 앱을 삭제하거나 기기의 앱 저장소를 초기화해 주세요.</li>
+            <li><strong>서버 접속 기록</strong>: Google Cloud 기본 요청 로그(IP 주소·접속 시각 등)는 보안 및 오류 확인을 위해 보관되며 <strong>약 30일 뒤 자동 삭제</strong>됩니다.</li>
+            <li><strong>선택적 오류 보고(Firebase Crashlytics)</strong>: 이용자가 설정에서 오류 보고를 직접 켠 경우에만 수집되며(일기 내용·사진 경로·사용자 ID·위치 미포함), <strong>최대 90일 뒤 자동 삭제</strong>됩니다.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="doc-section" id="subscription">
+        <h2>4. 유료 구독(PRO) 안내</h2>
+        <p>결제와 구독 관리는 앱 스토어가 직접 처리합니다. 계정 삭제만으로는 정기 결제가 멈추지 않으므로, 다음 결제가 이루어지기 전에 반드시 Google Play 또는 App Store의 구독 관리 메뉴에서 구독을 해지해 주세요.</p>
+      </section>
+
+      <section class="doc-section" id="support">
+        <h2>5. 문의</h2>
+        <p>계정 삭제와 관련한 문의는 <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a>로 보내 주세요. 개인정보 처리 전반에 대해서는 <a href="/ko/privacy">개인정보처리방침</a>을 참고해 주세요.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Aromemo: My Fragrance Diary · 운영자: {{OPERATOR_NAME}}</div>
+      <div class="footer-links">
+        <a href="/ko/">문서 목차</a>
+        <a href="/ko/privacy">개인정보처리방침</a>
+        <a href="/ko/terms">이용약관</a>
+        <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

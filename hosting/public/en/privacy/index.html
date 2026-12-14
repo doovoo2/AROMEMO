@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Aromemo</title>
+  <meta name="description" content="Privacy Policy for Aromemo: My Fragrance Diary.">
+  <link rel="icon" type="image/webp" href="/assets/app_icon.webp">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="/en/">
+        <img class="brand-icon" src="/assets/app_icon.webp" alt="Aromemo" width="36" height="36">
+        <span class="brand-text">
+          <span class="brand-name">Aromemo</span>
+          <span class="brand-sub">My Fragrance Diary</span>
+        </span>
+      </a>
+      <nav class="lang-nav" aria-label="Language selection">
+        <a href="/ko/privacy" hreflang="ko">Korean (KO)</a>
+        <a href="/en/privacy" aria-current="page" hreflang="en">English</a>
+        <a href="/ja/privacy" hreflang="ja">Japanese (JA)</a>
+      </nav>
+    </header>
+
+    <nav class="doc-nav" aria-label="Documents">
+      <a href="/en/privacy" aria-current="page">Privacy Policy</a>
+      <a href="/en/terms">Terms of Service</a>
+      <a href="/en/delete-account">Account Deletion</a>
+    </nav>
+
+    <main class="card">
+      <h1 class="page-title">Privacy Policy</h1>
+      <div class="meta-row">
+        <span>App: Aromemo: My Fragrance Diary</span>
+        <span>Effective Date: {{EFFECTIVE_DATE}}</span>
+      </div>
+
+      <div class="callout">
+        <p><strong>Summary</strong></p>
+        <ul>
+          <li>Your fragrance logs, photos, collection, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the operator's servers.</li>
+          <li>Signing in is optional. You can use all diary features in guest mode without creating an account.</li>
+          <li><strong>The operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends rounded coordinates directly to Open-Meteo.</li>
+          <li>Error reporting (Firebase Crashlytics) is off by default and is sent only if you turn it on in Settings.</li>
+          <li>Neither the app nor these web pages use cookies or advertising identifiers, and we never sell or share your personal information with third parties.</li>
+        </ul>
+      </div>
+
+      <section class="doc-section" id="processed-data">
+        <h2>1. Information Processed, Purposes, and Retention</h2>
+        <p>{{OPERATOR_NAME}} (&ldquo;Operator&rdquo;) processes only the minimum information necessary to operate <strong>Aromemo: My Fragrance Diary</strong> (&ldquo;App&rdquo;) and deletes it without delay once the purpose is fulfilled or the retention period expires.</p>
+
+        <div class="info-box">
+          <p class="info-box-title">Data Stored Only on Your Device (Not Sent to Operator Servers)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Fragrance diary entries, photos you select, perfume collection, avatar configuration, and app preferences</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How It Is Stored</dt>
+              <dd>Stored strictly on your device (SQLite database and internal app files) and never transmitted to the Operator's servers. Backup files you export are saved to the location you choose and are never received by the Operator.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Not held by the Operator. Data is removed from your device if you uninstall the App or reset your device.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">Account Information (Optional Sign-In)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Linking and preserving your PRO entitlement on your account. You can use all diary recording features in guest mode without signing in.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>
+                <ul>
+                  <li><strong>Google Sign-In</strong>: By default, Firebase Authentication (Google LLC) stores your email address, display name, profile photo URL, and unique account identifier (UID) in the Firebase account record. The App itself does not store or display your name or email.</li>
+                  <li><strong>Kakao Login</strong>: Processes only your Kakao user identifier (the App does not request your name, email, or profile photo).</li>
+                  <li><strong>LINE Login</strong>: Processes only your LINE user identifier (the App does not request your name or email).</li>
+                </ul>
+              </dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Until account deletion (deleted immediately when you delete your account).</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">Social Login Token Verification (Kakao and LINE Only)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Verifying Kakao or LINE login tokens, issuing Firebase custom authentication tokens, and unlinking/revoking access upon account deletion.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Kakao access token or LINE ID token (and LINE access token during account deletion).</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Cloud Functions (Seoul region) verifies the token with the provider's official API and immediately discards it. Tokens are not stored or logged.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">Server Access Logs</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Security monitoring and error diagnostics.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Standard Google Cloud request logs (such as IP address and request timestamp).</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Approximately 30 days (Google Cloud Logging default retention period).</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">Error Reporting (Optional, Off by Default)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Diagnosing crashes and improving App stability.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Device model, OS information, App version, installation identifier, and error stack location. <strong>Diary content, photo paths, user IDs, and location data are never included.</strong></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Up to 90 days (Firebase Crashlytics default retention). Disabled by default; sent only if you enable <em>Settings &rarr; Send error reports</em>, and you can turn it off at any time.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="location">
+        <h2>2. Location Data and Photos</h2>
+        <ul>
+          <li><strong>No Location Collection by the Operator</strong>: The Operator does not collect or store location data, and coordinates are never sent to the Operator's servers.</li>
+          <li><strong>Direct Device Request for Weather Recommendations</strong>: When you choose to grant approximate location permission (Android <span class="mono">ACCESS_COARSE_LOCATION</span>) for weather-based recommendations, coordinates rounded to approximately 1 km are sent <strong>directly from your device to Open-Meteo (OpenMeteo GmbH, Switzerland)</strong>.</li>
+          <li><strong>Manual City Selection</strong>: If you do not grant location permission, you can select a city manually in the App to use weather recommendations.</li>
+          <li>Open-Meteo's privacy terms are published at <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a>.</li>
+          <li><strong>Photos</strong>: Only the photos you explicitly choose are copied into the App's local storage on your device. They are never sent to the Operator's servers.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="third-party">
+        <h2>3. Third-Party Provision, Sale, and Service Providers</h2>
+        <p>The Operator does not sell or provide your personal information to third parties.</p>
+        <p>To operate authentication, server functions, optional error reporting, and these static pages, the Operator delegates infrastructure processing to the following service provider:</p>
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Service Provider</dt>
+              <dd>Google LLC (Firebase / Google Cloud)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Scope</dt>
+              <dd>Firebase Authentication, Cloud Functions (Seoul region) for social token verification and account deletion, optional Firebase Crashlytics, Firebase Hosting, and standard server access logs</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Privacy Information</dt>
+              <dd><a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> &middot; <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
+        <p>When you choose Kakao or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>) or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward.</p>
+      </section>
+
+      <section class="doc-section" id="transfers">
+        <h2>4. International Data Transfers</h2>
+        <p>Depending on the features you choose to use, limited data may be processed outside your country by the following entities:</p>
+
+        <div class="info-box">
+          <p class="info-box-title">4-1. Google LLC (United States)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>United States (Cloud Functions executes in Seoul, Republic of Korea; Firebase Authentication, Crashlytics, Hosting, and Google Cloud are operated by Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA; <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a>)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data &amp; Method</dt>
+              <dd>Account UID (plus email, name, and profile photo URL for Google Sign-In), server access logs, and opt-in crash reports; transmitted over HTTPS/TLS when you sign in, delete an account, enable error reports, or visit these pages.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Purpose &amp; Retention</dt>
+              <dd>Account authentication, social token verification, account deletion, optional crash diagnostics, and web hosting. Retained until account deletion (account records), ~30 days (access logs), or up to 90 days (opt-in error reports).</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>Use the App in guest mode without signing in, delete your account in Settings, and keep error reporting turned off. All local diary features remain available.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">4-2. LY Corporation / LINE (Japan) &mdash; LINE Login Only</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>Japan &middot; <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data, Purpose &amp; Retention</dt>
+              <dd>LINE ID token (and access token on deletion) sent over HTTPS/TLS from Cloud Functions to verify login or revoke authorization; discarded immediately by the Operator without storage.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>Do not use LINE Login (use guest mode or another provider) or delete your account in Settings.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">4-3. Kakao Corp. (Republic of Korea) &mdash; Kakao Login Only</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>Republic of Korea &middot; <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data, Purpose &amp; Retention</dt>
+              <dd>Kakao access token sent over HTTPS/TLS from Cloud Functions to verify login (and user ID on account unlink); discarded immediately by the Operator without storage.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>Do not use Kakao Login (use guest mode or another provider) or delete your account in Settings.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">4-4. OpenMeteo GmbH / Open-Meteo (Switzerland) &mdash; Only If Location Permission Is Granted</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>Switzerland &middot; Hintere Schilligmatte 6, 6463 B&uuml;rglen UR, Switzerland &middot; <a href="mailto:info@open-meteo.com">info@open-meteo.com</a> &middot; <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data, Purpose &amp; Retention</dt>
+              <dd>Approximate latitude and longitude rounded to ~1 km sent directly from your device over HTTPS to retrieve local weather for recommendations. The Operator never receives or retains location data; Open-Meteo's handling is governed by its own policy.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>Decline or revoke location permission in your device settings and select a city manually in the App.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="deletion">
+        <h2>5. Data Deletion Procedures</h2>
+        <ul>
+          <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is permanently deleted immediately, and the linked social connection (Kakao unlink, LINE authorization revocation, or Google disconnect) is removed.</li>
+          <li><strong>On-Device Records</strong>: Deleting your account does not erase diary entries, photos, collections, avatar data, or settings stored on your device. Remove them by deleting items in the App or uninstalling the App.</li>
+          <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (up to 90 days) expire automatically.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="rights">
+        <h2>6. Your Rights and How to Exercise Them</h2>
+        <p>You may request access to, correction of, or deletion of your personal information, or object to / request suspension of its processing at any time.</p>
+        <ul>
+          <li><strong>Direct Controls in the App</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), disable error reporting via <em>Settings &rarr; Send error reports</em>, or revoke location permission in your device settings.</li>
+          <li><strong>Email Requests</strong>: If you cannot access the App or wish to request access, correction, deletion, or objection to processing, email <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a>. After verifying your identity, we will respond and take action without undue delay.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="security">
+        <h2>7. Security Measures</h2>
+        <ul>
+          <li><strong>Encryption in Transit</strong>: All communication between the App, server functions, and external APIs uses HTTPS/TLS encryption.</li>
+          <li><strong>On-Device Encryption</strong>: Sensitive local data on the device (such as PRO entitlement state) is protected using device-level encrypted storage.</li>
+          <li><strong>Data Minimization</strong>: Kakao and LINE sign-in process only a user identifier without requesting names or emails. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens and user IDs are never written to server logs.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="children">
+        <h2>8. Users Under Age 14</h2>
+        <p>The App asks you to confirm that you are at least 14 years old before creating an account through social sign-in. Users under age 14 cannot create an account, and the Operator does not carry out processing that requires parental or legal guardian consent. Guest mode (on-device recording without an account) remains available.</p>
+      </section>
+
+      <section class="doc-section" id="cookies">
+        <h2>9. Cookies and Automated Tracking</h2>
+        <p>Neither the Aromemo App nor these web pages use cookies, advertising identifiers, web analytics scripts, or tracking pixels.</p>
+      </section>
+
+      <section class="doc-section" id="contact">
+        <h2>10. Operator and Privacy Contact</h2>
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Operator / Privacy Officer</dt>
+              <dd>{{OPERATOR_NAME}}</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Email</dt>
+              <dd><a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="changes">
+        <h2>11. Changes and Effective Date</h2>
+        <p>If this Privacy Policy is updated due to legal, policy, or App changes, the updated policy and effective date will be posted on this page.</p>
+        <p><strong>Effective Date:</strong> {{EFFECTIVE_DATE}}</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Aromemo: My Fragrance Diary &middot; Operator: {{OPERATOR_NAME}}</div>
+      <div class="footer-links">
+        <a href="/en/">All Documents</a>
+        <a href="/en/terms">Terms of Service</a>
+        <a href="/en/delete-account">Account Deletion</a>
+        <a href="mailto:{{OPERATOR_EMAIL}}">{{OPERATOR_EMAIL}}</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
