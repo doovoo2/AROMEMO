@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
-import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_billing.dart';
 
 const _aventus = 'creed_aventus';
 const _blanche = 'byredo_blanche';
@@ -31,10 +32,9 @@ Future<ProviderContainer> _pumpSheet(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs), proOverride()],
   );
   addTearDown(container.dispose);
-  container.read(proProvider.notifier).activate(ProPlan.annual);
   container.read(collectionProvider.notifier).add(_blanche);
   await tester.binding.setSurfaceSize(const Size(390, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));

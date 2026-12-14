@@ -10,6 +10,12 @@ import 'features/shell/app_shell.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
 
+final _billingLifecycle = Provider<void>((ref) {
+  final billing = ref.watch(billingProvider.notifier);
+  final listener = AppLifecycleListener(onResume: () => billing.refresh());
+  ref.onDispose(listener.dispose);
+});
+
 class FragranceDiaryApp extends ConsumerWidget {
   const FragranceDiaryApp({super.key});
 
@@ -17,6 +23,7 @@ class FragranceDiaryApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final preset = ref.watch(appPresetProvider);
     final auth = ref.watch(authProvider);
+    ref.watch(_billingLifecycle);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
     final showLogin = !auth.onboardingDone && !isWidgetTest;

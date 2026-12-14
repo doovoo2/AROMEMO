@@ -1,14 +1,14 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/billing/billing_cache.dart';
 import 'package:fragrance_diary/core/secure_storage_codec.dart';
-import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const legacy = '_mfd_sec_k1';
-  const membership = ProMembershipController.storageKey;
+  const membership = BillingCache.proKey;
   late SharedPreferences prefs;
   String? vault;
   Future<bool> protect() => SecureStorageCodec.protectDeviceKey(
@@ -61,11 +61,7 @@ void main() {
       isFalse,
     );
     expect(prefs.getString(legacy), old);
-    final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-    );
-    addTearDown(container.dispose);
-    container.read(proProvider.notifier).resetToFree();
+    await BillingCache(prefs, testStore: false).savePro(null, const ProState());
     expect(prefs.getString(membership), encrypted);
     expect(await protect(), isTrue);
     expect(SecureStorageCodec.decryptString(prefs, encrypted), 'user');

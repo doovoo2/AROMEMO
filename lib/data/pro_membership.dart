@@ -4,102 +4,25 @@ import 'scent_stats.dart';
 /// 무료 사용자의 '내 컬렉션' 최대 보유 개수.
 const int kFreeCollectionLimit = 5;
 
-/// Aromemo PRO 요금제.
-/// Google Play Billing / App Store Connect 상품 ID와 1:1 매핑됩니다.
+/// 스토어 상품과 기본 Offering의 패키지 대응.
 enum ProPlan {
-  free(
-    code: 'free',
-    productId: '',
-    priceKrw: 0,
-    priceUsd: 0,
-    priceJpy: 0,
-    labelKo: '무료',
-    labelEn: 'Free',
-    labelJa: '無料',
-    periodKo: '',
-    periodEn: '',
-    periodJa: '',
-  ),
-  monthly(
-    code: 'monthly',
-    productId: 'mfd_pro_monthly',
-    priceKrw: 4900,
-    priceUsd: 3.99,
-    priceJpy: 490,
-    labelKo: '월간 구독',
-    labelEn: 'Monthly',
-    labelJa: '月額プラン',
-    periodKo: '월 ₩4,900',
-    periodEn: '\$3.99 / mo',
-    periodJa: '月額 ¥490',
-  ),
-  annual(
-    code: 'annual',
-    productId: 'mfd_pro_annual',
-    priceKrw: 39000,
-    priceUsd: 29.99,
-    priceJpy: 3900,
-    labelKo: '연간 구독',
-    labelEn: 'Annual',
-    labelJa: '年額プラン',
-    periodKo: '연 ₩39,000',
-    periodEn: '\$29.99 / yr',
-    periodJa: '年額 ¥3,900',
-  ),
-  lifetime(
-    code: 'lifetime',
-    productId: 'mfd_pro_lifetime',
-    priceKrw: 79000,
-    priceUsd: 59.99,
-    priceJpy: 7900,
-    labelKo: '평생 소장',
-    labelEn: 'Lifetime',
-    labelJa: '永久ライセンス',
-    periodKo: '₩79,000 (1회 결제)',
-    periodEn: '\$59.99 once',
-    periodJa: '¥7,900（買い切り）',
-  );
+  monthly(r'$rc_monthly', 'aromemo_pro:monthly-autorenewing'),
+  annual(r'$rc_annual', 'aromemo_pro:annual-autorenewing'),
+  lifetime(r'$rc_lifetime', 'aromemo_pro_lifetime');
 
-  const ProPlan({
-    required this.code,
-    required this.productId,
-    required this.priceKrw,
-    required this.priceUsd,
-    required this.priceJpy,
-    required this.labelKo,
-    required this.labelEn,
-    required this.labelJa,
-    required this.periodKo,
-    required this.periodEn,
-    required this.periodJa,
-  });
+  const ProPlan(this.packageId, this.productId);
 
-  final String code;
+  final String packageId;
   final String productId;
-  final int priceKrw;
-  final double priceUsd;
-  final int priceJpy;
-  final String labelKo;
-  final String labelEn;
-  final String labelJa;
-  final String periodKo;
-  final String periodEn;
-  final String periodJa;
 
-  bool get isPaid => this != ProPlan.free;
-  String get label => tr(labelKo, labelEn, labelJa);
-  String get priceLabel => tr(periodKo, periodEn, periodJa);
-
-  /// 연간 구독 월 환산 금액 안내.
-  String? get subcaption => switch (this) {
-    ProPlan.annual => tr('월 ₩3,250 · 34% 할인 · 7일 무료 체험', '\$2.50/mo · Save 37% · 7-day free trial'),
-    ProPlan.monthly => tr('언제든 자유롭게 해지 가능', 'Cancel anytime'),
-    ProPlan.lifetime => tr('추가 결제 없이 영구 소장 (2년치 가격)', 'Pay once, own forever (2× annual)'),
-    ProPlan.free => null,
+  String get label => switch (this) {
+    monthly => tr('월간 구독', 'Monthly', '月額プラン'),
+    annual => tr('연간 구독', 'Annual', '年額プラン'),
+    lifetime => tr('평생 소장', 'Lifetime', '永久ライセンス'),
   };
 
-  static ProPlan fromCode(String? code) =>
-      ProPlan.values.where((p) => p.code == code).firstOrNull ?? ProPlan.free;
+  static ProPlan? fromProduct(String? id) =>
+      values.where((plan) => plan.productId == id || plan.name == id).firstOrNull;
 }
 
 /// 페이월이 열린 맥락(어떤 유료 기능에서 진입했는지).
@@ -128,21 +51,29 @@ enum PaywallFeature {
   };
 }
 
-/// 사용자의 현재 PRO 멤버십 상태.
+enum ProSource { none, cache, store }
+
 class ProState {
-  const ProState({this.plan = ProPlan.free, this.activatedAt});
+  const ProState({
+    this.active = false,
+    this.productId,
+    this.expiresAt,
+    this.willRenew,
+    this.managementUrl,
+    this.source = ProSource.none,
+  });
 
-  factory ProState.fromJson(Map<String, dynamic> json) => ProState(
-    plan: ProPlan.fromCode(json['plan'] as String?),
-    activatedAt: json['activated_at'] is String
-        ? DateTime.tryParse(json['activated_at'] as String)
-        : null,
-  );
+  final bool active;
+  final String? productId;
+  final DateTime? expiresAt;
+  // 로컬 캐시에는 갱신 여부를 저장하지 않는다.
+  final bool? willRenew;
+  final String? managementUrl;
+  final ProSource source;
 
-  final ProPlan plan;
-  final DateTime? activatedAt;
-
-  bool get isPro => plan.isPaid;
+  bool get isPro => active && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
+  ProPlan? get plan => ProPlan.fromProduct(productId);
+  bool get isSubscription => isPro && plan != ProPlan.lifetime && expiresAt != null;
 
   /// 해당 향기 통계 기간 탭이 잠겨 있는지(무료는 1주일만 허용).
   bool isStatsLocked(StatsRange range) => !isPro && range != StatsRange.lastWeek;
@@ -151,16 +82,4 @@ class ProState {
   /// 이미 보유 중이거나 PRO이거나 5개 미만이면 허용합니다.
   bool canAddToCollection(Set<String> currentCollection, String id) =>
       isPro || currentCollection.contains(id) || currentCollection.length < kFreeCollectionLimit;
-
-  Map<String, dynamic> toJson() => {
-    'plan': plan.code,
-    if (activatedAt != null) 'activated_at': activatedAt!.toIso8601String(),
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is ProState && other.plan == plan && other.activatedAt == activatedAt;
-
-  @override
-  int get hashCode => Object.hash(plan, activatedAt);
 }

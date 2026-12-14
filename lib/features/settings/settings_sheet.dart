@@ -6,10 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_backend.dart';
 import '../../core/crash_reporting.dart';
+import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/open_link.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
+import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -40,6 +43,39 @@ Future<void> showSettingsSheet(BuildContext context) {
 
 /// 이보다 긴 백업(사진이 든 백업)은 붙여넣기 칸에 그대로 넣지 않습니다(그리기만 몇 초 걸림).
 const _inlinePasteLimit = 20000;
+
+Uri subscriptionUri(ProState pro) {
+  final uri = Uri.tryParse(pro.managementUrl ?? '');
+  if (uri != null && isSafeExternalUri(uri)) return uri;
+  return Uri.https('play.google.com', '/store/account/subscriptions', {
+    'package': 'com.aromemo.app',
+  });
+}
+
+String _subscriptionDate(ProState pro) {
+  final date = pro.expiresAt!.toLocal();
+  final day = formatMonthDay(date);
+  final value = tr('${date.year}년 $day', '$day, ${date.year}', '${date.year}年$day');
+  return switch (pro.willRenew) {
+    true => tr('다음 갱신일 $value', 'Renews $value', '次回更新日 $value'),
+    false => tr('만료일 $value', 'Expires $value', '有効期限 $value'),
+    null => tr('$value까지 이용 가능', 'Active through $value', '$value まで利用可能'),
+  };
+}
+
+class _ManageSubscription extends ConsumerWidget {
+  const _ManageSubscription();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pro = ref.watch(proProvider);
+    if (!pro.isSubscription) return const SizedBox.shrink();
+    return TextButton(
+      onPressed: () => openExternal(context, subscriptionUri(pro)),
+      child: Text(tr('구독 관리', 'Manage subscription', '定期購入を管理')),
+    );
+  }
+}
 
 /// 계정 삭제 확인 창. 무엇이 지워지고 무엇이 남는지, 수단별 연결 해제와 구독 별도 해지를 알립니다.
 Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
@@ -77,30 +113,35 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(tr('계정을 삭제할까요?', 'Delete your account?', 'アカウントを削除しますか？')),
-      content: SingleChildScrollView(
-        child: Text(
-          tr(
-            'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
-                '$disconnectLine'
-                '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
-                '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
-                'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
-                '삭제한 계정은 되돌릴 수 없어요.',
-            'Sign in again with the same account to delete your Aromemo account.\n\n'
-                '$disconnectLine'
-                '· Your logs, photos and collection will stay on this device.\n'
-                '· An active subscription keeps billing after the account is deleted. '
-                'Cancel it in Google Play or App Store subscriptions.\n\n'
-                'A deleted account cannot be restored.',
-            'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
-                '$disconnectLine'
-                '· この端末の記録・写真・コレクションは残ります。\n'
-                '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
-                'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
-                '削除したアカウントは元に戻せません。',
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            tr(
+              'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
+                  '$disconnectLine'
+                  '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
+                  '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
+                  'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
+                  '삭제한 계정은 되돌릴 수 없어요.',
+              'Sign in again with the same account to delete your Aromemo account.\n\n'
+                  '$disconnectLine'
+                  '· Your logs, photos and collection will stay on this device.\n'
+                  '· An active subscription keeps billing after the account is deleted. '
+                  'Cancel it in Google Play or App Store subscriptions.\n\n'
+                  'A deleted account cannot be restored.',
+              'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
+                  '$disconnectLine'
+                  '· この端末の記録・写真・コレクションは残ります。\n'
+                  '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
+                  'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
+                  '削除したアカウントは元に戻せません。',
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
           ),
-          style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-        ),
+          const _ManageSubscription(),
+        ],
       ),
       actions: [
         TextButton(
@@ -308,26 +349,35 @@ class _SettingsBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        pro.isPro ? 'AROMEMO PRO · ${pro.plan.label}' : 'AROMEMO PRO',
+                        pro.isPro && pro.plan != null
+                            ? 'AROMEMO PRO · ${pro.plan!.label}'
+                            : 'AROMEMO PRO',
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
                         pro.isPro
                             ? tr('광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중', 'All PRO features unlocked')
                             : tr(
-                                '월 ₩4,900 · 연 ₩39,000 · 평생 ₩79,000',
-                                '\$3.99/mo · \$29.99/yr · \$59.99 lifetime',
+                                '광고 없이 모든 기능을 이용해 보세요.',
+                                'Unlock all features without ads.',
+                                '広告なしですべての機能を使えます。',
                               ),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
                       ),
+                      if (pro.isSubscription) ...[
+                        Text(_subscriptionDate(pro), style: theme.textTheme.bodySmall),
+                        const _ManageSubscription(),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.tonal(
-                  onPressed: () => showPaywallSheet(context),
-                  child: Text(pro.isPro ? tr('관리', 'Manage') : tr('업그레이드', 'Upgrade')),
-                ),
+                if (!pro.isPro) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: () => showPaywallSheet(context),
+                    child: Text(tr('업그레이드', 'Upgrade', 'アップグレード')),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,0 +1,200 @@
+import 'dart:async';
+
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:purchases_flutter/purchases_flutter.dart' as rc;
+
+import '../../data/pro_membership.dart';
+
+typedef BillingIdSource = Future<String?> Function(String uid);
+
+Future<String?> fetchBillingId(String uid) async {
+  final auth = FirebaseAuth.instance;
+  if (auth.currentUser?.uid != uid) return null;
+  final functions = FirebaseFunctions.instanceFor(region: 'asia-northeast3');
+  final result = await functions.httpsCallable('getBillingId').call<Object?>();
+  final data = result.data;
+  if (auth.currentUser?.uid != uid || data is! Map) return null;
+  return data['billingId'] as String?;
+}
+
+bool canConfigureBilling({
+  required String key,
+  required bool web,
+  required TargetPlatform platform,
+  required bool debug,
+}) =>
+    !web &&
+    platform == TargetPlatform.android &&
+    RegExp(r'^(goog|test)_[a-zA-Z0-9_-]+$').hasMatch(key) &&
+    (debug || key.startsWith('goog_'));
+
+enum BillingResult {
+  purchased,
+  restored,
+  nothingToRestore,
+  canceled,
+  pending,
+  owned,
+  network,
+  error,
+}
+
+BillingResult billingError(Object error) {
+  if (error is! PlatformException) return BillingResult.error;
+  // SDK helper는 음수 인덱스나 유한하지 않은 값에서 예외를 던진다.
+  final code = int.tryParse(error.code);
+  if (code == null || code < 0) return BillingResult.error;
+  return switch (rc.PurchasesErrorHelper.getErrorCode(error)) {
+    rc.PurchasesErrorCode.purchaseCancelledError => BillingResult.canceled,
+    rc.PurchasesErrorCode.paymentPendingError => BillingResult.pending,
+    rc.PurchasesErrorCode.productAlreadyPurchasedError => BillingResult.owned,
+    rc.PurchasesErrorCode.networkError ||
+    rc.PurchasesErrorCode.offlineConnectionError ||
+    rc.PurchasesErrorCode.productRequestTimeout ||
+    rc.PurchasesErrorCode.apiEndpointBlocked => BillingResult.network,
+    _ => BillingResult.error,
+  };
+}
+
+ProState proFromCustomer(rc.CustomerInfo info) {
+  final entitlement = info.entitlements.all['pro'];
+  if (entitlement == null ||
+      !entitlement.isActive ||
+      info.entitlements.verification == rc.VerificationResult.failed) {
+    return const ProState(source: ProSource.store);
+  }
+  final raw = entitlement.expirationDate;
+  final expiry = raw == null ? null : DateTime.tryParse(raw);
+  if (raw != null && (expiry == null || !expiry.isAfter(DateTime.now()))) {
+    return const ProState(source: ProSource.store);
+  }
+  // Play는 구독 ID와 기본 요금제 ID를 별도 필드로 줄 수 있다.
+  final product = entitlement.productIdentifier;
+  final base = entitlement.productPlanIdentifier;
+  return ProState(
+    active: true,
+    productId: base == null || base.isEmpty || product.contains(':') ? product : '$product:$base',
+    expiresAt: expiry,
+    willRenew: entitlement.willRenew,
+    managementUrl: info.managementURL,
+    source: ProSource.store,
+  );
+}
+
+class BillingOffer {
+  const BillingOffer(this.package);
+  final rc.Package package;
+  rc.StoreProduct get _product => package.storeProduct;
+  String get price => _product.priceString;
+  bool get hasTrial => _product.defaultOption?.freePhase != null;
+  bool get hasWeekTrial {
+    final phase = _product.defaultOption?.freePhase;
+    final period = phase?.billingPeriod?.iso8601;
+    return (phase?.billingCycleCount ?? 1) == 1 && (period == 'P7D' || period == 'P1W');
+  }
+
+  ({String? monthly, int discount})? comparison(BillingOffer? monthly) {
+    if (monthly == null ||
+        _product.currencyCode.isEmpty ||
+        _product.currencyCode != monthly._product.currencyCode) {
+      return null;
+    }
+    final yearly = _product.price;
+    final full = monthly._product.price * 12;
+    if (!yearly.isFinite || !full.isFinite || yearly <= 0 || full <= yearly) return null;
+    return (monthly: _product.pricePerMonthString, discount: ((1 - yearly / full) * 100).round());
+  }
+}
+
+abstract interface class BillingService {
+  bool get enabled;
+  bool get testStore;
+  Future<void> configure(String? id);
+  Future<String> get appUserId;
+  Future<bool> get isAnonymous;
+  Future<ProState> logIn(String id);
+  Future<void> logOut();
+  Future<ProState> customerInfo();
+  Stream<void> get changes;
+  Future<Map<ProPlan, BillingOffer>> offerings();
+  Future<ProState> purchase(BillingOffer offer);
+  Future<ProState> restore();
+}
+
+class RevenueCatBilling implements BillingService {
+  static const _key = String.fromEnvironment('AROMEMO_RC_KEY');
+
+  @override
+  bool get testStore => _key.startsWith('test_');
+
+  @override
+  bool get enabled => canConfigureBilling(
+    key: _key,
+    web: kIsWeb,
+    platform: defaultTargetPlatform,
+    debug: kDebugMode,
+  );
+
+  @override
+  Future<void> configure(String? id) async {
+    if (!enabled) return;
+    // 복원 오류 등에는 식별자가 담길 수 있어 error 로그도 내보내지 않는다.
+    await rc.Purchases.setLogHandler((_, _) {});
+    await rc.Purchases.setLogLevel(rc.LogLevel.error);
+    await rc.Purchases.configure(
+      rc.PurchasesConfiguration(_key)
+        ..appUserID = id
+        ..entitlementVerificationMode = rc.EntitlementVerificationMode.informational,
+    );
+  }
+
+  @override
+  Future<String> get appUserId => rc.Purchases.appUserID;
+
+  @override
+  Future<bool> get isAnonymous => rc.Purchases.isAnonymous;
+
+  @override
+  Future<ProState> logIn(String id) async =>
+      proFromCustomer((await rc.Purchases.logIn(id)).customerInfo);
+
+  @override
+  Future<void> logOut() async {
+    await rc.Purchases.logOut();
+  }
+
+  @override
+  Future<ProState> customerInfo() async => proFromCustomer(await rc.Purchases.getCustomerInfo());
+
+  // 리스너는 직전 계정의 마지막 응답을 재생할 수 있다. 현재 계정으로 다시 조회한다.
+  @override
+  Stream<void> get changes {
+    final stream = StreamController<void>();
+    void changed(rc.CustomerInfo _) => stream.add(null);
+    stream.onListen = () => rc.Purchases.addCustomerInfoUpdateListener(changed);
+    stream.onCancel = () => rc.Purchases.removeCustomerInfoUpdateListener(changed);
+    return stream.stream;
+  }
+
+  @override
+  Future<Map<ProPlan, BillingOffer>> offerings() async {
+    final offering = (await rc.Purchases.getOfferings()).all['default'];
+    return {
+      for (final plan in ProPlan.values)
+        if (offering?.getPackage(plan.packageId) case final package?)
+          if (package.storeProduct.priceString.isNotEmpty) plan: BillingOffer(package),
+    };
+  }
+
+  @override
+  Future<ProState> purchase(BillingOffer offer) async {
+    final result = await rc.Purchases.purchase(rc.PurchaseParams.package(offer.package));
+    return proFromCustomer(result.customerInfo);
+  }
+
+  @override
+  Future<ProState> restore() async => proFromCustomer(await rc.Purchases.restorePurchases());
+}

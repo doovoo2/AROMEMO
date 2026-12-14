@@ -229,9 +229,9 @@ void main() {
       expect(formatTime(sampleDate), '午前 9:30');
       expect(formatDateLong(sampleDate), '12月7日 月曜日');
 
-      expect(ProPlan.monthly.priceLabel, '月額 ¥490');
-      expect(ProPlan.annual.priceLabel, '年額 ¥3,900');
-      expect(ProPlan.lifetime.priceLabel, '¥7,900（買い切り）');
+      expect(ProPlan.monthly.label, '月額プラン');
+      expect(ProPlan.annual.label, '年額プラン');
+      expect(ProPlan.lifetime.label, '永久ライセンス');
     });
   });
 }

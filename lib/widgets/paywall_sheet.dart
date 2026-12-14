@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/billing/billing_service.dart';
 import '../core/i18n.dart';
+import '../core/legal_links.dart';
 import '../core/theme/tokens.dart';
 import '../data/pro_membership.dart';
 import '../state/providers.dart';
@@ -45,28 +47,22 @@ class _PaywallSheet extends ConsumerStatefulWidget {
 class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
   ProPlan _selected = ProPlan.annual;
 
-  void _subscribe() {
-    HapticFeedback.mediumImpact();
-    ref.read(proProvider.notifier).activate(_selected);
-    showAppToast(
-      context,
-      tr(
-        'AROMEMO PRO (${_selected.label})가 활성화되었어요!',
-        'AROMEMO PRO (${_selected.label}) activated!',
-        'AROMEMO PRO（${_selected.label}）が有効になりました！',
-      ),
-    );
-    Navigator.of(context).pop(true);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(billingProvider.notifier).refresh(paywall: true);
+    });
   }
 
-  void _restore() {
+  Future<void> _submit(ProPlan? plan) async {
     HapticFeedback.selectionClick();
-    final state = ref.read(proProvider);
-    if (state.isPro) {
-      showAppToast(context, tr('구독이 복원되었어요.', 'Purchase restored.'));
+    final controller = ref.read(billingProvider.notifier);
+    final result = plan == null ? await controller.restore() : await controller.purchase(plan);
+    if (!mounted || result == BillingResult.canceled) return;
+    showAppToast(context, _billingMessage(result));
+    if (result == BillingResult.purchased || result == BillingResult.restored) {
       Navigator.of(context).pop(true);
-    } else {
-      showAppToast(context, tr('복원할 이전 구독 내역이 없어요.', 'No previous subscription found to restore.'));
     }
   }
 
@@ -76,7 +72,19 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
-    final pro = ref.watch(proProvider);
+    final billing = ref.watch(billingProvider);
+    final pro = billing.pro;
+    final disabled = billing.connection == BillingConnection.disabled;
+    final canSubmit =
+        !disabled &&
+        !billing.busy &&
+        !billing.loading &&
+        billing.connection != BillingConnection.waiting;
+    final offers = billing.offers;
+    final selected = offers.containsKey(_selected) ? _selected : offers.keys.firstOrNull;
+    final offer = offers[selected];
+    final comparison = offers[ProPlan.annual]?.comparison(offers[ProPlan.monthly]);
+    final lang = ref.watch(appLangProvider);
 
     final benefits = [
       (
@@ -132,7 +140,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 132),
+                      child: Image.asset(
+                        'assets/app_icon.webp',
+                        fit: BoxFit.cover,
+                        cacheWidth: 132,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -248,60 +260,79 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
               for (final plan in const [ProPlan.annual, ProPlan.monthly, ProPlan.lifetime]) ...[
                 _PlanCard(
                   plan: plan,
-                  selected: _selected == plan,
-                  badge: plan == ProPlan.annual
-                      ? tr('BEST · 34% 할인', 'BEST · SAVE 37%')
-                      : (plan == ProPlan.lifetime ? tr('추천 · 영구 소장', 'OWN FOREVER') : null),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selected = plan);
-                  },
+                  offer: offers[plan],
+                  selected: selected == plan,
+                  badge: plan == ProPlan.annual && comparison != null && comparison.discount > 0
+                      ? tr(
+                          '${comparison.discount}% 할인',
+                          'Save ${comparison.discount}%',
+                          '${comparison.discount}%オフ',
+                        )
+                      : null,
+                  caption: _caption(plan, offers[plan], comparison?.monthly),
+                  onTap: offers[plan] == null || billing.busy
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _selected = plan);
+                        },
                 ),
                 const SizedBox(height: 10),
               ],
+              if (disabled)
+                Text(
+                  tr('결제를 준비하고 있어요', 'Purchases are not available yet', '購入機能を準備中です'),
+                  textAlign: TextAlign.center,
+                )
+              else if (billing.loadError != null || billing.connection == BillingConnection.retry)
+                Text(
+                  _billingMessage(
+                    billing.connection == BillingConnection.retry
+                        ? BillingResult.network
+                        : billing.loadError!,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               const SizedBox(height: 6),
               FilledButton(
-                onPressed: _subscribe,
+                key: const ValueKey('billing-purchase'),
+                onPressed: canSubmit && offer != null && !pro.isPro
+                    ? () => _submit(selected)
+                    : null,
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.card)),
                 ),
-                child: Text(
-                  pro.isPro && pro.plan == _selected
-                      ? tr('현재 이용 중인 플랜이에요', 'Current active plan')
-                      : _selected == ProPlan.annual
-                      ? tr('7일 무료 체험 후 연 ₩39,000 시작하기', 'Start 7-day free trial · \$29.99/yr')
-                      : _selected == ProPlan.monthly
-                      ? tr('월 ₩4,900으로 PRO 시작하기', 'Subscribe · \$3.99/mo')
-                      : tr('₩79,000으로 평생 소장하기', 'Unlock Lifetime · \$59.99'),
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
+                child: billing.busy || billing.loading
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        pro.isPro
+                            ? tr('현재 이용 중인 플랜이에요', 'Current active plan')
+                            : _purchaseLabel(selected, offer),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
               ),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              TextButton(
+                key: const ValueKey('billing-restore'),
+                onPressed: canSubmit ? () => _submit(null) : null,
+                child: Text(tr('구매 복원', 'Restore purchase', '購入を復元')),
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
                 children: [
                   TextButton(
-                    onPressed: _restore,
-                    child: Text(
-                      tr('구매 복원', 'Restore purchase'),
-                      style: theme.textTheme.labelMedium?.copyWith(color: muted),
-                    ),
+                    onPressed: () => openLegalLink(context, ref, LegalLinks.terms(lang)),
+                    child: Text(tr('이용약관', 'Terms of Use', '利用規約')),
                   ),
-                  if (pro.isPro) ...[
-                    Text('·', style: TextStyle(color: muted)),
-                    TextButton(
-                      onPressed: () {
-                        ref.read(proProvider.notifier).resetToFree();
-                        showAppToast(context, tr('무료 플랜으로 전환했어요.', 'Switched to Free plan.'));
-                        Navigator.of(context).pop(false);
-                      },
-                      child: Text(
-                        tr('무료로 전환', 'Switch to Free'),
-                        style: theme.textTheme.labelMedium?.copyWith(color: muted),
-                      ),
-                    ),
-                  ],
+                  TextButton(
+                    onPressed: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
+                    child: Text(tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー')),
+                  ),
                 ],
               ),
               Text(
@@ -323,12 +354,83 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
   }
 }
 
+String _billingMessage(BillingResult result) => switch (result) {
+  BillingResult.purchased => tr('PRO를 시작했어요.', 'PRO is now active.', 'PROが有効になりました。'),
+  BillingResult.restored => tr('구매를 복원했어요.', 'Purchase restored.', '購入を復元しました。'),
+  BillingResult.nothingToRestore => tr(
+    '복원할 구매가 없어요.',
+    'No purchases to restore.',
+    '復元できる購入はありません。',
+  ),
+  BillingResult.canceled => '',
+  BillingResult.pending => tr(
+    '결제가 끝나면 PRO가 켜져요.',
+    'PRO will activate when payment is complete.',
+    'お支払いが完了するとPROが有効になります。',
+  ),
+  BillingResult.owned => tr(
+    '이미 구매한 상품이에요. 구매 복원을 눌러 주세요.',
+    'Already purchased. Tap Restore purchase.',
+    '購入済みです。「購入を復元」をタップしてください。',
+  ),
+  BillingResult.network => tr(
+    '네트워크 연결을 확인하고 다시 시도해 주세요.',
+    'Check your connection and try again.',
+    'ネットワーク接続を確認し、もう一度お試しください。',
+  ),
+  BillingResult.error => tr(
+    '구매 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    'Couldn’t confirm purchase details. Please try again later.',
+    '購入情報を確認できませんでした。しばらくしてからもう一度お試しください。',
+  ),
+};
+
+String _trial(BillingOffer offer) => offer.hasWeekTrial
+    ? tr('7일 무료 체험', '7-day free trial', '7日間無料体験')
+    : tr('무료 체험', 'Free trial', '無料体験');
+
+String _purchaseLabel(ProPlan? plan, BillingOffer? offer) {
+  if (offer == null || plan == null) return tr('PRO 시작하기', 'Get PRO', 'PROを始める');
+  final price = offer.price;
+  final terms = switch (plan) {
+    ProPlan.annual => tr('연 $price', '$price/year', '年額 $price'),
+    ProPlan.monthly => tr('월 $price', '$price/month', '月額 $price'),
+    ProPlan.lifetime => tr('평생 소장 · $price', 'Lifetime · $price', '買い切り · $price'),
+  };
+  if (offer.hasTrial) {
+    final trial = _trial(offer);
+    return tr('$trial 후 $terms', '$trial, then $terms', '$trial 後 $terms');
+  }
+  return tr('$terms 구매하기', 'Buy · $terms', '$terms で購入');
+}
+
+String? _caption(ProPlan plan, BillingOffer? offer, String? monthly) {
+  if (offer == null) return tr('현재 구매할 수 없어요', 'Currently unavailable', '現在購入できません');
+  final parts = [
+    if (plan == ProPlan.annual && monthly != null)
+      tr('월 $monthly', '$monthly/month', '月あたり $monthly'),
+    if (offer.hasTrial) _trial(offer),
+    if (plan == ProPlan.monthly) tr('언제든 자유롭게 해지 가능', 'Cancel anytime'),
+    if (plan == ProPlan.lifetime) tr('한 번만 결제', 'Pay once', 'お支払いは一度だけ'),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.selected, required this.onTap, this.badge});
+  const _PlanCard({
+    required this.plan,
+    required this.selected,
+    required this.onTap,
+    required this.offer,
+    this.caption,
+    this.badge,
+  });
 
   final ProPlan plan;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final BillingOffer? offer;
+  final String? caption;
   final String? badge;
 
   @override
@@ -397,10 +499,10 @@ class _PlanCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (plan.subcaption != null) ...[
+                  if (caption != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      plan.subcaption!,
+                      caption!,
                       style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
                     ),
                   ],
@@ -415,7 +517,7 @@ class _PlanCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(
-                  plan.priceLabel,
+                  offer?.price ?? '—',
                   maxLines: 1,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,

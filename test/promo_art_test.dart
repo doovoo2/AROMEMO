@@ -10,7 +10,6 @@ import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/models.dart';
-import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -18,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'promo/promo_layouts.dart';
+import 'support/fake_billing.dart';
 
 /// 스토어·광고용 홍보 이미지를 만듭니다. 평소 테스트에서는 건너뛰고,
 /// `PROMO_DIR` 환경 변수를 주면 그 폴더에 PNG를 씁니다.
@@ -222,12 +222,11 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          proOverride(),
           weatherProvider.overrideWith(_StaticWeather.new),
         ],
       );
       addTearDown(container.dispose);
-      // 광고 자리 표시와 잠금 표시가 없는 PRO 화면으로 찍습니다.
-      container.read(proProvider.notifier).activate(ProPlan.annual);
 
       final shotKey = GlobalKey();
       await tester.pumpWidget(

@@ -5,20 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/layering_combo.dart';
 import 'package:fragrance_diary/data/models.dart';
-import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_billing.dart';
+
 const _aventus = 'creed_aventus';
 const _blanche = 'byredo_blanche';
 
-Future<(ProviderContainer, SharedPreferences)> _container() async {
+Future<(ProviderContainer, SharedPreferences)> _container({bool pro = false}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  final c = ProviderContainer(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs), if (pro) proOverride()],
+  );
   addTearDown(c.dispose);
   return (c, prefs);
 }
@@ -140,8 +143,7 @@ void main() {
     });
 
     testWidgets('뿌리기 시트에서 레이어링을 조합으로 저장하고, 다음에 한 번에 불러온다', (tester) async {
-      final (container, _) = await _container();
-      container.read(proProvider.notifier).activate(ProPlan.annual);
+      final (container, _) = await _container(pro: true);
       container.read(collectionProvider.notifier).add(_aventus);
       await tester.binding.setSurfaceSize(const Size(390, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));

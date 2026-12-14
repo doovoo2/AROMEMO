@@ -9,9 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/auth/auth_backend.dart';
 import '../core/auth/firebase_auth_backend.dart';
+import '../core/billing/billing_cache.dart';
+import '../core/billing/billing_service.dart';
 import '../core/i18n.dart';
 import '../core/photo_picker.dart';
-import '../core/secure_storage_codec.dart';
 import '../core/theme/app_palette.dart';
 import '../data/auth_user.dart';
 import '../data/avatar.dart';
@@ -25,6 +26,8 @@ import '../data/store/diary_store.dart';
 
 export '../data/store/diary_store.dart'
     show DiaryStore, PrefsDiaryStore, corruptBackupKey, decodeStoredList;
+
+part 'billing_controller.dart';
 
 /// main()에서 실제 인스턴스로 override 합니다.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -707,45 +710,6 @@ final perfumePhotoBytesProvider = Provider.family<Uint8List?, String>(
   (ref, perfumeId) =>
       decodePhotoBase64(ref.watch(perfumePhotosProvider.select((photos) => photos[perfumeId]))),
 );
-
-/// Aromemo PRO 구독·평생권 상태(로컬 암호화 저장).
-class ProMembershipController extends Notifier<ProState> {
-  static const storageKey = 'pro_membership_v1';
-
-  @override
-  ProState build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    final raw = SecureStorageCodec.decryptString(prefs, prefs.getString(storageKey));
-    if (raw == null || raw.isEmpty) return const ProState();
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        return ProState.fromJson(Map<String, dynamic>.from(decoded));
-      }
-    } catch (_) {}
-    return const ProState();
-  }
-
-  void activate(ProPlan plan, {DateTime? now}) {
-    final next = plan.isPaid
-        ? ProState(plan: plan, activatedAt: now ?? DateTime.now())
-        : const ProState();
-    state = next;
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (SecureStorageCodec.locked(prefs)) return;
-    final encrypted = SecureStorageCodec.encryptString(prefs, jsonEncode(next.toJson()));
-    prefs.setString(storageKey, encrypted);
-  }
-
-  void resetToFree() => activate(ProPlan.free);
-}
-
-final proProvider = NotifierProvider<ProMembershipController, ProState>(
-  ProMembershipController.new,
-);
-
-/// 현재 사용자가 PRO 권한을 가지고 있는지(광고 삭제 · 무제한 컬렉션 · 레이어링 · 전체 통계 해금).
-final isProProvider = Provider<bool>((ref) => ref.watch(proProvider.select((s) => s.isPro)));
 
 final _firebaseBackendProvider = FutureProvider<AuthBackend>((_) => FirebaseAuthBackend.connect());
 

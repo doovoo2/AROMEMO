@@ -7,12 +7,11 @@ import 'package:fragrance_diary/widgets/ad_placeholder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_billing.dart';
+
 void main() {
   group('Aromemo PRO 수익화 정책', () {
-    test('요금제 가격(월 4,900 / 연 39,000 / 평생 79,000)과 권한 규칙이 정확하다', () {
-      expect(ProPlan.monthly.priceKrw, 4900);
-      expect(ProPlan.annual.priceKrw, 39000);
-      expect(ProPlan.lifetime.priceKrw, 79000);
+    test('무료와 PRO의 권한 규칙이 정확하다', () {
       expect(kFreeCollectionLimit, 5);
 
       const free = ProState();
@@ -29,7 +28,7 @@ void main() {
       expect(free.canAddToCollection(five, 'a'), isTrue); // 이미 보유 중
       expect(free.canAddToCollection(five, 'f'), isFalse); // 6번째 차단
 
-      const pro = ProState(plan: ProPlan.annual);
+      const pro = paid;
       expect(pro.isPro, isTrue);
       for (final r in StatsRange.values) {
         expect(pro.isStatsLocked(r), isFalse);
@@ -37,28 +36,11 @@ void main() {
       expect(pro.canAddToCollection(five, 'f'), isTrue);
     });
 
-    test('PRO 구독 상태가 SharedPreferences에 저장·복원된다', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final c1 = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
-      addTearDown(c1.dispose);
-
-      expect(c1.read(isProProvider), isFalse);
-      c1.read(proProvider.notifier).activate(ProPlan.lifetime);
-      expect(c1.read(isProProvider), isTrue);
-      expect(c1.read(proProvider).plan, ProPlan.lifetime);
-
-      final c2 = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
-      addTearDown(c2.dispose);
-      expect(c2.read(isProProvider), isTrue);
-      expect(c2.read(proProvider).plan, ProPlan.lifetime);
-    });
-
     testWidgets('PRO 활성화 시 광고 배너(AdPlaceholder)가 즉시 사라진다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs), proOverride(free)],
       );
       addTearDown(container.dispose);
 
@@ -70,7 +52,10 @@ void main() {
       );
       expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
 
-      container.read(proProvider.notifier).activate(ProPlan.monthly);
+      container.updateOverrides([
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        proOverride(),
+      ]);
       await tester.pump();
       expect(find.byIcon(Icons.campaign_outlined), findsNothing);
     });
