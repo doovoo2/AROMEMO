@@ -202,6 +202,7 @@ class SdkUser extends Fake implements User {
   final String uid;
   final List<String> providerIds;
   User? reauthenticatedUser;
+  String? reauthenticateError;
   String? deleteError;
   bool? lastForceRefresh;
 
@@ -211,6 +212,7 @@ class SdkUser extends Fake implements User {
   @override
   Future<UserCredential> reauthenticateWithCredential(AuthCredential credential) async {
     calls.add('reauthenticate');
+    if (reauthenticateError != null) throw FirebaseAuthException(code: reauthenticateError!);
     return _Credential(reauthenticatedUser ?? this);
   }
 

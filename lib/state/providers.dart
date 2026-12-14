@@ -749,10 +749,34 @@ final isProProvider = Provider<bool>((ref) => ref.watch(proProvider.select((s) =
 
 final _firebaseBackendProvider = FutureProvider<AuthBackend>((_) => FirebaseAuthBackend.connect());
 
+/// 인증 연결(Firebase·소셜 SDK 초기화) 완료 여부.
+/// 연결 실패(설정 없음 등)도 완료로 봅니다.
+final authReadyProvider = Provider<bool>((ref) => !ref.watch(_firebaseBackendProvider).isLoading);
+
 /// 초기화가 끝나기 전에도 첫 화면과 게스트 기능을 사용할 수 있습니다.
 final authBackendProvider = Provider<AuthBackend>(
   (ref) => ref.watch(_firebaseBackendProvider).value ?? const FirebaseAuthBackend.unavailable(),
 );
+
+/// 만 14세 이상 확인 여부(기기 설정에만 저장, 일기 백업 파일에 포함하지 않음).
+class Age14Controller extends Notifier<bool> {
+  static const storageKey = 'age14_confirmed_v1';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(storageKey) == true;
+
+  Future<void> confirm() async {
+    if (state) return;
+    state = true;
+    try {
+      await ref.read(sharedPreferencesProvider).setBool(storageKey, true);
+    } catch (_) {
+      // 설정 저장에 실패해도 현재 세션의 확인 상태는 유지합니다.
+    }
+  }
+}
+
+final age14ConfirmedProvider = NotifierProvider<Age14Controller, bool>(Age14Controller.new);
 
 class AuthController extends Notifier<AuthState> {
   static const onboardingKey = 'onboarding_done_v1';

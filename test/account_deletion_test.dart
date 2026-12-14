@@ -23,7 +23,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        authBackendProvider.overrideWithValue(backend),
+        ...authTestOverrides(backend),
       ],
     );
     await container.read(authProvider.notifier).signIn(SocialProvider.google);
@@ -41,7 +41,7 @@ void main() {
     final fresh = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        authBackendProvider.overrideWithValue(backend),
+        ...authTestOverrides(backend),
       ],
     );
     addTearDown(fresh.dispose);

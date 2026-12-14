@@ -95,6 +95,7 @@ flutter:
     - assets/accords/
     - assets/licenses/
     - assets/diary/
+    - assets/brand/
 
   # 다이어리 손글씨: 나눔손글씨 펜(Nanum Pen Script, SIL OFL 1.1). 고지는 assets/licenses에 둡니다.
   fonts:

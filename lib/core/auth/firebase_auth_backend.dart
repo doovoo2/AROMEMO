@@ -267,10 +267,10 @@ class FirebaseAuthBackend implements AuthBackend {
   Future<void> _reauthenticateGoogle(User user) async {
     final credential = await _googleCredential();
     // 다른 계정을 선택해도 세션을 교체하거나 새 계정을 만들지 않습니다.
-    if (_auth!.currentUser?.uid != user.uid) throw AuthOutcome.unknown;
+    if (_auth!.currentUser?.uid != user.uid) throw AuthOutcome.accountMismatch;
     final result = await user.reauthenticateWithCredential(credential);
     if (result.user?.uid != user.uid || _auth.currentUser?.uid != user.uid) {
-      throw AuthOutcome.unknown;
+      throw AuthOutcome.accountMismatch;
     }
     // 서버가 갱신된 auth_time을 받도록 ID 토큰을 즉시 새로 받습니다.
     await user.getIdToken(true);
@@ -280,7 +280,13 @@ class FirebaseAuthBackend implements AuthBackend {
     final functions = _functions;
     if (functions == null) throw AuthOutcome.unavailable;
     if (_auth?.currentUser?.uid != user.uid) throw AuthOutcome.unknown;
-    final result = await functions.httpsCallable('deleteMyAccount').call<Object?>(payload);
+    final HttpsCallableResult<Object?> result;
+    try {
+      result = await functions.httpsCallable('deleteMyAccount').call<Object?>(payload);
+    } on FirebaseFunctionsException catch (error) {
+      if (error.code == 'permission-denied') throw AuthOutcome.accountMismatch;
+      rethrow;
+    }
     final data = result.data;
     if (data is! Map || data['deleted'] != true) throw AuthOutcome.unknown;
   }
@@ -367,6 +373,7 @@ class FirebaseAuthBackend implements AuthBackend {
     FirebaseAuthException(:final code) => switch (code) {
       'network-request-failed' => AuthOutcome.network,
       'account-exists-with-different-credential' => AuthOutcome.differentCredential,
+      'user-mismatch' => AuthOutcome.accountMismatch,
       'operation-not-allowed' ||
       'app-not-authorized' ||
       'invalid-api-key' ||

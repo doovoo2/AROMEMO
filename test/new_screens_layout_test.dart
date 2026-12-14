@@ -64,7 +64,7 @@ void main() {
           ProviderScope(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
-              authBackendProvider.overrideWithValue(backend),
+              ...authTestOverrides(backend),
               weatherProvider.overrideWith(_StaticWeather.new),
             ],
             child: MaterialApp(

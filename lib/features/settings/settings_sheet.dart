@@ -19,6 +19,7 @@ import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
+import '../auth/social_brand_logo.dart';
 import '../avatar/avatar_editor_screen.dart';
 import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
@@ -40,11 +41,38 @@ Future<void> showSettingsSheet(BuildContext context) {
 /// 이보다 긴 백업(사진이 든 백업)은 붙여넣기 칸에 그대로 넣지 않습니다(그리기만 몇 초 걸림).
 const _inlinePasteLimit = 20000;
 
-/// 계정 삭제 확인 창. 무엇이 지워지고 무엇이 남는지, 구독은 따로 해지해야 함을 알립니다.
+/// 계정 삭제 확인 창. 무엇이 지워지고 무엇이 남는지, 수단별 연결 해제와 구독 별도 해지를 알립니다.
 Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   final account = ref.read(authProvider).account;
   if (account == null) return;
   final theme = Theme.of(context);
+  final disconnectLine = switch (account.provider) {
+    SocialProvider.kakao => tr(
+      '· 카카오 계정과 Aromemo의 연결도 함께 끊어요.\n',
+      '· Your Kakao account will also be disconnected from Aromemo.\n',
+      '· KakaoアカウントとAromemoの連携もあわせて解除されます。\n',
+    ),
+    SocialProvider.line => tr(
+      '· LINE 계정과 Aromemo의 연결(권한)도 함께 해제해요.\n',
+      '· Your LINE account connection (permissions) with Aromemo will also be revoked.\n',
+      '· LINEアカウントとAromemoの連携（権限）もあわせて解除されます。\n',
+    ),
+    SocialProvider.google => tr(
+      '· Google 계정과 Aromemo의 연결도 함께 끊어요.\n',
+      '· Your Google account will also be disconnected from Aromemo.\n',
+      '· GoogleアカウントとAromemoの連携もあわせて解除されます。\n',
+    ),
+    SocialProvider.apple => tr(
+      '· Apple 계정과 Aromemo의 연결도 함께 끊어요.\n',
+      '· Your Apple account will also be disconnected from Aromemo.\n',
+      '· AppleアカウントとAromemoの連携もあわせて解除されます。\n',
+    ),
+    SocialProvider.naver => tr(
+      '· 네이버 계정과 Aromemo의 연결도 함께 끊어요.\n',
+      '· Your Naver account will also be disconnected from Aromemo.\n',
+      '· NaverアカウントとAromemoの連携もあわせて解除されます。\n',
+    ),
+  };
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -53,16 +81,19 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
         child: Text(
           tr(
             'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
+                '$disconnectLine'
                 '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
                 '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
                 'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
                 '삭제한 계정은 되돌릴 수 없어요.',
             'Sign in again with the same account to delete your Aromemo account.\n\n'
+                '$disconnectLine'
                 '· Your logs, photos and collection will stay on this device.\n'
                 '· An active subscription keeps billing after the account is deleted. '
                 'Cancel it in Google Play or App Store subscriptions.\n\n'
                 'A deleted account cannot be restored.',
             'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
+                '$disconnectLine'
                 '· この端末の記録・写真・コレクションは残ります。\n'
                 '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
                 'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
@@ -74,7 +105,7 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(tr('취소', 'Cancel')),
+          child: Text(tr('취소', 'Cancel', 'キャンセル')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -89,17 +120,31 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   );
   if (ok != true || !context.mounted || ref.read(authProvider).account != account) return;
   final outcome = await ref.read(authProvider.notifier).deleteAccount();
-  if (!context.mounted || outcome == AuthOutcome.canceled) return;
+  if (!context.mounted) return;
+  final message = switch (outcome) {
+    AuthOutcome.success => tr('계정을 삭제했어요', 'Account deleted', 'アカウントを削除しました'),
+    AuthOutcome.network => tr(
+      '인터넷 연결을 확인하고 다시 시도해 주세요',
+      'Check your internet connection and try again',
+      'インターネット接続を確認して、もう一度お試しください',
+    ),
+    AuthOutcome.accountMismatch => tr(
+      '지금 로그인한 계정과 같은 계정을 선택해 주세요',
+      'Please select the same account you are currently signed in with',
+      '現在ログイン中のアカウントと同じアカウントを選択してください',
+    ),
+    AuthOutcome.canceled => null,
+    AuthOutcome.differentCredential || AuthOutcome.unavailable || AuthOutcome.unknown => tr(
+      '계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요',
+      'Could not delete the account. Please try again',
+      'アカウントを削除できませんでした。少ししてからもう一度お試しください',
+    ),
+  };
+  if (message == null) return;
   final deleted = outcome == AuthOutcome.success;
   showAppToast(
     context,
-    deleted
-        ? tr('계정을 삭제했어요', 'Account deleted', 'アカウントを削除しました')
-        : tr(
-            '계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요',
-            'Could not delete the account. Please try again',
-            'アカウントを削除できませんでした。少ししてからもう一度お試しください',
-          ),
+    message,
     icon: deleted ? Icons.person_remove_rounded : Icons.error_outline_rounded,
   );
 }
@@ -139,9 +184,11 @@ class _SettingsBody extends ConsumerWidget {
     final lang = ref.watch(appLangProvider);
     final pro = ref.watch(proProvider);
     final auth = ref.watch(authProvider);
-    final provider = auth.account?.provider;
+    final authReady = ref.watch(authReadyProvider);
+    final provider = authReady ? auth.account?.provider : null;
     final backend = ref.watch(authBackendProvider);
-    final canSignIn = !kIsWeb && SocialProvider.forLanguage(lang).any(backend.supports);
+    final canSignIn =
+        authReady && !kIsWeb && SocialProvider.forLanguage(lang).any(backend.supports);
     final busy = auth.busyProvider != null;
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.72);
@@ -155,25 +202,37 @@ class _SettingsBody extends ConsumerWidget {
           const SizedBox(height: 14),
           // 계정 & 소셜 로그인 카드
           SurfaceCard(
+            key: const Key('settings_account_card'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: accent.withValues(alpha: 0.14),
-                  child: Icon(
-                    auth.isSignedIn ? Icons.verified_user_rounded : Icons.person_outline_rounded,
-                    color: accent,
-                    size: 20,
+                if (!authReady)
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: accent.withValues(alpha: 0.14),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                    ),
+                  )
+                else if (provider != null)
+                  SocialProviderBadge(provider: provider)
+                else
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: accent.withValues(alpha: 0.14),
+                    child: Icon(Icons.person_outline_rounded, color: accent, size: 20),
                   ),
-                ),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        provider == null
+                        !authReady
+                            ? tr('확인 중…', 'Checking…', '確認中…')
+                            : provider == null
                             ? tr('게스트 모드', 'Guest Mode', 'ゲストモード')
                             : tr(
                                 '${provider.label} 계정으로 로그인됨',
@@ -182,7 +241,7 @@ class _SettingsBody extends ConsumerWidget {
                               ),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      if (kIsWeb)
+                      if (authReady && kIsWeb)
                         Text(
                           loginInAppMessage,
                           style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
@@ -191,7 +250,7 @@ class _SettingsBody extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (auth.isSignedIn)
+                if (authReady && auth.isSignedIn)
                   TextButton(
                     onPressed: busy ? null : () => _signOut(context, ref),
                     child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
@@ -208,8 +267,8 @@ class _SettingsBody extends ConsumerWidget {
               ],
             ),
           ),
-          // 계정 삭제(양쪽 스토어 필수). 로그인한 계정이 있을 때만 보입니다.
-          if (auth.isSignedIn)
+          // 계정 삭제(양쪽 스토어 필수). 인증 연결이 끝나고 로그인한 계정이 있을 때만 보입니다.
+          if (authReady && auth.isSignedIn)
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(

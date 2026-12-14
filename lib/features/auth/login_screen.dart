@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_backend.dart';
 import '../../core/i18n.dart';
+import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_toast.dart';
+import 'social_brand_logo.dart';
 
 String get loginInAppMessage => tr('로그인은 앱에서 할 수 있어요', 'Sign in using the app', 'ログインはアプリでできます');
 
@@ -26,8 +28,78 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const _buttonHeight = 52.0;
+  static const _buttonGap = 11.0;
+
+  Future<bool?> _confirmAge14() {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.68);
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('age14_dialog'),
+        title: Text(tr('만 14세 이상 확인', 'Age confirmation', '年齢の確認')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(
+                  'Aromemo 계정은 만 14세 이상만 만들 수 있어요. 만 14세 이상인가요?',
+                  'You must be 14 or older to create an Aromemo account. Are you 14 or older?',
+                  'Aromemoアカウントは14歳以上の方のみ作成できます。14歳以上ですか？',
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                tr(
+                  '만 14세 미만이어도 로그인 없이 게스트로 둘러볼 수 있어요.',
+                  'Even if you are under 14, you can still continue as a guest without signing in.',
+                  '14歳未満でもログインせずにゲストとしてそのまま利用できます。',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('age14_btn_no'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr('아니요', 'No', 'いいえ')),
+          ),
+          FilledButton(
+            key: const Key('age14_btn_yes'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(tr('네, 만 14세 이상이에요', "Yes, I'm 14 or older", 'はい、14歳以上です')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleSocialTap(SocialProvider provider) async {
     if (ref.read(authProvider).busyProvider != null) return;
+    if (!ref.read(age14ConfirmedProvider)) {
+      final confirmed = await _confirmAge14();
+      if (!mounted) return;
+      if (confirmed != true) {
+        showAppToast(
+          context,
+          tr(
+            '로그인 없이 게스트로 둘러볼 수 있어요',
+            'You can still continue as a guest without signing in',
+            'ログインせずにゲストとしてそのまま利用できます',
+          ),
+          icon: Icons.info_outline_rounded,
+        );
+        return;
+      }
+      await ref.read(age14ConfirmedProvider.notifier).confirm();
+      if (!mounted) return;
+    }
     HapticFeedback.lightImpact();
     final outcome = await ref.read(authProvider.notifier).signIn(provider);
     if (!mounted) return;
@@ -46,6 +118,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         '이미 다른 방법으로 가입한 이메일이에요. 처음 사용한 방법으로 로그인해 주세요',
         'This email is already in use. Sign in with your original sign-in method.',
         'このメールアドレスは登録済みです。最初に使った方法でログインしてください',
+      ),
+      AuthOutcome.accountMismatch => tr(
+        '지금 로그인한 계정과 같은 계정을 선택해 주세요',
+        'Please select the same account you are currently signed in with',
+        '現在ログイン中のアカウントと同じアカウントを選択してください',
       ),
       AuthOutcome.unavailable => tr(
         '이 기기에서는 이 로그인 방법을 사용할 수 없어요',
@@ -86,12 +163,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final palette = theme.extension<AppPalette>()!;
     final isDark = theme.brightness == Brightness.dark;
     final lang = ref.watch(appLangProvider);
+    final authReady = ref.watch(authReadyProvider);
     final backend = ref.watch(authBackendProvider);
-    final providers = SocialProvider.forLanguage(lang).where(backend.supports);
+    final providers = authReady
+        ? SocialProvider.forLanguage(lang).where(backend.supports).toList(growable: false)
+        : const <SocialProvider>[];
     final busy = ref.watch(authProvider.select((state) => state.busyProvider));
     final ink = theme.colorScheme.onSurface;
     final muted = ink.withValues(alpha: 0.62);
     final gold = isDark ? const Color(0xFFD8B878) : const Color(0xFF9C7B3E);
+    final showDivider = !kIsWeb && (!authReady || providers.isNotEmpty);
 
     return Scaffold(
       backgroundColor: palette.bgTop,
@@ -211,13 +292,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     if (kIsWeb)
                       Text(loginInAppMessage, textAlign: TextAlign.center)
-                    else
+                    else if (!authReady) ...[
+                      _AuthLoadingPlaceholder(
+                        key: const Key('login_auth_loading'),
+                        slotCount: lang == AppLang.en ? 1 : 2,
+                        buttonHeight: _buttonHeight,
+                        buttonGap: _buttonGap,
+                        muted: muted,
+                        borderColor: ink.withValues(alpha: isDark ? 0.14 : 0.10),
+                      ),
+                      const SizedBox(height: _buttonGap),
+                    ] else
                       for (final provider in providers) ...[
-                        _buildProviderButton(provider, busy == provider, isDark: isDark, ink: ink),
-                        const SizedBox(height: 11),
+                        _buildProviderButton(provider, busyProvider: busy, isDark: isDark),
+                        const SizedBox(height: _buttonGap),
                       ],
 
-                    if (providers.isNotEmpty && !kIsWeb) ...[
+                    if (showDivider) ...[
                       const SizedBox(height: 20),
                       Row(
                         children: [
@@ -237,15 +328,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // 게스트 둘러보기
                     TextButton(
                       key: const Key('login_btn_guest'),
-                      onPressed: _handleGuestTap,
+                      onPressed: busy != null ? null : _handleGuestTap,
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
                         tr('로그인 없이 게스트로 둘러보기', 'Continue as Guest', 'ログインせずにゲストで始める'),
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: ink.withValues(alpha: 0.78),
+                          color: ink.withValues(alpha: busy != null ? 0.36 : 0.78),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -271,6 +362,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+
+                    // 개인정보처리방침 · 이용약관 링크
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 2,
+                      children: [
+                        _LegalLinkButton(
+                          key: const Key('login_link_privacy'),
+                          label: tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'),
+                          color: muted,
+                          onPressed: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
+                        ),
+                        Text(
+                          '·',
+                          style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
+                        ),
+                        _LegalLinkButton(
+                          key: const Key('login_link_terms'),
+                          label: tr('이용약관', 'Terms of Service', '利用規約'),
+                          color: muted,
+                          onPressed: () => openLegalLink(context, ref, LegalLinks.terms(lang)),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -282,20 +399,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Widget _buildProviderButton(
-    SocialProvider provider,
-    bool busy, {
+    SocialProvider provider, {
+    required SocialProvider? busyProvider,
     required bool isDark,
-    required Color ink,
   }) {
+    final isBusy = busyProvider == provider;
+    final isOtherBusy = busyProvider != null && !isBusy;
+    final disabled = busyProvider != null;
+
     return switch (provider) {
+      // Google 브랜드 가이드: Light(#FFFFFF / #747775 / #1F1F1F), Dark(#131314 / #8E918F / #E3E3E3)
       SocialProvider.google => _SocialButton(
         key: const Key('login_btn_google'),
         label: tr('Google로 계속하기', 'Continue with Google', 'Googleで続ける'),
-        background: isDark ? const Color(0xFF1F1D22) : Colors.white,
-        foreground: isDark ? Colors.white : const Color(0xFF1F1F1F),
-        borderColor: ink.withValues(alpha: isDark ? 0.16 : 0.12),
-        leading: const _GoogleMark(),
-        busy: busy,
+        background: isDark ? const Color(0xFF131314) : Colors.white,
+        foreground: isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F),
+        borderColor: isDark ? const Color(0xFF8E918F) : const Color(0xFF747775),
+        leading: SocialBrandLogo(provider: SocialProvider.google, isDark: isDark),
+        busy: isBusy,
+        disabled: disabled,
+        dimWhenDisabled: isOtherBusy,
         onPressed: () => _handleSocialTap(SocialProvider.google),
       ),
       SocialProvider.apple => _SocialButton(
@@ -303,12 +426,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         label: tr('Apple로 계속하기', 'Continue with Apple', 'Appleで続ける'),
         background: isDark ? Colors.white : const Color(0xFF111111),
         foreground: isDark ? const Color(0xFF111111) : Colors.white,
-        leading: Icon(
-          Icons.apple_rounded,
-          size: 22,
-          color: isDark ? const Color(0xFF111111) : Colors.white,
-        ),
-        busy: busy,
+        leading: SocialBrandLogo(provider: SocialProvider.apple, isDark: isDark),
+        busy: isBusy,
+        disabled: disabled,
+        dimWhenDisabled: isOtherBusy,
         onPressed: () => _handleSocialTap(SocialProvider.apple),
       ),
       SocialProvider.naver => _SocialButton(
@@ -316,37 +437,137 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         label: tr('네이버로 계속하기', 'Continue with Naver', 'Naverで続ける'),
         background: const Color(0xFF03C75A),
         foreground: Colors.white,
-        leading: const Text(
-          'N',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            height: 1.0,
-          ),
-        ),
-        busy: busy,
+        leading: SocialBrandLogo(provider: SocialProvider.naver, isDark: isDark),
+        busy: isBusy,
+        disabled: disabled,
+        dimWhenDisabled: isOtherBusy,
         onPressed: () => _handleSocialTap(SocialProvider.naver),
       ),
+      // 카카오 로그인 디자인 가이드: 컨테이너 #FEE500, 레이블 #000000 85%, radius 12px, "카카오 로그인"
       SocialProvider.kakao => _SocialButton(
         key: const Key('login_btn_kakao'),
-        label: tr('카카오로 계속하기', 'Continue with Kakao', 'Kakaoで続ける'),
+        label: tr('카카오 로그인', 'Login with Kakao', 'Kakaoでログイン'),
         background: const Color(0xFFFEE500),
-        foreground: const Color(0xFF191919),
-        leading: const Icon(Icons.chat_bubble_rounded, size: 18, color: Color(0xFF191919)),
-        busy: busy,
+        foreground: const Color(0xD9000000),
+        leading: SocialBrandLogo(provider: SocialProvider.kakao, isDark: isDark),
+        leadingBoxWidth: 38,
+        busy: isBusy,
+        disabled: disabled,
+        dimWhenDisabled: isOtherBusy,
         onPressed: () => _handleSocialTap(SocialProvider.kakao),
       ),
+      // LINE Login 가이드: 기본 #06C755, hover #000 10%, press #000 30%, 세로 구분선 #000 8%,
+      // 비활성(다른 버튼 진행 중) #FFFFFF / #1E1E1E 20% / 테두리·구분선 #E5E5E5 60%
       SocialProvider.line => _SocialButton(
         key: const Key('login_btn_line'),
-        label: tr('LINE으로 계속하기', 'Continue with LINE', 'LINEで続ける'),
-        background: const Color(0xFF06C755),
-        foreground: Colors.white,
-        leading: const Icon(Icons.chat_rounded, size: 19, color: Colors.white),
-        busy: busy,
+        label: tr('LINE으로 로그인', 'Log in with LINE', 'LINEでログイン'),
+        background: isOtherBusy ? Colors.white : const Color(0xFF06C755),
+        foreground: isOtherBusy ? const Color(0x331E1E1E) : Colors.white,
+        borderColor: isOtherBusy ? const Color(0x99E5E5E5) : null,
+        hoverColor: const Color(0x1A000000),
+        highlightColor: const Color(0x4D000000),
+        splashColor: const Color(0x4D000000),
+        verticalDividerColor: isOtherBusy ? const Color(0x99E5E5E5) : const Color(0x14000000),
+        leading: SocialBrandLogo(
+          provider: SocialProvider.line,
+          isDark: isDark,
+          disabled: isOtherBusy,
+        ),
+        leadingBoxWidth: 36,
+        busy: isBusy,
+        disabled: disabled,
+        dimWhenDisabled: false,
         onPressed: () => _handleSocialTap(SocialProvider.line),
       ),
     };
+  }
+}
+
+class _AuthLoadingPlaceholder extends StatelessWidget {
+  const _AuthLoadingPlaceholder({
+    super.key,
+    required this.slotCount,
+    required this.buttonHeight,
+    required this.buttonGap,
+    required this.muted,
+    required this.borderColor,
+  });
+
+  final int slotCount;
+  final double buttonHeight;
+  final double buttonGap;
+  final Color muted;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalHeight = slotCount * buttonHeight + (slotCount - 1) * buttonGap;
+    return SizedBox(
+      height: totalHeight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+        ),
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2, color: muted),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  tr('로그인 수단을 확인하고 있어요…', 'Checking sign-in options…', 'ログイン方法を確認しています…'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LegalLinkButton extends StatelessWidget {
+  const _LegalLinkButton({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        foregroundColor: color,
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: color,
+          fontSize: 11,
+          decoration: TextDecoration.underline,
+          decorationColor: color,
+        ),
+      ),
+    );
   }
 }
 
@@ -359,65 +580,152 @@ class _SocialButton extends StatelessWidget {
     required this.leading,
     required this.onPressed,
     this.borderColor,
+    this.hoverColor,
+    this.highlightColor,
+    this.splashColor,
+    this.verticalDividerColor,
+    this.leadingBoxWidth = 28,
     this.busy = false,
+    this.disabled = false,
+    this.dimWhenDisabled = false,
   });
 
   final String label;
   final Color background;
   final Color foreground;
   final Color? borderColor;
+  final Color? hoverColor;
+  final Color? highlightColor;
+  final Color? splashColor;
+  final Color? verticalDividerColor;
+  final double leadingBoxWidth;
   final Widget leading;
   final bool busy;
+  final bool disabled;
+  final bool dimWhenDisabled;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final radius = BorderRadius.circular(12);
+    final hasDivider = verticalDividerColor != null;
+    final button = Material(
       color: background,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: busy ? null : onPressed,
-        borderRadius: BorderRadius.circular(15),
+        onTap: disabled ? null : onPressed,
+        borderRadius: radius,
+        hoverColor: hoverColor,
+        highlightColor: highlightColor,
+        splashColor: splashColor,
         child: Container(
           height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: hasDivider ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: radius,
             border: borderColor != null ? Border.all(color: borderColor!) : null,
           ),
-          child: Row(
-            children: [
-              SizedBox(width: 24, child: Center(child: leading)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
-                    letterSpacing: -0.1,
-                  ),
+          child: hasDivider
+              ? Row(
+                  children: [
+                    SizedBox(
+                      width: 52,
+                      height: double.infinity,
+                      child: Center(child: leading),
+                    ),
+                    Container(width: 1, height: double.infinity, color: verticalDividerColor),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: foreground,
+                                  letterSpacing: -0.1,
+                                ),
+                              ),
+                            ),
+                            if (busy)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: foreground,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    SizedBox(
+                      width: leadingBoxWidth,
+                      child: Center(child: leading),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: foreground,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: leadingBoxWidth,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: busy
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(
-                width: 34,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: busy
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
+    );
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: !disabled,
+      label: label,
+      excludeSemantics: true,
+      onTap: disabled ? null : onPressed,
+      child: dimWhenDisabled ? Opacity(opacity: 0.48, child: button) : button,
     );
   }
 }
@@ -470,51 +778,4 @@ class _LangQuickSwitch extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Google 4색 G 마크(외부 이미지 없이 벡터로 선명하게 렌더링).
-class _GoogleMark extends StatelessWidget {
-  const _GoogleMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(18, 18), painter: _GoogleMarkPainter());
-  }
-}
-
-class _GoogleMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width * 0.42;
-    final stroke = size.width * 0.19;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-
-    // Red top-left
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, -2.55, 1.85, false, paint);
-    // Yellow left
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.35, 1.45, false, paint);
-    // Green bottom
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.72, 1.72, false, paint);
-    // Blue right
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.05, 0.85, false, paint);
-
-    // Blue horizontal bar
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.square;
-    canvas.drawLine(Offset(c.dx + stroke * 0.1, c.dy), Offset(c.dx + r, c.dy), barPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

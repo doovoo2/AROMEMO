@@ -102,14 +102,17 @@ void main() {
     tearDown(() => L.current = AppLang.ko);
 
     Future<ProviderContainer> openLogin(WidgetTester tester, FakeAuthBackend backend) async {
-      SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
+      SharedPreferences.setMockInitialValues({
+        AppLangController.storageKey: AppLang.ko.name,
+        Age14Controller.storageKey: true,
+      });
       final prefs = await SharedPreferences.getInstance();
       addTearDown(backend.close);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            authBackendProvider.overrideWithValue(backend),
+            ...authTestOverrides(backend),
           ],
           child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
         ),

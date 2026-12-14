@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/auth_sdks.dart';
+import 'support/fake_auth_backend.dart';
 
 void main() {
   late List<String> calls;
@@ -326,9 +327,16 @@ void main() {
       expect(firebase.currentUser, same(user));
     });
 
-    test('다른 계정으로 재인증하면 서버 삭제와 연결 해제를 막는다', () async {
+    test('다른 계정으로 재인증하면 서버 삭제와 연결 해제를 막고 accountMismatch를 반환한다', () async {
       user.reauthenticatedUser = SdkUser(calls, 'other');
-      expect(await backend.deleteAccount(), AuthOutcome.unknown);
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
+      expect(calls, ['authenticate', 'reauthenticate']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('재인증 중 FirebaseAuthException user-mismatch가 나면 accountMismatch를 반환한다', () async {
+      user.reauthenticateError = 'user-mismatch';
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
       expect(calls, ['authenticate', 'reauthenticate']);
       expect(firebase.currentUser, same(user));
     });
@@ -391,9 +399,9 @@ void main() {
       expect(firebase.currentUser, same(user));
     });
 
-    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 실패한다', () async {
+    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
       functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
-      expect(await backend.deleteAccount(), AuthOutcome.unknown);
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
       expect(calls, ['kakao.isTalkInstalled', 'kakao.loginWithTalk', 'functions.deleteMyAccount']);
       expect(firebase.currentUser, same(user));
     });
@@ -437,9 +445,9 @@ void main() {
       expect(firebase.currentUser, same(user));
     });
 
-    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 실패한다', () async {
+    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
       functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
-      expect(await backend.deleteAccount(), AuthOutcome.unknown);
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
       expect(calls, ['line.login', 'functions.deleteMyAccount']);
       expect(firebase.currentUser, same(user));
     });
@@ -496,7 +504,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          authBackendProvider.overrideWithValue(backend),
+          ...authTestOverrides(backend),
         ],
       );
       addTearDown(container.dispose);
@@ -540,7 +548,7 @@ void main() {
           final loginContainer = ProviderContainer(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
-              authBackendProvider.overrideWithValue(backend),
+              ...authTestOverrides(backend),
             ],
           );
           addTearDown(loginContainer.dispose);
@@ -573,7 +581,7 @@ void main() {
           final settingsContainer = ProviderContainer(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
-              authBackendProvider.overrideWithValue(backend),
+              ...authTestOverrides(backend),
             ],
           );
           addTearDown(settingsContainer.dispose);

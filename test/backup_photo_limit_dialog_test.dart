@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/auth/firebase_auth_backend.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
@@ -17,6 +18,8 @@ import 'package:fragrance_diary/features/settings/settings_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_auth_backend.dart';
 
 class _PendingRestoreStore extends PrefsDiaryStore {
   _PendingRestoreStore(super.prefs, this.shouldFail);
@@ -58,6 +61,7 @@ Future<void> _runRestoreDialogTest(WidgetTester tester, {required bool shouldFai
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       diaryStoreProvider.overrideWithValue(store),
+      ...authTestOverrides(const FirebaseAuthBackend.unavailable()),
     ],
   );
   addTearDown(container.dispose);
@@ -129,7 +133,10 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          ...authTestOverrides(const FirebaseAuthBackend.unavailable()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(AppPreset.values.first),
           home: Builder(
@@ -176,7 +183,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...authTestOverrides(const FirebaseAuthBackend.unavailable()),
+      ],
     );
     addTearDown(container.dispose);
     L.current = AppLang.ko;
@@ -248,7 +258,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...authTestOverrides(const FirebaseAuthBackend.unavailable()),
+      ],
     );
     addTearDown(container.dispose);
     L.current = AppLang.ko;

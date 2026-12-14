@@ -31,6 +31,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'auth_session_v1': 'private',
       'onboarding_done_v1': true,
+      'age14_confirmed_v1': true,
     });
     prefs = await SharedPreferences.getInstance();
   });
@@ -77,6 +78,7 @@ void main() {
     final json = snapshot.toJsonString(includePhotos: false);
     expect(json, isNot(contains('auth_session_v1')));
     expect(json, isNot(contains('onboarding_done_v1')));
+    expect(json, isNot(contains('age14_confirmed_v1')));
     expect(json, isNot(contains('private')));
     expect((await DiaryBackupData.fromStore(original, prefs)).photosIncluded, isFalse);
     final info = await DiaryArchive.write(archive, snapshot, password);
@@ -87,6 +89,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'auth_session_v1': 'other',
       'onboarding_done_v1': false,
+      'age14_confirmed_v1': false,
     });
     prefs = await SharedPreferences.getInstance();
     final fresh = await open('fresh');
@@ -107,6 +110,7 @@ void main() {
     expect(prefs.getString('app_preset_v1'), AppPreset.values.last.name);
     expect(prefs.getString('auth_session_v1'), 'other');
     expect(prefs.getBool('onboarding_done_v1'), isFalse);
+    expect(prefs.getBool('age14_confirmed_v1'), isFalse);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('잘못된 비밀번호·변조·잘림·추가 바이트를 모두 거부한다', () async {

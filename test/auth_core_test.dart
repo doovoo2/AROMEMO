@@ -30,7 +30,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        authBackendProvider.overrideWithValue(auth ?? backend),
+        ...authTestOverrides(auth ?? backend),
       ],
     );
     addTearDown(container.dispose);
