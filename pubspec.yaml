@@ -54,6 +54,7 @@ dependencies:
   kakao_flutter_sdk_user: ^2.1.0
   flutter_line_sdk: ^3.0.0
   flutter_naver_login: 2.2.0
+  purchases_flutter: 12.2.0
 
 dev_dependencies:
   flutter_test:

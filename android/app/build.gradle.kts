@@ -10,6 +10,12 @@ plugins {
     id("com.google.firebase.crashlytics")
 }
 
+// LINE SDK 5.11.1이 가져오는 옛 런타임의 parcel 클래스가 RevenueCat의 parcelize 런타임과 겹친다.
+// LINE SDK는 새 런타임에도 있는 @Parcelize만 참조하며 옛 extensions 클래스는 쓰지 않는다.
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+}
+
 // 스토어 업로드 키. android/key.properties(깃 제외 대상)에 아래 네 값을 넣으면 릴리스가 그 키로 서명됩니다.
 //   storeFile=C:/keys/fragrance-diary-upload.jks
 //   storePassword=...
