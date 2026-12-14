@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/auth/auth_backend.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/legal_links.dart';
+import 'package:fragrance_diary/core/open_link.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
@@ -103,7 +104,10 @@ ProState _subscription({String? url, bool renew = true}) => ProState(
 );
 
 void main() {
-  tearDown(() => L.current = AppLang.ko);
+  tearDown(() {
+    L.current = AppLang.ko;
+    openExternalOverride = null;
+  });
 
   testWidgets('준비 전에는 구매와 복원이 모두 비활성이고 안내를 보여 준다', (tester) async {
     final service = FakeBilling()..enabled = false;
@@ -169,6 +173,30 @@ void main() {
       );
     }
   });
+
+  for (final url in [null, 'https://play.google.com/store/account/subscriptions?sku=sample']) {
+    testWidgets('설정과 탈퇴 창에서 같은 ${url == null ? 'Play 대체' : '스토어 제공'} 주소를 연다', (tester) async {
+      final opened = <Uri>[];
+      openExternalOverride = (uri) async {
+        opened.add(uri);
+        return true;
+      };
+      final expected = Uri.parse(
+        url ?? 'https://play.google.com/store/account/subscriptions?package=com.aromemo.app',
+      );
+      await _open(tester, FakeBilling(), settings: _subscription(url: url));
+      await _tap(tester, find.text('구독 관리'));
+      expect(opened, [expected]);
+      await _tap(tester, find.text('계정 삭제'));
+      await tester.pumpAndSettle();
+      await _tap(
+        tester,
+        find.descendant(of: find.byType(AlertDialog), matching: find.text('구독 관리')),
+      );
+      expect(opened, [expected, expected]);
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+  }
 
   for (final (label, value) in [
     ('평생', paid),
