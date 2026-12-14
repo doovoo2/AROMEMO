@@ -13,6 +13,10 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
+        <!-- Google AdMob 앱 ID(테스트 빌드는 Google 테스트 앱 ID, 스토어 빌드는 android/local.properties에서 주입) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <!-- 네이버 로그인 SDK 설정(Client Secret은 android/local.properties에서 resValue로 주입) -->
         <meta-data
             android:name="com.naver.sdk.clientId"

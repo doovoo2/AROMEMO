@@ -25,6 +25,31 @@ configurations.configureEach {
 val storeBuild = System.getenv("AROMEMO_STORE_BUILD") == "1"
 val arm64TestApk = System.getenv("AROMEMO_STORE_BUILD") == "0" &&
     providers.gradleProperty("target-platform").orNull == "android-arm64"
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        InputStreamReader(FileInputStream(file), Charsets.UTF_8).use { load(it) }
+    }
+}
+val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val admobAppIdPattern = Regex("^ca-app-pub-\\d{16}~\\d{10}$")
+val admobAppId = if (storeBuild) {
+    val configured = localProperties.getProperty("admob.appId")?.trim().orEmpty()
+    require(configured.isNotEmpty()) {
+        "Missing admob.appId in android/local.properties for store build."
+    }
+    require(admobAppIdPattern.matches(configured)) {
+        "Invalid admob.appId format in android/local.properties."
+    }
+    val testPublisherPrefix = testAdMobAppId.substringBefore("~") + "~"
+    require(configured != testAdMobAppId && !configured.startsWith(testPublisherPrefix)) {
+        "Test AdMob App ID is not allowed for store build."
+    }
+    configured
+} else {
+    testAdMobAppId
+}
+
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (storeBuild && file.exists()) {
@@ -43,12 +68,6 @@ if (storeBuild) {
     require(!keystoreProperties.getProperty("keyAlias").equals("androiddebugkey", true))
 }
 
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        InputStreamReader(FileInputStream(file), Charsets.UTF_8).use { load(it) }
-    }
-}
 fun escapeAndroidResValue(raw: String): String {
     val escaped = raw
         .replace("\\", "\\\\")
@@ -92,6 +111,8 @@ android {
         versionName = flutter.versionName
         // 카카오 네이티브 앱 키(공개 값). lib/core/auth/provider_keys.dart와 같은 값을 씁니다.
         manifestPlaceholders["kakaoNativeAppKey"] = "738a0dbccf19985a2752fd9868964992"
+        // Google AdMob 앱 ID. 테스트 빌드는 항상 Google 테스트 앱 ID, 스토어 빌드만 local.properties에서 주입합니다.
+        manifestPlaceholders["admobAppId"] = admobAppId
         // 네이버 로그인 설정. Client ID(공개 값)는 lib/core/auth/provider_keys.dart와 같고,
         // Client Secret은 저장소 밖 android/local.properties(naver.clientSecret)에서만 읽습니다.
         resValue("string", "naver_client_id", "Y7SdyT0Bv06LOIp3qCAq")

@@ -57,6 +57,7 @@ class MainActivity : FlutterActivity() {
                         call.argument<String>("lang") ?: "ko",
                         result
                     )
+                    "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     "sharePng" -> {
                         val bytes = call.argument<ByteArray>("bytes")
                         val filename = call.argument<String>("filename") ?: "fragrance_diary_card.png"

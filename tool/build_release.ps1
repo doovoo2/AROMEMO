@@ -44,6 +44,20 @@ try {
         $define = "AROMEMO_RC_KEY=$key"
         $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($define))
     }
+    if ($Store) {
+        $bannerPattern = '^\s*admob\.bannerUnitId\s*=\s*(\S*)\s*$'
+        $bannerLines = @(Select-String -LiteralPath $localProps -Pattern $bannerPattern -CaseSensitive -Encoding UTF8)
+        if ($bannerLines.Count -ne 1) { throw 'android\local.properties의 admob.bannerUnitId 설정을 확인하세요.' }
+        $bannerUnitId = $bannerLines[0].Matches[0].Groups[1].Value
+        if ($bannerUnitId -cnotmatch '^ca-app-pub-\d{16}/\d{10}$') {
+            throw 'admob.bannerUnitId 값의 형식이 잘못되었습니다.'
+        }
+        if ($bannerUnitId -cmatch '^ca-app-pub-3940256099942544/') {
+            throw '스토어 빌드에는 테스트 광고 단위 ID를 쓸 수 없습니다.'
+        }
+        $bannerDefine = "AROMEMO_ADMOB_BANNER=$bannerUnitId"
+        $bannerEncoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($bannerDefine))
+    }
     if ($Store -and -not $hasKey) {
         throw '업로드 키(android\key.properties)가 없어 스토어용 빌드를 만들 수 없습니다.'
     }
@@ -71,14 +85,20 @@ try {
     $common = @('--release', '--obfuscate', "--split-debug-info=$symbols")
     if ($Store -or $BillingTest) {
         # Gradle 오류에 포함될 수 있는 원본 인자와 인코딩된 인자를 모두 가린다.
-        $redact = { "$_".Replace($key, '[redacted]').Replace($encoded, '[redacted]') }
+        $redact = {
+            $line = "$_".Replace($key, '[redacted]').Replace($encoded, '[redacted]')
+            if ($Store) {
+                $line = $line.Replace($bannerUnitId, '[redacted]').Replace($bannerEncoded, '[redacted]')
+            }
+            $line
+        }
         try {
             $ErrorActionPreference = 'Continue'
             if ($BillingTest) {
                 & $flutter build apk --debug --target-platform android-arm64 "--dart-define=$define" --dart-define=AROMEMO_BILLING_TEST=true 2>&1 | ForEach-Object $redact
                 $out = 'build\app\outputs\flutter-apk\app-debug.apk'
             } else {
-                & $flutter build appbundle @common "--dart-define=$define" 2>&1 | ForEach-Object $redact
+                & $flutter build appbundle @common "--dart-define=$define" "--dart-define=$bannerDefine" 2>&1 | ForEach-Object $redact
                 $out = 'build\app\outputs\bundle\release\app-release.aab'
             }
         } finally {
