@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import { getAuth } from "firebase-admin/auth";
@@ -46,11 +46,17 @@ process.env.NAVER_CLIENT_ID = "naver-client-" + randomUUID().slice(0, 8);
 process.env.KAKAO_ADMIN_KEY = randomUUID();
 process.env.LINE_CHANNEL_SECRET = randomUUID();
 process.env.NAVER_CLIENT_SECRET = randomUUID();
+process.env.BILLING_ID_KEY = randomBytes(32).toString("hex");
+process.env.REVENUECAT_SECRET_KEY = "sk_" + randomBytes(16).toString("hex");
 
 function setup(t, reply) {
   const actions = [];
   t.mock.method(Date, "now", () => now * 1000);
   const fetch = t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (init.method === "DELETE" && url.startsWith("https://api.revenuecat.com/v1/subscribers/")) {
+      actions.push("billing");
+      return new Response(null, { status: 200 });
+    }
     actions.push("fetch");
     return typeof reply === "function" ? reply(url, init) : Response.json(reply);
   });
@@ -302,13 +308,13 @@ for (const [name, data] of [
   });
 }
 
-test("Google 계정은 5분 경계에서 빈 입력으로 외부 호출 없이 지우고 이미 지운 사용자도 성공 처리한다", async (t) => {
+test("Google 계정은 5분 경계에서 빈 입력으로 결제 고객부터 지우고 이미 지운 사용자도 성공 처리한다", async (t) => {
   const { actions, erase } = setup(t);
   assert.deepEqual(
     await remove({ uid: googleUid, token: { auth_time: now - 300 } }, {}),
     { deleted: true },
   );
-  assert.deepEqual(actions, ["erase"]);
+  assert.deepEqual(actions, ["billing", "erase"]);
   assert.deepEqual(erase.mock.calls[0].arguments, [googleUid]);
   erase.mock.mockImplementationOnce(async () => { throw { code: "auth/user-not-found" }; });
   assert.deepEqual(await remove(googleAuth, null), { deleted: true });
@@ -369,7 +375,7 @@ for (const badUid of ["naver:", "naver:bad id!", "naver:" + "a".repeat(65)]) {
 test("카카오는 오래된 세션에서도 토큰 재확인 → 연결 끊기 → Firebase 삭제 순서를 지킨다", async (t) => {
   const { actions, fetch, erase } = setup(t, kakaoDeleteResponder());
   assert.deepEqual(await remove(kakaoAuth, kakao), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "billing", "erase"]);
   const [verifyUrl, verifyInit] = fetch.mock.calls[0].arguments;
   assert.equal(verifyUrl, "https://kapi.kakao.com/v1/user/access_token_info");
   assert.equal(verifyInit.method, "GET");
@@ -415,7 +421,7 @@ test("카카오 연결 해제 후 Firebase 삭제가 실패해도 재시도에�
     throw new Error();
   });
   await fails(remove(kakaoAuth, kakao), "unavailable");
-  assert.deepEqual(actions, ["fetch", "fetch", "erase failed"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "billing", "erase failed"]);
   unlinkReply = () => {
     actions.push("already unlinked");
     return Response.json({ code: -101 }, { status: 400 });
@@ -423,14 +429,14 @@ test("카카오 연결 해제 후 Firebase 삭제가 실패해도 재시도에�
   assert.deepEqual(await remove(kakaoAuth, kakao), { deleted: true });
   assert.deepEqual(
     actions,
-    ["fetch", "fetch", "erase failed", "fetch", "fetch", "already unlinked", "erase"],
+    ["fetch", "fetch", "billing", "erase failed", "fetch", "fetch", "already unlinked", "billing", "erase"],
   );
 });
 
 test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 채널 토큰 발급 → 권한 해제 → Firebase 삭제 순서를 지킨다", async (t) => {
   const { actions, fetch, erase } = setup(t, lineDeleteResponder());
   assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
 
   const [idUrl, idInit] = fetch.mock.calls[0].arguments;
   assert.equal(idUrl, "https://api.line.me/oauth2/v2.1/verify");
@@ -522,7 +528,7 @@ test("LINE 권한 해제가 이미 완료된 상태(400 invalid token)이면 Fir
     deauthorize: () => Response.json({ message: "invalid token" }, { status: 400 }),
   }));
   assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
   assert.deepEqual(erase.mock.calls[0].arguments, [lineUid]);
 });
 
@@ -539,7 +545,7 @@ test("LINE 권한 해제 시간 초과 시 Firebase 계정을 보존한다", asy
 test("네이버는 오래된 세션에서도 토큰 재확인 → 토큰 폐기(200 빈 본문) → Firebase 삭제 순서를 지킨다", async (t) => {
   const { actions, fetch, erase } = setup(t, naverDeleteResponder());
   assert.deepEqual(await remove(naverAuth, naver), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "billing", "erase"]);
   const [verifyUrl, verifyInit] = fetch.mock.calls[0].arguments;
   assert.equal(verifyUrl, "https://openapi.naver.com/v1/nid/me");
   assert.equal(verifyInit.method, "GET");
@@ -687,7 +693,10 @@ test("App Check 미제공 시에도 호출되며 잘못된 본문과 외부 오�
     }));
     await fails(remove(lineAuth, lineDelete), "unavailable");
 
-    fetch.mock.mockImplementation(lineDeleteResponder());
+    const respond = lineDeleteResponder();
+    fetch.mock.mockImplementation((url, init) => init.method === "DELETE"
+      ? new Response(null, { status: 404 })
+      : respond(url, init));
     erase.mock.mockImplementationOnce(async () => { throw external; });
     await fails(remove(lineAuth, lineDelete), "unavailable");
   } finally {
@@ -711,6 +720,6 @@ test("App Check 미제공 시에도 호출되며 잘못된 본문과 외부 오�
     process.env.LINE_CHANNEL_SECRET,
     process.env.NAVER_CLIENT_SECRET,
   ]) {
-    assert.ok(!output.includes(value), "Sensitive value leaked: " + value);
+    assert.ok(!output.includes(value), "Sensitive value leaked");
   }
 });

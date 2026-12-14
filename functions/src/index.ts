@@ -2,6 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { HttpsError, onCall, type CallableFunction } from "firebase-functions/v2/https";
+import { billingIdFor, billingIdKey, deleteBillingCustomer, revenueCatSecretKey } from "./billing.js";
 import {
   deauthorizeLine,
   deleteSocialInput,
@@ -31,11 +32,11 @@ const options = {
   memory: "256MiB",
   timeoutSeconds: 15,
   // SDK의 callable-request-verification 로그로 App Check 상태만 확인한다.
-  // 공개 출시 전에 두 함수 모두 여기서 true로 변경한다.
+  // 공개 출시 전에 모든 함수에 대해 여기서 true로 변경한다.
   enforceAppCheck: false,
 } as const;
 
-// 두 함수는 문자열 필드만 있는 객체 또는 null을 받는다.
+// 함수들은 문자열 필드만 있는 객체 또는 null을 받는다.
 function validEnvelope(body: unknown): boolean {
   if (!isObject(body) || !Object.hasOwn(body, "data") || Object.keys(body).length !== 1) {
     return false;
@@ -71,12 +72,22 @@ export const exchangeSocialToken = safeBody(onCall(options, async (request) => {
   }
 }));
 
-async function deleteBillingCustomer(_uid: string): Promise<void> {
-  // 3단계에서 결제 고객 삭제를 연결한다.
-}
+export const getBillingId = safeBody(onCall(
+  { ...options, secrets: [billingIdKey] },
+  async ({ auth, data }) => {
+    if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
+    if (data !== null && (!isObject(data) || Object.keys(data).length !== 0)) {
+      throw new HttpsError("invalid-argument", "Unexpected billing data.");
+    }
+    return { billingId: billingIdFor(auth.uid, billingIdKey.value()) };
+  },
+));
 
 export const deleteMyAccount = safeBody(onCall(
-  { ...options, secrets: [kakaoAdminKey, lineChannelSecret, naverClientSecret] },
+  {
+    ...options,
+    secrets: [kakaoAdminKey, lineChannelSecret, naverClientSecret, billingIdKey, revenueCatSecretKey],
+  },
   async ({ auth, data }) => {
     if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
     const uid = auth.uid;
