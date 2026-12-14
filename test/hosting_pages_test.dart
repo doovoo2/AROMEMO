@@ -13,7 +13,7 @@ void main() {
   // 운영자 정보(12-14 사용자 확정). 운영자 이름은 법적 표기라 영어·일본어 쪽에도 한글 그대로 씁니다.
   const operatorName = '최윤석';
   const operatorEmail = 'youni-4ever@hanmail.net';
-  const effectiveDates = {'ko': '2026년 12월 14일', 'en': 'December 14, 2026', 'ja': '2026年12月14日'};
+  const effectiveDates = {'ko': '2026년 12월 15일', 'en': 'December 15, 2026', 'ja': '2026年12月15日'};
 
   final expectedHtmlPaths = <String>[
     '$publicRoot/index.html',
@@ -282,6 +282,61 @@ void main() {
       final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
       expect(privacy, contains('https://open-meteo.com/en/terms'));
     }
+  });
+
+  test('네이버 로그인·토큰 폐기·개인정보처리방침 링크가 3개 언어 문서에 반영되어 있다', () {
+    final koPrivacy = File('$publicRoot/ko/privacy/index.html').readAsStringSync();
+    for (final required in [
+      '네이버 로그인',
+      '회원 식별자만 처리',
+      '네이버 접근 토큰',
+      '네이버 주식회사',
+      'https://policy.naver.com/policy/privacy.html',
+      '국내 법인',
+      '네이버 연동 해제(토큰 폐기)',
+    ]) {
+      expect(koPrivacy, contains(required), reason: 'ko/privacy 누락: $required');
+    }
+
+    final enPrivacy = File('$publicRoot/en/privacy/index.html').readAsStringSync();
+    for (final required in [
+      'Naver Login',
+      'Naver user identifier',
+      'Naver access token',
+      'NAVER Corp.',
+      'https://policy.naver.com/policy/privacy_en.html',
+      'Naver token revocation',
+    ]) {
+      expect(enPrivacy, contains(required), reason: 'en/privacy 누락: $required');
+    }
+
+    final jaPrivacy = File('$publicRoot/ja/privacy/index.html').readAsStringSync();
+    for (final required in [
+      'Naverログイン',
+      'Naverアクセストークン',
+      'NAVER Corp.',
+      'https://policy.naver.com/policy/privacy_en.html',
+      'Naverトークン失効',
+    ]) {
+      expect(jaPrivacy, contains(required), reason: 'ja/privacy 누락: $required');
+    }
+
+    expect(
+      File('$publicRoot/ko/delete-account/index.html').readAsStringSync(),
+      allOf(contains('네이버'), contains('네이버 연동 해제(토큰 폐기)')),
+    );
+    expect(
+      File('$publicRoot/en/delete-account/index.html').readAsStringSync(),
+      allOf(contains('Naver'), contains('Naver disconnect (token revocation)')),
+    );
+    expect(
+      File('$publicRoot/ja/delete-account/index.html').readAsStringSync(),
+      allOf(contains('Naver'), contains('Naverの連携解除（トークン失効）')),
+    );
+
+    expect(File('$publicRoot/ko/terms/index.html').readAsStringSync(), contains('네이버'));
+    expect(File('$publicRoot/en/terms/index.html').readAsStringSync(), contains('Naver'));
+    expect(File('$publicRoot/ja/terms/index.html').readAsStringSync(), contains('Naver'));
   });
 
   test('firebase.json이 올바른 JSON이고 functions 설정을 유지하며 hosting 보안 헤더를 포함한다', () {

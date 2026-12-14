@@ -53,17 +53,12 @@ class SocialBrandLogo extends StatelessWidget {
         color: isDark ? const Color(0xFF111111) : Colors.white,
         semanticLabel: semantic,
       ),
-      SocialProvider.naver => Semantics(
-        label: semantic,
-        child: const Text(
-          'N',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            height: 1.0,
-          ),
-        ),
+      SocialProvider.naver => Image.asset(
+        'assets/brand/naver_symbol.png',
+        width: 48,
+        height: 48,
+        fit: BoxFit.contain,
+        semanticLabel: semantic,
       ),
     };
   }
@@ -136,20 +131,13 @@ class SocialProviderBadge extends StatelessWidget {
           semanticLabel: semantic,
         ),
       ),
-      SocialProvider.naver => CircleAvatar(
-        radius: 20,
-        backgroundColor: const Color(0xFF03C75A),
-        child: Semantics(
-          label: semantic,
-          child: const Text(
-            'N',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-              height: 1.0,
-            ),
-          ),
+      SocialProvider.naver => ClipOval(
+        child: Image.asset(
+          'assets/brand/naver_symbol.png',
+          width: 40,
+          height: 40,
+          fit: BoxFit.contain,
+          semanticLabel: semantic,
         ),
       ),
     };

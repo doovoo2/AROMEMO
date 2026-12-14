@@ -7,17 +7,22 @@ import {
   deleteSocialInput,
   isObject,
   loginInput,
+  revokeNaver,
   unlinkKakao,
+  validNaverId,
   verifyKakao,
   verifyLine,
+  verifyNaver,
 } from "./social.js";
 
 initializeApp();
 
 const kakaoAppId = defineString("KAKAO_APP_ID");
 const lineChannelId = defineString("LINE_CHANNEL_ID");
+const naverClientId = defineString("NAVER_CLIENT_ID");
 const kakaoAdminKey = defineSecret("KAKAO_ADMIN_KEY");
 const lineChannelSecret = defineSecret("LINE_CHANNEL_SECRET");
+const naverClientSecret = defineSecret("NAVER_CLIENT_SECRET");
 
 const options = {
   region: "asia-northeast3",
@@ -56,7 +61,9 @@ export const exchangeSocialToken = safeBody(onCall(options, async (request) => {
   const login = loginInput(request.data);
   const uid = login.provider === "kakao"
     ? await verifyKakao(login.token, kakaoAppId.value())
-    : await verifyLine(login.token, login.nonce, lineChannelId.value());
+    : login.provider === "naver"
+      ? await verifyNaver(login.token)
+      : await verifyLine(login.token, login.nonce, lineChannelId.value());
   try {
     return await getAuth().createCustomToken(uid, { sp: login.provider });
   } catch {
@@ -69,7 +76,7 @@ async function deleteBillingCustomer(_uid: string): Promise<void> {
 }
 
 export const deleteMyAccount = safeBody(onCall(
-  { ...options, secrets: [kakaoAdminKey, lineChannelSecret] },
+  { ...options, secrets: [kakaoAdminKey, lineChannelSecret, naverClientSecret] },
   async ({ auth, data }) => {
     if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
     const uid = auth.uid;
@@ -84,6 +91,17 @@ export const deleteMyAccount = safeBody(onCall(
         throw new HttpsError("permission-denied", "Account mismatch.");
       }
       await unlinkKakao(memberId, kakaoAdminKey.value());
+    } else if (uid.startsWith("naver:")) {
+      const input = deleteSocialInput(data, "naver");
+      const memberId = uid.slice("naver:".length);
+      if (!validNaverId(memberId)) {
+        throw new HttpsError("unavailable", "Invalid account identifier.");
+      }
+      const verifiedUid = await verifyNaver(input.token);
+      if (verifiedUid !== uid) {
+        throw new HttpsError("permission-denied", "Account mismatch.");
+      }
+      await revokeNaver(input.token, naverClientId.value(), naverClientSecret.value());
     } else if (uid.startsWith("line:")) {
       const input = deleteSocialInput(data, "line");
       const sub = uid.slice("line:".length);

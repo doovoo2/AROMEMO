@@ -2,10 +2,16 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_naver_login/flutter_naver_login_platform_interface.dart';
+import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
+import 'package:flutter_naver_login/interface/types/naver_token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/auth/auth_backend.dart';
 import 'package:fragrance_diary/core/auth/firebase_auth_backend.dart';
+import 'package:fragrance_diary/core/auth/naver_client.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
@@ -25,6 +31,7 @@ void main() {
   late GoogleSdk google;
   late KakaoSdkFake kakao;
   late LineSdkFake line;
+  late NaverSdkFake naver;
   late FunctionsSdk functions;
   late FirebaseSdk firebase;
   late FirebaseAuthBackend backend;
@@ -34,6 +41,7 @@ void main() {
     google = GoogleSdk(calls);
     kakao = KakaoSdkFake(calls);
     line = LineSdkFake(calls);
+    naver = NaverSdkFake(calls);
     functions = FunctionsSdk(calls);
     firebase = FirebaseSdk(calls);
     backend = FirebaseAuthBackend(
@@ -43,20 +51,23 @@ void main() {
       kakao: kakao,
       isKakaoTalkInstalled: kakao.isTalkInstalled,
       line: line,
+      naver: naver,
     );
   });
 
   tearDown(() => L.current = AppLang.ko);
 
   group('지원 수단과 계정 판별', () {
-    test('Android 연결 시 Google·카카오·LINE만 지원하고 네이버·Apple은 숨긴다', () {
+    test('Android 연결 시 Google·네이버·카카오·LINE을 지원하고 Apple은 숨긴다', () {
       expect(SocialProvider.values.where(backend.supports), [
         SocialProvider.google,
+        SocialProvider.naver,
         SocialProvider.kakao,
         SocialProvider.line,
       ]);
       expect(SocialProvider.forLanguage(AppLang.ko).where(backend.supports), [
         SocialProvider.google,
+        SocialProvider.naver,
         SocialProvider.kakao,
       ]);
       expect(SocialProvider.forLanguage(AppLang.ja).where(backend.supports), [
@@ -78,6 +89,8 @@ void main() {
         isKakaoTalkInstalled: kakao.isTalkInstalled,
       );
       expect(SocialProvider.values.where(kakaoOnly.supports), [SocialProvider.kakao]);
+      final naverOnly = FirebaseAuthBackend(firebase, functions: functions, naver: naver);
+      expect(SocialProvider.values.where(naverOnly.supports), [SocialProvider.naver]);
     });
 
     test('uid 접두사와 providerData로 계정의 로그인 수단을 판별한다', () {
@@ -85,6 +98,12 @@ void main() {
       expect(
         backend.current,
         const AuthAccount(uid: 'kakao:12345', provider: SocialProvider.kakao),
+      );
+
+      firebase.currentUser = SdkUser(calls, 'naver:AbC_123+/=', providerIds: const []);
+      expect(
+        backend.current,
+        const AuthAccount(uid: 'naver:AbC_123+/=', provider: SocialProvider.naver),
       );
 
       firebase.currentUser = SdkUser(
@@ -107,7 +126,7 @@ void main() {
       );
 
       for (final unknown in [
-        SdkUser(calls, 'naver:12345', providerIds: const []),
+        SdkUser(calls, 'naver:', providerIds: const []),
         SdkUser(calls, 'kakao:', providerIds: const []),
         SdkUser(calls, 'line:', providerIds: const []),
         SdkUser(calls, 'anonymous-uid', providerIds: const []),
@@ -121,7 +140,6 @@ void main() {
   group('Google 로그인', () {
     test('Google ID 토큰으로만 로그인하고 Firebase 상태에서 계정을 읽는다', () async {
       expect(await backend.signIn(SocialProvider.apple), AuthOutcome.unavailable);
-      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.unavailable);
       expect(await backend.signIn(SocialProvider.google), AuthOutcome.success);
       expect((firebase.submitted as OAuthCredential).idToken, google.token);
       expect(firebase.submitted!.providerId, 'google.com');
@@ -292,6 +310,110 @@ void main() {
     });
   });
 
+  group('네이버 로그인', () {
+    test('네이버 접근 토큰으로 맞춤 토큰을 받아 로그인하고 로그아웃 시 SDK logOut을 호출한다', () async {
+      firebase.nextCustomUid = 'naver:AbC_12345+/=';
+      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.success);
+      expect(calls, ['naver.logIn', 'functions.exchangeSocialToken', 'signInWithCustomToken']);
+      expect(functions.lastParameters, {'provider': 'naver', 'token': naver.accessToken});
+      expect(firebase.submittedCustomToken, 'custom-token-from-server');
+      expect(
+        backend.current,
+        const AuthAccount(uid: 'naver:AbC_12345+/=', provider: SocialProvider.naver),
+      );
+      expect(await backend.changes.first, backend.current);
+
+      await backend.signOut();
+      expect(calls.sublist(3), ['firebase.signOut', 'naver.logOut']);
+      expect(backend.current, isNull);
+    });
+
+    test('네이버 로그인 취소·오류·빈 토큰은 서버 호출 없이 해당 결과를 반환한다', () async {
+      naver.loginError = AuthOutcome.canceled;
+      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.canceled);
+
+      naver.loginError = AuthOutcome.network;
+      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.network);
+
+      naver.loginError = AuthOutcome.unknown;
+      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.unknown);
+
+      naver.loginError = null;
+      naver.accessToken = '';
+      expect(await backend.signIn(SocialProvider.naver), AuthOutcome.unavailable);
+
+      expect(calls, ['naver.logIn', 'naver.logIn', 'naver.logIn', 'naver.logIn']);
+      expect(backend.current, isNull);
+    });
+
+    test('FlutterNaverClient는 login.account 프로필을 버리고 getCurrentAccessToken의 토큰만 넘긴다', () async {
+      final originalPlatform = FlutterNaverLoginPlatform.instance;
+      final fakePlatform = FakeNaverLoginPlatform(calls);
+      FlutterNaverLoginPlatform.instance = fakePlatform;
+      addTearDown(() => FlutterNaverLoginPlatform.instance = originalPlatform);
+
+      final realNaverBackend = FirebaseAuthBackend(
+        firebase,
+        functions: functions,
+        naver: const FlutterNaverClient(),
+      );
+      firebase.nextCustomUid = 'naver:verified-id';
+      fakePlatform.loginResult = NaverLoginResult(
+        status: NaverLoginStatus.loggedIn,
+        account: const NaverAccountResult(
+          id: 'raw-account-id',
+          name: '홍길동',
+          email: 'secret@naver.com',
+          nickname: '별명',
+        ),
+      );
+      expect(await realNaverBackend.signIn(SocialProvider.naver), AuthOutcome.success);
+      expect(calls, [
+        'naverPlatform.logIn',
+        'naverPlatform.getCurrentAccessToken',
+        'functions.exchangeSocialToken',
+        'signInWithCustomToken',
+      ]);
+      // 서버에 보낸 값과 앱 계정 상태 어디에도 login.account 프로필 필드가 포함되지 않는다.
+      expect(functions.lastParameters, {
+        'provider': 'naver',
+        'token': fakePlatform.tokenResult.accessToken,
+      });
+      expect(
+        realNaverBackend.current,
+        const AuthAccount(uid: 'naver:verified-id', provider: SocialProvider.naver),
+      );
+
+      // loggedOut → canceled
+      fakePlatform.loginResult = NaverLoginResult(status: NaverLoginStatus.loggedOut);
+      expect(await realNaverBackend.signIn(SocialProvider.naver), AuthOutcome.canceled);
+
+      // error(connection_error) → network
+      fakePlatform.loginResult = NaverLoginResult(
+        status: NaverLoginStatus.error,
+        errorMessage: 'errorCode:server_error, errorDesc:connection_error',
+      );
+      expect(await realNaverBackend.signIn(SocialProvider.naver), AuthOutcome.network);
+
+      // error(기타) → unknown
+      fakePlatform.loginResult = NaverLoginResult(
+        status: NaverLoginStatus.error,
+        errorMessage: 'errorCode:invalid_request, errorDesc:bad_param',
+      );
+      expect(await realNaverBackend.signIn(SocialProvider.naver), AuthOutcome.unknown);
+
+      // loggedIn이지만 accessToken이 빈 값 → unavailable
+      fakePlatform.loginResult = NaverLoginResult(status: NaverLoginStatus.loggedIn);
+      fakePlatform.tokenResult = NaverToken.empty();
+      expect(await realNaverBackend.signIn(SocialProvider.naver), AuthOutcome.unavailable);
+
+      // logOut은 기기 토큰만 지우고 logOutAndDeleteToken은 호출하지 않는다.
+      await realNaverBackend.signOut();
+      expect(calls, contains('naverPlatform.logOut'));
+      expect(calls, isNot(contains('naverPlatform.logOutAndDeleteToken')));
+    });
+  });
+
   group('서버 함수 오류 변환', () {
     test('Cloud Functions 오류 코드를 AuthOutcome으로 변환한다', () async {
       for (final entry in const {
@@ -431,6 +553,58 @@ void main() {
     }
   });
 
+  group('네이버 계정 삭제', () {
+    late SdkUser user;
+    setUp(() {
+      user = SdkUser(calls, 'naver:AbC_12345+/=', providerIds: const []);
+      firebase.currentUser = user;
+    });
+
+    test('재로그인 취소 시 서버 삭제와 로그아웃을 하지 않고 세션을 유지한다', () async {
+      naver.loginError = AuthOutcome.canceled;
+      expect(await backend.deleteAccount(), AuthOutcome.canceled);
+      expect(calls, ['naver.logIn']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
+      functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
+      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('서버 실패 시 SDK 정리와 로그아웃을 하지 않고 세션을 유지한다', () async {
+      functions.errors['deleteMyAccount'] = TestFunctionsException('unavailable');
+      expect(await backend.deleteAccount(), AuthOutcome.network);
+      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    for (final failLogout in [false, true]) {
+      test(
+        '토큰 재확인 → 서버 삭제 → 네이버 SDK logOut → Firebase 로그아웃 순서를 지킨다 (SDK 정리 실패 $failLogout)',
+        () async {
+          if (failLogout) naver.logoutError = StateError('already logged out');
+          expect(await backend.deleteAccount(), AuthOutcome.success);
+          expect(functions.lastParameters, {'provider': 'naver', 'token': naver.accessToken});
+          expect(calls, [
+            'naver.logIn',
+            'functions.deleteMyAccount',
+            'naver.logOut',
+            'firebase.signOut',
+          ]);
+          expect(
+            calls.indexOf('naver.logOut'),
+            greaterThan(calls.indexOf('functions.deleteMyAccount')),
+          );
+          expect(calls, isNot(contains('signInWithCustomToken')));
+          expect(backend.current, isNull);
+        },
+      );
+    }
+  });
+
   group('LINE 계정 삭제', () {
     late SdkUser user;
     setUp(() {
@@ -486,6 +660,58 @@ void main() {
     }
   });
 
+  group('네이버 계정 삭제', () {
+    late SdkUser user;
+    setUp(() {
+      user = SdkUser(calls, 'naver:AbC_12345+/=', providerIds: const []);
+      firebase.currentUser = user;
+    });
+
+    test('재로그인 취소 시 서버 삭제와 로그아웃을 하지 않고 세션을 유지한다', () async {
+      naver.loginError = AuthOutcome.canceled;
+      expect(await backend.deleteAccount(), AuthOutcome.canceled);
+      expect(calls, ['naver.logIn']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('서버가 permission-denied(다른 계정 선택)를 주면 세션을 바꾸지 않고 accountMismatch를 반환한다', () async {
+      functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
+      expect(await backend.deleteAccount(), AuthOutcome.accountMismatch);
+      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('서버 실패 시 SDK 정리와 로그아웃을 하지 않고 세션을 유지한다', () async {
+      functions.errors['deleteMyAccount'] = TestFunctionsException('unavailable');
+      expect(await backend.deleteAccount(), AuthOutcome.network);
+      expect(calls, ['naver.logIn', 'functions.deleteMyAccount']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    for (final failLogout in [false, true]) {
+      test(
+        '토큰 재확인 → 서버 삭제 → 네이버 SDK logOut → Firebase 로그아웃 순서를 지킨다 (SDK 정리 실패 $failLogout)',
+        () async {
+          if (failLogout) naver.logoutError = StateError('already logged out');
+          expect(await backend.deleteAccount(), AuthOutcome.success);
+          expect(functions.lastParameters, {'provider': 'naver', 'token': naver.accessToken});
+          expect(calls, [
+            'naver.logIn',
+            'functions.deleteMyAccount',
+            'naver.logOut',
+            'firebase.signOut',
+          ]);
+          expect(
+            calls.indexOf('naver.logOut'),
+            greaterThan(calls.indexOf('functions.deleteMyAccount')),
+          );
+          expect(calls, isNot(contains('signInWithCustomToken')));
+          expect(backend.current, isNull);
+        },
+      );
+    }
+  });
+
   group('로그인·설정 화면 다국어 및 7개 화면 크기 검증', () {
     const sizes = {
       'phone': Size(360, 740),
@@ -498,7 +724,7 @@ void main() {
     };
     final hangul = RegExp(r'[가-힣]');
 
-    testWidgets('Android 지원 수단(Google·카카오·LINE)으로 언어별 버튼이 정확히 표시된다', (tester) async {
+    testWidgets('Android 지원 수단(Google·네이버·카카오·LINE)으로 언어별 버튼이 정확히 표시된다', (tester) async {
       SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
@@ -517,7 +743,7 @@ void main() {
       );
 
       for (final entry in const {
-        AppLang.ko: ['google', 'kakao', 'guest'],
+        AppLang.ko: ['google', 'naver', 'kakao', 'guest'],
         AppLang.ja: ['google', 'line', 'guest'],
         AppLang.en: ['google', 'guest'],
       }.entries) {
@@ -574,10 +800,10 @@ void main() {
             }
           }
 
-          // 2) 설정 화면(카카오·LINE 로그인 상태) 검증
+          // 2) 설정 화면(네이버·LINE 로그인 상태) 검증
           firebase.currentUser = lang == AppLang.ja
               ? SdkUser(calls, 'line:Uabcdef0123456789abcdef0123456789', providerIds: const [])
-              : SdkUser(calls, 'kakao:12345678901', providerIds: const []);
+              : SdkUser(calls, 'naver:AbC_12345+/=', providerIds: const []);
           final settingsContainer = ProviderContainer(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),

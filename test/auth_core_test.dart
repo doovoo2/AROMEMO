@@ -145,30 +145,104 @@ void main() {
     expect(legacyUses, ["lib/state/providers.dart: static const _legacyKey = '$legacyKey';"]);
   });
 
-  test('앱 코드에 소셜 비밀값(Admin 키·Channel secret)이 없고 Android 카카오 키가 일치한다', () {
+  test('앱 코드·Android·호스팅에 소셜 비밀값이 없고 카카오·네이버 설정이 일치한다', () {
     for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!file.path.endsWith('.dart')) continue;
       final source = file.readAsStringSync();
       for (final forbidden in [
         'KAKAO_ADMIN_KEY',
         'LINE_CHANNEL_SECRET',
+        'NAVER_CLIENT_SECRET',
         'KakaoAK',
         'client_secret',
         'kakaoAdminKey',
         'lineChannelSecret',
+        'naverClientSecret',
+        'naver.clientSecret',
         'firebase_app_check',
       ]) {
         expect(source, isNot(contains(forbidden)), reason: file.path);
       }
     }
+
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     expect(
       gradle,
       contains('manifestPlaceholders["kakaoNativeAppKey"] = "${ProviderKeys.kakaoNativeAppKey}"'),
     );
+    expect(
+      gradle,
+      contains('resValue("string", "naver_client_id", "${ProviderKeys.naverClientId}")'),
+    );
+    expect(gradle, contains('resValue("string", "naver_client_secret", naverClientSecret)'));
+    expect(gradle, contains('resValue("string", "naver_client_name", "Aromemo")'));
+    expect(gradle, contains('localProperties.getProperty("naver.clientSecret")'));
+
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest, contains('com.kakao.sdk.flutter.auth.AuthCodeHandlerActivity'));
     expect(manifest, contains(r'android:scheme="kakao${kakaoNativeAppKey}"'));
     expect(manifest, contains('android:name="com.kakao.talk"'));
+    expect(manifest, contains('android:name="com.naver.sdk.clientId"'));
+    expect(manifest, contains('android:value="@string/naver_client_id"'));
+    expect(manifest, contains('android:name="com.naver.sdk.clientSecret"'));
+    expect(manifest, contains('android:value="@string/naver_client_secret"'));
+    expect(manifest, contains('android:name="com.naver.sdk.clientName"'));
+    expect(manifest, contains('android:value="@string/naver_client_name"'));
+
+    // 저장소의 Android 리소스(res/values*/)에는 naver_client_secret 자리가 없어야 한다.
+    final resDir = Directory('android/app/src/main/res');
+    for (final entity in resDir.listSync(recursive: true).whereType<File>()) {
+      final norm = entity.path.replaceAll('\\', '/');
+      if (!norm.contains('/values')) continue;
+      final content = entity.readAsStringSync();
+      expect(content, isNot(contains('naver_client_secret')), reason: norm);
+      expect(content, isNot(contains('client_secret')), reason: norm);
+    }
+
+    // android/(빌드 산출물·local.properties 제외)에서 naver.clientSecret 경유는 build.gradle.kts뿐이다.
+    final androidSecretRefs = <String>[];
+    for (final entity in Directory('android').listSync(recursive: true).whereType<File>()) {
+      final norm = entity.path.replaceAll('\\', '/');
+      if (norm.contains('/build/') ||
+          norm.contains('/.gradle/') ||
+          norm == 'android/local.properties' ||
+          norm == 'android/key.properties' ||
+          norm.endsWith('.jar') ||
+          norm.endsWith('.png') ||
+          norm.endsWith('.webp')) {
+        continue;
+      }
+      final text = entity.readAsStringSync();
+      if (text.contains('naver.clientSecret') || text.contains('naver_client_secret')) {
+        androidSecretRefs.add(norm);
+      }
+      expect(text, isNot(contains('NAVER_CLIENT_SECRET')), reason: norm);
+    }
+    expect(
+      androidSecretRefs,
+      unorderedEquals(['android/app/build.gradle.kts', 'android/app/src/main/AndroidManifest.xml']),
+    );
+
+    // 호스팅 페이지에도 Client Secret 문자열이 없어야 한다.
+    for (final file in Directory('hosting/public').listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.html') &&
+          !file.path.endsWith('.css') &&
+          !file.path.endsWith('.js')) {
+        continue;
+      }
+      final text = file.readAsStringSync();
+      for (final forbidden in [
+        'NAVER_CLIENT_SECRET',
+        'naver.clientSecret',
+        'naver_client_secret',
+        'KAKAO_ADMIN_KEY',
+        'LINE_CHANNEL_SECRET',
+      ]) {
+        expect(text, isNot(contains(forbidden)), reason: file.path);
+      }
+    }
+
+    final buildScript = File('tool/build_release.ps1').readAsStringSync();
+    expect(buildScript, contains(r'naver\.clientSecret'));
   });
 }

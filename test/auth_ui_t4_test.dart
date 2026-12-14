@@ -273,16 +273,22 @@ void main() {
     testWidgets('공식 브랜드 로고 에셋과 버튼 접근성(Semantics)이 적용된다', (tester) async {
       if (kIsWeb) return;
       final backend = FakeAuthBackend(
-        supported: const [SocialProvider.google, SocialProvider.kakao, SocialProvider.line],
+        supported: const [
+          SocialProvider.google,
+          SocialProvider.naver,
+          SocialProvider.kakao,
+          SocialProvider.line,
+        ],
       );
       addTearDown(backend.close);
 
-      // ko: Google + Kakao
+      // ko: Google + Naver + Kakao
       final handle = tester.ensureSemantics();
       try {
         await pumpLogin(tester, backend: backend, lang: AppLang.ko);
-        expect(find.byType(SocialBrandLogo), findsNWidgets(2));
+        expect(find.byType(SocialBrandLogo), findsNWidgets(3));
         expect(find.text('Google로 계속하기'), findsOneWidget);
+        expect(find.text('네이버로 계속하기'), findsOneWidget);
         expect(find.text('카카오 로그인'), findsOneWidget);
 
         final googleImages = tester
@@ -296,10 +302,34 @@ void main() {
         expect(googleImages, hasLength(1));
         expect(googleImages.single.semanticLabel, 'Google 로고');
 
+        final naverImages = tester
+            .widgetList<Image>(
+              find.descendant(
+                of: find.byKey(const Key('login_btn_naver')),
+                matching: find.byType(Image),
+              ),
+            )
+            .toList();
+        expect(naverImages, hasLength(1));
+        expect(naverImages.single.semanticLabel, '네이버 로고');
+
+        final naverMaterial = tester.widget<Material>(
+          find.descendant(
+            of: find.byKey(const Key('login_btn_naver')),
+            matching: find.byType(Material),
+          ),
+        );
+        expect(naverMaterial.color, const Color(0xFF03A94D));
+
         final googleSemantics = tester.getSemantics(find.byKey(const Key('login_btn_google')));
         expect(googleSemantics.label, 'Google로 계속하기');
         expect(googleSemantics.flagsCollection.isButton, isTrue);
         expect(googleSemantics.childrenCount, 0);
+
+        final naverSemantics = tester.getSemantics(find.byKey(const Key('login_btn_naver')));
+        expect(naverSemantics.label, '네이버로 계속하기');
+        expect(naverSemantics.flagsCollection.isButton, isTrue);
+        expect(naverSemantics.childrenCount, 0);
 
         final kakaoSemantics = tester.getSemantics(find.byKey(const Key('login_btn_kakao')));
         expect(kakaoSemantics.label, '카카오 로그인');
@@ -342,12 +372,18 @@ void main() {
 
     for (final provider in const [
       SocialProvider.google,
+      SocialProvider.naver,
       SocialProvider.kakao,
       SocialProvider.line,
     ]) {
       testWidgets('삭제 확인 창 문구가 수단별로 다르다 (${provider.code})', (tester) async {
         final backend = FakeAuthBackend(
-          supported: const [SocialProvider.google, SocialProvider.kakao, SocialProvider.line],
+          supported: const [
+            SocialProvider.google,
+            SocialProvider.naver,
+            SocialProvider.kakao,
+            SocialProvider.line,
+          ],
           current: AuthAccount(uid: '${provider.code}:123', provider: provider),
         );
         addTearDown(backend.close);
@@ -359,6 +395,7 @@ void main() {
 
         final expectedFragment = switch (provider) {
           SocialProvider.kakao => '카카오 계정과 Aromemo의 연결도 함께 끊어요',
+          SocialProvider.naver => '네이버 계정과 Aromemo의 연결도 함께 끊어요',
           SocialProvider.line => 'LINE 계정과 Aromemo의 연결(권한)도 함께 해제해요',
           SocialProvider.google => 'Google 계정과 Aromemo의 연결도 함께 끊어요',
           _ => '',
@@ -374,6 +411,7 @@ void main() {
 
     for (final provider in const [
       SocialProvider.google,
+      SocialProvider.naver,
       SocialProvider.kakao,
       SocialProvider.line,
     ]) {
@@ -381,7 +419,12 @@ void main() {
         tester,
       ) async {
         final backend = FakeAuthBackend(
-          supported: const [SocialProvider.google, SocialProvider.kakao, SocialProvider.line],
+          supported: const [
+            SocialProvider.google,
+            SocialProvider.naver,
+            SocialProvider.kakao,
+            SocialProvider.line,
+          ],
           current: AuthAccount(uid: '${provider.code}:123', provider: provider),
         );
         addTearDown(backend.close);
@@ -423,7 +466,12 @@ void main() {
           addTearDown(() => tester.binding.setSurfaceSize(null));
 
           final backend = FakeAuthBackend(
-            supported: const [SocialProvider.google, SocialProvider.kakao, SocialProvider.line],
+            supported: const [
+              SocialProvider.google,
+              SocialProvider.naver,
+              SocialProvider.kakao,
+              SocialProvider.line,
+            ],
           );
           addTearDown(backend.close);
 

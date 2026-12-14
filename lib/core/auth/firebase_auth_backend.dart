@@ -5,11 +5,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_line_sdk/flutter_line_sdk.dart';
+import 'package:flutter_naver_login/flutter_naver_login.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao_sdk;
 
 import '../firebase_startup.dart';
 import 'auth_backend.dart';
+import 'naver_client.dart';
 import 'provider_keys.dart';
 
 typedef _LineTokens = ({String idToken, String nonce, String accessToken});
@@ -22,6 +24,7 @@ class FirebaseAuthBackend implements AuthBackend {
     this._kakao,
     Future<bool> Function()? isKakaoTalkInstalled,
     this._line,
+    this._naver,
   }) : _isKakaoTalkInstalled = isKakaoTalkInstalled ?? kakao_sdk.isKakaoTalkInstalled;
 
   const FirebaseAuthBackend.unavailable()
@@ -30,7 +33,8 @@ class FirebaseAuthBackend implements AuthBackend {
       _google = null,
       _kakao = null,
       _isKakaoTalkInstalled = null,
-      _line = null;
+      _line = null,
+      _naver = null;
 
   static const _functionsRegion = 'asia-northeast3';
 
@@ -40,6 +44,7 @@ class FirebaseAuthBackend implements AuthBackend {
   final kakao_sdk.UserApi? _kakao;
   final Future<bool> Function()? _isKakaoTalkInstalled;
   final LineSDK? _line;
+  final NaverClient? _naver;
 
   // Android의 웹 OAuth 클라이언트 ID는 Google Services 플러그인이 제공합니다.
   static Future<void>? _googleInit;
@@ -77,6 +82,16 @@ class FirebaseAuthBackend implements AuthBackend {
     return null;
   }
 
+  static Future<NaverClient?> _connectNaver() async {
+    try {
+      // Android 플러그인은 등록 시 AndroidManifest 메타데이터로 SDK를 초기화합니다.
+      await FlutterNaverLogin.isLoggedIn();
+      return const FlutterNaverClient();
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<FirebaseAuthBackend> connect() async {
     // iOS는 각 소셜 URL 스킴과 Apple 로그인을 4단계에서 설정한 뒤 활성화합니다.
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
@@ -86,13 +101,19 @@ class FirebaseAuthBackend implements AuthBackend {
       await firebaseApp;
       final auth = FirebaseAuth.instance;
       final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
-      final (google, kakao, line) = await (_connectGoogle(), _connectKakao(), _connectLine()).wait;
+      final (google, kakao, line, naver) = await (
+        _connectGoogle(),
+        _connectKakao(),
+        _connectLine(),
+        _connectNaver(),
+      ).wait;
       return FirebaseAuthBackend(
         auth,
         functions: functions,
         google: google,
         kakao: kakao,
         line: line,
+        naver: naver,
       );
     } catch (_) {
       // 설정이나 플러그인이 없는 환경에서도 기기의 일기는 사용할 수 있습니다.
@@ -104,6 +125,9 @@ class FirebaseAuthBackend implements AuthBackend {
     if (user == null) return null;
     if (user.uid.startsWith('kakao:') && user.uid.length > 'kakao:'.length) {
       return AuthAccount(uid: user.uid, provider: SocialProvider.kakao);
+    }
+    if (user.uid.startsWith('naver:') && user.uid.length > 'naver:'.length) {
+      return AuthAccount(uid: user.uid, provider: SocialProvider.naver);
     }
     if (user.uid.startsWith('line:') && user.uid.length > 'line:'.length) {
       return AuthAccount(uid: user.uid, provider: SocialProvider.line);
@@ -128,7 +152,8 @@ class FirebaseAuthBackend implements AuthBackend {
       SocialProvider.google => _google != null,
       SocialProvider.kakao => _kakao != null,
       SocialProvider.line => _line != null,
-      SocialProvider.apple || SocialProvider.naver => false,
+      SocialProvider.naver => _naver != null,
+      SocialProvider.apple => false,
     };
   }
 
@@ -196,6 +221,14 @@ class FirebaseAuthBackend implements AuthBackend {
     return (idToken: idToken, nonce: nonce, accessToken: accessToken);
   }
 
+  Future<String> _naverAccessToken() async {
+    final naver = _naver;
+    if (naver == null) throw AuthOutcome.unavailable;
+    final accessToken = await naver.logIn();
+    if (accessToken.isEmpty) throw AuthOutcome.unavailable;
+    return accessToken;
+  }
+
   Future<String> _exchangeSocialToken(Map<String, String> payload) async {
     final functions = _functions;
     if (functions == null) throw AuthOutcome.unavailable;
@@ -228,8 +261,14 @@ class FirebaseAuthBackend implements AuthBackend {
             'nonce': tokens.nonce,
           });
           await _auth!.signInWithCustomToken(customToken);
-        case SocialProvider.apple:
         case SocialProvider.naver:
+          final accessToken = await _naverAccessToken();
+          final customToken = await _exchangeSocialToken({
+            'provider': 'naver',
+            'token': accessToken,
+          });
+          await _auth!.signInWithCustomToken(customToken);
+        case SocialProvider.apple:
           return AuthOutcome.unavailable;
       }
       return AuthOutcome.success;
@@ -247,8 +286,9 @@ class FirebaseAuthBackend implements AuthBackend {
           await _kakao?.logout();
         case SocialProvider.line:
           await _line?.logout();
-        case SocialProvider.apple:
         case SocialProvider.naver:
+          await _naver?.logOut();
+        case SocialProvider.apple:
         case null:
           await _google?.signOut();
       }
@@ -301,8 +341,10 @@ class FirebaseAuthBackend implements AuthBackend {
         case SocialProvider.line:
           // 서버 권한 해제가 끝난 뒤에야 로컬 액세스 토큰을 폐기합니다.
           await _line?.logout();
-        case SocialProvider.apple:
         case SocialProvider.naver:
+          // 서버에서 네이버 토큰을 폐기한 뒤에 기기 저장 토큰만 지웁니다.
+          await _naver?.logOut();
+        case SocialProvider.apple:
           break;
       }
     } catch (_) {
@@ -333,8 +375,10 @@ class FirebaseAuthBackend implements AuthBackend {
             'nonce': tokens.nonce,
             'accessToken': tokens.accessToken,
           });
-        case SocialProvider.apple:
         case SocialProvider.naver:
+          final accessToken = await _naverAccessToken();
+          await _callDeleteMyAccount(user, {'provider': 'naver', 'token': accessToken});
+        case SocialProvider.apple:
           return AuthOutcome.unavailable;
       }
     } catch (error) {

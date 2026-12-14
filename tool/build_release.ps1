@@ -31,6 +31,12 @@ try {
     if ($Store -and -not $hasKey) {
         throw '업로드 키(android\key.properties)가 없어 스토어용 빌드를 만들 수 없습니다.'
     }
+    $localProps = 'android\local.properties'
+    $hasNaverSecret = (Test-Path -LiteralPath $localProps -PathType Leaf) -and
+        (Select-String -Quiet -LiteralPath $localProps -Pattern '^\s*naver\.clientSecret\s*=\s*\S')
+    if (-not $hasNaverSecret) {
+        throw '네이버 Client Secret을 android\local.properties에 넣어 주세요.'
+    }
     if (-not $Store) {
         Write-Warning '기존 테스트 앱을 업데이트할 수 있도록 디버그 키로 서명합니다.'
         $env:AROMEMO_UPLOAD_PASSWORD = $null

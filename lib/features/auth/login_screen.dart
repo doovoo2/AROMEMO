@@ -309,7 +309,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     else if (!authReady) ...[
                       _AuthLoadingPlaceholder(
                         key: const Key('login_auth_loading'),
-                        slotCount: lang == AppLang.en ? 1 : 2,
+                        slotCount: switch (lang) {
+                          AppLang.ko => 3,
+                          AppLang.ja => 2,
+                          AppLang.en => 1,
+                        },
                         buttonHeight: _buttonHeight,
                         buttonGap: _buttonGap,
                         muted: muted,
@@ -446,12 +450,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         dimWhenDisabled: isOtherBusy,
         onPressed: () => _handleSocialTap(SocialProvider.apple),
       ),
+      // 네이버 로그인 버튼 사용 가이드: 지정 녹색 #03A94D, 로고·레이블 #FFFFFF,
+      // 완성형 N 로고 16px 이상(텍스트보다 크게), 좌측 여백 20px(아이콘 내부 여백 15.4px + 5px)
       SocialProvider.naver => _SocialButton(
         key: const Key('login_btn_naver'),
         label: tr('네이버로 계속하기', 'Continue with Naver', 'Naverで続ける'),
-        background: const Color(0xFF03C75A),
+        background: const Color(0xFF03A94D),
         foreground: Colors.white,
         leading: SocialBrandLogo(provider: SocialProvider.naver, isDark: isDark),
+        leadingBoxWidth: 48,
+        horizontalPadding: 5,
         busy: isBusy,
         disabled: disabled,
         dimWhenDisabled: isOtherBusy,
@@ -599,6 +607,7 @@ class _SocialButton extends StatelessWidget {
     this.splashColor,
     this.verticalDividerColor,
     this.leadingBoxWidth = 28,
+    this.horizontalPadding = 14,
     this.busy = false,
     this.disabled = false,
     this.dimWhenDisabled = false,
@@ -613,6 +622,7 @@ class _SocialButton extends StatelessWidget {
   final Color? splashColor;
   final Color? verticalDividerColor;
   final double leadingBoxWidth;
+  final double horizontalPadding;
   final Widget leading;
   final bool busy;
   final bool disabled;
@@ -635,7 +645,9 @@ class _SocialButton extends StatelessWidget {
         splashColor: splashColor,
         child: Container(
           height: 52,
-          padding: hasDivider ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 14),
+          padding: hasDivider
+              ? EdgeInsets.zero
+              : EdgeInsets.symmetric(horizontal: horizontalPadding),
           decoration: BoxDecoration(
             borderRadius: radius,
             border: borderColor != null ? Border.all(color: borderColor!) : null,
@@ -718,10 +730,18 @@ class _SocialButton extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: busy
-                            ? SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+                            ? Padding(
+                                padding: EdgeInsets.only(
+                                  right: horizontalPadding < 14 ? 14 - horizontalPadding : 0,
+                                ),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: foreground,
+                                  ),
+                                ),
                               )
                             : const SizedBox.shrink(),
                       ),

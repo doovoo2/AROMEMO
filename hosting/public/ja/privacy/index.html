@@ -35,7 +35,7 @@
       <h1 class="page-title">プライバシーポリシー</h1>
       <div class="meta-row">
         <span>アプリ名: Aromemo: My Fragrance Diary</span>
-        <span>施行日: 2026年12月14日</span>
+        <span>施行日: 2026年12月15日</span>
       </div>
 
       <div class="callout">
@@ -80,6 +80,7 @@
                 <ul>
                   <li><strong>Googleログイン</strong>: Firebase Authentication（Google LLC）の標準動作として、メールアドレス、表示名、プロフィール写真URL、アカウント識別子（UID）がFirebaseアカウント記録に保存されます。本アプリ自体は氏名やメールアドレスを保存・表示しません。</li>
                   <li><strong>Kakaoログイン</strong>: 会員識別子のみを取り扱います（氏名・メールアドレス・プロフィール写真等の同意項目は要求しません）。</li>
+                  <li><strong>Naverログイン</strong>: 会員識別子のみを取り扱います（氏名・メールアドレス・ニックネーム等の追加情報は要求・保存しません）。</li>
                   <li><strong>LINEログイン</strong>: 会員識別子のみを取り扱います（氏名・メールアドレス等は要求しません）。</li>
                 </ul>
               </dd>
@@ -92,11 +93,11 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">ソーシャルログインのトークン検証（Kakao・LINEログイン時）</p>
+          <p class="info-box-title">ソーシャルログインのトークン検証（Kakao・Naver・LINEログイン時）</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>一時処理する情報</dt>
-              <dd>Kakaoアクセストークン、LINE IDトークン（アカウント削除時はLINEアクセストークン）</dd>
+              <dd>Kakaoアクセストークン、Naverアクセストークン、LINE IDトークン（アカウント削除時はLINEアクセストークン）</dd>
             </div>
             <div class="kv-item">
               <dt>取扱い</dt>
@@ -139,7 +140,7 @@
         <p>取得した情報は、以下の目的に限って利用します。</p>
         <ul>
           <li><strong>ログインアカウント情報</strong>: PRO利用権をアカウントに紐付けて維持するため（ログイン不要のゲストモードでもすべての記録機能を利用できます）。</li>
-          <li><strong>ソーシャルログインのトークン</strong>: 本人確認のためのトークン検証、Firebase認証トークン発行、およびアカウント削除時の連携解除・権限取消のため。</li>
+          <li><strong>ソーシャルログインのトークン</strong>: 本人確認のためのトークン検証、Firebase認証トークン発行、およびアカウント削除時の連携解除・権限取消・トークン失効のため。</li>
           <li><strong>サーバーアクセス記録</strong>: セキュリティ確保および障害・エラー調査のため。</li>
           <li><strong>エラー報告（オンにした場合のみ）</strong>: アプリの不具合原因の特定および品質・安定性向上のため。</li>
         </ul>
@@ -159,7 +160,7 @@
       <section class="doc-section" id="third-party">
         <h2>4. 第三者提供および販売について</h2>
         <p>運営者は、法令に基づく場合を除き、利用者の個人情報を第三者へ提供または販売しません。</p>
-        <p>なお、利用者がLINEログインまたはKakaoログインを選択した場合、トークンの正当性確認およびアカウント削除時の連携解除のため、<strong>LINEヤフー株式会社</strong>（LY Corporation、日本、<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a>）または<strong>Kakao Corp.</strong>（大韓民国、<a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>）の公式APIへ確認リクエストを送信し、トークンは確認後ただちに破棄します。</p>
+        <p>なお、利用者がLINEログイン、KakaoログインまたはNaverログインを選択した場合、トークンの正当性確認およびアカウント削除時の連携解除（Naverトークン失効を含む）のため、<strong>LINEヤフー株式会社</strong>（LY Corporation、日本、<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a>）、<strong>Kakao Corp.</strong>（大韓民国、<a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>）または<strong>NAVER Corp.</strong>（大韓民国、<a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>）の公式APIへ確認・解除リクエストを送信し、トークンは処理後ただちに破棄します。</p>
       </section>
 
       <section class="doc-section" id="entrustment">
@@ -240,6 +241,24 @@
             </div>
           </dl>
         </div>
+
+        <div class="info-box">
+          <p class="info-box-title">6-4. NAVER Corp.（大韓民国）— Naverログインを選択した場合のみ</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>所在国</dt>
+              <dd>大韓民国</dd>
+            </div>
+            <div class="kv-item">
+              <dt>対象情報・目的</dt>
+              <dd>Naverアクセストークン。Naverログインの検証およびアカウント削除時の連携解除（トークン失効）のためのみに送信し、運営者サーバーには保存しません。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>公表情報</dt>
+              <dd><a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">NAVER プライバシーポリシー</a></dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <section class="doc-section" id="children">
@@ -257,7 +276,7 @@
         <ul>
           <li><strong>通信の暗号化</strong>: アプリ・サーバー・外部API間のすべての通信にHTTPS（TLS）暗号化を適用しています。</li>
           <li><strong>端末内データの暗号化</strong>: PRO利用状態などの重要な端末設定には、端末レベルの暗号化ストレージを使用しています。</li>
-          <li><strong>データ最小化</strong>: LINE・Kakaoログインでは会員識別子のみを取り扱い、氏名・メールアドレスを要求しません。エラー報告に日記内容・写真パス・ユーザーID・位置情報を含めず、サーバーログに認証トークンやユーザーIDを記録しません。</li>
+          <li><strong>データ最小化</strong>: LINE・Kakao・Naverログインでは会員識別子のみを取り扱い、氏名・メールアドレスを要求しません。エラー報告に日記内容・写真パス・ユーザーID・位置情報を含めず、サーバーログに認証トークンやユーザーIDを記録しません。</li>
         </ul>
       </section>
 
@@ -290,7 +309,7 @@
       <section class="doc-section" id="changes">
         <h2>12. プライバシーポリシーの変更および施行日</h2>
         <p>法令やアプリ機能の変更に伴い本ポリシーを改定する場合は、改定内容および施行日を本ページに掲載してお知らせします。</p>
-        <p><strong>施行日:</strong> 2026年12月14日</p>
+        <p><strong>施行日:</strong> 2026年12月15日</p>
       </section>
     </main>
 

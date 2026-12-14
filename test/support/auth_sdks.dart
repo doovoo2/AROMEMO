@@ -1,7 +1,13 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_line_sdk/flutter_line_sdk.dart';
+import 'package:flutter_naver_login/flutter_naver_login_platform_interface.dart';
+import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
+import 'package:flutter_naver_login/interface/types/naver_token.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/auth/naver_client.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 
@@ -135,6 +141,87 @@ class LineSdkFake extends Fake implements LineSDK {
   Future<void> logout() async {
     calls.add('line.logout');
     if (logoutError != null) throw logoutError!;
+  }
+}
+
+class NaverSdkFake implements NaverClient {
+  NaverSdkFake(this.calls);
+
+  final List<String> calls;
+  String accessToken = 'naver-access-token';
+  Object? loginError;
+  Object? logoutError;
+
+  @override
+  Future<String> logIn() async {
+    calls.add('naver.logIn');
+    if (loginError != null) throw loginError!;
+    return accessToken;
+  }
+
+  @override
+  Future<void> logOut() async {
+    calls.add('naver.logOut');
+    if (logoutError != null) throw logoutError!;
+  }
+}
+
+class FakeNaverLoginPlatform extends FlutterNaverLoginPlatform {
+  FakeNaverLoginPlatform(this.calls);
+
+  final List<String> calls;
+  NaverLoginResult loginResult = NaverLoginResult(
+    status: NaverLoginStatus.loggedIn,
+    account: const NaverAccountResult(
+      id: 'naver-id-123',
+      name: '홍길동',
+      email: 'hong@naver.com',
+      nickname: '향수러버',
+    ),
+  );
+  NaverToken tokenResult = const NaverToken(
+    accessToken: 'naver-platform-access-token',
+    refreshToken: 'naver-platform-refresh-token',
+    expiresAt: '2027-01-01T00:00:00Z',
+    tokenType: 'bearer',
+  );
+  Object? logoutError;
+
+  @override
+  Future<NaverLoginResult> logIn() async {
+    calls.add('naverPlatform.logIn');
+    return loginResult;
+  }
+
+  @override
+  Future<NaverLoginResult> logOut() async {
+    calls.add('naverPlatform.logOut');
+    if (logoutError != null) throw logoutError!;
+    return NaverLoginResult(status: NaverLoginStatus.loggedOut);
+  }
+
+  @override
+  Future<NaverLoginResult> logOutAndDeleteToken() async {
+    calls.add('naverPlatform.logOutAndDeleteToken');
+    return NaverLoginResult(status: NaverLoginStatus.loggedOut);
+  }
+
+  @override
+  Future<NaverAccountResult> getCurrentAccount() async {
+    calls.add('naverPlatform.getCurrentAccount');
+    return const NaverAccountResult();
+  }
+
+  @override
+  Future<NaverToken> getCurrentAccessToken() async {
+    calls.add('naverPlatform.getCurrentAccessToken');
+    return tokenResult;
+  }
+
+  @override
+  Future<NaverToken> refreshAccessTokenWithRefreshToken() async {
+    calls.add('naverPlatform.refreshAccessToken');
+    return tokenResult;
   }
 }
 

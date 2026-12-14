@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.io.InputStreamReader
 import java.util.Properties
 
 plugins {
@@ -36,6 +37,26 @@ if (storeBuild) {
     require(!keystoreProperties.getProperty("keyAlias").equals("androiddebugkey", true))
 }
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        InputStreamReader(FileInputStream(file), Charsets.UTF_8).use { load(it) }
+    }
+}
+fun escapeAndroidResValue(raw: String): String {
+    val escaped = raw
+        .replace("\\", "\\\\")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "\\\"")
+        .replace("'", "\\'")
+    return if (escaped.startsWith("@") || escaped.startsWith("?")) "\\$escaped" else escaped
+}
+val naverClientSecret = escapeAndroidResValue(
+    localProperties.getProperty("naver.clientSecret")?.trim().orEmpty(),
+)
+
 android {
     namespace = "com.aromemo.app"
     compileSdk = flutter.compileSdkVersion
@@ -44,6 +65,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     defaultConfig {
@@ -61,6 +86,11 @@ android {
         versionName = flutter.versionName
         // 카카오 네이티브 앱 키(공개 값). lib/core/auth/provider_keys.dart와 같은 값을 씁니다.
         manifestPlaceholders["kakaoNativeAppKey"] = "738a0dbccf19985a2752fd9868964992"
+        // 네이버 로그인 설정. Client ID(공개 값)는 lib/core/auth/provider_keys.dart와 같고,
+        // Client Secret은 저장소 밖 android/local.properties(naver.clientSecret)에서만 읽습니다.
+        resValue("string", "naver_client_id", "Y7SdyT0Bv06LOIp3qCAq")
+        resValue("string", "naver_client_secret", naverClientSecret)
+        resValue("string", "naver_client_name", "Aromemo")
 
         if (arm64TestApk) {
             ndk {

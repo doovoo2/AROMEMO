@@ -35,7 +35,7 @@
       <h1 class="page-title">개인정보처리방침</h1>
       <div class="meta-row">
         <span>서비스: Aromemo: My Fragrance Diary</span>
-        <span>시행일: 2026년 12월 14일</span>
+        <span>시행일: 2026년 12월 15일</span>
       </div>
 
       <div class="callout">
@@ -84,6 +84,7 @@
                 <ul>
                   <li><strong>Google 로그인</strong>: Firebase Authentication(Google LLC)의 기본 동작에 따라 이메일 주소, 이름, 프로필 사진 URL 및 계정 고유 식별자(UID)가 Firebase 계정 기록에 저장됩니다. 앱 자체는 이름·이메일을 별도로 저장하거나 화면에 표시하지 않습니다.</li>
                   <li><strong>카카오 로그인</strong>: 회원 식별자만 처리합니다(이름·이메일·프로필 사진 등 추가 동의 항목을 요청하지 않습니다).</li>
+                  <li><strong>네이버 로그인</strong>: 회원 식별자만 처리합니다(이름·이메일·별명 등 추가 정보를 요청·저장하지 않습니다).</li>
                   <li><strong>LINE 로그인</strong>: 회원 식별자만 처리합니다(이름·이메일 등 추가 정보를 요청하지 않습니다).</li>
                 </ul>
               </dd>
@@ -96,15 +97,15 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">소셜 로그인 토큰 검증(카카오·LINE 로그인 시)</p>
+          <p class="info-box-title">소셜 로그인 토큰 검증(카카오·네이버·LINE 로그인 시)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>처리 목적</dt>
-              <dd>카카오·LINE 로그인 토큰의 진위 확인, Firebase 인증 토큰 발급 및 계정 삭제 시 소셜 연동 해제</dd>
+              <dd>카카오·네이버·LINE 로그인 토큰의 진위 확인, Firebase 인증 토큰 발급 및 계정 삭제 시 소셜 연동 해제(네이버 토큰 폐기 포함)</dd>
             </div>
             <div class="kv-item">
               <dt>처리 항목</dt>
-              <dd>카카오 액세스 토큰, LINE ID 토큰(계정 삭제 시 LINE 액세스 토큰)</dd>
+              <dd>카카오 액세스 토큰, 네이버 접근 토큰, LINE ID 토큰(계정 삭제 시 LINE 액세스 토큰)</dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
@@ -164,7 +165,7 @@
       <section class="doc-section" id="third-party">
         <h2>3. 개인정보의 제3자 제공 및 판매</h2>
         <p>운영자는 이용자의 개인정보를 제3자에게 제공하거나 판매하지 않습니다.</p>
-        <p>다만, 이용자가 카카오 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 토큰 확인 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 또한 날씨 추천에 대략적 위치 권한을 허용한 경우 이용자 기기에서 Open-Meteo로 직접 날씨 요청을 보냅니다.</p>
+        <p>다만, 이용자가 카카오, 네이버 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하거나 계정 삭제 시 연동을 해제(토큰 폐기)하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>네이버 주식회사</strong>(대한민국, <a href="https://policy.naver.com/policy/privacy.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy.html</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 또한 날씨 추천에 대략적 위치 권한을 허용한 경우 이용자 기기에서 Open-Meteo로 직접 날씨 요청을 보냅니다.</p>
       </section>
 
       <section class="doc-section" id="entrustment">
@@ -190,7 +191,7 @@
 
       <section class="doc-section" id="cross-border">
         <h2>5. 개인정보의 국외 이전</h2>
-        <p>운영자는 개인정보 보호법 제28조의8에 따라 국외로 이전되는 개인정보의 세부 사항을 아래와 같이 안내합니다. 주식회사 카카오(대한민국)는 국내 법인이므로 국외 이전에 해당하지 않습니다.</p>
+        <p>운영자는 개인정보 보호법 제28조의8에 따라 국외로 이전되는 개인정보의 세부 사항을 아래와 같이 안내합니다. 주식회사 카카오(대한민국)와 네이버 주식회사(대한민국)는 국내 법인이므로 국외 이전에 해당하지 않습니다.</p>
 
         <div class="info-box">
           <p class="info-box-title">5-1. Google LLC (Firebase / Google Cloud)</p>
@@ -310,7 +311,7 @@
       <section class="doc-section" id="destruction">
         <h2>6. 개인정보의 파기 절차 및 방법</h2>
         <ul>
-          <li><strong>계정 삭제 시 즉시 파기</strong>: 이용자가 앱에서 계정을 삭제하거나 이메일 요청으로 삭제가 완료되면 Firebase Authentication 계정 기록을 운영 시스템에서 즉시 삭제하고(Google의 백업 시스템에서는 Google의 데이터 삭제 정책에 따라 일정 기간 안에 완전히 삭제됩니다), 카카오 연결 끊기·LINE 권한 해제·Google 연결 끊기를 함께 수행합니다.</li>
+          <li><strong>계정 삭제 시 즉시 파기</strong>: 이용자가 앱에서 계정을 삭제하거나 이메일 요청으로 삭제가 완료되면 Firebase Authentication 계정 기록을 운영 시스템에서 즉시 삭제하고(Google의 백업 시스템에서는 Google의 데이터 삭제 정책에 따라 일정 기간 안에 완전히 삭제됩니다), 카카오 연결 끊기·네이버 연동 해제(토큰 폐기)·LINE 권한 해제·Google 연결 끊기를 함께 수행합니다.</li>
           <li><strong>기기 저장 데이터</strong>: 일기·사진·컬렉션·아바타·설정은 기기에만 저장되므로 계정 삭제 시 함께 삭제되지 않습니다. 이용자가 앱 내에서 개별 삭제하거나 앱을 삭제하여 직접 파기할 수 있습니다.</li>
           <li><strong>소셜 토큰 및 로그</strong>: 소셜 로그인 토큰은 검증 직후 폐기하며 저장하지 않습니다. 서버 접속 기록(약 30일)과 선택적 오류 보고(최대 90일)는 각 보관 기간이 지나면 자동 삭제됩니다.</li>
           <li><strong>파기 방법</strong>: 전자적 파일 형태의 정보는 복구할 수 없는 기술적 방법으로 삭제합니다.</li>
@@ -331,7 +332,7 @@
         <ul>
           <li><strong>전송 구간 암호화</strong>: 앱, 서버 및 외부 API 간 모든 통신은 HTTPS(TLS)로 암호화합니다.</li>
           <li><strong>기기 저장 데이터 암호화</strong>: 기기 내 민감 설정(PRO 이용 상태 정보 등)은 기기 수준의 암호화 저장소를 사용하여 보호합니다.</li>
-          <li><strong>최소 수집 및 비식별 처리</strong>: 카카오·LINE 로그인 시 회원 식별자만 처리하며 이름·이메일을 요청하지 않습니다. 오류 보고에는 일기 내용·사진 경로·사용자 ID·위치정보를 넣지 않으며, 서버 로그에 인증 토큰과 사용자 ID를 남기지 않습니다.</li>
+          <li><strong>최소 수집 및 비식별 처리</strong>: 카카오·네이버·LINE 로그인 시 회원 식별자만 처리하며 이름·이메일을 요청하지 않습니다. 오류 보고에는 일기 내용·사진 경로·사용자 ID·위치정보를 넣지 않으며, 서버 로그에 인증 토큰과 사용자 ID를 남기지 않습니다.</li>
         </ul>
       </section>
 
@@ -375,7 +376,7 @@
       <section class="doc-section" id="changes">
         <h2>13. 개인정보처리방침의 변경 및 시행일</h2>
         <p>법령·정책 또는 앱 기능의 변경으로 이 개인정보처리방침을 수정하는 경우, 변경 내용과 시행일을 이 페이지에 게시하여 안내합니다.</p>
-        <p><strong>시행일:</strong> 2026년 12월 14일</p>
+        <p><strong>시행일:</strong> 2026년 12월 15일</p>
       </section>
     </main>
 

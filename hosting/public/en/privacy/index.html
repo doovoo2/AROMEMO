@@ -35,7 +35,7 @@
       <h1 class="page-title">Privacy Policy</h1>
       <div class="meta-row">
         <span>App: Aromemo: My Fragrance Diary</span>
-        <span>Effective Date: December 14, 2026</span>
+        <span>Effective Date: December 15, 2026</span>
       </div>
 
       <div class="callout">
@@ -84,6 +84,7 @@
                 <ul>
                   <li><strong>Google Sign-In</strong>: By default, Firebase Authentication (Google LLC) stores your email address, display name, profile photo URL, and unique account identifier (UID) in the Firebase account record. The App itself does not store or display your name or email.</li>
                   <li><strong>Kakao Login</strong>: Processes only your Kakao user identifier (the App does not request your name, email, or profile photo).</li>
+                  <li><strong>Naver Login</strong>: Processes only your Naver user identifier (the App does not request or store your name, email, or nickname).</li>
                   <li><strong>LINE Login</strong>: Processes only your LINE user identifier (the App does not request your name or email).</li>
                 </ul>
               </dd>
@@ -96,15 +97,15 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">Social Login Token Verification (Kakao and LINE Only)</p>
+          <p class="info-box-title">Social Login Token Verification (Kakao, Naver, and LINE Only)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Purpose</dt>
-              <dd>Verifying Kakao or LINE login tokens, issuing Firebase custom authentication tokens, and unlinking/revoking access upon account deletion.</dd>
+              <dd>Verifying Kakao, Naver, or LINE login tokens, issuing Firebase custom authentication tokens, and unlinking/revoking tokens upon account deletion.</dd>
             </div>
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Kakao access token or LINE ID token (and LINE access token during account deletion).</dd>
+              <dd>Kakao access token, Naver access token, or LINE ID token (and LINE access token during account deletion).</dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
@@ -181,7 +182,7 @@
             </div>
           </dl>
         </div>
-        <p>When you choose Kakao or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>) or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward.</p>
+        <p>When you choose Kakao, Naver, or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>NAVER Corp.</strong> (Republic of Korea, <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>), or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward.</p>
       </section>
 
       <section class="doc-section" id="transfers">
@@ -247,7 +248,25 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-4. OpenMeteo GmbH / Open-Meteo (Switzerland) &mdash; Only If Location Permission Is Granted</p>
+          <p class="info-box-title">4-4. NAVER Corp. (Republic of Korea) &mdash; Naver Login Only</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>Republic of Korea &middot; <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data, Purpose &amp; Retention</dt>
+              <dd>Naver access token sent over HTTPS/TLS from Cloud Functions to verify login or revoke the token upon account deletion; discarded immediately by the Operator without storage.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>Do not use Naver Login (use guest mode or another provider) or delete your account in Settings.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">4-5. OpenMeteo GmbH / Open-Meteo (Switzerland) &mdash; Only If Location Permission Is Granted</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Country &amp; Contact</dt>
@@ -268,7 +287,7 @@
       <section class="doc-section" id="deletion">
         <h2>5. Data Deletion Procedures</h2>
         <ul>
-          <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, LINE authorization revocation, or Google disconnect) is removed.</li>
+          <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, Naver token revocation, LINE authorization revocation, or Google disconnect) is removed.</li>
           <li><strong>On-Device Records</strong>: Deleting your account does not erase diary entries, photos, collections, avatar data, or settings stored on your device. Remove them by deleting items in the App or uninstalling the App.</li>
           <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (up to 90 days) expire automatically.</li>
         </ul>
@@ -288,7 +307,7 @@
         <ul>
           <li><strong>Encryption in Transit</strong>: All communication between the App, server functions, and external APIs uses HTTPS/TLS encryption.</li>
           <li><strong>On-Device Encryption</strong>: Sensitive local data on the device (such as PRO entitlement state) is protected using device-level encrypted storage.</li>
-          <li><strong>Data Minimization</strong>: Kakao and LINE sign-in process only a user identifier without requesting names or emails. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens and user IDs are never written to server logs.</li>
+          <li><strong>Data Minimization</strong>: Kakao, Naver, and LINE sign-in process only a user identifier without requesting names or emails. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens and user IDs are never written to server logs.</li>
         </ul>
       </section>
 
@@ -321,7 +340,7 @@
       <section class="doc-section" id="changes">
         <h2>11. Changes and Effective Date</h2>
         <p>If this Privacy Policy is updated due to legal, policy, or App changes, the updated policy and effective date will be posted on this page.</p>
-        <p><strong>Effective Date:</strong> December 14, 2026</p>
+        <p><strong>Effective Date:</strong> December 15, 2026</p>
       </section>
     </main>
 

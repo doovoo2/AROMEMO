@@ -34,25 +34,39 @@ function validNonce(value: unknown): value is string {
   return typeof value === "string" && /^[!-~]{1,256}$/.test(value);
 }
 
-export function loginInput(data: unknown) {
+export function validNaverId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9+/_=-]{1,64}$/.test(value);
+}
+
+export type LoginRequest =
+  | { readonly provider: "kakao"; readonly token: string }
+  | { readonly provider: "naver"; readonly token: string }
+  | { readonly provider: "line"; readonly token: string; readonly nonce: string };
+
+export function loginInput(data: unknown): LoginRequest {
   if (!isObject(data)) invalid();
   const { provider, token, nonce } = data;
-  if (provider === "naver") {
-    throw new HttpsError("unimplemented", "Provider not supported.");
-  }
-  if (provider !== "kakao" && provider !== "line") invalid();
-  if (Object.keys(data).some((key) => !["provider", "token", "nonce"].includes(key))) invalid();
+  if (provider !== "kakao" && provider !== "naver" && provider !== "line") invalid();
+  const allowedKeys = provider === "line" ? ["provider", "token", "nonce"] : ["provider", "token"];
+  if (Object.keys(data).some((key) => !allowedKeys.includes(key))) invalid();
   if (!validOpaqueToken(token)) invalid();
-  if (nonce !== undefined && !validNonce(nonce)) invalid();
   if (provider === "line") {
-    if (!nonce || !validJwt(token)) invalid();
-    return { provider, token, nonce } as const;
+    if (!validNonce(nonce)) invalid();
+    if (!validJwt(token)) invalid();
+    return { provider, token, nonce };
   }
-  return { provider, token } as const;
+  if (provider === "naver") {
+    return { provider, token };
+  }
+  return { provider, token };
 }
 
 export function deleteSocialInput(data: unknown, expected: "kakao"): {
   readonly provider: "kakao";
+  readonly token: string;
+};
+export function deleteSocialInput(data: unknown, expected: "naver"): {
+  readonly provider: "naver";
   readonly token: string;
 };
 export function deleteSocialInput(data: unknown, expected: "line"): {
@@ -61,14 +75,14 @@ export function deleteSocialInput(data: unknown, expected: "line"): {
   readonly nonce: string;
   readonly accessToken: string;
 };
-export function deleteSocialInput(data: unknown, expected: "kakao" | "line") {
+export function deleteSocialInput(data: unknown, expected: "kakao" | "naver" | "line") {
   if (!isObject(data) || data.provider !== expected) invalid();
   const keys = Object.keys(data);
-  if (expected === "kakao") {
+  if (expected === "kakao" || expected === "naver") {
     if (keys.length !== 2 || !Object.hasOwn(data, "token") || !validOpaqueToken(data.token)) {
       invalid();
     }
-    return { provider: "kakao", token: data.token } as const;
+    return { provider: expected, token: data.token } as const;
   }
   if (
     keys.length !== 4 ||
@@ -93,7 +107,8 @@ export function deleteSocialInput(data: unknown, expected: "kakao" | "line") {
 async function providerRequest(
   url: string,
   init: RequestInit,
-  operation: "verify" | "unlink" | "deauthorize",
+  operation: "verify" | "unlink" | "deauthorize" | "revoke",
+  rejectStatuses: readonly number[] = [400, 401, 403],
 ) {
   const signal = AbortSignal.timeout(5000);
   const verifying = operation === "verify";
@@ -102,12 +117,19 @@ async function providerRequest(
   try {
     const response = await fetch(url, { ...init, signal, redirect: "error" });
     status = response.status;
-    if (operation === "deauthorize" && status === 204) {
+    if (
+      (operation === "deauthorize" && status === 204) ||
+      (operation === "revoke" && status === 200)
+    ) {
       await response.body?.cancel();
       return { status, body: {} as Fields };
     }
-    // 인증 실패 응답의 본문은 읽지 않는다. 연결 해제는 400일 때 오류 코드·메시지가 필요하다.
-    if ((operation !== "deauthorize" && status === 200) || (!verifying && status === 400)) {
+    // 인증·폐기 실패 응답의 본문은 읽지 않는다.
+    // 카카오 unlink와 LINE deauthorize는 400일 때 이미 해제된 상태 판별용 오류 코드·메시지가 필요하다.
+    if (
+      ((operation === "verify" || operation === "unlink") && status === 200) ||
+      ((operation === "unlink" || operation === "deauthorize") && status === 400)
+    ) {
       body = await response.json();
     } else {
       await response.body?.cancel();
@@ -118,7 +140,7 @@ async function providerRequest(
     }
     unavailable();
   }
-  if (verifying && [400, 401, 403].includes(status)) rejected();
+  if (verifying && rejectStatuses.includes(status)) rejected();
   if (!isObject(body)) unavailable();
   return { status, body };
 }
@@ -147,6 +169,44 @@ export async function verifyLine(token: string, nonce: string, channelId: string
   if (!positiveInteger(exp) || exp <= Date.now() / 1000) rejected();
   if (typeof sub !== "string" || !/^U[0-9a-f]{32}$/.test(sub)) rejected();
   return "line:" + sub;
+}
+
+export async function verifyNaver(token: string): Promise<string> {
+  const { body } = await providerRequest(
+    "https://openapi.naver.com/v1/nid/me",
+    {
+      method: "GET",
+      headers: { Authorization: "Bearer " + token },
+    },
+    "verify",
+    [401, 403],
+  );
+  if (body.resultcode !== "00" || !isObject(body.response)) rejected();
+  const { id } = body.response;
+  if (!validNaverId(id)) rejected();
+  return "naver:" + id;
+}
+
+export async function revokeNaver(
+  token: string,
+  clientId: string,
+  clientSecret: string,
+): Promise<void> {
+  if (!clientId.trim() || !clientSecret.trim()) unavailable();
+  const { status } = await providerRequest(
+    "https://nid.naver.com/oauth2.0/revoke",
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        token,
+        token_type_hint: "access_token",
+      }),
+    },
+    "revoke",
+  );
+  if (status !== 200) unavailable();
 }
 
 export async function unlinkKakao(memberId: string, adminKey: string): Promise<void> {
