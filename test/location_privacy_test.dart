@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 위치 좌표가 운영자 서버로 가지 않게 지키는 테스트.
+/// 위치 좌표가 운영자 서버로 가지 않고, 날씨 API 키·주소가 로그·충돌 보고로 새지 않게 지키는 테스트.
 ///
 /// 개인위치정보를 단말기에서만 쓰고 운영자 시스템으로 보내지 않으면 위치기반서비스사업 신고 대상이
 /// 아닙니다. 좌표를 읽는 곳과 보내는 곳이 늘어나면 이 테스트가 먼저 알려 줍니다.
@@ -13,32 +13,29 @@ void main() {
         f.path.replaceAll('\\', '/'): f.readAsStringSync(),
   };
 
-  test('기기 위치를 읽는 코드는 날씨 조회 파일 두 곳뿐이다', () {
+  test('기기 위치를 읽는 코드는 기기 날씨 조회 파일 하나뿐이다', () {
     final readers = [
       for (final e in sources.entries)
         if (e.value.contains('getCoarseLocation') || e.value.contains("'geolocation'")) e.key,
     ];
-    expect(
-      readers,
-      unorderedEquals(['lib/data/weather_fetcher_stub.dart', 'lib/data/weather_fetcher_web.dart']),
-    );
+    expect(readers, ['lib/data/weather_fetcher_stub.dart']);
   });
 
-  test('앱(기기)과 웹에서 좌표를 받는 외부 주소는 날씨 API 하나뿐이다', () {
+  test('기기에서 좌표를 받는 외부 주소는 OpenWeather 하나뿐이고 웹은 날씨를 호출하지 않는다', () {
     final app = sources['lib/data/weather_fetcher_stub.dart']!;
     final hosts = RegExp(r"Uri\.https\(\s*'([^']+)'").allMatches(app).map((m) => m[1]).toSet();
-    expect(hosts, {'api.open-meteo.com'});
+    expect(hosts, {'api.openweathermap.org'});
     expect(app, isNot(contains('http://')));
     // 좌표는 약 1km 단위로 줄여서 보냅니다.
-    expect(app, contains("'latitude': lat.toStringAsFixed(2)"));
-    expect(app, contains("'longitude': lon.toStringAsFixed(2)"));
+    expect(app, contains("'lat': lat.toStringAsFixed(2)"));
+    expect(app, contains("'lon': lon.toStringAsFixed(2)"));
 
     final web = sources['lib/data/weather_fetcher_web.dart']!;
-    final webHosts = RegExp(r'https://([A-Za-z0-9.-]+)').allMatches(web).map((m) => m[1]).toSet();
-    expect(webHosts, {'api.open-meteo.com'});
+    expect(web, isNot(contains('https://')));
     expect(web, isNot(contains('http://')));
-    expect(web, contains('latitude=\${lat.toStringAsFixed(2)}'));
-    expect(web, contains('longitude=\${lon.toStringAsFixed(2)}'));
+    expect(web, isNot(contains('geolocation')));
+    expect(web, isNot(contains('fetch(')));
+    expect(web, isNot(contains('_jsFetch')));
   });
 
   test('날씨 조회 파일 밖에서는 위도·경도를 어디로도 보내지 않는다', () {
@@ -50,6 +47,28 @@ void main() {
       if (RegExp(r"'(latitude|longitude|lat|lon|lng)'\s*:").hasMatch(e.value)) offenders.add(e.key);
     }
     expect(offenders, isEmpty, reason: '좌표를 요청에 담는 코드가 새로 생겼습니다');
+    expect(sources.containsKey('lib/core/remote_settings.dart'), isTrue);
+  });
+
+  test('날씨 조회 파일과 Remote Config 파일은 키·주소를 로그나 충돌 보고로 남기지 않는다', () {
+    const guarded = [
+      'lib/data/weather_fetcher_stub.dart',
+      'lib/data/weather_fetcher_web.dart',
+      'lib/core/remote_settings.dart',
+    ];
+    final logCall = RegExp(r'\blog\(');
+    for (final path in guarded) {
+      final code = sources[path]!;
+      expect(code, isNot(contains('print(')), reason: '$path 에 print( 호출이 있습니다');
+      expect(code, isNot(contains('debugPrint(')), reason: '$path 에 debugPrint( 호출이 있습니다');
+      expect(logCall.hasMatch(code), isFalse, reason: '$path 에 log( 호출이 있습니다');
+      expect(code, isNot(contains('recordError')), reason: '$path 에 recordError 가 있습니다');
+      expect(
+        code,
+        isNot(contains('FirebaseCrashlytics')),
+        reason: '$path 에 FirebaseCrashlytics 가 있습니다',
+      );
+    }
   });
 
   test('운영자 서버용 코드에는 좌표도, 보내는 코드도 없다', () {

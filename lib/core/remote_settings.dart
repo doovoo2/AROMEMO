@@ -1,0 +1,83 @@
+import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'firebase_startup.dart';
+
+/// OpenWeather API 키 공급자.
+///
+/// 운영 환경에서는 Firebase Remote Config에서 읽고, 테스트에서는 가짜 구현으로 교체합니다.
+abstract interface class WeatherKeySource {
+  Future<String?> openWeatherKey();
+}
+
+/// Firebase Remote Config에서 OpenWeather API 키(`openweather_api_key`)를 앱 실행당 한 번 읽습니다.
+///
+/// 위치 좌표나 개인정보는 다루지 않으며, 키·예외 내용을 남기지 않습니다.
+class FirebaseWeatherKeySource implements WeatherKeySource {
+  FirebaseWeatherKeySource({
+    Future<FirebaseRemoteConfig> Function()? connect,
+    bool Function()? isSupported,
+  }) : _connect = connect ?? _defaultConnect,
+       _isSupported = isSupported ?? _defaultSupported;
+
+  static const openWeatherApiKeyParam = 'openweather_api_key';
+
+  static final _keyPattern = RegExp(r'^[A-Za-z0-9]{16,64}$');
+
+  static bool _defaultSupported() => supportsNativeFirebase;
+
+  static Future<FirebaseRemoteConfig> _defaultConnect() async {
+    await firebaseApp;
+    return FirebaseRemoteConfig.instance;
+  }
+
+  /// 앞뒤 공백을 제거한 뒤 허용된 OpenWeather 키 형식(`^[A-Za-z0-9]{16,64}$`)일 때만 반환합니다.
+  static String? normalizeKey(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || !_keyPattern.hasMatch(trimmed)) return null;
+    return trimmed;
+  }
+
+  final Future<FirebaseRemoteConfig> Function() _connect;
+  final bool Function() _isSupported;
+  Future<String?>? _cached;
+
+  @override
+  Future<String?> openWeatherKey() => _cached ??= _load();
+
+  Future<String?> _load() async {
+    if (!_isSupported()) return null;
+    try {
+      final rc = await _connect();
+      await rc.ensureInitialized();
+      await rc.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(seconds: 5),
+          minimumFetchInterval: const Duration(hours: 1),
+        ),
+      );
+      await rc.setDefaults(const {openWeatherApiKeyParam: ''});
+      try {
+        await rc.fetchAndActivate();
+      } catch (_) {
+        // 오프라인·시간 초과여도 이전에 활성화된 값 또는 기본값('')을 그대로 읽습니다.
+      }
+      return normalizeKey(rc.getString(openWeatherApiKeyParam));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// OpenWeather API 키 공급자(테스트에서 override).
+final weatherKeySourceProvider = Provider<WeatherKeySource>((ref) => FirebaseWeatherKeySource());
+
+/// 앱 실행당 한 번만 OpenWeather API 키를 조회·검증해 재사용합니다.
+final openWeatherApiKeyProvider = FutureProvider<String?>((ref) async {
+  try {
+    final raw = await ref.read(weatherKeySourceProvider).openWeatherKey();
+    return FirebaseWeatherKeySource.normalizeKey(raw);
+  } catch (_) {
+    return null;
+  }
+});

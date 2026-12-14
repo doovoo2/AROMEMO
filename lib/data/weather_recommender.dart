@@ -1,7 +1,7 @@
 import '../core/i18n.dart';
 import 'models.dart';
 
-/// 날씨 상태(Open-Meteo WMO weather_code 기반).
+/// 날씨 상태(OpenWeather weather condition ID 기반).
 enum WeatherKind {
   clear('맑음', 'Clear', '☀️'),
   partlyCloudy('구름 조금', 'Partly cloudy', '⛅'),
@@ -17,15 +17,16 @@ enum WeatherKind {
   String get label => tr(labelKo, labelEn);
   final String emoji;
 
-  static WeatherKind fromWmoCode(int code) {
-    if (code == 0 || code == 1) return WeatherKind.clear;
-    if (code == 2) return WeatherKind.partlyCloudy;
-    if (code == 3) return WeatherKind.cloudy;
-    if (code == 45 || code == 48) return WeatherKind.fog;
-    if (code >= 71 && code <= 77 || code == 85 || code == 86) return WeatherKind.snow;
-    if (code >= 95) return WeatherKind.storm;
-    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return WeatherKind.rain;
-    return WeatherKind.partlyCloudy;
+  static WeatherKind? fromOpenWeatherId(int id) {
+    if (id >= 200 && id <= 299) return WeatherKind.storm;
+    if ((id >= 300 && id <= 399) || (id >= 500 && id <= 599)) return WeatherKind.rain;
+    if (id >= 600 && id <= 699) return WeatherKind.snow;
+    if (id == 771 || id == 781) return WeatherKind.storm;
+    if (id >= 700 && id <= 799) return WeatherKind.fog;
+    if (id == 800) return WeatherKind.clear;
+    if (id == 801 || id == 802) return WeatherKind.partlyCloudy;
+    if (id == 803 || id == 804) return WeatherKind.cloudy;
+    return null;
   }
 
   /// 기록에 저장된 이름([SprayLog.weatherKind])을 읽습니다. 저장된 날씨가 없으면 null.
@@ -75,39 +76,50 @@ class WeatherSnapshot {
     fetchedAt: fetchedAt,
   );
 
-  /// 일부 값이 빠진 응답을 임의의 기온·맑음으로 채워 기록하지 않습니다.
-  static WeatherSnapshot? fromCurrent(
-    Map<String, dynamic> current, {
+  /// OpenWeather `/data/2.5/weather`(`units=metric`) 응답을 변환합니다.
+  /// 일부 값이 빠지거나 범위·형식이 어긋난 응답은 임의의 기온·맑음으로 채워 기록하지 않습니다.
+  static WeatherSnapshot? fromOpenWeather(
+    Map<String, dynamic> json, {
     required String locationName,
     required bool isLiveLocation,
     required DateTime fetchedAt,
   }) {
-    final temp = current['temperature_2m'];
-    final humidity = current['relative_humidity_2m'];
-    final wind = current['wind_speed_10m'];
-    final code = current['weather_code'];
+    final main = json['main'];
+    final wind = json['wind'];
+    final weatherList = json['weather'];
+    if (main is! Map || wind is! Map || weatherList is! List || weatherList.isEmpty) {
+      return null;
+    }
+    final firstWeather = weatherList.first;
+    if (firstWeather is! Map) return null;
+
+    final temp = main['temp'];
+    final humidity = main['humidity'];
+    final windSpeed = wind['speed'];
+    final conditionId = firstWeather['id'];
     if (temp is! num ||
         !temp.isFinite ||
         humidity is! num ||
         !humidity.isFinite ||
         humidity < 0 ||
         humidity > 100 ||
-        wind is! num ||
-        !wind.isFinite ||
-        wind < 0 ||
-        code is! num ||
-        !code.isFinite ||
-        code < 0 ||
-        code > 99 ||
-        code != code.toInt()) {
+        windSpeed is! num ||
+        !windSpeed.isFinite ||
+        windSpeed < 0 ||
+        conditionId is! num ||
+        !conditionId.isFinite ||
+        conditionId != conditionId.toInt()) {
       return null;
     }
+    final kind = WeatherKind.fromOpenWeatherId(conditionId.toInt());
+    if (kind == null) return null;
+
     return WeatherSnapshot(
       locationName: locationName,
       tempC: temp.toDouble(),
       humidity: humidity.round(),
-      windKmh: wind.toDouble(),
-      kind: WeatherKind.fromWmoCode(code.toInt()),
+      windKmh: windSpeed.toDouble() * 3.6,
+      kind: kind,
       isLiveLocation: isLiveLocation,
       fetchedAt: fetchedAt,
     );

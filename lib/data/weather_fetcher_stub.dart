@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../core/i18n.dart';
+import '../core/remote_settings.dart';
 import 'weather_cities.dart';
 import 'weather_recommender.dart';
 
@@ -20,20 +21,25 @@ Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
   return utf8.decode(chunks);
 }
 
-/// 모바일/데스크톱(IO)용 실시간 위치(GPS) + Open-Meteo 날씨 조회.
+/// 모바일/데스크톱(IO)용 실시간 위치(GPS) + OpenWeather 날씨 조회.
 ///
-/// **위치 좌표는 기기에서 날씨 API(Open-Meteo)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
+/// **위치 좌표는 기기에서 날씨 API(OpenWeather)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
 /// 위치기반서비스사업 신고 대상에서 빠지는 구조(개인위치정보를 단말기에서만 활용)를 지키기 위한
 /// 규칙이며, `test/location_privacy_test.dart`가 지킵니다. 지역 이름은 외부 서비스가 아니라
 /// 기기 운영체제의 주소 변환 기능(Android `Geocoder`)으로 얻습니다.
+/// - [apiKey]가 없거나 형식이 맞지 않으면 위치를 읽지 않고 즉시 null을 반환합니다.
 /// - [manualCity]가 지정되면 해당 도시 좌표로 바로 조회합니다.
 /// - [manualCity]가 null이면 Android 네이티브 GPS(`ACCESS_COARSE_LOCATION`)를 조회하고,
 ///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다.
 /// - 오프라인·HTTP 오류·파싱 실패 시 null을 반환해 기존 날씨/선택 도시를 덮어쓰지 않습니다.
 Future<WeatherSnapshot?> fetchCurrentLocationWeather({
+  required String? apiKey,
   WeatherCity? manualCity,
   bool isEnglish = false,
 }) async {
+  final key = FirebaseWeatherKeySource.normalizeKey(apiKey);
+  if (key == null) return null;
+
   final now = DateTime.now();
   var lat = manualCity?.lat ?? WeatherCity.seoul.lat;
   var lon = manualCity?.lon ?? WeatherCity.seoul.lon;
@@ -59,22 +65,29 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   }
 
   // 개인정보 보호: 좌표를 소수 둘째 자리(약 1km)로 반올림해 전송
-  final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
-    'latitude': lat.toStringAsFixed(2),
-    'longitude': lon.toStringAsFixed(2),
-    'current': 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
-    'timezone': 'auto',
+  final uri = Uri.https('api.openweathermap.org', '/data/2.5/weather', {
+    'lat': lat.toStringAsFixed(2),
+    'lon': lon.toStringAsFixed(2),
+    'appid': key,
+    'units': 'metric',
   });
   try {
-    final body = await _getForecast(uri);
+    final body = await _getWeather(uri);
     if (body == null) return null;
-    final json = jsonDecode(body) as Map<String, dynamic>;
-    final cur = (json['current'] as Map?)?.cast<String, dynamic>();
-    if (cur == null) return null;
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) return null;
 
-    var locationName = manualCity != null
+    final fallbackName = manualCity != null
         ? tr(manualCity.nameKo, manualCity.nameEn)
         : (gotGps ? tr('내 위치', 'My location', '現在地') : tr('서울', 'Seoul', 'ソウル'));
+
+    final initial = WeatherSnapshot.fromOpenWeather(
+      decoded,
+      locationName: fallbackName,
+      isLiveLocation: gotGps,
+      fetchedAt: now,
+    );
+    if (initial == null) return null;
 
     if (gotGps) {
       // 좌표 → 시·구 이름은 기기 운영체제가 바꿉니다(외부 지명 서비스로 좌표를 보내지 않음).
@@ -86,24 +99,31 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
               'lang': L.current.name,
             })
             .timeout(const Duration(seconds: 4));
-        if (name != null && name.trim().isNotEmpty) locationName = name.trim();
+        if (name != null && name.trim().isNotEmpty) {
+          return WeatherSnapshot(
+            locationName: name.trim(),
+            tempC: initial.tempC,
+            humidity: initial.humidity,
+            windKmh: initial.windKmh,
+            kind: initial.kind,
+            isLiveLocation: initial.isLiveLocation,
+            cityId: initial.cityId,
+            isPlaceholder: initial.isPlaceholder,
+            fetchedAt: initial.fetchedAt,
+          );
+        }
       } catch (_) {}
     }
 
-    return WeatherSnapshot.fromCurrent(
-      cur,
-      locationName: locationName,
-      isLiveLocation: gotGps,
-      fetchedAt: now,
-    );
+    return initial;
   } catch (_) {
     return null;
   }
 }
 
 /// 날씨 응답 본문. 앱을 막 열었을 때나 전파가 약할 때 한 번 끊겼다고 포기하지 않도록,
-/// 연결 실패·시간 초과는 한 번 더 시도합니다(서버가 거절한 응답은 다시 묻지 않음).
-Future<String?> _getForecast(Uri uri) async {
+/// 연결 실패·시간 초과는 한 번 더 시도합니다(401·429 등 서버가 거절한 응답은 다시 묻지 않음).
+Future<String?> _getWeather(Uri uri) async {
   for (var attempt = 0; attempt < 2; attempt++) {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
@@ -113,7 +133,7 @@ Future<String?> _getForecast(Uri uri) async {
       if (res.statusCode != 200) return null;
       return await _readBoundedUtf8(res).timeout(const Duration(seconds: 8));
     } catch (_) {
-      // 다음 시도로 넘어갑니다.
+      // 다음 시도로 넘어갑니다. 키와 주소가 들어간 예외는 남기지 않습니다.
     } finally {
       client.close(force: true);
     }

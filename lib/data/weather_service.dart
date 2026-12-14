@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/i18n.dart';
+import '../core/remote_settings.dart';
 import '../state/providers.dart';
 import 'weather_cities.dart';
 import 'weather_fetcher_stub.dart'
@@ -123,7 +124,17 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     try {
       final city = ref.read(weatherCityProvider);
       final cityId = city?.id;
-      final next = await fetcher.fetchCurrentLocationWeather(manualCity: city, isEnglish: L.isEn);
+      final apiKey = await ref.read(openWeatherApiKeyProvider.future);
+      if (!ref.mounted || seq != _seq) return false;
+      if (apiKey == null) {
+        status.set(WeatherFetchStatus.failed);
+        return false;
+      }
+      final next = await fetcher.fetchCurrentLocationWeather(
+        apiKey: apiKey,
+        manualCity: city,
+        isEnglish: L.isEn,
+      );
       // 그사이 새 조회가 시작됐으면 그 결과를 따릅니다.
       if (!ref.mounted || seq != _seq) return false;
       if (next == null || ref.read(weatherCityProvider)?.id != cityId) {
