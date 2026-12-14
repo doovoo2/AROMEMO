@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../data/weather_service.dart';
+import '../../widgets/openweather_attribution.dart';
 import '../../widgets/weather_location_sheet.dart';
 
 /// 기록 화면의 날씨 줄: 이번 기록에 어떤 날씨가 함께 저장되는지 미리 보여 주고,
@@ -91,6 +92,8 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
               ),
           ],
         ),
+        const SizedBox(height: 2),
+        const OpenWeatherAttribution(),
       ],
     );
   }

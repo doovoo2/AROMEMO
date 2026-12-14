@@ -22,6 +22,7 @@ import '../../widgets/avatar_painter.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/large_title_header.dart';
 import '../../widgets/log_tile.dart';
+import '../../widgets/openweather_attribution.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
@@ -705,6 +706,8 @@ class _WeatherTop3Card extends StatelessWidget {
               ],
             ],
           ),
+          const SizedBox(height: 8),
+          const OpenWeatherAttribution(),
         ],
       ),
     );

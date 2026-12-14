@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 import '../data/weather_cities.dart';
 import '../data/weather_service.dart';
+import 'openweather_attribution.dart';
 
 /// GPS 자동 위치 조회 또는 국내·해외 주요 도시 선택 시트.
 Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
@@ -100,6 +101,8 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
                   runSpacing: 8,
                   children: [for (final c in globalCities) cityChip(c)],
                 ),
+                const SizedBox(height: 16),
+                const OpenWeatherAttribution(),
               ],
             ),
           ),
