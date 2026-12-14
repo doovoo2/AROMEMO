@@ -10,7 +10,10 @@ void main() {
   const publicRoot = 'hosting/public';
   const langs = ['ko', 'en', 'ja'];
   const docSlugs = ['privacy', 'terms', 'delete-account'];
-  const allowedPlaceholders = {'OPERATOR_NAME', 'OPERATOR_EMAIL', 'EFFECTIVE_DATE'};
+  // 운영자 정보(12-14 사용자 확정). 운영자 이름은 법적 표기라 영어·일본어 쪽에도 한글 그대로 씁니다.
+  const operatorName = '최윤석';
+  const operatorEmail = 'youni-4ever@hanmail.net';
+  const effectiveDates = {'ko': '2026년 12월 14일', 'en': 'December 14, 2026', 'ja': '2026年12月14日'};
 
   final expectedHtmlPaths = <String>[
     '$publicRoot/index.html',
@@ -49,9 +52,9 @@ void main() {
     }
   });
 
-  test('영어·일본어 쪽에는 한글 음절·자모가 없다(운영자 자리 표시 제외)', () {
+  test('영어·일본어 쪽에는 한글 음절·자모가 없다(운영자 이름 제외)', () {
     final hangul = RegExp(r'[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]');
-    final placeholderPattern = RegExp(r'\{\{(OPERATOR_NAME|OPERATOR_EMAIL|EFFECTIVE_DATE)\}\}');
+    final placeholderPattern = RegExp(operatorName);
     for (final lang in ['en', 'ja']) {
       final paths = [
         '$publicRoot/$lang/index.html',
@@ -148,19 +151,17 @@ void main() {
     }
   });
 
-  test('자리 표시는 정해진 3종만 존재하고 모든 문서 페이지에 유지된다', () {
-    final placeholder = RegExp(r'\{\{([^}]+)\}\}');
+  test('자리 표시가 남지 않고 모든 문서 페이지에 운영자 이름·이메일·시행일이 있다', () {
+    final placeholder = RegExp(r'\{\{[^}]*\}\}');
     for (final path in expectedHtmlPaths) {
       final text = File(path).readAsStringSync();
-      final found = placeholder.allMatches(text).map((m) => m[1]!).toSet();
-      expect(
-        found.difference(allowedPlaceholders),
-        isEmpty,
-        reason: '$path 에 허용되지 않은 자리 표시가 있습니다: ${found.difference(allowedPlaceholders)}',
-      );
-      // 9개 문서 페이지에는 3종 모두 포함되어야 함.
-      if (path.split('/').length == 5) {
-        expect(found, equals(allowedPlaceholders), reason: '$path 에 누락된 자리 표시가 있습니다');
+      expect(placeholder.hasMatch(text), isFalse, reason: '$path 에 채우지 않은 자리 표시가 있습니다');
+      // 9개 문서 페이지에는 운영자 이름·이메일·언어별 시행일이 모두 있어야 함.
+      final parts = path.split('/');
+      if (parts.length == 5) {
+        expect(text, contains(operatorName), reason: path);
+        expect(text, contains('mailto:$operatorEmail'), reason: path);
+        expect(text, contains(effectiveDates[parts[2]]!), reason: path);
       }
     }
   });
@@ -179,6 +180,7 @@ void main() {
         '만 14세 미만',
         '자동 수집 장치',
         '개인정보 보호책임자',
+        '권익침해에 대한 구제 방법',
         '변경 및 시행일',
       ],
       'ja': [
@@ -192,6 +194,7 @@ void main() {
         'Cookie・広告識別子について',
         '安全管理措置',
         '開示等の請求窓口',
+        '苦情・相談窓口',
         '変更および施行日',
       ],
       'en': [
