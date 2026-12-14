@@ -1,14 +1,16 @@
 ﻿# 출시 빌드 명령 하나로 고정합니다.
 #
 #   tool\build_release.ps1                 폰 테스트용 APK(최근 갤럭시·픽셀 = arm64)
+#   tool\build_release.ps1 -BillingTest    Test Store 전용 디버그 APK(난독화·심벌 없음)
 #   tool\build_release.ps1 -Copy D:\폴더    만든 APK를 그 폴더에 복사
 #   tool\build_release.ps1 -Store          Play 스토어에 올릴 AAB(업로드 키가 있어야 함)
 #
 # 코드 이름을 숨기고(--obfuscate) 크기를 줄입니다. 오류 보고를 다시 읽으려면 symbols\ 폴더가 꼭 필요하니
 # 스토어에 올린 버전의 폴더는 지우지 말고 따로 백업해 두세요(깃에는 올리지 않음).
-param([switch]$Store, [string]$Copy = '')
+param([switch]$Store, [string]$Copy = '', [switch]$BillingTest)
 
 $ErrorActionPreference = 'Stop'
+if ($BillingTest -and $Store) { throw 'BillingTest와 Store는 함께 쓸 수 없습니다.' }
 $root = Split-Path $PSScriptRoot -Parent
 $previousStoreBuild = $env:AROMEMO_STORE_BUILD
 $previousPassword = $env:AROMEMO_UPLOAD_PASSWORD
@@ -28,10 +30,23 @@ try {
         Write-Warning '커밋하지 않은 변경이 들어간 빌드입니다.'
         $commit = "$commit-dirty"
     }
+    $localProps = 'android\local.properties'
+    if ($BillingTest -or $Store) {
+        $property = if ($BillingTest) { 'revenuecat.testStoreKey' } else { 'revenuecat.playKey' }
+        $prefix = if ($BillingTest) { 'test_' } else { 'goog_' }
+        $pattern = '^\s*' + [regex]::Escape($property) + '\s*=\s*(\S*)\s*$'
+        $lines = @(Select-String -LiteralPath $localProps -Pattern $pattern -CaseSensitive -Encoding UTF8)
+        if ($lines.Count -ne 1) { throw "android\local.properties의 $property 설정을 확인하세요." }
+        $key = $lines[0].Matches[0].Groups[1].Value
+        if ($key -cnotmatch ('^' + $prefix + '[a-zA-Z0-9_-]+$')) {
+            throw "$property 값의 형식이 잘못되었습니다."
+        }
+        $define = "AROMEMO_RC_KEY=$key"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($define))
+    }
     if ($Store -and -not $hasKey) {
         throw '업로드 키(android\key.properties)가 없어 스토어용 빌드를 만들 수 없습니다.'
     }
-    $localProps = 'android\local.properties'
     $hasNaverSecret = (Test-Path -LiteralPath $localProps -PathType Leaf) -and
         (Select-String -Quiet -LiteralPath $localProps -Pattern '^\s*naver\.clientSecret\s*=\s*\S')
     if (-not $hasNaverSecret) {
@@ -51,12 +66,24 @@ try {
         if (-not $env:AROMEMO_UPLOAD_PASSWORD) { throw '비밀번호가 필요합니다.' }
     }
 
-    $kind = if ($Store) { 'store' } else { 'test' }
+    $kind = if ($Store) { 'store' } elseif ($BillingTest) { 'billingtest' } else { 'test' }
     $symbols = "symbols\$version-$commit-$kind-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
     $common = @('--release', '--obfuscate', "--split-debug-info=$symbols")
-    if ($Store) {
-        & $flutter build appbundle @common
-        $out = 'build\app\outputs\bundle\release\app-release.aab'
+    if ($Store -or $BillingTest) {
+        # Gradle 오류에 포함될 수 있는 원본 인자와 인코딩된 인자를 모두 가린다.
+        $redact = { "$_".Replace($key, '[redacted]').Replace($encoded, '[redacted]') }
+        try {
+            $ErrorActionPreference = 'Continue'
+            if ($BillingTest) {
+                & $flutter build apk --debug --target-platform android-arm64 "--dart-define=$define" --dart-define=AROMEMO_BILLING_TEST=true 2>&1 | ForEach-Object $redact
+                $out = 'build\app\outputs\flutter-apk\app-debug.apk'
+            } else {
+                & $flutter build appbundle @common "--dart-define=$define" 2>&1 | ForEach-Object $redact
+                $out = 'build\app\outputs\bundle\release\app-release.aab'
+            }
+        } finally {
+            $ErrorActionPreference = 'Stop'
+        }
     } else {
         & $flutter build apk @common --target-platform android-arm64 --dart-define=AROMEMO_TEST_REPORT=true
         $out = 'build\app\outputs\flutter-apk\app-release.apk'
@@ -68,7 +95,8 @@ try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $apk = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $out).Path)
         try {
-            foreach ($name in 'libapp.so', 'libflutter.so') {
+            $libraries = if ($BillingTest) { 'libflutter.so' } else { 'libapp.so', 'libflutter.so' }
+            foreach ($name in $libraries) {
                 $entry = $apk.GetEntry("lib/arm64-v8a/$name")
                 if (-not $entry -or $entry.CompressedLength -ge $entry.Length) {
                     throw "ARM64 라이브러리나 압축 설정을 확인하세요: $name"
@@ -81,16 +109,19 @@ try {
             $apk.Dispose()
         }
     }
-    Get-FileHash -LiteralPath $out -Algorithm SHA256 |
-        Select-Object -ExpandProperty Hash | Set-Content -LiteralPath (Join-Path $symbols 'SHA256.txt') -Encoding ascii
+    if (-not $BillingTest) {
+        Get-FileHash -LiteralPath $out -Algorithm SHA256 |
+            Select-Object -ExpandProperty Hash | Set-Content -LiteralPath (Join-Path $symbols 'SHA256.txt') -Encoding ascii
+    }
 
     $ext = [IO.Path]::GetExtension($out)
     $name = "Aromemo-$version-$commit-$kind$ext" -replace '\+', '_'
+    if ($BillingTest -and -not $Copy) { $Copy = Split-Path -Parent $out }
     if ($Copy) {
         $out = (Copy-Item $out (Join-Path $Copy $name) -PassThru).FullName
     }
     '{0}  ({1:N1} MB)' -f (Resolve-Path $out), ((Get-Item $out).Length / 1MB)
-    "오류 해독용 파일: $symbols"
+    if (-not $BillingTest) { "오류 해독용 파일: $symbols" }
 } finally {
     $env:AROMEMO_STORE_BUILD = $previousStoreBuild
     $env:AROMEMO_UPLOAD_PASSWORD = $previousPassword

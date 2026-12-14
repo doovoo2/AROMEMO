@@ -64,7 +64,8 @@ Future<void> main() async {
   // 실제 스토어 출시용 네이티브 릴리스 빌드에서는 사용자의 실제 기록이 섞이지 않도록 깨끗하게 시작합니다.
   // 기록 저장소: 기기는 SQLite + 사진 파일(예전 저장본은 처음 한 번 옮김), 웹은 예전 방식 그대로.
   final store = await openDiaryStore(prefs);
-  if (!kReleaseMode || kIsWeb) {
+  const billingTest = bool.fromEnvironment('AROMEMO_BILLING_TEST');
+  if (!billingTest && (!kReleaseMode || kIsWeb)) {
     await seedDiarySamplesOnce(prefs, store: store);
     await seedTwoMonthDiarySamplesOnce(prefs, store: store);
   }
