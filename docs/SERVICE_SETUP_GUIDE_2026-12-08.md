@@ -1,10 +1,11 @@
-# 서비스 가입 안내 (2026-12-08)
+# 서비스 가입 안내 (2026-12-08, 12-15 갱신)
 
 가입은 본인 인증·결제 수단·비밀번호가 필요해 직접 하셔야 합니다. 아래 순서대로 하고, 각 단계 끝의 **"저에게 넘길 것"**만 주시면 앱 연결은 제가 합니다.
 
 - 앱 이름: `Aromemo: My Fragrance Diary`
 - Android 패키지 이름 / iOS 번들 ID: **`com.aromemo.app`** (모든 콘솔에 똑같이 입력)
 - 콘솔 화면과 요금은 자주 바뀝니다. 메뉴 이름이 다르면 비슷한 이름을 찾으시고, 요금은 가입 화면의 공지를 기준으로 하세요.
+- **12-15 현재**: 0~4번은 끝났습니다(기록으로 남겨 둠). 다만 네이버 검수 요청(3번)과 LINE 채널 Published 전환(4번)은 비공개 테스트 전에 해야 합니다. 5번 X 로그인은 쓰지 않기로 했습니다. 남은 것은 6·7·8번입니다.
 - **비밀번호·비밀 키를 채팅에 붙여 넣지 마세요.** 파일은 아래에 적힌 위치에 직접 넣어 주시면 됩니다. 비밀 값이 든 파일은 깃에 올리지 않게 제가 막아 둡니다.
 
 ## 0. 업로드 키 보관 (12월 13일 갱신)
@@ -53,7 +54,9 @@
 
 - **저에게 넘길 것**: Channel ID. Channel secret은 직접 입력.
 
-## 5. X 로그인 (일본어 화면)
+## 5. X 로그인 — 쓰지 않음(12-13 결정)
+
+사용량에 따라 요금이 나와 뺐습니다. 아래는 예전 안내이며 따라 하지 않아도 됩니다.
 
 1. https://developer.x.com → 개발자 계정 신청(무료 등급) → 프로젝트·앱 만들기.
 2. User authentication settings: OAuth 2.0, 앱 유형 Native App, Callback URL은 Firebase 콘솔의 X(Twitter) 로그인 설정 화면에 나오는 주소를 붙여 넣음.
@@ -66,16 +69,43 @@
 
 Apple Developer 가입(연 99달러) 뒤에 합니다: Identifiers에서 `com.aromemo.app`에 Sign in with Apple 체크 → Firebase에서 Apple 사용 설정. iOS에 다른 소셜 로그인이 있으면 App Store가 Apple 로그인을 요구합니다.
 
-## 7. RevenueCat (구독 확인) — 개발자 계정 가입 뒤
+## 7. RevenueCat (결제 확인) — 지금 가입 가능
 
-스토어에 상품이 있어야 연결되므로 개발자 계정이 먼저입니다. 지금은 가입만 해 두셔도 됩니다.
+Play 개발자 계정이 없어도 **Test Store**(RevenueCat이 주는 시험용 상점)로 결제 화면을 먼저 시험할 수 있습니다. 실제 돈은 나가지 않습니다.
 
-1. https://app.revenuecat.com 가입 → Project `Aromemo`.
-2. (계정 가입 뒤) Play Console·App Store Connect에 구독 2개(월·연)와 평생권 1개를 만들고, RevenueCat에 앱 2개(Android/iOS)를 추가해 스토어와 연결.
-3. Entitlement `pro` 하나를 만들고 세 상품을 묶음.
+1. https://app.revenuecat.com 가입 → 프로젝트 이름 `Aromemo`. 새 프로젝트에는 Test Store가 자동으로 생깁니다.
+   없으면 왼쪽 **Apps and providers** → Test configuration에서 만듭니다.
+2. **Product catalog → Products**에서 Test Store 상품 3개를 만듭니다. 식별자는 아래와 글자까지 같아야 합니다.
 
-- 월 매출 2,500달러까지 무료, 넘는 달은 그 달 매출 전체의 1%.
-- **저에게 넘길 것**: 공개 SDK 키 2개(Android용 `goog_…`, iOS용 `appl_…` — 앱에 들어가는 공개 값입니다).
+   | 식별자 | 기간 | 가격 |
+   | --- | --- | --- |
+   | `monthly` | 1개월 | 3.99 USD |
+   | `annual` | 1년 | 29.99 USD |
+   | `lifetime` | 기간 없음(한 번 구매) | 59.99 USD |
+
+   저장한 상품은 식별자·기간·가격을 고칠 수 없습니다. 자동으로 만들어진 상품이 표와 다르면 새로 만들고 옛 상품은 쓰지 않습니다.
+   **무료 체험(Free trial)과 할인 혜택은 넣지 마세요.**
+3. **Entitlements**에서 `pro`를 만들고 세 상품을 모두 연결합니다.
+4. **Offerings**에서 식별자가 `default`인 묶음에 패키지 3개를 넣습니다: Monthly(`$rc_monthly`), Annual(`$rc_annual`), Lifetime(`$rc_lifetime`).
+5. **Project Settings → API keys**에서 Test Store 공개 키를 복사해 `D:\Fragrance Diary\android\local.properties`에 한 줄로 넣습니다.
+
+   ```text
+   revenuecat.testStoreKey=<복사한 키>
+   ```
+6. 같은 화면에서 **V1 비밀 키**(`sk_`로 시작)를 만듭니다. 채팅에 붙이지 말고, 아래 명령이 값을 물을 때 직접 넣습니다.
+
+   ```powershell
+   firebase.cmd functions:secrets:set REVENUECAT_SECRET_KEY --project aromemo
+   ```
+
+- **저에게 넘길 것**: "5번, 6번 했어요" 한마디. 그러면 서버 함수 배포와 결제 시험 APK를 진행합니다.
+  서버에는 `BILLING_ID_KEY`도 필요한데, 값을 화면에 보이지 않고 만들어 넣는 명령을 그때 드립니다.
+- Test Store 키는 **결제 시험 APK(디버그 빌드)에만** 들어갑니다. 출시용 빌드에 들어가면 RevenueCat SDK가 앱을 일부러 종료시킵니다.
+  빌드 스크립트와 앱 코드가 둘 다 막고 있습니다.
+- 시험 구독은 1개월이 5분, 1년이 1시간마다 갱신되고 다섯 번 뒤에 끝납니다.
+- 월 매출 2,500달러까지 무료, 넘는 달은 그 달 매출 전체의 1%(12-08 기준이라 가입 화면에서 다시 확인하세요).
+- **Play 개발자 계정을 만든 뒤**: 실제 상품 3개를 만들고 공개 키(`goog_…`)로 바꿉니다. 상품 이름은
+  `docs/briefs/2026-12-15-stage3-monetization-design.md` 4-1에 있습니다.
 
 ## 8. AdMob (배너 광고)
 
@@ -86,18 +116,25 @@ Apple Developer 가입(연 99달러) 뒤에 합니다: Identifiers에서 `com.ar
 5. 출시 뒤: 앱을 스토어와 연결하고 `app-ads.txt`를 개발자 웹사이트에 올려야 광고가 제대로 나옵니다.
 
 - 개발 중에는 Google의 **테스트 광고 ID**만 씁니다. 자기 광고를 눌러 보면 계정이 정지될 수 있습니다.
-- **저에게 넘길 것**: 앱 ID 2개(`ca-app-pub-…~…`)와 배너 광고 단위 ID 2개(`ca-app-pub-…/…`).
+- Android 값은 `D:\Fragrance Diary\android\local.properties`에 넣습니다. 스토어용 빌드에만 쓰이고 테스트 APK는 계속 테스트 광고를 씁니다.
 
-## 9. 현재 위치 날씨 — 위치기반서비스사업 신고
+  ```text
+  admob.appId=ca-app-pub-…~…
+  admob.bannerUnitId=ca-app-pub-…/…
+  ```
+- **저에게 넘길 것**: "AdMob 값 넣었어요" 한마디. iOS 값은 Mac 작업 때 받습니다.
 
-현재 위치 날씨를 쓰기로 했습니다. 앱은 이미 Android에서 **대략적인 위치**를 한 번 읽어 날씨 조회에만 쓰고 저장하지 않습니다.
+## 9. 현재 위치 날씨 — 신고 없이 가는 구조(12-13 결정)
 
-- 제가 아는 바로는, 한국에서 개인의 위치 정보를 쓰는 서비스는 **위치기반서비스사업 신고**(방송통신위원회) 대상입니다. 소규모·1인 사업자는 서비스를 시작한 뒤 일정 기간 안에 신고하는 특례가 있는 것으로 알고 있으나, **요건·기한은 제가 확인하지 못했습니다.** 출시 전에 방송통신위원회 위치정보지원센터(https://www.lbsc.kr) 안내를 확인하거나 문의하세요.
-- 신고 때 보통 필요한 것: 사업계획서(서비스 내용, 위치 정보 처리 흐름), 위치 정보 보호 조치 설명, **위치기반서비스 이용약관**. 약관 초안은 제가 쓸 수 있습니다.
+현재 위치 좌표는 **기기에서 OpenWeather로 바로** 가고, 우리 서버는 받지도 저장하지도 않습니다.
+우리 서버가 좌표를 거치면 위치기반서비스사업 신고 대상이 되므로 이 구조를 바꾸지 않습니다.
+비교와 근거는 `docs/DEV_PLAN_2026-12-11.md` 5장에 있습니다.
+
+- 이 판단은 변호사 검토 전입니다. 출시 전 법률 검토 때 함께 확인합니다.
 - iOS에는 위치 권한 문구와 위치 읽기 코드가 아직 없습니다. Mac이 준비되면 넣습니다.
 
 ## 순서 요약
 
 | 지금 할 수 있음 | 개발자 계정 가입 뒤 |
 | --- | --- |
-| 0 업로드 키 → 1 Firebase → 2 카카오 → 3 네이버 → 4 LINE → 5 X → 8 AdMob 가입 | 6 Apple 로그인, 7 RevenueCat 상품 연결, 8 AdMob 스토어 연결 |
+| 7 RevenueCat 가입과 Test Store → 8 AdMob 가입 | 6 Apple 로그인, 7 실제 상품 연결, 8 AdMob 스토어 연결, `docs/PLAY_CONSOLE_PREP_2026-12-15.md` 입력 |

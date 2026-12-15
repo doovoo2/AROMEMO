@@ -1,11 +1,13 @@
-# 스토어 등록 문구 초안 (2026-12-08)
+# 스토어 등록 문구 초안 (2026-12-08, 12-15 갱신)
 
 앱 이름 `Aromemo: My Fragrance Diary`(27자 — Play·App Store 모두 30자 한도 안). 앱 ID `com.aromemo.app`.
 
 - 문구는 지금 앱에 있는 기능만 적었습니다. 기능이 바뀌면 같이 고쳐야 합니다.
 - 타사 브랜드·향수 이름은 넣지 않았습니다(스토어 키워드 정책·상표 문제).
 - 일본어는 원어민 검수 전입니다.
-- 가격·무료 체험 문구는 스토어에 실제로 설정한 뒤에 넣습니다. 지금은 비워 뒀습니다.
+- 가격은 나라마다 다르고 바뀔 수 있어 숫자를 적지 않습니다. 무료 체험은 없습니다(12-15 삭제).
+- 12-15에 무료 한도·광고·PRO 내용을 더했습니다. PRO에서만 되는 기능은 PRO라고 적습니다.
+- Play 콘솔에 넣을 나머지 답변은 `docs/PLAY_CONSOLE_PREP_2026-12-15.md`에 있습니다.
 
 ## 한국어
 
@@ -34,7 +36,7 @@ Aromemo는 매일의 향기를 다이어리처럼 남기는 향수 기록 앱입
 가진 향수를 모아 두면 뿌린 횟수로 남은 양과 다 쓰는 시기를 어림해 보여 줍니다.
 
 ■ 향기 취향 통계
-자주 쓴 향수, 좋아하는 노트와 계열, 시간대별 습관을 한눈에 봅니다.
+자주 쓴 향수, 좋아하는 노트와 계열, 시간대별 습관을 한눈에 봅니다. 무료는 최근 1주일, PRO는 전체 기간입니다.
 
 ■ 오늘 날씨에 맞는 향수
 현재 위치(선택)나 고른 도시의 날씨에 어울리는 향수를 내 컬렉션에서 골라 줍니다.
@@ -43,7 +45,14 @@ Aromemo는 매일의 향기를 다이어리처럼 남기는 향수 기록 앱입
 옷차림과 머리 모양을 골라 기록 화면을 꾸밉니다.
 
 ■ 내 기록은 내 휴대전화에
-기록·사진·컬렉션은 기기에 저장됩니다. 백업 파일로 내보내고 가져올 수 있습니다.
+기록·사진·컬렉션은 기기에 저장됩니다. 로그인하지 않아도 쓸 수 있고, 로그인해도 일기는 서버로 올라가지 않습니다. 백업 파일로 내보내고 가져올 수 있습니다.
+
+■ 무료와 PRO
+무료 버전은 컬렉션 5종과 최근 1주일 통계까지 쓸 수 있고 광고가 나옵니다.
+PRO는 광고가 없고, 컬렉션을 제한 없이 등록하고, 향수를 최대 3종까지 겹쳐 뿌린 레이어링을 기록하고, 전체 기간 통계를 볼 수 있습니다.
+PRO는 앱 안에서 월·연 구독 또는 평생 이용권으로 살 수 있습니다. 구독은 해지할 때까지 자동으로 갱신되며, 스토어의 구독 관리에서 언제든 해지할 수 있습니다.
+
+만 14세 이상을 위한 앱입니다.
 
 한국어 · English · 日本語 지원.
 
@@ -74,7 +83,7 @@ See top, middle and base notes and the main accords as pictures. Add your own pe
 Keep your bottles in one place. Aromemo estimates how much is left and when a bottle will run out from your sprays.
 
 ■ Scent taste stats
-Your most worn perfumes, favourite notes and families, and your habits by time of day.
+Your most worn perfumes, favourite notes and families, and your habits by time of day. Free covers the last week, PRO covers all time.
 
 ■ A perfume for today’s weather
 Get a pick from your own collection for the weather where you are (optional) or in a city you choose.
@@ -83,7 +92,14 @@ Get a pick from your own collection for the weather where you are (optional) or 
 Choose outfits and hairstyles for your logging screen.
 
 ■ Your diary stays on your phone
-Logs, photos and your collection are stored on your device. Export and import a backup file any time.
+Logs, photos and your collection are stored on your device. No sign-in is needed, and your diary is never uploaded to our servers even if you sign in. Export and import a backup file any time.
+
+■ Free and PRO
+The free version holds up to 5 perfumes in your collection, shows stats for the last week, and contains ads.
+PRO removes ads, lifts the collection limit, lets you log layering of up to 3 perfumes, and opens stats for all time.
+PRO is an in-app purchase: a monthly or yearly subscription, or a one-time lifetime pass. Subscriptions renew automatically until you cancel, which you can do any time in your store’s subscription settings.
+
+For ages 14 and over.
 
 Available in English, Korean and Japanese.
 
@@ -114,7 +130,7 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 持っている香水をまとめると、つけた回数から残量と使い切る時期の目安を表示します。
 
 ■ 香りの好みの統計
-よく使う香水、好きなノートや系統、時間帯ごとの習慣がひと目でわかります。
+よく使う香水、好きなノートや系統、時間帯ごとの習慣がひと目でわかります。無料版は直近1週間、PROは全期間が対象です。
 
 ■ 今日の天気に合う香水
 現在地（任意）または選んだ都市の天気に合う香水を、マイコレクションから提案します。
@@ -123,7 +139,14 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 コーディネートとヘアスタイルを選んで記録画面を彩れます。
 
 ■ 記録はあなたの端末に
-記録・写真・コレクションは端末に保存されます。バックアップファイルの書き出しと読み込みができます。
+記録・写真・コレクションは端末に保存されます。ログインしなくても使え、ログインしても日記がサーバーに送られることはありません。バックアップファイルの書き出しと読み込みができます。
+
+■ 無料版とPRO
+無料版はコレクション5本、直近1週間の統計まで使え、広告が表示されます。
+PROは広告なしで、コレクションを無制限に登録でき、最大3種のレイヤリングを記録し、全期間の統計を見られます。
+PROはアプリ内で、月額・年額の定期購入または買い切りの永久ライセンスとして購入できます。定期購入は解約するまで自動更新され、ストアの定期購入の管理画面からいつでも解約できます。
+
+14歳以上の方を対象としたアプリです。
 
 日本語・English・한국어に対応。
 
@@ -135,3 +158,9 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 | Play 휴대전화 스크린샷 | `docs/store_assets/promo/<언어>/play_*_<언어>.png` 6장(12-12 새 아바타로 다시 만듦) |
 | App Store 6.9형 스크린샷 | `docs/store_assets/promo/<언어>/appstore_*_<언어>.png` 6장(12-12 새 아바타로 다시 만듦) |
 | 앱 아이콘 512 | `docs/store_assets/app_icon_512.png` |
+
+**스크린샷에서 고칠 것(12-15 확인)**
+
+- 5번 통계 그림(`*_5_stats_*`)은 PRO에서만 열리는 "이번 달" 화면입니다. 무료 화면처럼 보이지 않게
+  "1주일" 화면으로 다시 찍거나 그림에 "PRO"를 적어야 합니다. 3개 언어, Play·App Store 모두 같습니다.
+- 레이어링은 스크린샷에 없습니다. 넣는다면 "PRO"를 함께 적습니다.
