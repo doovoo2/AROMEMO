@@ -546,17 +546,17 @@ String? _planLegalNotice(ProPlan? plan, BillingOffer? offer, String store) {
   final price = offer.price;
   return switch (plan) {
     ProPlan.monthly => tr(
-      '오늘 $price가 결제되고, 해지하지 않으면 매월 $store 계정으로 자동 결제돼요. 다음 결제일 24시간 전까지 $store 구독에서 해지하면 다음 결제부터 청구되지 않고, 이미 결제한 기간 끝까지 이용할 수 있어요(남은 기간 부분 환불 없음).',
+      '오늘 $price 결제 후, 해지하지 않으면 매월 $store 계정으로 자동 결제돼요. 다음 결제일 24시간 전까지 $store 구독에서 해지하면 다음 결제부터 청구되지 않고, 이미 결제한 기간 끝까지 이용할 수 있어요(남은 기간 부분 환불 없음).',
       '$price is charged today and renews monthly through your $store account unless canceled. Cancel in $store subscriptions at least 24 hours before the next billing date to stop future charges; you keep PRO until the end of the paid period (no partial refunds).',
       '本日$priceが請求され、解約しない限り毎月$storeアカウントで自動更新されます。次回請求日の24時間前までに$storeの定期購入から解約すると以降の請求は停止し、支払済みの期間の終了まで利用できます(残り期間の日割り返金はありません)。',
     ),
     ProPlan.annual => tr(
-      '오늘 $price가 결제되고, 해지하지 않으면 매년 $store 계정으로 자동 결제돼요. 다음 결제일 24시간 전까지 $store 구독에서 해지하면 다음 결제부터 청구되지 않고, 이미 결제한 기간 끝까지 이용할 수 있어요(남은 기간 부분 환불 없음).',
+      '오늘 $price 결제 후, 해지하지 않으면 매년 $store 계정으로 자동 결제돼요. 다음 결제일 24시간 전까지 $store 구독에서 해지하면 다음 결제부터 청구되지 않고, 이미 결제한 기간 끝까지 이용할 수 있어요(남은 기간 부분 환불 없음).',
       '$price is charged today and renews annually through your $store account unless canceled. Cancel in $store subscriptions at least 24 hours before the next billing date to stop future charges; you keep PRO until the end of the paid period (no partial refunds).',
       '本日$priceが請求され、解約しない限り毎年$storeアカウントで自動更新されます。次回請求日の24時間前までに$storeの定期購入から解約すると以降の請求は停止し、支払済みの期間の終了まで利用できます(残り期間の日割り返金はありません)。',
     ),
     ProPlan.lifetime => tr(
-      '$price를 한 번 결제하면 계속 이용할 수 있어요. 자동 갱신되지 않아요.',
+      '$price 한 번 결제로 계속 이용할 수 있어요. 자동 갱신되지 않아요.',
       'One-time payment of $price. No automatic renewal.',
       '$priceの一回払いで、ずっと利用できます。自動更新はありません。',
     ),
