@@ -136,9 +136,9 @@ const promoDesigns = <PromoDesign>[
       AppLang.ja: 'わたしの香りの好みが\nひと目でわかる',
     },
     caption: {
-      AppLang.ko: '자주 쓴 향수·노트·시간대 통계',
-      AppLang.en: 'Stats on your favourite perfumes and notes',
-      AppLang.ja: 'よく使う香水・ノート・時間帯を統計で',
+      AppLang.ko: '최근 1주일의 향수·날씨·무드를 한 번에',
+      AppLang.en: 'Your week in perfume, weather and mood',
+      AppLang.ja: '直近1週間の香水・天気・ムードをまとめて',
     },
     colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
     ink: Color(0xFF32264D),

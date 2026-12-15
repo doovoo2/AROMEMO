@@ -10,6 +10,7 @@ import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -146,6 +147,8 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       tags: const ['설레임', '데이트', '카페'],
       memo: _t(lang, '라떼처럼 몽글몽글한 하루', 'Soft as a latte today', 'ラテみたいにふんわり'),
       photoAsset: 'assets/diary/cafe_latte.jpg',
+      weatherKind: 'clear',
+      weatherTempC: 9,
     ),
     SprayLog(
       id: 'promo-2',
@@ -156,6 +159,8 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       tags: const ['상쾌함', '혼자 시간', '공원'],
       memo: _t(lang, '낙엽 밟으며 산책', 'A walk on fallen leaves', '落ち葉をふんでお散歩'),
       photoAsset: 'assets/diary/park_autumn.jpg',
+      weatherKind: 'cloudy',
+      weatherTempC: 7,
     ),
     SprayLog(
       id: 'promo-3',
@@ -166,6 +171,8 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       tags: const ['힐링', '여행', '바다'],
       memo: _t(lang, '노을 보며 한 번 더', 'One more at sunset', '夕焼けを見ながらもう一度'),
       photoAsset: 'assets/diary/sea_sunset.jpg',
+      weatherKind: 'clear',
+      weatherTempC: 11,
     ),
     SprayLog(
       id: 'promo-4',
@@ -176,6 +183,8 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       tags: const ['차분함', '혼자 시간'],
       memo: _t(lang, '책 읽다 잠드는 밤', 'Reading myself to sleep', '本を読みながら眠る夜'),
       photoAsset: 'assets/diary/room_book.jpg',
+      weatherKind: 'rain',
+      weatherTempC: 6,
     ),
     for (var i = 4; i < 16; i++)
       SprayLog(
@@ -183,6 +192,8 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
         perfumeId: _promoIds[i % 4],
         sprayedAt: at(i, 8 + i % 9, 5 * (i % 6)),
         occasion: Occasion.values[i % 6],
+        weatherKind: i.isEven ? 'cloudy' : 'clear',
+        weatherTempC: 5.0 + i % 5,
         points: {BodyPart.neckL: 1, BodyPart.values[2 + i % 9]: 1 + i % 2},
         tags: [
           const ['설레임', '행복함', '차분함', '상쾌함', '자신감', '힐링'][i % 6],
@@ -316,8 +327,10 @@ void main() {
       await tester.tap(find.text(tr('기록', 'Diary')).last);
       screens['diary'] = await shot('diary');
 
-      // 5) 통계
+      // 5) 통계: 무료로 볼 수 있는 1주일 화면(나머지 기간은 PRO 전용이라 스토어 이미지에 쓰지 않음)
       await tester.tap(find.text(tr('통계', 'Stats')).first);
+      await settle();
+      await tester.tap(find.text(StatsRange.lastWeek.label).last);
       screens['stats'] = await shot('stats');
       await back();
 
