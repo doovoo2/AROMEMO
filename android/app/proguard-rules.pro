@@ -27,7 +27,14 @@
 -dontwarn com.navercorp.nid.**
 -dontwarn com.kakao.sdk.**
 
-# 4. Obfuscation hardening: flatten package hierarchy & strip debug logs
+# 4. WorkManager (pulled in by the Google Mobile Ads SDK)
+# androidx.startup creates WorkDatabase_Impl by reflection before the first screen.
+# Room 2.2.5 and WorkManager 2.7.0 keep only the class names, so R8 full mode
+# removes the no-arg constructors and the app crashes on launch.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
+
+# 5. Obfuscation hardening: flatten package hierarchy & strip debug logs
 -repackageclasses 'o'
 -allowaccessmodification
 -assumenosideeffects class android.util.Log {

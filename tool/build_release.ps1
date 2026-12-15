@@ -110,6 +110,18 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { throw "빌드 실패(코드 $LASTEXITCODE)" }
     if (-not (Test-Path -LiteralPath $out -PathType Leaf)) { throw '빌드 결과를 찾을 수 없습니다.' }
+    if (-not $BillingTest) {
+        # 앱이 켜질 때 리플렉션으로 만드는 클래스의 생성자를 R8이 지우면 앱이 열리지 않습니다.
+        $usage = Resolve-Path -LiteralPath 'build\app\outputs\mapping\release\usage.txt'
+        $class = ''
+        foreach ($line in [IO.File]::ReadLines($usage.Path)) {
+            if ($line -notmatch '^\s') {
+                $class = $line
+            } elseif ($class -match 'Database_Impl:$|\.\w+InputMerger:$' -and $line -match ' void <init>\(\)$') {
+                throw "R8이 앱 시작에 필요한 생성자를 지웠습니다: $class android\app\proguard-rules.pro를 확인하세요."
+            }
+        }
+    }
     if (-not $Store) {
         # Flutter나 Gradle이 바뀌어도 실제 APK에 ARM64 라이브러리만 압축됐는지 확인합니다.
         Add-Type -AssemblyName System.IO.Compression.FileSystem
