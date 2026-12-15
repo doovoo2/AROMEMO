@@ -38,6 +38,15 @@ void main() {
     return null;
   }
 
+  test('app-ads.txt는 사이트 루트에 BOM 없이 AdMob 한 줄만 담는다', () {
+    final bytes = File('$publicRoot/app-ads.txt').readAsBytesSync();
+    expect(
+      ascii.decode(bytes),
+      matches(RegExp(r'^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0\n$')),
+    );
+    expect(ascii.decode(bytes), isNot(contains('3940256099942544'))); // Google 테스트 ID
+  });
+
   test('루트 1쪽 + 언어 목차 3쪽 + 문서 9쪽이 모두 존재하고 <html lang>이 정확하다', () {
     for (final path in expectedHtmlPaths) {
       final file = File(path);
