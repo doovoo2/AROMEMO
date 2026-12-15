@@ -201,5 +201,43 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
+
+    for (final keyboard in [false, true]) {
+      testWidgets('레이어링 향수 창을 아래로 내려 닫아도 오류가 없다(키보드 ${keyboard ? '있음' : '없음'})', (tester) async {
+        final (container, _) = await _container(pro: true);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 900);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              home: Scaffold(body: RecordSheet(initial: perfumeById(_blanche))),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text('레이어링 향수 추가'));
+        final title = find.text('레이어링 향수 추가').last;
+        if (keyboard) {
+          await tester.tap(find.byType(TextField).last);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField).last, 'a');
+          await tester.pumpAndSettle();
+        }
+        await tester.fling(title, const Offset(0, 500), 2000);
+        // 닫히는 애니메이션 도중 키보드도 함께 내려가며 창이 다시 그려진다.
+        for (final inset in [200.0, 100.0, 0.0]) {
+          if (keyboard) tester.view.viewInsets = FakeViewPadding(bottom: inset);
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('브랜드·향수 이름·노트 검색'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
   });
 }

@@ -904,109 +904,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final ordered = ownedOnly.isNotEmpty
         ? ownedOnly
         : catalog.where((p) => !excluded.contains(p.id)).toList();
-    final searchCtrl = TextEditingController();
-    final Perfume? picked;
-    try {
-      picked = await showModalBottomSheet<Perfume>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (sheetCtx) {
-          return StatefulBuilder(
-            builder: (ctx, setSheetState) {
-              final theme = Theme.of(ctx);
-              final q = searchCtrl.text;
-              final filtered = q.trim().isEmpty
-                  ? ordered.take(60).toList()
-                  : ordered.where((p) => p.matches(q)).take(60).toList();
-              final kb = MediaQuery.viewInsetsOf(ctx).bottom;
-              return SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: kb),
-                  child: SizedBox(
-                    height: math.min(
-                      MediaQuery.sizeOf(ctx).height * 0.68,
-                      math.max(220.0, MediaQuery.sizeOf(ctx).height - kb - 80),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr('레이어링 향수 추가', 'Add layered perfume'),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: searchCtrl,
-                                onChanged: (_) => setSheetState(() {}),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  hintText: tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
-                                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                                  filled: true,
-                                  fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(AppRadii.chip),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: ListView.builder(
-                            itemCount: filtered.length,
-                            itemBuilder: (_, i) {
-                              final p = filtered[i];
-                              final owned = collection.contains(p.id);
-                              return ListTile(
-                                leading: PerfumeImage(perfume: p, size: 42),
-                                title: Text(
-                                  p.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${p.familyLocal} · ${p.concentration.short}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall,
-                                ),
-                                trailing: owned
-                                    ? Icon(
-                                        Icons.bookmark_rounded,
-                                        size: 16,
-                                        color: theme.colorScheme.primary,
-                                      )
-                                    : null,
-                                onTap: () => Navigator.of(sheetCtx).pop(p),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      );
-    } finally {
-      searchCtrl.dispose();
-    }
+    final picked = await showModalBottomSheet<Perfume>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _LayeringPickerSheet(perfumes: ordered, collection: collection),
+    );
     if (picked != null && mounted && !_layeredIds.contains(picked.id)) _addLayered(picked.id);
   }
 
@@ -3405,6 +3308,110 @@ class _RecordCategoryChip extends StatelessWidget {
             fontSize: 10.5,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 레이어링할 향수를 고르는 창. 닫히는 애니메이션 동안에도 검색칸이 다시 그려지므로
+/// 컨트롤러는 창이 화면에서 완전히 사라질 때(dispose) 폐기합니다.
+class _LayeringPickerSheet extends StatefulWidget {
+  const _LayeringPickerSheet({required this.perfumes, required this.collection});
+
+  final List<Perfume> perfumes;
+  final Set<String> collection;
+
+  @override
+  State<_LayeringPickerSheet> createState() => _LayeringPickerSheetState();
+}
+
+class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final q = _search.text;
+    final filtered = q.trim().isEmpty
+        ? widget.perfumes.take(60).toList()
+        : widget.perfumes.where((p) => p.matches(q)).take(60).toList();
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: SizedBox(
+          height: math.min(
+            MediaQuery.sizeOf(context).height * 0.68,
+            math.max(220.0, MediaQuery.sizeOf(context).height - kb - 80),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('레이어링 향수 추가', 'Add layered perfume'),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
+                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        filled: true,
+                        fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.chip),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: filtered.length,
+                  itemBuilder: (_, i) {
+                    final p = filtered[i];
+                    final owned = widget.collection.contains(p.id);
+                    return ListTile(
+                      leading: PerfumeImage(perfume: p, size: 42),
+                      title: Text(
+                        p.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${p.familyLocal} · ${p.concentration.short}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                      trailing: owned
+                          ? Icon(Icons.bookmark_rounded, size: 16, color: theme.colorScheme.primary)
+                          : null,
+                      onTap: () => Navigator.of(context).pop(p),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
