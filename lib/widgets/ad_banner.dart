@@ -12,6 +12,67 @@ import '../state/ads_controller.dart';
 import '../state/providers.dart';
 import 'paywall_sheet.dart';
 
+/// 스크롤 화면에 넣는 배너 광고 자리.
+///
+/// 스크롤 영역은 화면 밖의 자리도 미리 배치하므로, 그대로 두면 아무도 보지 않는 광고까지 요청합니다.
+/// 광고 자리가 한 화면 앞까지 가까워졌을 때만 [AdBanner]를 만들고, 한 번 만든 뒤에는 유지합니다.
+class SliverAdBanner extends StatefulWidget {
+  const SliverAdBanner({super.key});
+
+  @override
+  State<SliverAdBanner> createState() => _SliverAdBannerState();
+}
+
+class _SliverAdBannerState extends State<SliverAdBanner> {
+  ScrollPosition? _position;
+  double _leading = double.infinity;
+  double _viewport = 0;
+  bool _near = false;
+
+  bool get _reached {
+    final position = _position;
+    final pixels = position != null && position.hasPixels ? position.pixels : 0.0;
+    return _leading - pixels < _viewport * 2;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = Scrollable.maybeOf(context)?.position;
+    if (identical(next, _position)) return;
+    _position?.removeListener(_onScroll);
+    _position = next;
+    if (!_near) _position?.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!mounted || _near || !_reached) return;
+    setState(_markNear);
+  }
+
+  void _markNear() {
+    _near = true;
+    _position?.removeListener(_onScroll);
+  }
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      // 검색·필터로 목록이 짧아지면 스크롤 없이도 가까워지므로 배치할 때마다 다시 확인합니다.
+      _leading = constraints.precedingScrollExtent;
+      _viewport = constraints.viewportMainAxisExtent;
+      if (!_near && _reached) _markNear();
+      return SliverToBoxAdapter(child: _near ? const AdBanner() : const SizedBox.shrink());
+    },
+  );
+}
+
 /// 무료 사용자에게만 노출되는 AdMob 배너 광고 위젯.
 ///
 /// - PRO 사용자·동의 미완료·광고 비활성 환경에서는 `SizedBox.shrink()`만 반환하며
@@ -89,6 +150,7 @@ class _AdBannerState extends ConsumerState<AdBanner> {
       width: requestWidth,
       maxHeight: kInlineBannerMaxHeight,
       inlineAdaptive: inlineAdaptive,
+      under14: ref.read(under14Provider),
       onLoaded: (size) {
         if (!mounted || token != _requestToken) {
           unawaited(created.dispose());

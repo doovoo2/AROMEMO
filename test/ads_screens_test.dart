@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
@@ -14,6 +15,7 @@ import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
 import 'package:fragrance_diary/state/ads_controller.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/ad_banner.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -215,15 +217,34 @@ void main() {
                 expect(find.byKey(const ValueKey('ad_banner_remove_ads')), findsNothing);
               }
 
-              // 2. 카탈로그 탭 하단 AdBanner까지 스크롤해 확인
+              // 2. 카탈로그 탭 AdBanner까지 스크롤해 확인
               await tester.tap(find.text(tr('향수', 'Perfumes')).last, warnIfMissed: false);
               await settle();
               expect(find.byType(CatalogScreen), findsOneWidget);
-              await scrollToBottom(
-                find
-                    .descendant(of: find.byType(CatalogScreen), matching: find.byType(Scrollable))
-                    .first,
+              final catalogScroll = find
+                  .descendant(of: find.byType(CatalogScreen), matching: find.byType(Scrollable))
+                  .first;
+              // 광고는 향수 3줄 뒤에 있으므로 그 자리까지 내려 확인합니다.
+              final adSliver = find.descendant(
+                of: find.byType(CatalogScreen),
+                matching: find.byType(SliverAdBanner, skipOffstage: false),
+                skipOffstage: false,
               );
+              expect(adSliver, findsOneWidget);
+              for (var i = 0; i < 2; i++) {
+                final ro = tester.renderObject(
+                  find.descendant(
+                    of: adSliver,
+                    matching: find.byType(SliverToBoxAdapter, skipOffstage: false),
+                    skipOffstage: false,
+                  ),
+                ) as RenderSliver;
+                tester
+                    .state<ScrollableState>(catalogScroll)
+                    .position
+                    .jumpTo(ro.constraints.precedingScrollExtent - 120);
+                await settle();
+              }
               if (filled) {
                 expect(
                   find.descendant(
@@ -233,6 +254,7 @@ void main() {
                   findsOneWidget,
                 );
               }
+              await scrollToBottom(catalogScroll);
 
               // 3. 향수 상세 화면 하단 AdBanner까지 스크롤해 확인
               final nav = tester.state<NavigatorState>(find.byType(Navigator).first);

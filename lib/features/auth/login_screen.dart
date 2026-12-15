@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,6 +91,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!ref.read(age14ConfirmedProvider)) {
       final confirmed = await _confirmAge14();
       if (!mounted) return;
+      // 창 밖을 눌러 닫은 것은 답변이 아니므로 저장하지 않습니다.
+      if (confirmed != null) unawaited(ref.read(under14Provider.notifier).set(!confirmed));
       if (confirmed != true) {
         showAppToast(
           context,

@@ -175,7 +175,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-        const SliverToBoxAdapter(child: AdBanner()),
+        const SliverAdBanner(),
         const SliverToBoxAdapter(child: SizedBox(height: 118)),
       ],
     );

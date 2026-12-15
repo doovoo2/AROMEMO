@@ -18,6 +18,34 @@ import 'add_perfume_screen.dart';
 import 'custom_perfume_screen.dart';
 import 'perfume_detail_screen.dart';
 
+const _cardMaxWidth = 220.0;
+
+/// 카드 화면의 열 수. [SliverGridDelegateWithMaxCrossAxisExtent]와 같은 계산입니다.
+int catalogColumns(double screenWidth) {
+  final width = screenWidth - AppSpace.screen * 2;
+  return width <= 0 ? 1 : (width / (_cardMaxWidth + AppSpace.md)).ceil();
+}
+
+/// 향수 [rows]줄 뒤의 광고 자리(그룹 번호와 그 그룹에서 광고 앞에 보일 향수 수).
+/// 줄 중간에 빈칸이 생기지 않게 꽉 찬 줄 뒤나 그룹이 끝난 뒤에만 둡니다.
+/// 광고 뒤에 이어질 향수가 없을 만큼 목록이 짧으면 null이며, 이때는 화면 맨 끝에 둡니다.
+({int group, int items})? catalogAdSlot(
+  List<int> groupSizes, {
+  required int columns,
+  required int rows,
+}) {
+  var left = rows;
+  for (var g = 0; g < groupSizes.length; g++) {
+    final groupRows = (groupSizes[g] / columns).ceil();
+    if (groupRows > left) return (group: g, items: left * columns);
+    left -= groupRows;
+    if (left == 0) {
+      return g + 1 < groupSizes.length ? (group: g, items: groupSizes[g]) : null;
+    }
+  }
+  return null;
+}
+
 /// 향수: 검색 + 전체/내 컬렉션 + 부향률·브랜드·향조·이름 정렬 및 카테고리 필터.
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -40,6 +68,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   // 1,017종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
   Object? _cachedKey;
   late _CatalogComputed _cached;
+
+  // 검색·정렬로 광고 자리가 옮겨져도 이미 받은 광고를 그대로 씁니다(글자마다 새로 요청하지 않음).
+  final _adKey = GlobalKey();
 
   _CatalogComputed _computeCatalog(List<Perfume> catalog, Set<String> collection) {
     final key = (
@@ -159,6 +190,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final activeCategory = computed.activeCategory;
     final groups = computed.groups;
     final shownCount = computed.shownCount;
+    final adSlot = catalogAdSlot(
+      [for (final g in groups) g.items.length],
+      columns: _listView ? 1 : catalogColumns(MediaQuery.sizeOf(context).width),
+      rows: _listView ? 6 : 3,
+    );
+    final ad = SliverAdBanner(key: _adKey);
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -401,46 +438,72 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   topPadding: gIdx == 0 ? 8 : 20,
                 ),
               ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.xs, AppSpace.screen, 0),
-              sliver: _listView
-                  ? SliverList.separated(
-                      itemCount: groups[gIdx].items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
-                      itemBuilder: (context, i) {
-                        final perfume = groups[gIdx].items[i];
-                        return _PerfumeRow(
-                          perfume: perfume,
-                          owned: collection.contains(perfume.id),
-                        );
-                      },
-                    )
-                  : SliverGrid.builder(
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 220,
-                        mainAxisSpacing: AppSpace.md,
-                        crossAxisSpacing: AppSpace.md,
-                        childAspectRatio: 0.66,
-                      ),
-                      itemCount: groups[gIdx].items.length,
-                      itemBuilder: (context, i) {
-                        final perfume = groups[gIdx].items[i];
-                        final card = _PerfumeCard(
-                          perfume: perfume,
-                          owned: collection.contains(perfume.id),
-                        );
-                        // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
-                        return gIdx == 0 && i < 8 ? StaggerIn(index: i, child: card) : card;
-                      },
-                    ),
-            ),
+            if (adSlot?.group != gIdx)
+              _perfumes(groups[gIdx].items, collection, firstGroup: gIdx == 0)
+            else ...[
+              _perfumes(groups[gIdx].items, collection, firstGroup: gIdx == 0, end: adSlot!.items),
+              ad,
+              if (adSlot.items < groups[gIdx].items.length)
+                _perfumes(
+                  groups[gIdx].items,
+                  collection,
+                  firstGroup: gIdx == 0,
+                  start: adSlot.items,
+                ),
+            ],
           ],
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
         const SliverToBoxAdapter(child: BrandDisclaimer()),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-        const SliverToBoxAdapter(child: AdBanner()),
+        if (adSlot == null) ad,
         const SliverToBoxAdapter(child: SizedBox(height: 150)),
       ],
+    );
+  }
+
+  /// 한 그룹의 향수 중 [start]번째부터 [end]번째 앞까지. 광고 자리에서 둘로 나눠 그립니다.
+  Widget _perfumes(
+    List<Perfume> items,
+    Set<String> collection, {
+    required bool firstGroup,
+    int start = 0,
+    int? end,
+  }) {
+    final gap = _listView ? AppSpace.sm : AppSpace.md;
+    final count = (end ?? items.length) - start;
+    return SliverPadding(
+      // 광고가 없거나 아직 안 왔을 때도 나뉜 줄 사이가 다른 줄과 같은 간격으로 보입니다.
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        start == 0 ? AppSpace.xs : gap,
+        AppSpace.screen,
+        0,
+      ),
+      sliver: _listView
+          ? SliverList.separated(
+              itemCount: count,
+              separatorBuilder: (_, _) => SizedBox(height: gap),
+              itemBuilder: (context, i) {
+                final perfume = items[start + i];
+                return _PerfumeRow(perfume: perfume, owned: collection.contains(perfume.id));
+              },
+            )
+          : SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: _cardMaxWidth,
+                mainAxisSpacing: gap,
+                crossAxisSpacing: AppSpace.md,
+                childAspectRatio: 0.66,
+              ),
+              itemCount: count,
+              itemBuilder: (context, i) {
+                final index = start + i;
+                final perfume = items[index];
+                final card = _PerfumeCard(perfume: perfume, owned: collection.contains(perfume.id));
+                // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
+                return firstGroup && index < 8 ? StaggerIn(index: index, child: card) : card;
+              },
+            ),
     );
   }
 }

@@ -133,6 +133,8 @@ void main() {
       expect(container.read(authProvider).isGuest, isTrue);
       expect(container.read(age14ConfirmedProvider), isFalse);
       expect(prefs.getBool(Age14Controller.storageKey), isNull);
+      expect(container.read(under14Provider), isTrue);
+      expect(prefs.getBool(Under14Controller.storageKey), isTrue);
       expect(find.text('Aromemo는 만 14세 이상만 이용할 수 있어요'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
@@ -147,6 +149,8 @@ void main() {
       expect(container.read(authProvider).account?.provider, SocialProvider.kakao);
       expect(container.read(age14ConfirmedProvider), isTrue);
       expect(prefs.getBool(Age14Controller.storageKey), isTrue);
+      expect(container.read(under14Provider), isFalse);
+      expect(prefs.getBool(Under14Controller.storageKey), isNull);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 

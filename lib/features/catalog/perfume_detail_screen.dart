@@ -157,7 +157,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
                   const SliverToBoxAdapter(child: BrandDisclaimer()),
                   const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-                  const SliverToBoxAdapter(child: AdBanner()),
+                  const SliverAdBanner(),
                   SliverToBoxAdapter(child: SizedBox(height: pad.bottom + 120)),
                 ],
               );

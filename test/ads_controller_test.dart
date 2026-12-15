@@ -93,6 +93,62 @@ void main() {
     }
   });
 
+  group('AdsController — 만 14세 미만이라고 답한 기기', () {
+    const disabled = BillingState(connection: BillingConnection.disabled);
+
+    test('답하지 않았거나 14세 이상이면 연령 설정을 붙이지 않는다', () async {
+      createContainer(billingState: disabled);
+      await flush();
+      expect(ads.consentUnder14, [false]);
+      expect(ads.configUnder14, [false]);
+    });
+
+    test('저장된 답변이 있으면 처음부터 아동 보호 설정으로 시작한다', () async {
+      await prefs.setBool(Under14Controller.storageKey, true);
+      final container = createContainer(billingState: disabled);
+      await flush();
+      expect(container.read(adsProvider).canShowAds, isTrue);
+      expect(ads.consentUnder14, [true]);
+      expect(ads.configUnder14, [true]);
+    });
+
+    test('실행 중 답하면 광고를 내렸다가 새 설정으로 다시 켜고 초기화는 한 번만 한다', () async {
+      final container = createContainer(billingState: disabled);
+      final phases = <AdsPhase>[];
+      await flush();
+      container.listen(adsProvider, (_, next) => phases.add(next.phase));
+
+      await container.read(under14Provider.notifier).set(true);
+      await flush();
+      expect(phases.first, AdsPhase.idle, reason: '이미 떠 있던 맞춤형 광고를 먼저 내린다');
+      expect(container.read(adsProvider).canShowAds, isTrue);
+      expect(ads.configUnder14, [false, true]);
+      expect(ads.initializeCalls, 1);
+
+      await container.read(under14Provider.notifier).set(false);
+      await flush();
+      expect(container.read(adsProvider).canShowAds, isTrue);
+      expect(ads.configUnder14, [false, true, false]);
+      expect(ads.initializeCalls, 1);
+    });
+
+    test('첫 초기화가 끝나기 전에 답해도 아동 보호 설정이 적용된 뒤에만 광고를 켠다', () async {
+      final container = createContainer(billingState: disabled);
+      container.listen(adsProvider, (_, next) {
+        if (next.canShowAds) expect(ads.configUnder14.last, container.read(under14Provider));
+      });
+      for (var i = 0; i < 12; i++) {
+        await Future<void>.value();
+        if (ads.configUnder14.isNotEmpty) break;
+      }
+      expect(ads.configUnder14, [false]);
+      await container.read(under14Provider.notifier).set(true);
+      await flush();
+      expect(container.read(adsProvider).canShowAds, isTrue);
+      expect(ads.configUnder14.last, isTrue);
+    });
+  });
+
   group('AdsController — 동의(UMP) 및 초기화 순서', () {
     test('무료 + 동의 필요 없음이면 요청 설정 뒤 initialize 1회 후 ready가 된다', () async {
       ads

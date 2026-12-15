@@ -46,6 +46,7 @@ class AdsState {
 /// - 인증 준비·온보딩 완료·무료 확정 세 조건이 모두 맞을 때만 UMP와 광고 SDK를 시작합니다.
 /// - PRO 사용자는 UMP 요청·SDK 초기화·광고 요청을 모두 0회로 유지합니다.
 /// - 실행 중 무료 ↔ PRO가 바뀌면 즉시 반영합니다.
+/// - 만 14세 미만이라고 답하면 떠 있던 광고를 내리고, 맞춤형이 아닌 광고로 다시 시작합니다.
 class AdsController extends Notifier<AdsState> {
   late AdsService _service;
   Timer? _waitTimer;
@@ -53,6 +54,8 @@ class AdsController extends Notifier<AdsState> {
   bool _started = false;
   bool _sdkInitialized = false;
   Future<bool>? _sdkInitFuture;
+  int _sdkInitGeneration = 0;
+  bool? _configuredUnder14;
   bool _showingPrivacyForm = false;
   int _generation = 0;
 
@@ -66,6 +69,8 @@ class AdsController extends Notifier<AdsState> {
     _started = false;
     _sdkInitialized = false;
     _sdkInitFuture = null;
+    _sdkInitGeneration = 0;
+    _configuredUnder14 = null;
     _showingPrivacyForm = false;
     _generation = 0;
 
@@ -83,6 +88,11 @@ class AdsController extends Notifier<AdsState> {
     // billingProvider도 직접 구독해 PRO 전환을 동기적으로 감지합니다.
     ref.listen(billingProvider, (_, _) => _evaluate());
     ref.listen(proProvider, (_, _) => _evaluate());
+    ref.listen(under14Provider, (_, _) {
+      if (!_started) return;
+      _stopAndReset();
+      _evaluate();
+    });
 
     Future.microtask(_evaluate);
     return const AdsState();
@@ -140,7 +150,9 @@ class AdsController extends Notifier<AdsState> {
     state = state.copyWith(phase: AdsPhase.gathering);
     var flowFinished = false;
 
-    final updateFuture = _service.requestConsentInfoUpdate().catchError((Object _) => false);
+    final updateFuture = _service
+        .requestConsentInfoUpdate(under14: ref.read(under14Provider))
+        .catchError((Object _) => false);
 
     // 공식 UMP 권장 순서: 갱신 응답을 기다리는 동안에도 직전 실행의 동의가 이미 유효하면
     // 병렬로 SDK를 1회만 먼저 초기화합니다.
@@ -183,16 +195,26 @@ class AdsController extends Notifier<AdsState> {
     }
   }
 
-  Future<bool> _ensureSdkInitialized(int gen) {
-    if (_sdkInitialized) return Future.value(true);
+  Future<bool> _ensureSdkInitialized(int gen) async {
     final existing = _sdkInitFuture;
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (_sdkInitGeneration == gen) return existing;
+      // 나이 답변 등으로 다시 시작했으면 이전 초기화가 끝난 뒤 새 설정을 적용합니다.
+      await existing;
+      if (_stale(gen)) return false;
+      return _ensureSdkInitialized(gen);
+    }
+    final under14 = ref.read(under14Provider);
+    if (_sdkInitialized && _configuredUnder14 == under14) return true;
     final future = () async {
       try {
-        await _service.updateRequestConfiguration();
+        await _service.updateRequestConfiguration(under14: under14);
+        _configuredUnder14 = under14;
         if (_stale(gen)) return false;
-        await _service.initialize();
-        _sdkInitialized = true;
+        if (!_sdkInitialized) {
+          await _service.initialize();
+          _sdkInitialized = true;
+        }
         return true;
       } catch (_) {
         return false;
@@ -201,6 +223,7 @@ class AdsController extends Notifier<AdsState> {
       }
     }();
     _sdkInitFuture = future;
+    _sdkInitGeneration = gen;
     return future;
   }
 

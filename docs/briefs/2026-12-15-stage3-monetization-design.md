@@ -108,7 +108,7 @@ RevenueCat 문서가 추측 가능한 ID를 쓰지 말라고 합니다. 우리 F
 ## 5. 광고(AdMob + UMP)
 
 1. **시작 순서**(무료 사용자만): PRO 캐시가 무료면 → UMP `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → `canRequestAds()`가 true일 때 `MobileAds.instance.initialize()` → 배너 요청. **PRO면 UMP·SDK 초기화·광고 요청을 아예 하지 않음**. 실행 중 PRO가 되면 배너를 즉시 없애고 새 요청을 멈춤
-2. **요청 설정**: `maxAdContentRating: MaxAdContentRating.t`(20~30대 일기 앱, 성인 광고 제외), `ageRestrictedTreatment` 지정 안 함(로그인은 만 14세 이상, Play 대상 연령은 18세 이상으로 등록 — 5단계)
+2. **요청 설정**: `maxAdContentRating: MaxAdContentRating.t`(20~30대 일기 앱, 성인 광고 제외), `ageRestrictedTreatment` 지정 안 함(로그인은 만 14세 이상, Play 대상 연령은 18세 이상으로 등록 — 5단계). **12-15 변경**: 나이 확인 창에서 만 14세 미만이라고 답한 기기에만 `AgeRestrictedTreatment.child`와 맞춤형이 아닌 광고 요청을 적용
 3. **배너**: 지금 `AdPlaceholder` 3곳을 진짜 배너 위젯으로 교체. Android 10 이상은 인라인 적응형(최대 높이 100dp), 9 이하는 일반 320×50. 버튼과 붙지 않게 위아래 여백(실수 클릭 방지 정책). 불러오기 실패하면 자리를 비움(빈 상자 표시 금지)
 4. **개인정보 옵션**: `getPrivacyOptionsRequirementStatus() == required`인 사용자에게만 설정 화면에 "광고 개인정보 설정" 버튼 → `showPrivacyOptionsForm`
 5. **광고 ID**

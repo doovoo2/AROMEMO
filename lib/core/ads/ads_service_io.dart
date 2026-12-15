@@ -32,11 +32,11 @@ class AdMobAdsService implements AdsService {
   bool get enabled => !Platform.environment.containsKey('FLUTTER_TEST') && bannerAdUnitId != null;
 
   @override
-  Future<bool> requestConsentInfoUpdate() {
+  Future<bool> requestConsentInfoUpdate({required bool under14}) {
     final completer = Completer<bool>();
     try {
       gma.ConsentInformation.instance.requestConsentInfoUpdate(
-        gma.ConsentRequestParameters(),
+        gma.ConsentRequestParameters(tagForUnderAgeOfConsent: under14 ? true : null),
         () {
           if (!completer.isCompleted) completer.complete(true);
         },
@@ -96,11 +96,16 @@ class AdMobAdsService implements AdsService {
   }
 
   @override
-  Future<void> updateRequestConfiguration() {
+  Future<void> updateRequestConfiguration({required bool under14}) {
     // 20~30대 일기 앱(만 14세 이상 서비스, Play 대상 연령 18세 이상 예정):
-    // 성인(MA) 광고를 제외하고 연령 제한 태그는 지정하지 않습니다.
+    // 성인(MA) 광고를 제외합니다. 연령 설정은 14세 미만이라고 답한 기기에만 붙입니다.
     return gma.MobileAds.instance.updateRequestConfiguration(
-      gma.RequestConfiguration(maxAdContentRating: gma.MaxAdContentRating.t),
+      gma.RequestConfiguration(
+        maxAdContentRating: gma.MaxAdContentRating.t,
+        ageRestrictedTreatment: under14
+            ? gma.AgeRestrictedTreatment.child
+            : gma.AgeRestrictedTreatment.unspecified,
+      ),
     );
   }
 
@@ -129,6 +134,7 @@ class AdMobAdsService implements AdsService {
     required int width,
     required int maxHeight,
     required bool inlineAdaptive,
+    required bool under14,
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
   }) {
@@ -144,7 +150,7 @@ class AdMobAdsService implements AdsService {
     final banner = gma.BannerAd(
       adUnitId: unitId,
       size: requestedSize,
-      request: const gma.AdRequest(),
+      request: under14 ? const gma.AdRequest(nonPersonalizedAds: true) : const gma.AdRequest(),
       listener: gma.BannerAdListener(
         onAdLoaded: (ad) async {
           final loaded = ad as gma.BannerAd;

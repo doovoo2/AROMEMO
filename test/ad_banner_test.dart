@@ -23,6 +23,7 @@ void main() {
     required FakeAdsService ads,
     ProState pro = free,
     Size surface = const Size(360, 740),
+    Widget body = const Column(children: [AdBanner()]),
   }) async {
     SharedPreferences.setMockInitialValues({AuthController.onboardingKey: true});
     final prefs = await SharedPreferences.getInstance();
@@ -47,9 +48,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(body: Column(children: [AdBanner()])),
-        ),
+        child: MaterialApp(home: Scaffold(body: body)),
       ),
     );
     return container;
@@ -154,6 +153,87 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     expect(find.text(PaywallFeature.removeAds.headline), findsOneWidget);
+  });
+
+  testWidgets('만 14세 미만이라고 답하면 떠 있던 배너를 없애고 맞춤형이 아닌 광고를 새로 요청한다', (tester) async {
+    final ads = FakeAdsService()..autoCompleteBanner = true;
+    final container = await mountBanner(tester, ads: ads);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(ads.bannerRequests.single.under14, isFalse);
+
+    await container.read(under14Provider.notifier).set(true);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(ads.bannerRequests.first.handle.disposeCalls, 1);
+    expect(ads.bannerRequests, hasLength(2));
+    expect(ads.bannerRequests.last.under14, isTrue);
+  });
+
+  group('SliverAdBanner — 화면에 가까워질 때만 요청', () {
+    Future<(ValueNotifier<double>, ScrollController)> mountSliver(
+      WidgetTester tester,
+      FakeAdsService ads,
+      double before,
+    ) async {
+      final height = ValueNotifier(before);
+      final scroll = ScrollController();
+      addTearDown(height.dispose);
+      addTearDown(scroll.dispose);
+      await mountBanner(
+        tester,
+        ads: ads,
+        surface: const Size(360, 700),
+        body: ValueListenableBuilder(
+          valueListenable: height,
+          builder: (_, value, _) => CustomScrollView(
+            controller: scroll,
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: value)),
+              const SliverAdBanner(),
+              const SliverToBoxAdapter(child: SizedBox(height: 3000)),
+            ],
+          ),
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      return (height, scroll);
+    }
+
+    testWidgets('두 화면 이상 떨어져 있으면 요청하지 않고, 한 화면 앞까지 오면 한 번만 요청한다', (tester) async {
+      final ads = FakeAdsService()..autoCompleteBanner = true;
+      final (_, scroll) = await mountSliver(tester, ads, 2800);
+      expect(ads.bannerRequests, isEmpty);
+
+      scroll.jumpTo(1300);
+      await tester.pumpAndSettle();
+      expect(ads.bannerRequests, isEmpty);
+
+      scroll.jumpTo(1500);
+      await tester.pumpAndSettle();
+      expect(ads.bannerRequests, hasLength(1));
+
+      // 지나치거나 맨 위로 돌아가도 받은 광고를 유지하고 다시 요청하지 않음
+      for (final offset in [4500.0, 0.0, 2700.0]) {
+        scroll.jumpTo(offset);
+        await tester.pumpAndSettle();
+      }
+      expect(ads.bannerRequests, hasLength(1));
+      expect(ads.bannerRequests.single.handle.disposeCalls, 0);
+      expect(find.byKey(const ValueKey('fake_ad_widget_1')), findsOneWidget);
+    });
+
+    testWidgets('스크롤하지 않아도 앞 내용이 짧아져 가까워지면 요청한다', (tester) async {
+      final ads = FakeAdsService()..autoCompleteBanner = true;
+      final (height, _) = await mountSliver(tester, ads, 2800);
+      expect(ads.bannerRequests, isEmpty);
+      height.value = 300;
+      await tester.pumpAndSettle();
+      expect(ads.bannerRequests, hasLength(1));
+      expect(find.byKey(const ValueKey('fake_ad_widget_1')), findsOneWidget);
+    });
   });
 
   testWidgets('Android 9 이하에서는 일반 320×50 배너로 요청한다', (tester) async {

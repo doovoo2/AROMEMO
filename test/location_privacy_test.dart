@@ -105,6 +105,13 @@ void main() {
 
     final coordKey = RegExp(r"'(latitude|longitude|lat|lon|lng)'\s*:");
     final logCall = RegExp(r'\blog\(');
+    final under14Only = [
+      RegExp(r'tagForUnderAgeOfConsent: under14 \? true : null'),
+      RegExp(
+        r'ageRestrictedTreatment: under14\s*\? gma\.AgeRestrictedTreatment\.child'
+        r'\s*: gma\.AgeRestrictedTreatment\.unspecified',
+      ),
+    ];
     const forbidden = [
       'keywords',
       'contentUrl',
@@ -123,7 +130,14 @@ void main() {
     ];
     for (final entry in adFiles.entries) {
       final path = entry.key;
-      final code = entry.value;
+      // 연령 설정은 만 14세 미만이라고 답한 기기에만 붙입니다(12-15 결정). 그 밖의 연령 태그는 금지.
+      var code = entry.value;
+      if (path == 'lib/core/ads/ads_service_io.dart') {
+        for (final allowed in under14Only) {
+          expect(allowed.allMatches(code), hasLength(1), reason: '$path: ${allowed.pattern}');
+          code = code.replaceFirst(allowed, '');
+        }
+      }
       expect(coordKey.hasMatch(code), isFalse, reason: '$path 에 좌표 키가 있습니다');
       expect(logCall.hasMatch(code), isFalse, reason: '$path 에 log( 호출이 있습니다');
       for (final token in forbidden) {

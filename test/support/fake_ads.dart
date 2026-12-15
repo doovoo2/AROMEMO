@@ -9,6 +9,7 @@ class FakeBannerRequest {
     required this.width,
     required this.maxHeight,
     required this.inlineAdaptive,
+    required this.under14,
     required this.onLoaded,
     required this.onFailed,
     required this.handle,
@@ -17,6 +18,7 @@ class FakeBannerRequest {
   final int width;
   final int maxHeight;
   final bool inlineAdaptive;
+  final bool under14;
   final void Function(AdBannerSize size) onLoaded;
   final VoidCallback onFailed;
   final FakeBannerHandle handle;
@@ -78,10 +80,13 @@ class FakeAdsService implements AdsService {
   int initializeCalls = 0;
   int sdkCheckCalls = 0;
   final List<String> callLog = [];
+  final List<bool> consentUnder14 = [];
+  final List<bool> configUnder14 = [];
   final List<FakeBannerRequest> bannerRequests = [];
 
   @override
-  Future<bool> requestConsentInfoUpdate() async {
+  Future<bool> requestConsentInfoUpdate({required bool under14}) async {
+    consentUnder14.add(under14);
     consentUpdateCalls++;
     callLog.add('requestConsentInfoUpdate');
     if (updateGate != null) return updateGate!.future;
@@ -119,7 +124,8 @@ class FakeAdsService implements AdsService {
   }
 
   @override
-  Future<void> updateRequestConfiguration() async {
+  Future<void> updateRequestConfiguration({required bool under14}) async {
+    configUnder14.add(under14);
     requestConfigCalls++;
     callLog.add('updateRequestConfiguration');
   }
@@ -142,6 +148,7 @@ class FakeAdsService implements AdsService {
     required int width,
     required int maxHeight,
     required bool inlineAdaptive,
+    required bool under14,
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
   }) {
@@ -150,6 +157,7 @@ class FakeAdsService implements AdsService {
       width: width,
       maxHeight: maxHeight,
       inlineAdaptive: inlineAdaptive,
+      under14: under14,
       onLoaded: onLoaded,
       onFailed: onFailed,
       handle: handle,

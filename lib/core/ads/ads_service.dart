@@ -26,7 +26,8 @@ abstract interface class AdsService {
   String? get bannerAdUnitId;
 
   /// UMP 동의 정보 갱신. 성공 시 true, 실패 시 false(오류 원문은 버립니다).
-  Future<bool> requestConsentInfoUpdate();
+  /// [under14]는 이용자가 나이 확인 창에서 만 14세 미만이라고 답한 기기입니다.
+  Future<bool> requestConsentInfoUpdate({required bool under14});
 
   /// 동의가 필요한 지역(EEA·영국·스위스 등)에서만 동의 창을 표시합니다.
   Future<void> loadAndShowConsentFormIfRequired();
@@ -41,7 +42,8 @@ abstract interface class AdsService {
   Future<void> showPrivacyOptionsForm();
 
   /// 광고 초기화 전 요청 설정(`maxAdContentRating: T`)을 적용합니다.
-  Future<void> updateRequestConfiguration();
+  /// [under14]면 모든 광고 요청에 아동 보호 설정을 붙입니다.
+  Future<void> updateRequestConfiguration({required bool under14});
 
   /// MobileAds SDK를 초기화합니다.
   Future<void> initialize();
@@ -49,11 +51,12 @@ abstract interface class AdsService {
   /// Android 10(API 29) 이상이면 true(인라인 적응형), 9 이하면 false(일반 320×50).
   Future<bool> supportsInlineAdaptiveBanner();
 
-  /// 배너 광고를 생성하고 로드를 시작합니다.
+  /// 배너 광고를 생성하고 로드를 시작합니다. [under14]면 맞춤형이 아닌 광고만 요청합니다.
   AdBannerHandle loadBanner({
     required int width,
     required int maxHeight,
     required bool inlineAdaptive,
+    required bool under14,
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
   });
@@ -73,7 +76,7 @@ class DisabledAdsService implements AdsService {
   String? get bannerAdUnitId => null;
 
   @override
-  Future<bool> requestConsentInfoUpdate() async => false;
+  Future<bool> requestConsentInfoUpdate({required bool under14}) async => false;
 
   @override
   Future<void> loadAndShowConsentFormIfRequired() async {}
@@ -88,7 +91,7 @@ class DisabledAdsService implements AdsService {
   Future<void> showPrivacyOptionsForm() async {}
 
   @override
-  Future<void> updateRequestConfiguration() async {}
+  Future<void> updateRequestConfiguration({required bool under14}) async {}
 
   @override
   Future<void> initialize() async {}
@@ -101,6 +104,7 @@ class DisabledAdsService implements AdsService {
     required int width,
     required int maxHeight,
     required bool inlineAdaptive,
+    required bool under14,
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
   }) => const _DisabledBannerHandle();

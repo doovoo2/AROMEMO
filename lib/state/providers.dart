@@ -742,6 +742,28 @@ class Age14Controller extends Notifier<bool> {
 
 final age14ConfirmedProvider = NotifierProvider<Age14Controller, bool>(Age14Controller.new);
 
+/// 나이 확인 창에서 만 14세 미만이라고 답한 기기인지(기기 설정에만 저장, 백업에 포함하지 않음).
+/// 이 기기에는 맞춤형 광고를 요청하지 않습니다.
+class Under14Controller extends Notifier<bool> {
+  static const storageKey = 'age14_declined_v1';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(storageKey) == true;
+
+  Future<void> set(bool under14) async {
+    if (state == under14) return;
+    state = under14;
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      await (under14 ? prefs.setBool(storageKey, true) : prefs.remove(storageKey));
+    } catch (_) {
+      // 설정 저장에 실패해도 현재 세션의 답변은 유지합니다.
+    }
+  }
+}
+
+final under14Provider = NotifierProvider<Under14Controller, bool>(Under14Controller.new);
+
 class AuthController extends Notifier<AuthState> {
   static const onboardingKey = 'onboarding_done_v1';
   static const _legacyKey = 'auth_session_v1';
