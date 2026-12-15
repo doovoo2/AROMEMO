@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/i18n_data_en.dart';
+import 'avatar.dart';
 import 'catalog_en.dart';
 
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
@@ -324,6 +325,7 @@ class SprayLog {
     this.weatherKind,
     this.weatherTempC,
     this.weatherPlace,
+    this.avatar,
   });
 
   static const int memoMaxLength = 20;
@@ -397,6 +399,11 @@ class SprayLog {
   /// 그 날씨를 조회한 지역 이름(예: 부산광역시). 좌표는 저장하지 않습니다.
   final String? weatherPlace;
 
+  /// 이 기록을 남길 때의 내 아바타. 나중에 아바타를 바꿔도 이 기록의 모습은 그대로입니다.
+  /// null이면(이 값이 생기기 전 기록 등) 지금 아바타로 그리고, 아바타를 바꾸는 순간
+  /// 바꾸기 전 모습으로 굳힙니다(`LogsController.keepAvatar`).
+  final Avatar? avatar;
+
   /// 메인 + 레이어링 향수 ID 전체.
   List<String> get allPerfumeIds =>
       layeredPerfumeIds.isEmpty ? [perfumeId] : [perfumeId, ...layeredPerfumeIds];
@@ -437,6 +444,7 @@ class SprayLog {
           weatherKind: weatherKind,
           weatherTempC: weatherTempC,
           weatherPlace: weatherPlace,
+          avatar: avatar,
         );
 
   /// 파일로 저장된 첨부 사진 경로를 붙인 기록(경로가 없으면 그대로).
@@ -458,6 +466,29 @@ class SprayLog {
           weatherKind: weatherKind,
           weatherTempC: weatherTempC,
           weatherPlace: weatherPlace,
+          avatar: avatar,
+        );
+
+  /// 그때의 아바타를 남긴 기록(이미 남아 있으면 그대로).
+  SprayLog withAvatar(Avatar value) => avatar != null
+      ? this
+      : SprayLog(
+          id: id,
+          perfumeId: perfumeId,
+          sprayedAt: sprayedAt,
+          occasion: occasion,
+          points: points,
+          layeredPerfumeIds: layeredPerfumeIds,
+          perfumePoints: perfumePoints,
+          tags: tags,
+          memo: memo,
+          photoBase64: photoBase64,
+          photoAsset: photoAsset,
+          photoFile: photoFile,
+          weatherKind: weatherKind,
+          weatherTempC: weatherTempC,
+          weatherPlace: weatherPlace,
+          avatar: value,
         );
 
   int get total => points.values.fold(0, (sum, v) => sum + v);
@@ -499,6 +530,7 @@ class SprayLog {
     'weather_kind': ?weatherKind,
     'weather_temp_c': ?weatherTempC,
     'weather_place': ?weatherPlace,
+    'avatar': ?avatar?.toJson(),
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
@@ -539,6 +571,14 @@ class SprayLog {
         : null;
     final rawAsset = json['photo_asset'] as String?;
     final photoAsset = rawAsset != null && allowedPhotoAssets.contains(rawAsset) ? rawAsset : null;
+    // 아바타만 깨졌을 때 기록 전체를 잃지 않게 합니다.
+    Avatar? avatar;
+    final rawAvatar = json['avatar'];
+    if (rawAvatar is Map) {
+      try {
+        avatar = Avatar.fromJson(Map<String, dynamic>.from(rawAvatar));
+      } catch (_) {}
+    }
     final primaryId = json['perfume_id'] as String;
     final rawLayered = (json['layered_perfume_ids'] as List?) ?? const [];
     final layered = <String>[];
@@ -593,6 +633,7 @@ class SprayLog {
         _ => null,
       },
       weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
+      avatar: avatar,
     );
   }
 }

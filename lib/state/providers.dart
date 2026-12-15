@@ -57,6 +57,12 @@ class LogsController extends Notifier<List<SprayLog>> {
 
   void clear() => _save(const []);
 
+  /// 아바타가 남아 있지 않은 기록을 [avatar] 모습으로 굳힙니다(아바타를 바꾸기 직전에 부름).
+  void keepAvatar(Avatar avatar) {
+    if (state.every((l) => l.avatar != null)) return;
+    _save([for (final l in state) l.withAvatar(avatar)]);
+  }
+
   /// 화면 확인용 샘플 기록.
   void addDemoData() {
     final now = DateTime.now();
@@ -624,6 +630,11 @@ class AvatarController extends Notifier<Avatar?> {
   }
 
   void save(Avatar avatar) {
+    // 다이어리의 지난 기록은 그때 모습으로 남깁니다.
+    final previous = state;
+    if (previous != null && previous != avatar) {
+      ref.read(logsProvider.notifier).keepAvatar(previous);
+    }
     state = avatar;
     ref.read(sharedPreferencesProvider).setString(_key, jsonEncode(avatar.toJson()));
   }

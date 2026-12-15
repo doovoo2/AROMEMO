@@ -124,7 +124,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    final avatar = ref.watch(avatarProvider) ?? const Avatar();
+    // 기록 카드는 그때 아바타, 통계 카드는 지금 아바타.
+    final avatar = widget.log?.avatar ?? ref.watch(avatarProvider) ?? const Avatar();
     final byId = ref.watch(catalogByIdProvider);
     final isLog = widget.log != null;
 

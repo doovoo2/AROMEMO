@@ -36,7 +36,7 @@ class DiaryEntryCard extends ConsumerWidget {
       for (final lid in log.layeredPerfumeIds)
         if (byId[lid] != null) byId[lid]!,
     ];
-    final avatar = ref.watch(avatarProvider) ?? const Avatar();
+    final avatar = log.avatar ?? ref.watch(avatarProvider) ?? const Avatar();
     final photo = sprayPhotoImage(log);
     final place = DiaryPlace.fromTags(log.tags, occasion: log.occasion);
     final seed = log.id.hashCode & 0x7fffffff;

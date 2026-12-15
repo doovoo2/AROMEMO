@@ -70,6 +70,7 @@ void main() {
               tags: const ['설레임', '한강·야경'],
               memo: '백업 테스트 기록',
               photoBase64: 'ZmFrZV9sb2dfcGhvdG8=',
+              avatar: const Avatar(nickname: '그날'),
             ),
           );
 
@@ -91,6 +92,7 @@ void main() {
       expect(logsB.first.id, 'log-backup-1');
       expect(logsB.first.memo, '백업 테스트 기록');
       expect(logsB.first.photoBase64, 'ZmFrZV9sb2dfcGhvdG8=');
+      expect(logsB.first.avatar, const Avatar(nickname: '그날'));
       expect(cB.read(collectionProvider), contains('custom_test_1'));
       expect(cB.read(bottleSettingsProvider)['custom_test_1']?.ml, 50);
       expect(cB.read(bottleSettingsProvider)['custom_test_1']?.startLevel, 0.75);
