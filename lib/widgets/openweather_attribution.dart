@@ -15,6 +15,19 @@ class OpenWeatherAttribution extends StatelessWidget {
   static const lightLogoAsset = 'assets/brand/openweather_logo_light.png';
   static const darkLogoAsset = 'assets/brand/openweather_logo_dark.png';
 
+  // 공식 로고 PNG(600×340)의 투명 아닌 실제 영역:
+  // light x=[85..514] y=[75..258] (430×184), dark x=[84..514] y=[75..258] (431×184).
+  // 파일 바이트는 그대로 두고, 사방 2px 투명 여백만 남긴 435×188 영역(x=[82..517), y=[73..261))을
+  // 원본 비율 그대로 0.1배(전체 60×34, 보이는 로고 43.1×18.4 논리 픽셀)로 잘라 표시합니다.
+  static const double logoSourceWidth = 600;
+  static const double logoSourceHeight = 340;
+  static const double logoVisibleHeightPx = 184;
+  static const double logoFullWidth = 60;
+  static const double logoFullHeight = 34;
+  static const double _cropWidthFactor = 435 / logoSourceWidth;
+  static const double _cropHeightFactor = 188 / logoSourceHeight;
+  static const Alignment _cropAlignment = Alignment(-1 / 165, -6 / 152);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -36,13 +49,21 @@ class OpenWeatherAttribution extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    isDark ? darkLogoAsset : lightLogoAsset,
-                    height: 24,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
+                  ClipRect(
+                    child: Align(
+                      alignment: _cropAlignment,
+                      widthFactor: _cropWidthFactor,
+                      heightFactor: _cropHeightFactor,
+                      child: Image.asset(
+                        isDark ? darkLogoAsset : lightLogoAsset,
+                        width: logoFullWidth,
+                        height: logoFullHeight,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       label,

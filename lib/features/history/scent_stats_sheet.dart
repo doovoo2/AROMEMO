@@ -107,27 +107,27 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
           children: [
             Expanded(
               child: _StatKpiTile(
-                label: tr('기록', 'Logs'),
+                label: tr('기록', 'Logs', '記録'),
                 value: '${displayReport.totalLogs}',
-                unit: tr('건', ''),
+                unit: tr('건', '', '件'),
                 accent: accent,
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: _StatKpiTile(
-                label: tr('총 분사', 'Sprays'),
+                label: tr('총 분사', 'Sprays', '総プッシュ'),
                 value: '${displayReport.totalSprays}',
-                unit: tr('회', ''),
+                unit: tr('회', '', '回'),
                 accent: accent,
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: _StatKpiTile(
-                label: tr('착향일', 'Days'),
+                label: tr('착향일', 'Days', '着香日数'),
                 value: '${displayReport.activeDays}',
-                unit: tr('일', 'd'),
+                unit: tr('일', 'd', '日'),
                 accent: accent,
               ),
             ),
@@ -136,7 +136,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
               child: _StatKpiTile(
                 label: tr('레이어링', 'Layered', '重ね付け'),
                 value: '${displayReport.layeredLogs}',
-                unit: tr('회', ''),
+                unit: tr('회', '', '回'),
                 accent: accent,
               ),
             ),
@@ -151,7 +151,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 Icon(Icons.auto_graph_rounded, size: 36, color: accent.withValues(alpha: 0.6)),
                 const SizedBox(height: 8),
                 Text(
-                  tr('이 기간에 남긴 분사 기록이 아직 없어요.', 'No spray logs in this period yet.'),
+                  tr(
+                    '이 기간에 남긴 분사 기록이 아직 없어요.',
+                    'No spray logs in this period yet.',
+                    'この期間のスプレー記録はまだありません。',
+                  ),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
@@ -159,6 +163,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   tr(
                     '향수를 기록하면 나의 향조 DNA와 월간 결산이 자동으로 채워져요.',
                     'Log your scents to unlock your Scent DNA and monthly recap.',
+                    '記録を続けると、あなたの香調DNAと月間レポートが自動で作成されます。',
                   ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -180,7 +185,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          tr('최근 1주일 날씨 · 해시태그', "This Week's Weather & Hashtags"),
+                          tr(
+                            '최근 1주일 날씨 · 해시태그',
+                            "This Week's Weather & Hashtags",
+                            '直近1週間の天気・ハッシュタグ',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -210,7 +219,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('나의 향조 DNA', 'My Olfactory DNA'),
+                    tr('나의 향조 DNA', 'My Olfactory DNA', 'あなたの香調DNA'),
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
@@ -305,7 +314,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Worn Perfumes'),
+                    tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Worn Perfumes', 'よく使った香水 TOP 5'),
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
@@ -384,7 +393,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('나의 착향 패턴', 'Wearing Patterns'),
+                  tr('나의 착향 패턴', 'Wearing Patterns', 'あなたの着香パターン'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -429,7 +438,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('최근 30일 쉬고 있는 내 향수', 'Bottles waiting in your collection'),
+                  tr('최근 30일 쉬고 있는 내 향수', 'Bottles waiting in your collection', '最近30日お休み中の香水'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
@@ -437,6 +446,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   tr(
                     '오랜만에 한 번 뿌려볼까요? 누르면 바로 기록 화면으로 이동해요.',
                     'Tap any bottle to log a fresh wear today.',
+                    '久しぶりに纏ってみませんか？タップで記録画面へ進みます。',
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
@@ -478,7 +488,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              tr('향기 통계 · 결산', 'Scent Stats & Recap'),
+                              tr('향기 통계 · 결산', 'Scent Stats & Recap', '香りレポート'),
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
@@ -495,7 +505,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                             ? null
                             : () => showStatsShareCardSheet(context, report: rawReport),
                         icon: const Icon(Icons.ios_share_rounded, size: 16),
-                        label: Text(tr('결산 공유', 'Share')),
+                        label: Text(tr('결산 공유', 'Share', '共有')),
                       ),
                     ],
                   ),
@@ -646,7 +656,7 @@ ScentStatsReport _buildLockedPreviewReport({
         color: Color(0xFF7B87A8),
       ),
     ],
-    topMoodTags: const ['설렘', '차분함'],
+    topMoodTags: const ['설레임', '차분함'],
     topPlaces: const [DiaryPlace.cafe, DiaryPlace.office],
     neglectedOwned: const [],
     topOccasion: Occasion.beforeWork,
@@ -780,10 +790,11 @@ class _StatsProLockCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             tr(
-              '연간 플랜 7일 무료 체험 · 언제든 해지 가능',
-              '7-day free trial on Annual · Cancel anytime',
-              '年間プラン7日間無料体験・いつでも解約可能',
+              '월간 · 연간 · 평생 소장 중에서 고를 수 있어요',
+              'Choose monthly, annual, or lifetime',
+              '月額・年額・買い切りから選べます',
             ),
+            textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
           TextButton(
@@ -810,15 +821,16 @@ class _WeeklyDayRow extends StatelessWidget {
   static String _weekdayLabel(int weekday) {
     const ko = ['월', '화', '수', '목', '금', '토', '일'];
     const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const ja = ['月', '火', '水', '木', '金', '土', '日'];
     final i = (weekday - 1).clamp(0, 6);
-    return tr(ko[i], en[i]);
+    return tr(ko[i], en[i], ja[i]);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final perfumeLabel = day.perfumeNames.isEmpty
-        ? tr('향수 기록', 'Perfume log')
+        ? tr('향수 기록', 'Perfume log', '香りの記録')
         : day.perfumeNames.take(2).join(' · ');
     final primaryPerfume = day.perfumes.isEmpty ? null : day.perfumes.first;
     final secondPerfume = day.perfumes.length > 1 ? day.perfumes[1] : null;

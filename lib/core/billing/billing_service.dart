@@ -89,12 +89,6 @@ class BillingOffer {
   final rc.Package package;
   rc.StoreProduct get _product => package.storeProduct;
   String get price => _product.priceString;
-  bool get hasTrial => _product.defaultOption?.freePhase != null;
-  bool get hasWeekTrial {
-    final phase = _product.defaultOption?.freePhase;
-    final period = phase?.billingPeriod?.iso8601;
-    return (phase?.billingCycleCount ?? 1) == 1 && (period == 'P7D' || period == 'P1W');
-  }
 
   ({String? monthly, int discount})? comparison(BillingOffer? monthly) {
     if (monthly == null ||
