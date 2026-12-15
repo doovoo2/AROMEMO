@@ -10,31 +10,7 @@ const paid = ProState(active: true, productId: 'aromemo_pro_lifetime', source: P
 const free = ProState(source: ProSource.store);
 Override proOverride([ProState value = paid]) => proProvider.overrideWithValue(value);
 
-BillingOffer fakeOffer(ProPlan plan, {bool trial = false, String currency = 'EUR'}) {
-  const phase = rc.PricingPhase(
-    rc.Period(rc.PeriodUnit.week, 1, 'P1W'),
-    null,
-    1,
-    rc.Price('0', 0, 'EUR'),
-    rc.OfferPaymentMode.freeTrial,
-  );
-  final option = trial
-      ? rc.SubscriptionOption(
-          'offer',
-          plan.productId,
-          plan.productId,
-          [phase],
-          [],
-          false,
-          null,
-          false,
-          null,
-          phase,
-          null,
-          null,
-          null,
-        )
-      : null;
+BillingOffer fakeOffer(ProPlan plan, {String currency = 'EUR'}) {
   final price = switch (plan) {
     ProPlan.annual => 36.0,
     ProPlan.monthly => 4.0,
@@ -51,7 +27,6 @@ BillingOffer fakeOffer(ProPlan plan, {bool trial = false, String currency = 'EUR
         price,
         '$currency ${price.toInt()},00',
         currency,
-        defaultOption: option,
         pricePerMonthString: '$currency 3,00',
       ),
       const rc.PresentedOfferingContext('default', null, null),

@@ -56,6 +56,44 @@ void main() {
     );
   }
 
+  testWidgets('OpenWeather 로고는 원본 비율을 유지하고 실제 보이는 높이가 14 논리 픽셀 이상이다', (tester) async {
+    final container = await makeContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(AppPreset.values.first),
+          home: const Scaffold(body: OpenWeatherAttribution()),
+        ),
+      ),
+    );
+    await tester.pump();
+    final logoFinder = find.descendant(
+      of: find.byType(OpenWeatherAttribution),
+      matching: find.byType(Image),
+    );
+    final clipFinder = find.descendant(
+      of: find.byType(OpenWeatherAttribution),
+      matching: find.byType(ClipRect),
+    );
+    final imageSize = tester.getSize(logoFinder);
+    final clipSize = tester.getSize(clipFinder);
+    expect(
+      imageSize.width / imageSize.height,
+      closeTo(
+        OpenWeatherAttribution.logoSourceWidth / OpenWeatherAttribution.logoSourceHeight,
+        0.01,
+      ),
+    );
+    final visibleHeight =
+        imageSize.height *
+        (OpenWeatherAttribution.logoVisibleHeightPx / OpenWeatherAttribution.logoSourceHeight);
+    expect(visibleHeight, greaterThanOrEqualTo(14.0));
+    expect(clipSize.height, greaterThanOrEqualTo(visibleHeight));
+    expect(clipSize.width, greaterThanOrEqualTo(imageSize.width * (431 / 600)));
+  });
+
   testWidgets('홈 날씨 카드·기록 날씨 줄·날씨 위치 시트에 출처 문구와 공식 로고가 있고 누르면 OpenWeather를 연다', (tester) async {
     final launched = <Uri>[];
     openExternalOverride = (uri) async {
@@ -154,45 +192,82 @@ void main() {
 
   for (final sizeEntry in _sizes.entries) {
     for (final lang in AppLang.values) {
-      testWidgets('출처 표기 넘침 없음: ${sizeEntry.key} (${lang.name})', (tester) async {
-        await tester.binding.setSurfaceSize(sizeEntry.value);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final container = await makeContainer(lang: lang);
-        addTearDown(container.dispose);
+      for (final dark in [false, true]) {
+        testWidgets('출처 표기 3곳 넘침 없음: ${sizeEntry.key} (${lang.name}, ${dark ? 'dark' : 'light'})', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(sizeEntry.value);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final theme = dark
+              ? AppTheme.dark(AppPreset.values.first)
+              : AppTheme.light(AppPreset.values.first);
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              theme: AppTheme.light(AppPreset.values.first),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Padding(padding: EdgeInsets.all(16), child: RecordWeatherRow()),
-                      Consumer(
-                        builder: (context, ref, _) => TextButton(
-                          onPressed: () => showWeatherLocationSheet(context, ref),
-                          child: const Text('open_sheet'),
+          // 1) 홈 날씨 카드
+          final homeContainer = await makeContainer(lang: lang);
+          addTearDown(homeContainer.dispose);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: homeContainer,
+              child: MaterialApp(
+                theme: theme,
+                home: const Scaffold(body: HomeScreen()),
+              ),
+            ),
+          );
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+          final homeAttr = find.text(OpenWeatherAttribution.label);
+          if (homeAttr.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(
+              homeAttr,
+              120,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pump();
+          }
+          expect(homeAttr, findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 5));
+
+          // 2) 기록 날씨 줄 + 3) 날씨 위치 시트
+          final container = await makeContainer(lang: lang);
+          addTearDown(container.dispose);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                theme: theme,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(padding: EdgeInsets.all(16), child: RecordWeatherRow()),
+                        Consumer(
+                          builder: (context, ref, _) => TextButton(
+                            onPressed: () => showWeatherLocationSheet(context, ref),
+                            child: const Text('open_sheet'),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pump();
-        expect(find.text(OpenWeatherAttribution.label), findsOneWidget);
-        expect(tester.takeException(), isNull);
+          );
+          await tester.pump();
+          expect(find.text(OpenWeatherAttribution.label), findsOneWidget);
+          expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('open_sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text(OpenWeatherAttribution.label), findsWidgets);
-        expect(tester.takeException(), isNull);
-      });
+          await tester.tap(find.text('open_sheet'));
+          await tester.pumpAndSettle();
+          expect(find.text(OpenWeatherAttribution.label), findsWidgets);
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   }
 }

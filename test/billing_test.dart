@@ -327,12 +327,98 @@ void main() {
     expect(container.read(isProProvider), isTrue);
   });
 
-  test('무료 체험과 월 환산은 실제 선택된 옵션과 일치하는 통화로만 표시한다', () {
-    final annual = fakeOffer(ProPlan.annual, trial: true);
-    expect(annual.hasWeekTrial, isTrue);
+  test('월 환산과 할인율은 일치하는 통화로만 계산하고 무료 체험 필드가 없다', () {
+    final annual = fakeOffer(ProPlan.annual);
     expect(annual.comparison(fakeOffer(ProPlan.monthly))?.discount, 25);
+    expect(annual.comparison(fakeOffer(ProPlan.monthly))?.monthly, 'EUR 3,00');
     expect(annual.comparison(fakeOffer(ProPlan.monthly, currency: 'USD')), isNull);
-    expect(fakeOffer(ProPlan.annual).hasTrial, isFalse);
+  });
+
+  test('lib/ 전체에 무료 체험 문구와 코드가 남아 있지 않다', () {
+    final forbidden = RegExp(
+      r'무료 체험|7일 무료|free trial|無料体験|freePhase|hasTrial',
+      caseSensitive: false,
+    );
+    final hits = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final content = entity.readAsStringSync();
+      if (forbidden.hasMatch(content)) {
+        hits.add(entity.path.replaceAll(r'\', '/'));
+      }
+    }
+    expect(hits, isEmpty, reason: '무료 체험 잔여 항목 발견: $hits');
+  });
+
+  test('showPaywallSheet는 사용자 탭 처리 안에서만 호출되고 자동 호출 경로가 없다', () {
+    const allowedCalls = {
+      'lib/features/catalog/add_perfume_screen.dart': 1,
+      'lib/features/catalog/custom_perfume_screen.dart': 1,
+      'lib/features/catalog/perfume_detail_screen.dart': 1,
+      'lib/features/history/scent_stats_sheet.dart': 1,
+      'lib/features/record/record_sheet.dart': 2,
+      'lib/features/settings/settings_sheet.dart': 1,
+      'lib/widgets/ad_banner.dart': 1,
+    };
+    final autoTriggers = RegExp(
+      r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
+    );
+    final tapContext = RegExp(
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(',
+    );
+    final found = <String, int>{};
+
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final rel = entity.path.replaceAll(r'\', '/');
+      if (rel == 'lib/widgets/paywall_sheet.dart') continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        // 주석 줄은 제외합니다.
+        if (line.trimLeft().startsWith('//')) continue;
+        if (!line.contains('showPaywallSheet(')) continue;
+        found[rel] = (found[rel] ?? 0) + 1;
+        // 호출 위쪽 문맥(최대 16줄)에 자동 실행 훅이 없고 사용자 동작 처리기 안인지 확인합니다.
+        final start = i - 16 < 0 ? 0 : i - 16;
+        final contextBlock = lines.sublist(start, i + 1).join('\n');
+        expect(autoTriggers.hasMatch(contextBlock), isFalse, reason: '$rel:${i + 1} 자동 호출 문맥 감지');
+        expect(tapContext.hasMatch(contextBlock), isTrue, reason: '$rel:${i + 1} 사용자 탭 처리기 밖 호출');
+      }
+    }
+
+    expect(found, allowedCalls);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 8);
+
+    // _add / _save 내부 호출 파일에서도 해당 메서드가 탭 콜백에서만 호출되고 자동 훅에서 호출되지 않는지 확인합니다.
+    for (final (path, method) in const [
+      ('lib/features/catalog/add_perfume_screen.dart', '_add'),
+      ('lib/features/catalog/custom_perfume_screen.dart', '_save'),
+    ]) {
+      final lines = File(path).readAsLinesSync();
+      var tapBindings = 0;
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (line.trimLeft().startsWith('//')) continue;
+        if (!RegExp('\\b$method\\b').hasMatch(line)) continue;
+        // 메서드 선언 줄은 제외합니다.
+        if (RegExp('Future<void>\\s+$method\\s*\\(').hasMatch(line)) continue;
+        final start = i - 4 < 0 ? 0 : i - 4;
+        final ctx = lines.sublist(start, i + 1).join('\n');
+        expect(
+          autoTriggers.hasMatch(ctx),
+          isFalse,
+          reason: '$path:${i + 1} 자동 호출 훅에서 $method 호출 금지',
+        );
+        expect(
+          RegExp('(onTap|onPressed|onAdd)\\s*:\\s*[\\s\\S]*\\b$method\\b').hasMatch(ctx),
+          isTrue,
+          reason: '$path:${i + 1}의 $method는 탭 콜백에 연결되어야 함',
+        );
+        tapBindings++;
+      }
+      expect(tapBindings, greaterThanOrEqualTo(1), reason: '$path의 $method 탭 연결 확인');
+    }
   });
 
   test('앱에 가짜 구매와 고정 가격이 없고 저장소에 결제 키가 없다', () {
