@@ -2,7 +2,7 @@
 
 - **작성**: Opus 5.5 (xhigh), 2026-12-15
 - **범위**: `docs/DEV_PLAN_2026-12-11.md` 3단계. 날씨 API 전환(수익 기능보다 먼저) → 구독 3종·복원·만료 반영·가짜 구매 제거 → AdMob 배너 + 동의 창(UMP), PRO는 광고를 불러오지 않음
-- **지키는 결정(바꾸지 않음)**: 무료 한도(컬렉션 5종·통계 1주일·레이어링 잠금), PRO 가격(월 ₩4,900/\$3.99, 연 ₩39,000/\$29.99 + 7일 무료 체험, 평생 ₩79,000/\$59.99),
+- **지키는 결정(바꾸지 않음)**: 무료 한도(컬렉션 5종·통계 1주일·레이어링 잠금), PRO 가격(월 ₩4,900/\$3.99, 연 ₩39,000/\$29.99, 평생 ₩79,000/\$59.99),
   PRO는 광고 없음, 위치 좌표는 기기에서 날씨 API로만, 일기는 기기에만, 날씨 키는 Remote Config(12-13)
 - **이 문서 다음**: 사용자 결정·가입(7장) → 작업별 지시서(8장 순서대로, 지시서는 실제 코드 기준으로 그때 씀)
 
@@ -61,7 +61,7 @@
 | 앱 표시 | Google Play | RevenueCat 상품 ID | 패키지 |
 | --- | --- | --- | --- |
 | 월간 | 구독 `aromemo_pro`, 기본 요금제 `monthly-autorenewing` | `aromemo_pro:monthly-autorenewing` | `$rc_monthly` |
-| 연간(7일 무료 체험) | 같은 구독, 기본 요금제 `annual-autorenewing` + 혜택 `free-trial-7d`(신규 고객) | `aromemo_pro:annual-autorenewing` | `$rc_annual` |
+| 연간 | 같은 구독, 기본 요금제 `annual-autorenewing`(무료 체험 혜택 만들지 않음 — 12-15 삭제) | `aromemo_pro:annual-autorenewing` | `$rc_annual` |
 | 평생 | 일회성 상품 `aromemo_pro_lifetime` → RevenueCat에서 **non-consumable** | `aromemo_pro_lifetime` | `$rc_lifetime` |
 
 - 권한(Entitlement) 하나: `pro`. Offering `default`에 패키지 3개
@@ -124,7 +124,7 @@ RevenueCat 문서가 추측 가능한 ID를 쓰지 말라고 합니다. 우리 F
 - 결제: **RevenueCat, Inc.(미국)** — 결제 ID, 구매 기록(스토어 거래 정보), 기기·앱 정보. Google Play 결제(Google)
 - 광고: **Google AdMob(미국)** — 광고 ID·앱 세트 ID, IP(대략 위치), 상호작용, 진단 정보. 맞춤형 광고 고지와 거부 방법(기기 광고 설정, UMP 개인정보 옵션)
 - Remote Config: Firebase 설치 ID
-- 이용약관: 유료 서비스 조항(가격은 스토어 표시, 자동 갱신, 무료 체험 뒤 유료 전환, 해지 방법, 환불·청약철회, 탈퇴해도 구독은 스토어에서 해지)
+- 이용약관: 유료 서비스 조항(가격은 스토어 표시, 자동 갱신, 무료 체험 없음(결제 즉시 시작), 해지 방법, 환불·청약철회, 탈퇴해도 구독은 스토어에서 해지)
 - 시행일 갱신
 
 ## 7. 사용자가 할 일과 결정
@@ -154,8 +154,8 @@ RevenueCat 문서가 추측 가능한 ID를 쓰지 말라고 합니다. 우리 F
 | **S1** 날씨 OpenWeather 전환 + Remote Config 키 + 출처 표기 + 위치 테스트([지시서](2026-12-15-stage3-S1-weather.md)) | Neon xhigh(12-15 변경: 사용자 Neon 선호) | `feature/weather-openweather` | `firebase_remote_config` 승인. 키 없이도 구현·테스트 가능(가짜 응답) |
 | **S2** 결제 기반: RevenueCat 연결, PRO 상태 흐름, 가짜 구매 제거, 복원·관리, `getBillingId`·`deleteBillingCustomer` 서버, `-BillingTest` 빌드([지시서](2026-12-15-stage3-S2-billing.md)) | Astra xhigh | `feature/billing` | `purchases_flutter` 승인. 실제 시험 구매는 Test Store 키 받은 뒤 |
 | **S3** 광고: SDK·UMP·배너 위젯·개인정보 옵션, PRO 미로드, 테스트/실제 ID 분리([지시서](2026-12-15-stage3-S3-ads.md)) | Neon xhigh(12-15 변경: Astra 사용량 한도) | `feature/ads` | `google_mobile_ads` 승인, S2 합친 뒤(PRO 상태 흐름에 의존) |
-| **S4** 페이월·광고·출처 표기 화면 다듬기(스토어 가격, 체험 문구, 약관 링크, 3개 언어, 7개 화면 크기) | Neon high | `feature/paywall-ui` | S2·S3 합친 뒤 |
-| **S5** 약관·개인정보 페이지 3개 언어 갱신(6장) + Opus 법률 검토 | Neon high | `feature/hosting-stage3` | S1~S3 합친 뒤(실제 동작 기준) |
+| **S4** 페이월·광고·출처 표기 화면 다듬기(무료 체험 삭제, 법정 표시, 약관 링크, 3개 언어, 7개 화면 크기)([지시서](2026-12-15-stage3-S4-paywall-ui.md)) | Neon xhigh | `feature/paywall-ui` | S2·S3 합친 뒤 |
+| **S5** 약관·개인정보 페이지 3개 언어 갱신(6장, [법률 확인](2026-12-15-stage3-legal-review.md))([지시서](2026-12-15-stage3-S5-hosting.md)) + Opus 법률 검토 | Neon xhigh | `feature/hosting-stage3` | S1~S3 합친 뒤(실제 동작 기준) |
 | **S6** Play 실상품 연결, 실제 광고 ID, app-ads.txt, 내부 테스트 실결제 | Astra high | — | Play 개발자 계정 |
 | 검수 | Opus xhigh | — | 각 작업 뒤 |
 
@@ -166,7 +166,7 @@ RevenueCat 문서가 추측 가능한 ID를 쓰지 말라고 합니다. 우리 F
 
 | 번호 | 확인할 것 |
 | --- | --- |
-| V1 | 전자상거래법 제13조의2(정기결제 증액·무료→유료 전환 고지)와 시행령: 7일 무료 체험 뒤 유료 전환 때 운영자 고지 의무·시점, Play의 자체 안내로 갈음되는지 — **Opus가 S5 전에 직접 확인** |
+| V1 | 전자상거래법 제13조의2(정기결제 증액·무료→유료 전환 고지)와 시행령: 7일 무료 체험 뒤 유료 전환 때 운영자 고지 의무·시점, Play의 자체 안내로 갈음되는지 — **Opus가 S5 전에 직접 확인** → 12-15 [법률 확인](2026-12-15-stage3-legal-review.md). 무료 체험 삭제로 지금은 해당 없음 |
 | V2 | 디지털콘텐츠 청약철회 제한 고지(전자상거래법 제17조) 문구 위치(페이월·약관) — Opus |
 | V3 | AdMob을 처리위탁·제3자 제공 중 무엇으로 적을지(구글이 자체 목적으로도 처리), 맞춤형 광고 고지 항목 — Opus |
 | V4 | `purchases_flutter` 12.2.0의 Dart 이름: 무료 체험 옵션(`subscriptionOptions`/`defaultOption`/무료 구간), `managementURL`, 결제 보류 오류 코드 |
