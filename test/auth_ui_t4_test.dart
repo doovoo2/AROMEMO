@@ -124,7 +124,7 @@ void main() {
       await tester.tap(find.byKey(const Key('login_btn_google')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('age14_dialog')), findsOneWidget);
-      expect(find.text('Aromemo 계정은 만 14세 이상만 만들 수 있어요. 만 14세 이상인가요?'), findsOneWidget);
+      expect(find.text('Aromemo는 만 14세 이상을 위한 앱이에요. 만 14세 이상인가요?'), findsOneWidget);
       expect(backend.signIns, 0);
 
       await tester.tap(find.byKey(const Key('age14_btn_no')));
@@ -133,7 +133,7 @@ void main() {
       expect(container.read(authProvider).isGuest, isTrue);
       expect(container.read(age14ConfirmedProvider), isFalse);
       expect(prefs.getBool(Age14Controller.storageKey), isNull);
-      expect(find.text('로그인 없이 게스트로 둘러볼 수 있어요'), findsOneWidget);
+      expect(find.text('Aromemo는 만 14세 이상만 이용할 수 있어요'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 

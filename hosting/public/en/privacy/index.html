@@ -402,14 +402,14 @@
         <h2>7. Security Measures</h2>
         <ul>
           <li><strong>Encryption in Transit</strong>: All communication between the App, server functions, and external APIs uses HTTPS/TLS encryption.</li>
-          <li><strong>On-Device Encryption</strong>: Sensitive local data on the device (such as cached billing ID and PRO entitlement state) is protected using device-level encrypted storage.</li>
+          <li><strong>On-Device Data Protection</strong>: Local settings and the cached billing state (billing ID and PRO entitlement status) are kept in the App&rsquo;s private storage, which other apps cannot access.</li>
           <li><strong>Data Minimization</strong>: Kakao, Naver, and LINE sign-in process only a user identifier without requesting names or emails. Signed-in billing IDs are generated as irreversible hashes from your Firebase UID without being stored on our server. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens, billing IDs, and user IDs are never written to server logs.</li>
         </ul>
       </section>
 
       <section class="doc-section" id="children">
         <h2>8. Users Under Age 14</h2>
-        <p>The App asks you to confirm that you are at least 14 years old before creating an account through social sign-in. Users under age 14 cannot create an account, and the Operator does not carry out processing that requires parental or legal guardian consent. Guest mode (on-device recording without an account) remains available.</p>
+        <p>Aromemo is intended for people aged 14 and older and is not directed to children under 14. Before you create an account, the App asks you to confirm that you are at least 14, and no account is created if you answer that you are under 14. The Operator does not knowingly process personal information of children under 14 that would require parental or legal guardian consent; if we learn that such information has been processed, we will promptly delete the information we hold. If you are a parent or guardian and learn that your child under 14 is using the App, please contact <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>.</p>
       </section>
 
       <section class="doc-section" id="cookies">

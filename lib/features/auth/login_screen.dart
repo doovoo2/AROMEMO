@@ -33,7 +33,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<bool?> _confirmAge14() {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.68);
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -46,20 +45,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: [
               Text(
                 tr(
-                  'Aromemo 계정은 만 14세 이상만 만들 수 있어요. 만 14세 이상인가요?',
-                  'You must be 14 or older to create an Aromemo account. Are you 14 or older?',
-                  'Aromemoアカウントは14歳以上の方のみ作成できます。14歳以上ですか？',
+                  'Aromemo는 만 14세 이상을 위한 앱이에요. 만 14세 이상인가요?',
+                  'Aromemo is for people aged 14 and older. Are you 14 or older?',
+                  'Aromemoは14歳以上の方を対象としたアプリです。14歳以上ですか？',
                 ),
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                tr(
-                  '만 14세 미만이어도 로그인 없이 게스트로 둘러볼 수 있어요.',
-                  'Even if you are under 14, you can still continue as a guest without signing in.',
-                  '14歳未満でもログインせずにゲストとしてそのまま利用できます。',
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
               ),
             ],
           ),
@@ -103,9 +93,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         showAppToast(
           context,
           tr(
-            '로그인 없이 게스트로 둘러볼 수 있어요',
-            'You can still continue as a guest without signing in',
-            'ログインせずにゲストとしてそのまま利用できます',
+            'Aromemo는 만 14세 이상만 이용할 수 있어요',
+            'Aromemo is only for people aged 14 and older',
+            'Aromemoは14歳以上の方のみご利用いただけます',
           ),
           icon: Icons.info_outline_rounded,
         );

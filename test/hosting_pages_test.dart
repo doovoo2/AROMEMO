@@ -548,6 +548,29 @@ void main() {
     }
   });
 
+  test('만 14세 미만을 대상으로 하지 않고(12-15 결정) 14세 미만에게 게스트 이용을 권하지 않는다', () {
+    final inviteUnder14 = [
+      RegExp(r'만 14세 미만[^<]*게스트'),
+      RegExp(r'under (?:age )?14[^<]*guest', caseSensitive: false),
+      RegExp(r'14歳未満[^<]*ゲスト'),
+    ];
+    for (final path in expectedHtmlPaths) {
+      final text = File(path).readAsStringSync();
+      for (final pattern in inviteUnder14) {
+        expect(pattern.hasMatch(text), isFalse, reason: '$path 에 14세 미만 게스트 이용 안내가 남아 있습니다');
+      }
+    }
+    final notDirected = {
+      'ko': '만 14세 미만 아동을 대상으로 하지 않습니다',
+      'en': 'not directed to children under 14',
+      'ja': '14歳未満の方を対象としていません',
+    };
+    for (final lang in langs) {
+      final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
+      expect(privacy, contains(notDirected[lang]!), reason: '$lang/privacy');
+    }
+  });
+
   test('네이버 로그인·토큰 폐기·개인정보처리방침 링크가 3개 언어 문서에 반영되어 있다', () {
     final koPrivacy = File('$publicRoot/ko/privacy/index.html').readAsStringSync();
     for (final required in [
