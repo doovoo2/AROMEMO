@@ -568,9 +568,18 @@ void main() {
       'en': 'not directed to children under 14',
       'ja': '14歳未満の方を対象としていません',
     };
+    // 815c53f: 14세 미만이라고 답한 기기에는 맞춤형이 아닌 광고만 요청합니다.
+    final under14Ads = {
+      'ko': ['이용자의 기기에만 저장되며', '맞춤형이 아닌 광고만 요청'],
+      'en': ['stored only on your device', 'requests only non-personalized ads'],
+      'ja': ['利用者の端末にのみ保存され', 'パーソナライズされていない広告のみをリクエスト'],
+    };
     for (final lang in langs) {
       final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
       expect(privacy, contains(notDirected[lang]!), reason: '$lang/privacy');
+      for (final phrase in under14Ads[lang]!) {
+        expect(privacy, contains(phrase), reason: '$lang/privacy');
+      }
     }
   });
 
