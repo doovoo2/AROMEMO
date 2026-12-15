@@ -35,38 +35,40 @@
       <h1 class="page-title">プライバシーポリシー</h1>
       <div class="meta-row">
         <span>アプリ名: Aromemo: My Fragrance Diary</span>
-        <span>施行日: 2026年12月15日</span>
+        <span>施行日: 2026年12月16日</span>
       </div>
 
       <div class="callout">
         <p><strong>概要</strong></p>
         <ul>
-          <li>香水の日記・写真・コレクション・アバター・設定は<strong>利用者の端末内のみに保存</strong>され、運営者のサーバーには送信されません。</li>
+          <li>香水の日記・写真・コレクション・レイヤリング記録・アバター・設定は<strong>利用者の端末内のみに保存</strong>され、運営者のサーバーには送信されません。</li>
           <li>ログインは任意です。ログインしないゲスト状態でも、すべての記録機能をご利用いただけます。</li>
-          <li><strong>運営者は位置情報を収集・保存しません。</strong>天気おすすめ機能でおおよその位置情報を許可した場合、端末から天気提供元（Open-Meteo）へ直接送信されます。</li>
+          <li><strong>運営者は位置情報を収集・保存しません。</strong>天気おすすめ機能でおおよその位置情報を許可した場合、約1km単位に丸めた座標が端末から天気提供元（OpenWeather）へ直接送信されます。</li>
           <li>エラー報告（Firebase Crashlytics）は初期設定でオフであり、利用者が設定からオンにした場合のみ送信されます。</li>
-          <li>本アプリおよび本ウェブページのいずれもCookieや広告識別子を使用せず、個人情報を第三者へ提供・販売しません。</li>
+          <li>本ウェブページはCookieやアクセス解析ツールを使用しません。本アプリの無料版ではGoogle広告が表示され、Googleが広告ID等を直接収集します（8. をご覧ください）。PROご利用時は広告SDKが起動しません。</li>
+          <li>運営者は個人情報を販売せず、第三者へ提供しません（無料版におけるGoogle広告SDKの直接収集は8. 、端末からOpenWeatherへの直接リクエストは3. をご覧ください）。</li>
         </ul>
       </div>
 
       <section class="doc-section" id="collected">
         <h2>1. 取得する情報</h2>
         <p>최윤석（以下「運営者」）は、<strong>Aromemo: My Fragrance Diary</strong>（以下「本アプリ」）の提供に必要な最小限の情報のみを取り扱います。</p>
+        <p>日記・写真・コレクション・レイヤリング記録は外部サーバーへ送信されず、アプリを削除すると端末内から削除されます（利用者がご自身で作成したバックアップファイルを除きます）。</p>
 
         <div class="info-box">
-          <p class="info-box-title">端末内のみに保存される情報（運営者サーバーへ送信されません）</p>
+          <p class="info-box-title">端末内のみに保存される情報（オンデバイス処理・運営者サーバーへ送信されません）</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>対象情報</dt>
-              <dd>香水の使用日記、利用者が選択した写真、香水コレクション、アバター設定、アプリ設定</dd>
+              <dd>香水の使用日記、利用者が選択した写真、香水コレクション、レイヤリング記録、アバター設定、アプリ設定</dd>
             </div>
             <div class="kv-item">
               <dt>保存場所</dt>
-              <dd>利用者の端末内部（SQLiteデータベースおよびアプリ内ファイル）のみに保存され、運営者は一切受け取りません。利用者が作成したバックアップファイルも利用者が選んだ保存先に保存され、運営者は受け取りません。</dd>
+              <dd>利用者の端末内部（SQLiteデータベースおよびアプリ内ファイル）のみに保存され、外部サーバーへ送信されません。利用者が作成したバックアップファイルも利用者が選んだ保存先に保存され、運営者は受け取りません。</dd>
             </div>
             <div class="kv-item">
               <dt>削除</dt>
-              <dd>アプリのアンインストールまたは端末の初期化により端末から消去されます。</dd>
+              <dd>アプリの削除または端末の初期化により端末から消去されます（利用者がご自身で作成したバックアップファイルを除きます）。</dd>
             </div>
           </dl>
         </div>
@@ -107,6 +109,34 @@
         </div>
 
         <div class="info-box">
+          <p class="info-box-title">アプリ内課金およびPRO利用権管理（RevenueCat）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>取得する情報</dt>
+              <dd>ランダムな決済ID（ログインアカウントはサーバー関数がFirebase UIDから生成する復元不能ハッシュでありサーバーに保存しません。未ログイン利用者はSDKが生成する匿名ID）、購入履歴（商品識別子、購入・更新・有効期限日時、アプリストアの取引情報）、アプリ・端末の基本情報（アプリバージョン、OS、端末モデル、国・通貨等）。課金機能が有効なビルドでは、PRO利用権の有無を確認するため、アプリ起動時にすべての利用者がRevenueCatへ接続します。カード情報等の決済手段情報はGoogle Play等のアプリストアが直接処理し、運営者およびRevenueCatは受け取りません。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>保有期間・取引記録の保存</dt>
+              <dd>ログインアカウントのRevenueCat顧客記録は、アカウント削除時にサーバーからRevenueCatへ削除を要請します（RevenueCatにて非同期で削除処理されます）。未ログインの匿名ID記録はRevenueCatの保存ポリシーに従います。決済・契約・申込み撤回に関する取引記録は、関係法令（韓国電子商取引法等）に従い決済を処理したGoogle Playの注文記録として保存され、運営者はGoogle Play Consoleから照会します（法令が定める保存期間、例：契約・決済記録5年、苦情・紛争処理記録3年）。</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">アプリ設定値の配信（Firebase Remote Config）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>取得する情報</dt>
+              <dd>FirebaseインストールIDおよびアプリ・端末の基本情報</dd>
+            </div>
+            <div class="kv-item">
+              <dt>保有期間</dt>
+              <dd>アプリ起動時の天気APIキー等の設定値配信およびFirebaseサービス運営に必要な期間（Google Firebaseのプライバシー基準に従います）</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
           <p class="info-box-title">サーバーアクセス記録</p>
           <dl class="kv-list">
             <div class="kv-item">
@@ -125,11 +155,25 @@
           <dl class="kv-list">
             <div class="kv-item">
               <dt>取得する情報</dt>
-              <dd>端末モデル、OS情報、アプリバージョン、インストール識別子、エラー発生箇所。<strong>日記の内容、写真の保存パス、ユーザーID、位置情報は含まれません。</strong></dd>
+              <dd>端末モデル、OS情報、アプリバージョン、インストールID（インストール識別子）、エラー発生箇所。<strong>日記の内容、写真の保存パス、ユーザーID、位置情報は含まれません。</strong></dd>
             </div>
             <div class="kv-item">
               <dt>保有期間・停止方法</dt>
               <dd>最大90日間（Firebase Crashlyticsの標準保存期間）。初期設定では無効であり、利用者が<em>設定 &rarr; エラー報告を送信</em>をオンにした場合のみ送信され、いつでもオフに戻せます。</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">返金・紛争およびお問い合わせメール</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>取得する情報</dt>
+              <dd>メールアドレスおよびお問い合わせ本文に記載された内容（ログイン手段、注文確認情報等）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>保有期間</dt>
+              <dd>返金・紛争処理に関するメールは、関係法令が定める期間（例：消費者苦情・紛争処理記録3年間）保管した後に破棄します。法令上の保存義務がない一般的なお問い合わせは、対応完了後速やかに破棄します。</dd>
             </div>
           </dl>
         </div>
@@ -141,8 +185,11 @@
         <ul>
           <li><strong>ログインアカウント情報</strong>: PRO利用権をアカウントに紐付けて維持するため（ログイン不要のゲストモードでもすべての記録機能を利用できます）。</li>
           <li><strong>ソーシャルログインのトークン</strong>: 本人確認のためのトークン検証、Firebase認証トークン発行、およびアカウント削除時の連携解除・権限取消・トークン失効のため。</li>
+          <li><strong>アプリ内課金およびPRO利用権管理</strong>: PRO利用権の有無の確認、課金処理、購入の復元、返金・紛争対応およびアカウント削除時の顧客記録削除のため。</li>
+          <li><strong>アプリ設定値の配信（Firebase Remote Config）</strong>: アプリ起動時に天気APIキー等の運用設定値を配信するため。</li>
           <li><strong>サーバーアクセス記録</strong>: セキュリティ確保および障害・エラー調査のため。</li>
           <li><strong>エラー報告（オンにした場合のみ）</strong>: アプリの不具合原因の特定および品質・安定性向上のため。</li>
+          <li><strong>お問い合わせメール</strong>: アカウント削除の本人確認、返金・紛争処理およびお問い合わせへの回答のため。</li>
         </ul>
       </section>
 
@@ -150,22 +197,22 @@
         <h2>3. 位置情報および写真について</h2>
         <ul>
           <li><strong>運営者による位置情報の非収集</strong>: 運営者は利用者の位置情報を収集・保存せず、運営者のサーバーへ送信しません。</li>
-          <li><strong>天気おすすめ機能での直接送信</strong>: 天気に基づく香水おすすめ機能において、利用者が端末のおおよその位置情報権限（Android <span class="mono">ACCESS_COARSE_LOCATION</span>）を許可した場合に限り、約1km単位に丸めた概略座標が<strong>利用者の端末から天気提供元Open-Meteo（OpenMeteo GmbH、スイス連邦）へ直接送信</strong>されます。</li>
+          <li><strong>天気おすすめ機能での直接送信</strong>: 天気に基づく香水おすすめ機能において、利用者が端末のおおよその位置情報権限（Android <span class="mono">ACCESS_COARSE_LOCATION</span>）を許可した場合に限り、小数第2位（約1km単位）に丸めた概略座標が<strong>利用者の端末から天気提供元OpenWeather（Openweather Ltd、英国）の <span class="mono">api.openweathermap.org</span> へ直接送信</strong>されます。地域名の表示は外部の位置情報サービスではなく、端末OSの標準機能で行います。</li>
           <li><strong>手動での都市選択</strong>: 位置情報権限を許可しない場合でも、アプリ内で都市を手動選択して天気おすすめ機能を利用できます。</li>
-          <li>Open-Meteoのプライバシーに関する案内は公式サイト（<a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a>）をご確認ください。</li>
-          <li><strong>写真</strong>: 利用者が選択した写真のみ端末内のアプリ領域にコピーされ、運営者サーバーへ送信されることはありません。</li>
+          <li><strong>OpenWeatherの取扱い</strong>: Openweather Ltdは公式プライバシーポリシー（<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>）において、APIリクエストのパラメータ（位置・都市名・単位等）およびIPアドレス・ユーザーエージェントを収集・保存しない旨を公表しています。詳細は同社のポリシーに従います。</li>
+          <li><strong>写真および記録のオンデバイス保存</strong>: 利用者が選択した写真および日記・コレクション・レイヤリング記録は端末内のアプリ領域のみに保存され、外部サーバーへ送信されません。アプリを削除すると端末内から削除されます（利用者がご自身で作成したバックアップファイルを除きます）。</li>
         </ul>
       </section>
 
       <section class="doc-section" id="third-party">
         <h2>4. 第三者提供および販売について</h2>
-        <p>運営者は、法令に基づく場合を除き、利用者の個人情報を第三者へ提供または販売しません。</p>
-        <p>なお、利用者がLINEログイン、KakaoログインまたはNaverログインを選択した場合、トークンの正当性確認およびアカウント削除時の連携解除（Naverトークン失効を含む）のため、<strong>LINEヤフー株式会社</strong>（LY Corporation、日本、<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a>）、<strong>Kakao Corp.</strong>（大韓民国、<a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>）または<strong>NAVER Corp.</strong>（大韓民国、<a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>）の公式APIへ確認・解除リクエストを送信し、トークンは処理後ただちに破棄します。</p>
+        <p>運営者は、法令に基づく場合を除き、利用者の個人情報を第三者へ提供または販売しません。なお、無料版アプリにおいてGoogle Mobile Ads SDKが広告配信のために広告ID等を直接収集する内容および拒否方法については、下記<a href="#cookies">8. Cookie・広告識別子について</a>および<a href="#external-transmission">9. 外部送信について</a>をご確認ください。</p>
+        <p>利用者がLINEログイン、KakaoログインまたはNaverログインを選択した場合、トークンの正当性確認およびアカウント削除時の連携解除（Naverトークン失効を含む）のため、<strong>LINEヤフー株式会社</strong>（LY Corporation、日本、<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a>）、<strong>Kakao Corp.</strong>（大韓民国、<a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>）または<strong>NAVER Corp.</strong>（大韓民国、<a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>）の公式APIへ確認・解除リクエストを送信し、トークンは処理後ただちに破棄します。また、アプリ内課金の決済手段情報はGoogle Play等のアプリストアが直接処理し、運営者は受け取りません。</p>
       </section>
 
       <section class="doc-section" id="entrustment">
         <h2>5. 業務委託について</h2>
-        <p>運営者は、認証・サーバー処理・任意のエラー報告・本ページのホスティングのため、以下の事業者に業務を委託しています。</p>
+        <p>運営者は、認証・サーバー処理・アプリ設定値配信・課金状態管理・任意のエラー報告・本ページのホスティングのため、以下の事業者に業務を委託しています。</p>
         <div class="info-box">
           <dl class="kv-list">
             <div class="kv-item">
@@ -174,7 +221,7 @@
             </div>
             <div class="kv-item">
               <dt>委託内容</dt>
-              <dd>アカウント認証（Firebase Authentication）、ソーシャルログイン検証およびアカウント削除処理（Cloud Functions・ソウルリージョン）、任意のエラー報告（Firebase Crashlytics）、静的ウェブページの配信（Firebase Hosting）およびアクセスログ処理</dd>
+              <dd>アカウント認証（Firebase Authentication）、ソーシャルログイン検証・決済ID生成・アカウント削除処理（Cloud Functions・ソウルリージョン）、アプリ設定値の配信（Firebase Remote Config）、任意のエラー報告（Firebase Crashlytics）、静的ウェブページの配信（Firebase Hosting）およびアクセスログ処理</dd>
             </div>
             <div class="kv-item">
               <dt>公表情報</dt>
@@ -182,22 +229,39 @@
             </div>
           </dl>
         </div>
+
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>委託先</dt>
+              <dd>RevenueCat, Inc.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>委託内容</dt>
+              <dd>アプリ内課金の状態確認（PRO利用権の確認）、購入処理・購入の復元支援およびアカウント削除時の課金顧客記録削除</dd>
+            </div>
+            <div class="kv-item">
+              <dt>公表情報</dt>
+              <dd><a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <section class="doc-section" id="foreign-transfer">
         <h2>6. 外国にある第三者への提供</h2>
-        <p>利用者が選択した機能に応じて、以下の外国所在事業者に関連するデータ処理が行われる場合があります。各国の個人情報保護制度の概要については、日本の個人情報保護委員会が公表する調査結果（<a href="https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/" rel="noopener noreferrer">https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/</a>）および各社の公表情報をご参照ください。なお、LINEログインの検証先であるLINEヤフー株式会社（LY Corporation）は日本国内の法人です。</p>
+        <p>利用者が使用する機能に応じて、以下の外国所在事業者に関連するデータ処理が行われる場合があります。各国の個人情報保護制度の概要については、日本の個人情報保護委員会が公表する調査結果（<a href="https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/" rel="noopener noreferrer">https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/</a>）および各社の公表情報をご参照ください。なお、LINEログインの検証先であるLINEヤフー株式会社（LY Corporation）は日本国内の法人です。無料版におけるGoogle Mobile Ads SDKの直接収集については<a href="#cookies">8.</a>および<a href="#external-transmission">9.</a>をご確認ください。</p>
 
         <div class="info-box">
           <p class="info-box-title">6-1. Google LLC（アメリカ合衆国）</p>
           <dl class="kv-list">
             <div class="kv-item">
-              <dt>所在国</dt>
-              <dd>アメリカ合衆国（Cloud Functionsの実行リージョンは大韓民国ソウルですが、FirebaseおよびGoogle Cloudの運営主体は米国Google LLCです）</dd>
+              <dt>所在国・連絡先</dt>
+              <dd>アメリカ合衆国（Cloud Functionsの実行リージョンは大韓民国ソウルですが、FirebaseおよびGoogle Cloudの運営主体は米国Google LLC、1600 Amphitheatre Parkway, Mountain View, CA 94043, USA です）</dd>
             </div>
             <div class="kv-item">
               <dt>対象情報・目的</dt>
-              <dd>アカウント識別子（Googleログイン時はメールアドレス・表示名・プロフィール写真URLを含む）、アクセスログ、任意で有効化したエラー報告。認証・トークン検証・アカウント削除・セキュリティ管理・エラー解析・ホスティングのため。</dd>
+              <dd>アカウント識別子（Googleログイン時はメールアドレス・表示名・プロフィール写真URLを含む）、Firebase Remote Config用のFirebaseインストールIDおよびアプリ・端末の基本情報、アクセスログ、任意で有効化したエラー報告。認証・トークン検証・決済ID生成・アカウント削除・設定値配信・セキュリティ管理・エラー解析・ホスティングのため。</dd>
             </div>
             <div class="kv-item">
               <dt>安全管理措置・公表情報</dt>
@@ -207,25 +271,43 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">6-2. OpenMeteo GmbH / Open-Meteo（スイス連邦）— 位置情報権限を許可した場合のみ</p>
+          <p class="info-box-title">6-2. RevenueCat, Inc.（アメリカ合衆国）— アプリ内課金・PRO状態管理</p>
           <dl class="kv-list">
             <div class="kv-item">
-              <dt>所在国</dt>
-              <dd>スイス連邦（Hintere Schilligmatte 6, 6463 B&uuml;rglen UR, Switzerland / <a href="mailto:info@open-meteo.com">info@open-meteo.com</a>）</dd>
+              <dt>所在国・連絡先</dt>
+              <dd>アメリカ合衆国（1032 E Brandon Blvd #3003, Brandon, FL 33511, USA / <a href="mailto:compliance@revenuecat.com">compliance@revenuecat.com</a>）</dd>
             </div>
             <div class="kv-item">
-              <dt>対象情報・目的</dt>
-              <dd>約1km単位に丸めた概略の緯度・経度。天気おすすめ表示のため、運営者サーバーを経由せず利用者端末から直接送信されます。位置情報権限を許可せず都市を手動選択することで送信を回避できます。</dd>
+              <dt>対象情報・時期・目的</dt>
+              <dd>ランダムな決済ID（ログイン時はFirebase UIDから生成した復元不能ハッシュ、未ログイン時は匿名ID）、購入履歴（商品・購入・更新・有効期限・ストア取引情報）、アプリ・端末の基本情報。課金機能が有効なビルドにおいてアプリ起動時（無料利用者を含む）・購入・復元・アカウント削除時にHTTPS/TLSで送信され、PRO利用権確認、購入処理・復元およびアカウント削除時の顧客記録削除に利用されます。</dd>
             </div>
             <div class="kv-item">
-              <dt>公表情報</dt>
-              <dd><a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">Open-Meteo 利用規約・プライバシー案内</a></dd>
+              <dt>公表情報・拒否方法</dt>
+              <dd><a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">RevenueCat プライバシーポリシー</a>。送信を希望しない場合はアプリの利用を中止し削除できます（PRO機能は利用できません）。</dd>
             </div>
           </dl>
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">6-3. Kakao Corp.（大韓民国）— Kakaoログインを選択した場合のみ</p>
+          <p class="info-box-title">6-3. Openweather Ltd / OpenWeather（英国）— 位置情報権限許可時に端末から直接送信（運営者非経由）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>所在国・連絡先</dt>
+              <dd>英国（30 St Mary&rsquo;s Axe, The City of London, London, EC3A 8BF, United Kingdom / <a href="mailto:info@openweathermap.org">info@openweathermap.org</a>）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>対象情報・目的</dt>
+              <dd>小数第2位（約1km単位）に丸めた概略の緯度・経度。天気おすすめ表示のため、運営者サーバーを経由せず利用者端末から <span class="mono">api.openweathermap.org</span> へ直接送信されます（運営者による提供ではありません）。位置情報権限を許可せず都市を手動選択することで端末の位置座標送信を回避できます。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>公表情報</dt>
+              <dd><a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">OpenWeather プライバシーポリシー</a>（APIリクエストのパラメータやIPアドレスを収集・保存しない旨を公表）</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">6-4. Kakao Corp.（大韓民国）— Kakaoログインを選択した場合のみ</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>所在国</dt>
@@ -243,7 +325,7 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">6-4. NAVER Corp.（大韓民国）— Naverログインを選択した場合のみ</p>
+          <p class="info-box-title">6-5. NAVER Corp.（大韓民国）— Naverログインを選択した場合のみ</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>所在国</dt>
@@ -268,23 +350,164 @@
 
       <section class="doc-section" id="cookies">
         <h2>8. Cookie・広告識別子について</h2>
-        <p>本アプリおよび本ウェブページはいずれも、Cookie、広告識別子、アクセス解析ツール、トラッキングピクセルを使用していません。</p>
+        <p><strong>本ウェブページ</strong>: 本ウェブページは、Cookie、アクセス解析ツール、トラッキングピクセルを使用していません。</p>
+        <p><strong>本アプリ（第三者広告SDKによる収集 — 無料版のみ）</strong>: 本アプリの無料版では、バナー広告を表示するために Google Mobile Ads SDK（Google LLC）が動作し、Googleが広告ID等を直接収集します。<strong>Aromemo PROのご利用中は、広告SDKおよび同意管理ツール（UMP）を一切起動しません。</strong>本アプリは広告リクエストに日記内容・香水情報・端末の位置座標を含めず、広告コンテンツレーティングは一般向け基準（T）に制限しています。同意が必要な地域（欧州経済領域・英国・スイス等）では、広告リクエスト前にGoogleの同意管理ツール（UMP）により同意を確認します。Androidアプリには広告SDK動作のための広告ID権限（<span class="mono">com.google.android.gms.permission.AD_ID</span>）が含まれます。</p>
+
+        <div class="info-box">
+          <p class="info-box-title">第三者による広告関連情報の自動収集</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>自動収集ツール名称</dt>
+              <dd>Google Mobile Ads SDK</dd>
+            </div>
+            <div class="kv-item">
+              <dt>種類</dt>
+              <dd>SDK（モバイルアプリ）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>収集事業者</dt>
+              <dd>Google LLC（アメリカ合衆国）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>収集される情報</dt>
+              <dd>広告ID（Advertising ID）・アプリセットID（App Set ID）、アプリ起動・タップ・広告閲覧等の利用履歴、IPアドレス（おおよその位置推定）、診断情報（クラッシュ・パフォーマンス等）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>広告の配信、パーソナライズド広告の表示、広告効果の測定および不正行為の防止</dd>
+            </div>
+            <div class="kv-item">
+              <dt>拒否・設定変更の方法</dt>
+              <dd>
+                <ul>
+                  <li><strong>Android端末の設定</strong>: <em>設定 &rarr; セキュリティとプライバシー &rarr; その他のプライバシー設定 &rarr; 広告 &rarr; 広告IDをリセット</em> または <em>広告IDを削除</em>（メーカーやOSバージョンによりメニュー名称が異なる場合があります。例：<em>設定 &rarr; Google &rarr; 広告</em>）。</li>
+                  <li><strong>同意が必要な地域（欧州経済領域・英国・スイス等）</strong>: アプリ内の <em>設定 &rarr; 広告のプライバシー設定</em> からいつでも同意選択を変更できます（対象地域の無料利用者のみ表示されます）。</li>
+                  <li><strong>Aromemo PROのご利用</strong>: PRO利用中は広告SDKが動作せず、広告は表示されません。</li>
+                </ul>
+              </dd>
+            </div>
+            <div class="kv-item">
+              <dt>Google公式案内</dt>
+              <dd>
+                <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google プライバシーポリシー</a> ・
+                <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Googleのサービスを使用するサイトやアプリから収集した情報のGoogleによる使用</a> ・
+                <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK データ開示ガイド</a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="doc-section" id="external-transmission">
+        <h2>9. 外部送信について</h2>
+        <p>本アプリから外部事業者のサーバー等へ情報が送信される主な送信先、送信される情報および利用目的は以下のとおりです。</p>
+
+        <div class="info-box">
+          <p class="info-box-title">送信先 1: Google LLC（Firebase Authentication / Cloud Functions / Firebase Remote Config / 任意のFirebase Crashlytics）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>送信される情報</dt>
+              <dd>ログイン時のアカウント識別子（UID、Googleログイン時はメールアドレス・表示名・プロフィール写真URL）、アプリ起動時の設定値取得に伴うFirebaseインストールIDおよびアプリ・端末の基本情報、サーバーアクセスログ、利用者が設定でオンにした場合のみのエラー報告（端末モデル・OS・アプリバージョン・インストールID・エラー箇所）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>アカウント認証・維持、ソーシャルログイン検証、決済ID生成およびアカウント削除処理、天気APIキー等のアプリ設定値配信、任意の不具合解析およびセキュリティ維持</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信条件・公表情報</dt>
+              <dd>Remote Configはアプリ起動時に送信。ログイン・Crashlyticsは利用者が選択した場合のみ送信。<a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> ・ <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">送信先 2: Google LLC（Google Mobile Ads SDK — 無料版のみ）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>送信される情報</dt>
+              <dd>広告ID、アプリセットID、アプリ起動・タップ・広告閲覧等の利用履歴、IPアドレス（おおよその位置推定）、診断情報（クラッシュ・パフォーマンス等）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>広告の配信、パーソナライズド広告の表示、広告効果の測定および不正行為の防止</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信条件・公表情報</dt>
+              <dd>無料版でのみ送信され、PRO利用中は送信されません。日記内容・香水情報・端末の位置座標は含まれません。<a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> ・ <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">https://policies.google.com/technologies/partner-sites</a></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">送信先 3: RevenueCat, Inc.</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>送信される情報</dt>
+              <dd>ランダムな決済ID（ログイン時はFirebase UIDから生成した復元不能ハッシュ、未ログイン時はSDKが生成する匿名ID）、購入履歴（商品・購入・更新・有効期限・アプリストア取引情報）、アプリ・端末の基本情報</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>PRO利用権の有無の確認、アプリ内課金の処理、購入の復元およびアカウント削除時の課金顧客記録削除</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信条件・公表情報</dt>
+              <dd>課金機能が有効なビルドにおいてアプリ起動時（無料利用者を含む）・購入・復元・アカウント削除時に送信。<a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">送信先 4: Openweather Ltd（OpenWeather）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>送信される情報</dt>
+              <dd>位置情報権限を許可した場合に、小数第2位（約1km単位）に丸めた概略の緯度・経度（手動で都市を選択した場合は選択した都市の座標）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>現在の天気情報の取得および天気に基づく香水おすすめ表示</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信条件・公表情報</dt>
+              <dd>運営者サーバーを経由せず利用者端末から <span class="mono">api.openweathermap.org</span> へ直接送信されます。位置情報権限を許可しない場合、端末の位置座標は送信されません。<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">送信先 5: LINEヤフー株式会社（LY Corporation）— LINEログイン選択時のみ</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>送信される情報</dt>
+              <dd>LINEログインのIDトークン（アカウント削除時はLINEアクセストークン）</dd>
+            </div>
+            <div class="kv-item">
+              <dt>利用目的</dt>
+              <dd>LINEログインのトークン正当性検証およびアカウント削除時の連携権限取消</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信条件・公表情報</dt>
+              <dd>LINEログインを選択した場合のみCloud Functions経由で送信し、処理後ただちに破棄します。<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a></dd>
+            </div>
+          </dl>
+        </div>
+        <p>※ そのほか、利用者がKakaoログインまたはNaverログインを選択した場合には、トークン検証およびアカウント削除時の連携解除のためにのみKakao Corp.またはNAVER Corp.の公式APIへアクセストークンを送信し、処理後ただちに破棄します。</p>
       </section>
 
       <section class="doc-section" id="security">
-        <h2>9. 安全管理措置</h2>
+        <h2>10. 安全管理措置</h2>
         <ul>
           <li><strong>通信の暗号化</strong>: アプリ・サーバー・外部API間のすべての通信にHTTPS（TLS）暗号化を適用しています。</li>
-          <li><strong>端末内データの暗号化</strong>: PRO利用状態などの重要な端末設定には、端末レベルの暗号化ストレージを使用しています。</li>
-          <li><strong>データ最小化</strong>: LINE・Kakao・Naverログインでは会員識別子のみを取り扱い、氏名・メールアドレスを要求しません。エラー報告に日記内容・写真パス・ユーザーID・位置情報を含めず、サーバーログに認証トークンやユーザーIDを記録しません。</li>
+          <li><strong>端末内データの保護</strong>: 決済IDキャッシュやPRO利用状態などの重要な端末設定には、端末レベルの暗号化ストレージを使用しています。</li>
+          <li><strong>データ最小化</strong>: LINE・Kakao・Naverログインでは会員識別子のみを取り扱い、氏名・メールアドレスを要求しません。ログインアカウントの決済IDはサーバーでFirebase UIDから生成する復元不能ハッシュを使用し、サーバーには保存しません。エラー報告に日記内容・写真パス・ユーザーID・位置情報を含めず、サーバーログに認証トークン・決済ID・ユーザーIDを記録しません。</li>
         </ul>
       </section>
 
       <section class="doc-section" id="requests">
-        <h2>10. 開示等の請求窓口・お問い合わせ</h2>
+        <h2>11. 開示等の請求窓口・お問い合わせ</h2>
         <p>ご自身の個人情報に関する開示、訂正、削除、利用停止等のご請求やお問い合わせは、以下の方法で受け付けます。</p>
         <ul>
-          <li><strong>アプリ内での操作</strong>: <em>設定 &rarr; アカウントを削除</em>からアカウントを即時削除できます（詳細は<a href="/ja/delete-account">アカウント削除のご案内</a>をご覧ください）。また、<em>設定 &rarr; エラー報告を送信</em>のオフ切替や、端末設定での位置情報権限の変更もいつでも行えます。</li>
+          <li><strong>アプリ・端末内での操作</strong>: <em>設定 &rarr; アカウントを削除</em>からアカウントを即時削除できます（詳細は<a href="/ja/delete-account">アカウント削除のご案内</a>をご覧ください）。また、<em>設定 &rarr; エラー報告を送信</em>のオフ切替、端末設定での位置情報権限および広告IDの変更、対象地域におけるアプリ内の<em>設定 &rarr; 広告のプライバシー設定</em>の変更もいつでも行えます。</li>
           <li><strong>メールでのご請求</strong>: アプリを利用できない場合や開示等のご請求は、下記メールアドレスまでご連絡ください。本人確認のうえ、速やかに対応いたします。</li>
         </ul>
         <div class="info-box">
@@ -302,14 +525,14 @@
       </section>
 
       <section class="doc-section" id="remedy">
-        <h2>11. 苦情・相談窓口</h2>
+        <h2>12. 苦情・相談窓口</h2>
         <p>個人情報の取扱いに関する苦情・ご相談は、まず上記の窓口までご連絡ください。日本の個人情報保護委員会（<a href="https://www.ppc.go.jp/" rel="noopener noreferrer">www.ppc.go.jp</a>）の相談窓口も利用できます。</p>
       </section>
 
       <section class="doc-section" id="changes">
-        <h2>12. プライバシーポリシーの変更および施行日</h2>
+        <h2>13. プライバシーポリシーの変更および施行日</h2>
         <p>法令やアプリ機能の変更に伴い本ポリシーを改定する場合は、改定内容および施行日を本ページに掲載してお知らせします。</p>
-        <p><strong>施行日:</strong> 2026年12月15日</p>
+        <p><strong>施行日:</strong> 2026年12月16日</p>
       </section>
     </main>
 

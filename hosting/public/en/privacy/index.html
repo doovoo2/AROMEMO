@@ -35,38 +35,40 @@
       <h1 class="page-title">Privacy Policy</h1>
       <div class="meta-row">
         <span>App: Aromemo: My Fragrance Diary</span>
-        <span>Effective Date: December 15, 2026</span>
+        <span>Effective Date: December 16, 2026</span>
       </div>
 
       <div class="callout">
         <p><strong>Summary</strong></p>
         <ul>
-          <li>Your fragrance logs, photos, collection, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the operator's servers.</li>
+          <li>Your fragrance logs, photos, collection, layering records, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the operator's servers.</li>
           <li>Signing in is optional. You can use all diary features in guest mode without creating an account.</li>
-          <li><strong>The operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends rounded coordinates directly to Open-Meteo.</li>
+          <li><strong>The operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends coordinates rounded to ~1 km directly to OpenWeather.</li>
           <li>Error reporting (Firebase Crashlytics) is off by default and is sent only if you turn it on in Settings.</li>
-          <li>Neither the app nor these web pages use cookies or advertising identifiers, and we never sell or share your personal information with third parties.</li>
+          <li>These web pages do not use cookies or analytics scripts. The free version of the App displays Google ads, and Google directly collects data such as your Advertising ID (see Section 9). For PRO users, the advertising SDK is never initialized.</li>
+          <li>The Operator never sells your personal information and does not provide it to third parties (direct collection by Google's advertising SDK in the free version is described in Section 9, and direct device requests to OpenWeather are described in Section 2).</li>
         </ul>
       </div>
 
       <section class="doc-section" id="processed-data">
         <h2>1. Information Processed, Purposes, and Retention</h2>
         <p>최윤석 (&ldquo;Operator&rdquo;) processes only the minimum information necessary to operate <strong>Aromemo: My Fragrance Diary</strong> (&ldquo;App&rdquo;) and deletes it without delay once the purpose is fulfilled or the retention period expires.</p>
+        <p>Diary entries, photos, collections, and layering records are not transmitted to external servers and are deleted from your device when you uninstall the App (excluding backup files you created yourself).</p>
 
         <div class="info-box">
-          <p class="info-box-title">Data Stored Only on Your Device (Not Sent to Operator Servers)</p>
+          <p class="info-box-title">Data Stored Only on Your Device (On-Device Processing, Not Sent to Operator Servers)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Fragrance diary entries, photos you select, perfume collection, avatar configuration, and app preferences</dd>
+              <dd>Fragrance diary entries, photos you select, perfume collection, layering records, avatar configuration, and app preferences</dd>
             </div>
             <div class="kv-item">
               <dt>How It Is Stored</dt>
-              <dd>Stored strictly on your device (SQLite database and internal app files) and never transmitted to the Operator's servers. Backup files you export are saved to the location you choose and are never received by the Operator.</dd>
+              <dd>Stored strictly on your device (SQLite database and internal app files) and not transmitted to external servers. Backup files you export are saved to the location you choose and are never received by the Operator.</dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
-              <dd>Not held by the Operator. Data is removed from your device if you uninstall the App or reset your device.</dd>
+              <dd>Not held by the Operator. Data is removed from your device if you uninstall the App or reset your device (excluding backup files you created yourself).</dd>
             </div>
           </dl>
         </div>
@@ -115,6 +117,42 @@
         </div>
 
         <div class="info-box">
+          <p class="info-box-title">In-App Purchases and PRO Entitlement Management (RevenueCat)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Checking PRO entitlement status, processing in-app purchases, restoring purchases, and handling refund inquiries.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Random billing ID (for signed-in accounts, an irreversible hash derived from your Firebase UID by our server function and not stored on our server; for guest users, an anonymous ID generated by the SDK), purchase records (product identifier, purchase, renewal, and expiration timestamps, and app store transaction metadata), and basic app/device information (app version, OS, device model, country/currency). In builds with billing enabled, all users connect to RevenueCat on app launch to check PRO status. Payment method details (such as card or account numbers) are handled directly by Google Play or the applicable app store and are never received by the Operator or RevenueCat.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>For signed-in accounts, our server requests deletion of the corresponding RevenueCat customer record when you delete your account (processed asynchronously by RevenueCat). Anonymous guest ID records follow RevenueCat's retention policy. Payment, contract, and withdrawal records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console for the periods required by applicable law (for example, 5 years for contract, withdrawal, and payment/supply records and 3 years for consumer complaint and dispute records under Korean e-commerce law).</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">App Configuration Delivery (Firebase Remote Config)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Delivering operational app configuration values (such as the weather API key) when the App starts.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Firebase Installation ID and basic app/device information.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Retained for the period needed to deliver configuration values and operate Firebase services, in accordance with Google Firebase's privacy practices.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
           <p class="info-box-title">Server Access Logs</p>
           <dl class="kv-list">
             <div class="kv-item">
@@ -141,11 +179,29 @@
             </div>
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Device model, OS information, App version, installation identifier, and error stack location. <strong>Diary content, photo paths, user IDs, and location data are never included.</strong></dd>
+              <dd>Device model, OS information, App version, Firebase Installation ID, and error stack location. <strong>Diary content, photo paths, user IDs, and location data are never included.</strong></dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
               <dd>Up to 90 days (Firebase Crashlytics default retention). Disabled by default; sent only if you enable <em>Settings &rarr; Send error reports</em>, and you can turn it off at any time.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">Refund, Dispute, and Support Emails</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Processing refund or dispute requests, verifying account deletion requests, and responding to user inquiries.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Items</dt>
+              <dd>Your email address and any details you include in your message (such as sign-in provider or order reference).</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention</dt>
+              <dd>Emails related to refunds or disputes are retained for the period required by applicable law (for example, 3 years for consumer dispute records) and then deleted. General inquiries without a statutory retention requirement are deleted promptly once resolved.</dd>
             </div>
           </dl>
         </div>
@@ -155,17 +211,17 @@
         <h2>2. Location Data and Photos</h2>
         <ul>
           <li><strong>No Location Collection by the Operator</strong>: The Operator does not collect or store location data, and coordinates are never sent to the Operator's servers.</li>
-          <li><strong>Direct Device Request for Weather Recommendations</strong>: When you choose to grant approximate location permission (Android <span class="mono">ACCESS_COARSE_LOCATION</span>) for weather-based recommendations, coordinates rounded to approximately 1 km are sent <strong>directly from your device to Open-Meteo (OpenMeteo GmbH, Switzerland)</strong>.</li>
+          <li><strong>Direct Device Request for Weather Recommendations</strong>: When you choose to grant approximate location permission (Android <span class="mono">ACCESS_COARSE_LOCATION</span>) for weather-based recommendations, coordinates rounded to two decimal places (~1 km) are sent <strong>directly from your device to OpenWeather (Openweather Ltd, United Kingdom) at <span class="mono">api.openweathermap.org</span></strong>. Area names are resolved locally by your device's operating system rather than sent to an external geocoding service.</li>
           <li><strong>Manual City Selection</strong>: If you do not grant location permission, you can select a city manually in the App to use weather recommendations.</li>
-          <li>Open-Meteo's privacy terms are published at <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a>.</li>
-          <li><strong>Photos</strong>: Only the photos you explicitly choose are copied into the App's local storage on your device. They are never sent to the Operator's servers.</li>
+          <li><strong>OpenWeather Privacy Practices</strong>: In its official Privacy Policy (<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>), Openweather Ltd states that it does not collect or store parameters from API requests (such as locations, city names, or units) and does not collect or store IP addresses or user agents when API requests are made. Detailed handling is governed by Openweather Ltd's Privacy Policy.</li>
+          <li><strong>Photos and On-Device Records</strong>: Only the photos you explicitly choose are copied into the App's local storage on your device, and your diary entries, photos, collection, and layering records are not transmitted to external servers. Uninstalling the App deletes them from your device (excluding backup files you created yourself).</li>
         </ul>
       </section>
 
       <section class="doc-section" id="third-party">
         <h2>3. Third-Party Provision, Sale, and Service Providers</h2>
-        <p>The Operator does not sell or provide your personal information to third parties.</p>
-        <p>To operate authentication, server functions, optional error reporting, and these static pages, the Operator delegates infrastructure processing to the following service provider:</p>
+        <p>The Operator does not sell or provide your personal information to third parties. In the free version of the App, Google Mobile Ads SDK directly collects advertising identifiers and related data to serve ads, as described separately in <a href="#cookies">Section 9 (Cookies and Automated Tracking)</a>.</p>
+        <p>To operate authentication, server functions, app configuration delivery, in-app purchase status management, optional error reporting, and these static pages, the Operator engages the following service providers:</p>
         <div class="info-box">
           <dl class="kv-list">
             <div class="kv-item">
@@ -174,7 +230,7 @@
             </div>
             <div class="kv-item">
               <dt>Scope</dt>
-              <dd>Firebase Authentication, Cloud Functions (Seoul region) for social token verification and account deletion, optional Firebase Crashlytics, Firebase Hosting, and standard server access logs</dd>
+              <dd>Firebase Authentication, Cloud Functions (Seoul region) for social token verification, billing ID derivation, and account deletion, Firebase Remote Config for app settings delivery, optional Firebase Crashlytics, Firebase Hosting, and standard server access logs</dd>
             </div>
             <div class="kv-item">
               <dt>Privacy Information</dt>
@@ -182,37 +238,76 @@
             </div>
           </dl>
         </div>
-        <p>When you choose Kakao, Naver, or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>NAVER Corp.</strong> (Republic of Korea, <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>), or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward.</p>
+
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Service Provider</dt>
+              <dd>RevenueCat, Inc.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Scope</dt>
+              <dd>In-app purchase status verification (PRO entitlement), purchase processing, purchase restoration, and customer record deletion upon account deletion</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Privacy Information</dt>
+              <dd><a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
+        <p>When you choose Kakao, Naver, or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>NAVER Corp.</strong> (Republic of Korea, <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>), or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward. Payment instrument information for in-app purchases is handled directly by Google Play or the applicable app store and is never received by the Operator.</p>
       </section>
 
       <section class="doc-section" id="transfers">
         <h2>4. International Data Transfers</h2>
-        <p>Depending on the features you choose to use, limited data may be processed outside your country by the following entities:</p>
+        <p>Depending on the features you use, limited data may be processed outside your country by the following entities. Direct data collection by Google Mobile Ads SDK in the free version is detailed separately in <a href="#cookies">Section 9</a>.</p>
 
         <div class="info-box">
           <p class="info-box-title">4-1. Google LLC (United States)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Country &amp; Contact</dt>
-              <dd>United States (Cloud Functions executes in Seoul, Republic of Korea; Firebase Authentication, Crashlytics, Hosting, and Google Cloud are operated by Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA; <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a>)</dd>
+              <dd>United States (Cloud Functions executes in Seoul, Republic of Korea; Firebase Authentication, Remote Config, Crashlytics, Hosting, and Google Cloud are operated by Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA; <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> &middot; <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a>)</dd>
             </div>
             <div class="kv-item">
               <dt>Data &amp; Method</dt>
-              <dd>Account UID (plus email, name, and profile photo URL for Google Sign-In), server access logs, and opt-in crash reports; transmitted over HTTPS/TLS when you sign in, delete an account, enable error reports, or visit these pages.</dd>
+              <dd>Account UID (plus email, name, and profile photo URL for Google Sign-In), Firebase Installation ID and basic app/device info for Remote Config, server access logs, and opt-in crash reports; transmitted over HTTPS/TLS on app launch (Remote Config), sign-in, billing ID lookup, account deletion, opt-in error reporting, or when visiting these pages.</dd>
             </div>
             <div class="kv-item">
               <dt>Purpose &amp; Retention</dt>
-              <dd>Account authentication, social token verification, account deletion, optional crash diagnostics, and web hosting. Retained until account deletion (account records), ~30 days (access logs), or up to 90 days (opt-in error reports).</dd>
+              <dd>Account authentication, social token verification, billing ID derivation, account deletion, app configuration delivery, optional crash diagnostics, and web hosting. Retained until account deletion (account records), ~30 days (access logs), up to 90 days (opt-in error reports), or as needed for Firebase Remote Config operations.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
-              <dd>Use the App in guest mode without signing in, delete your account in Settings, and keep error reporting turned off. All local diary features remain available.</dd>
+              <dd>You may use the App in guest mode without signing in, delete your account in Settings, and keep error reporting turned off. To avoid all transfers including Remote Config on launch, you may stop using and uninstall the App (in which case features such as automatic weather lookup and account linking will not be available).</dd>
             </div>
           </dl>
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-2. LY Corporation / LINE (Japan) &mdash; LINE Login Only</p>
+          <p class="info-box-title">4-2. RevenueCat, Inc. (United States) &mdash; In-App Billing and PRO Status</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Country &amp; Contact</dt>
+              <dd>United States &middot; 1032 E Brandon Blvd #3003, Brandon, FL 33511, USA &middot; <a href="mailto:compliance@revenuecat.com">compliance@revenuecat.com</a> &middot; <a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data &amp; Method</dt>
+              <dd>Random billing ID (irreversible server-derived hash of Firebase UID for signed-in users, or SDK-generated anonymous ID for guest users), purchase records (product, purchase/renewal/expiration timestamps, and app store transaction metadata), and basic app/device info (app version, OS, device model, country/currency); transmitted over HTTPS/TLS on app launch in billing-enabled builds (including free users to check PRO status), on purchase or restoration, and on account deletion.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Purpose &amp; Retention</dt>
+              <dd>Verifying PRO entitlement status, processing and restoring purchases, and deleting customer records upon account deletion. For signed-in accounts, deletion is requested from RevenueCat upon account deletion (processed asynchronously; backups expire under RevenueCat's policy). Anonymous guest ID records follow RevenueCat's retention policy.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out</dt>
+              <dd>If you do not wish for data to be transferred, you may stop using and uninstall the App; PRO features will not be available.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">4-3. LY Corporation / LINE (Japan) &mdash; LINE Login Only</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Country &amp; Contact</dt>
@@ -230,7 +325,7 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-3. Kakao Corp. (Republic of Korea) &mdash; Kakao Login Only</p>
+          <p class="info-box-title">4-4. Kakao Corp. (Republic of Korea) &mdash; Kakao Login Only</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Country &amp; Contact</dt>
@@ -248,7 +343,7 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-4. NAVER Corp. (Republic of Korea) &mdash; Naver Login Only</p>
+          <p class="info-box-title">4-5. NAVER Corp. (Republic of Korea) &mdash; Naver Login Only</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Country &amp; Contact</dt>
@@ -266,15 +361,15 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-5. OpenMeteo GmbH / Open-Meteo (Switzerland) &mdash; Only If Location Permission Is Granted</p>
+          <p class="info-box-title">4-6. Openweather Ltd / OpenWeather (United Kingdom) &mdash; Sent Directly from Device Only If Location Permission Is Granted</p>
           <dl class="kv-list">
             <div class="kv-item">
-              <dt>Country &amp; Contact</dt>
-              <dd>Switzerland &middot; Hintere Schilligmatte 6, 6463 B&uuml;rglen UR, Switzerland &middot; <a href="mailto:info@open-meteo.com">info@open-meteo.com</a> &middot; <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a></dd>
+              <dt>Recipient &amp; Country</dt>
+              <dd>Openweather Ltd (OpenWeather), United Kingdom &mdash; sent directly from your device, not transferred by the Operator. 30 St Mary&rsquo;s Axe, The City of London, London, EC3A 8BF, United Kingdom &middot; <a href="mailto:info@openweathermap.org">info@openweathermap.org</a> &middot; <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a></dd>
             </div>
             <div class="kv-item">
               <dt>Data, Purpose &amp; Retention</dt>
-              <dd>Approximate latitude and longitude rounded to ~1 km sent directly from your device over HTTPS to retrieve local weather for recommendations. The Operator never receives or retains location data; Open-Meteo's handling is governed by its own policy.</dd>
+              <dd>Approximate latitude and longitude rounded to two decimal places (~1 km) sent directly from your device over HTTPS to <span class="mono">api.openweathermap.org</span> to retrieve local weather for recommendations. The Operator never receives, stores, or transfers location data. Openweather Ltd states in its Privacy Policy that it does not collect or store API request parameters, IP addresses, or user agents; detailed handling follows its policy.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
@@ -287,8 +382,9 @@
       <section class="doc-section" id="deletion">
         <h2>5. Data Deletion Procedures</h2>
         <ul>
-          <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, Naver token revocation, LINE authorization revocation, or Google disconnect) is removed.</li>
-          <li><strong>On-Device Records</strong>: Deleting your account does not erase diary entries, photos, collections, avatar data, or settings stored on your device. Remove them by deleting items in the App or uninstalling the App.</li>
+          <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, Naver token revocation, LINE authorization revocation, or Google disconnect) is removed. Our server function also requests deletion of your account's customer record from RevenueCat (processed asynchronously by RevenueCat). Deleting your account does not cancel app store subscriptions.</li>
+          <li><strong>Transaction Record Retention Under Applicable Law</strong>: Payment, contract, and withdrawal records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console. Refund and dispute inquiry emails and other records subject to statutory retention are kept for the period required by applicable law (for example, 5 years for contract, withdrawal, and payment records and 3 years for consumer complaint and dispute records under Korean e-commerce law) and then deleted without delay.</li>
+          <li><strong>On-Device Records</strong>: Diary entries, photos, collections, layering records, avatar data, and settings are not transmitted to external servers and are stored only on your device, so deleting your account does not erase them. Remove them by deleting items in the App or uninstalling the App (excluding backup files you created yourself).</li>
           <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (up to 90 days) expire automatically.</li>
         </ul>
       </section>
@@ -297,7 +393,7 @@
         <h2>6. Your Rights and How to Exercise Them</h2>
         <p>You may request access to, correction of, or deletion of your personal information, or object to / request suspension of its processing at any time.</p>
         <ul>
-          <li><strong>Direct Controls in the App</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), disable error reporting via <em>Settings &rarr; Send error reports</em>, or revoke location permission in your device settings.</li>
+          <li><strong>Direct Controls in the App and Device</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), disable error reporting via <em>Settings &rarr; Send error reports</em>, or manage location permission and your Advertising ID in device settings. In regions where ad consent is required, free users can revisit consent choices anytime via <em>Settings &rarr; Ad privacy settings</em>.</li>
           <li><strong>Email Requests</strong>: If you cannot access the App or wish to request access, correction, deletion, or objection to processing, email <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>. After verifying your identity, we will respond and take action without undue delay.</li>
         </ul>
       </section>
@@ -306,8 +402,8 @@
         <h2>7. Security Measures</h2>
         <ul>
           <li><strong>Encryption in Transit</strong>: All communication between the App, server functions, and external APIs uses HTTPS/TLS encryption.</li>
-          <li><strong>On-Device Encryption</strong>: Sensitive local data on the device (such as PRO entitlement state) is protected using device-level encrypted storage.</li>
-          <li><strong>Data Minimization</strong>: Kakao, Naver, and LINE sign-in process only a user identifier without requesting names or emails. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens and user IDs are never written to server logs.</li>
+          <li><strong>On-Device Encryption</strong>: Sensitive local data on the device (such as cached billing ID and PRO entitlement state) is protected using device-level encrypted storage.</li>
+          <li><strong>Data Minimization</strong>: Kakao, Naver, and LINE sign-in process only a user identifier without requesting names or emails. Signed-in billing IDs are generated as irreversible hashes from your Firebase UID without being stored on our server. Error reports exclude diary content, photo paths, user IDs, and location. Authentication tokens, billing IDs, and user IDs are never written to server logs.</li>
         </ul>
       </section>
 
@@ -318,7 +414,52 @@
 
       <section class="doc-section" id="cookies">
         <h2>9. Cookies and Automated Tracking</h2>
-        <p>Neither the Aromemo App nor these web pages use cookies, advertising identifiers, web analytics scripts, or tracking pixels.</p>
+        <p><strong>Web Pages</strong>: These static web pages do not use cookies, web analytics scripts, or tracking pixels.</p>
+        <p><strong>Mobile App (Third-Party Advertising SDK &mdash; Free Version Only)</strong>: In the free version of the App, banner ads are served using the Google Mobile Ads SDK (Google LLC), which directly collects the data listed below. <strong>For Aromemo PRO users, neither the advertising SDK nor the consent tool (UMP) is initialized.</strong> The App never includes diary entries, perfume information, or device location coordinates in ad requests, and restricts ad content ratings to Teen (T). In regions where consent is required (such as the European Economic Area, the United Kingdom, and Switzerland), the App requests your consent through Google's User Messaging Platform (UMP) before requesting ads. The Android app includes the advertising ID permission (<span class="mono">com.google.android.gms.permission.AD_ID</span>) required for the SDK.</p>
+
+        <div class="info-box">
+          <p class="info-box-title">Automated Data Collection Tool (Third-Party Advertising SDK)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Tool Name</dt>
+              <dd>Google Mobile Ads SDK</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Type</dt>
+              <dd>SDK (Mobile App)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Collecting Provider</dt>
+              <dd>Google LLC (United States)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Data Collected</dt>
+              <dd>Advertising ID and App Set ID; app activity and ad interactions (such as app launches, taps, and ad views); IP address (used to estimate approximate location); and diagnostics (such as crash and performance data)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Purpose</dt>
+              <dd>Serving ads, delivering personalized ads, measuring ad performance, and preventing fraud and abuse</dd>
+            </div>
+            <div class="kv-item">
+              <dt>How to Opt Out / Control</dt>
+              <dd>
+                <ul>
+                  <li><strong>Android Device Settings</strong>: Go to <em>Settings &rarr; Security &amp; privacy &rarr; More privacy settings &rarr; Ads &rarr; Reset advertising ID</em> or <em>Delete advertising ID</em> (menu labels may vary by device manufacturer and OS version, such as <em>Settings &rarr; Google &rarr; Ads</em>).</li>
+                  <li><strong>Regions Requiring Consent (EEA, UK, Switzerland, etc.)</strong>: Revisit your ad consent choices at any time in the App via <em>Settings &rarr; Ad privacy settings</em> (shown only for free users in regions where consent options are required).</li>
+                  <li><strong>Aromemo PRO</strong>: When PRO is active, the advertising SDK is not started and no ads are shown.</li>
+                </ul>
+              </dd>
+            </div>
+            <div class="kv-item">
+              <dt>Google Official Policies</dt>
+              <dd>
+                <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google Privacy Policy</a> &middot;
+                <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">How Google uses information from sites or apps that use our services</a> &middot;
+                <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK Play Data Disclosure</a>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <section class="doc-section" id="contact">
@@ -340,7 +481,7 @@
       <section class="doc-section" id="changes">
         <h2>11. Changes and Effective Date</h2>
         <p>If this Privacy Policy is updated due to legal, policy, or App changes, the updated policy and effective date will be posted on this page.</p>
-        <p><strong>Effective Date:</strong> December 15, 2026</p>
+        <p><strong>Effective Date:</strong> December 16, 2026</p>
       </section>
     </main>
 

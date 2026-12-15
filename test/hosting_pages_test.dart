@@ -13,7 +13,7 @@ void main() {
   // 운영자 정보(12-14 사용자 확정). 운영자 이름은 법적 표기라 영어·일본어 쪽에도 한글 그대로 씁니다.
   const operatorName = '최윤석';
   const operatorEmail = 'youni-4ever@hanmail.net';
-  const effectiveDates = {'ko': '2026년 12월 15일', 'en': 'December 15, 2026', 'ja': '2026年12月15日'};
+  const effectiveDates = {'ko': '2026년 12월 16일', 'en': 'December 16, 2026', 'ja': '2026年12月16日'};
 
   final expectedHtmlPaths = <String>[
     '$publicRoot/index.html',
@@ -192,6 +192,7 @@ void main() {
         '外国にある第三者への提供',
         '14歳未満の利用者について',
         'Cookie・広告識別子について',
+        '外部送信について',
         '安全管理措置',
         '開示等の請求窓口',
         '苦情・相談窓口',
@@ -233,7 +234,7 @@ void main() {
   });
 
   test('이용약관에는 가격 숫자와 운영자 주소지 관할 문구가 없다', () {
-    final priceNumber = RegExp(r'4,900|39,000|79,000|3\.99|29\.99|59\.99');
+    final priceNumber = RegExp(r'4,900|39,000|79,000|3\.99|29\.99|59\.99|¥490|¥3,900|¥7,900');
     for (final lang in langs) {
       final terms = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
       expect(priceNumber.hasMatch(terms), isFalse, reason: '$lang/terms 에 가격 숫자가 있습니다');
@@ -258,7 +259,7 @@ void main() {
     }
   });
 
-  test('위치정보 원칙: 운영자가 위치를 수집·저장한다는 반대 표현이 없고 Open-Meteo 안내 링크가 있다', () {
+  test('위치정보 원칙: 운영자가 위치를 수집·저장한다는 반대 표현이 없고 OpenWeather 공식 방침 링크가 있으며 Open-Meteo가 남지 않는다', () {
     final forbiddenLocationPhrases = [
       '운영자가 위치를 수집',
       '운영자가 위치정보를 수집',
@@ -276,11 +277,274 @@ void main() {
       for (final phrase in forbiddenLocationPhrases) {
         expect(lower, isNot(contains(phrase.toLowerCase())), reason: '$path 에 금지 문구 "$phrase" 존재');
       }
+      expect(lower, isNot(contains('open-meteo')), reason: '$path 에 이전 날씨 제공자 open-meteo가 남아 있습니다');
     }
 
     for (final lang in langs) {
       final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
-      expect(privacy, contains('https://open-meteo.com/en/terms'));
+      expect(privacy, contains('https://openweather.co.uk/privacy-policy'));
+      expect(privacy, contains('Openweather Ltd'));
+    }
+  });
+
+  test('3개 언어 개인정보처리방침에 결제(RevenueCat)·광고 SDK·설치 ID·온디바이스 문장이 반영되고 옛 광고 식별자 미사용 문장이 없다', () {
+    final koPrivacy = File('$publicRoot/ko/privacy/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'https://www.revenuecat.com/privacy',
+      'compliance@revenuecat.com',
+      '제28조의8 제1항 제3호',
+      'Google Mobile Ads SDK',
+      'https://policies.google.com/technologies/partner-sites',
+      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
+      '광고 ID 재설정',
+      '광고 개인정보 설정',
+      '설치 ID',
+      '외부 서버로 전송되지 않으며',
+      'Google Play',
+      '3년',
+    ]) {
+      expect(koPrivacy, contains(required), reason: 'ko/privacy 누락: $required');
+    }
+
+    final enPrivacy = File('$publicRoot/en/privacy/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'https://www.revenuecat.com/privacy',
+      'compliance@revenuecat.com',
+      'Google Mobile Ads SDK',
+      'https://policies.google.com/technologies/partner-sites',
+      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
+      'Reset advertising ID',
+      'Ad privacy settings',
+      'Installation ID',
+      'not transmitted to external servers',
+      'Google Play',
+      '3 years',
+    ]) {
+      expect(enPrivacy, contains(required), reason: 'en/privacy 누락: $required');
+    }
+
+    final jaPrivacy = File('$publicRoot/ja/privacy/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'https://www.revenuecat.com/privacy',
+      'compliance@revenuecat.com',
+      'Google Mobile Ads SDK',
+      'https://policies.google.com/technologies/partner-sites',
+      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
+      '広告IDをリセット',
+      '広告のプライバシー設定',
+      'インストールID',
+      '外部サーバーへ送信されず',
+      'Google Play',
+      '3年間',
+    ]) {
+      expect(jaPrivacy, contains(required), reason: 'ja/privacy 누락: $required');
+    }
+
+    // 일본어 외부송신 절에 5개 주요 전송 대상이 모두 포함되는지 확인.
+    final extSection = RegExp(r'<section[^>]+id="external-transmission"[^>]*>([\s\S]*?)</section>')
+        .firstMatch(jaPrivacy);
+    expect(extSection, isNotNull, reason: 'ja/privacy 에 external-transmission 절이 없습니다');
+    final extHtml = extSection![1]!;
+    for (final target in [
+      'Google LLC',
+      'Google Mobile Ads SDK',
+      'RevenueCat, Inc.',
+      'Openweather Ltd',
+      'LY Corporation',
+    ]) {
+      expect(extHtml, contains(target), reason: 'ja/privacy 外部送信について 누락: $target');
+    }
+
+    // 옛 광고 식별자 미사용 문장이 남아 있지 않은지 확인.
+    final legacyAdIdPatterns = [
+      RegExp(r'광고\s*식별자를\s*사용하지\s*않'),
+      RegExp(r'do\s+not\s+use\s+advertising\s+identifiers', caseSensitive: false),
+      RegExp(r'use\s+cookies(?:\s+or|,)\s+advertising\s+identifiers', caseSensitive: false),
+      RegExp(r'広告識別子を使用しません'),
+      RegExp(r'広告識別子を使用せず'),
+      RegExp(r'広告識別子[^。<>]*使用していません'),
+    ];
+    for (final path in expectedHtmlPaths) {
+      final text = File(path).readAsStringSync();
+      for (final pattern in legacyAdIdPatterns) {
+        expect(pattern.hasMatch(text), isFalse, reason: '$path 에 옛 광고 식별자 문구가 남아 있습니다: $pattern');
+      }
+    }
+  });
+
+  test('3개 언어 이용약관 제4조에 청약철회 제한·법정 예외 4가지·환불 절차가 반영되고 무료 체험·절대 환불 불가 표현이 없다', () {
+    String proSection(String lang) {
+      final html = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
+      final match = RegExp(r'<section[^>]+id="pro"[^>]*>([\s\S]*?)</section>').firstMatch(html);
+      expect(match, isNotNull, reason: '$lang/terms 에 id="pro" 절이 없습니다');
+      return match![1]!;
+    }
+
+    final koPro = proSection('ko');
+    for (final required in [
+      '청약철회',
+      '제17조 제2항 제5호',
+      '표시·광고',
+      '운영자의 책임',
+      '미성년자',
+      '중복 결제',
+      '3영업일',
+      '부분 환불',
+      '구독 관리',
+      '구매 복원',
+      '30일 이내',
+      '평생 이용권',
+    ]) {
+      expect(koPro, contains(required), reason: 'ko/terms 제4조 누락: $required');
+    }
+
+    final enPro = proSection('en');
+    for (final required in [
+      'withdrawal',
+      'Article 17(2)(5)',
+      'displayed or advertised',
+      'attributable to the Operator',
+      'minor',
+      'duplicate charge',
+      '3 business days',
+      'partial refund',
+      'Manage subscription',
+      'Restore purchase',
+      '30 days',
+      'Lifetime',
+    ]) {
+      expect(enPro, contains(required), reason: 'en/terms 제4조 누락: $required');
+    }
+
+    final jaPro = proSection('ja');
+    for (final required in [
+      '申込み撤回',
+      '第17条第2項第5号',
+      '表示・広告',
+      '運営者の責め',
+      '未成年者',
+      '重複課金',
+      '3営業日',
+      '一部返金',
+      '定期購入を管理',
+      '購入を復元',
+      '30日以内',
+      '買い切りプラン',
+    ]) {
+      expect(jaPro, contains(required), reason: 'ja/terms 제4조 누락: $required');
+    }
+
+    final forbiddenTrialAndNoRefund = [
+      RegExp(r'무료\s*체험'),
+      RegExp(r'free\s+trial', caseSensitive: false),
+      RegExp(r'無料体験|無料トライアル'),
+      RegExp(r'어떠한\s*경우에도\s*환불\s*불가'),
+      RegExp(r'일체\s*환불하지\s*않'),
+      RegExp(r'환불\s*불가|환불이\s*불가'),
+      RegExp(r'no\s+refunds?\s+under\s+any\s+circumstances', caseSensitive: false),
+      RegExp(r'non-refundable\s+under\s+any\s+circumstances', caseSensitive: false),
+      RegExp(r'all\s+sales\s+are\s+final', caseSensitive: false),
+      RegExp(r'いかなる場合も返金不可|一切返金しません|返金不可'),
+    ];
+    for (final path in expectedHtmlPaths) {
+      final text = File(path).readAsStringSync();
+      for (final pattern in forbiddenTrialAndNoRefund) {
+        expect(pattern.hasMatch(text), isFalse, reason: '$path 에 금지 표현이 있습니다: $pattern');
+      }
+    }
+  });
+
+  test('3개 언어 계정 삭제 안내에 RevenueCat 삭제 요청, 스토어 주문 기록 보관, 약관 제4조 링크가 있다', () {
+    final koDelete = File('$publicRoot/ko/delete-account/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'Google Play',
+      '해지도 환불 요청도 아닙니다',
+      'href="/ko/terms#pro"',
+    ]) {
+      expect(koDelete, contains(required), reason: 'ko/delete-account 누락: $required');
+    }
+
+    final enDelete = File('$publicRoot/en/delete-account/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'Google Play',
+      'neither a subscription cancellation nor a refund request',
+      'href="/en/terms#pro"',
+    ]) {
+      expect(enDelete, contains(required), reason: 'en/delete-account 누락: $required');
+    }
+
+    final jaDelete = File('$publicRoot/ja/delete-account/index.html').readAsStringSync();
+    for (final required in [
+      'RevenueCat',
+      'Google Play',
+      '解約でも返金請求でもありません',
+      'href="/ja/terms#pro"',
+    ]) {
+      expect(jaDelete, contains(required), reason: 'ja/delete-account 누락: $required');
+    }
+  });
+
+  test('모든 HTML 파일의 여는/닫는 태그 짝이 맞고 site.css에 정의된 클래스만 사용한다', () {
+    final css = File('$publicRoot/assets/site.css').readAsStringSync();
+    final cssNoComments = css.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+    final definedClasses = <String>{
+      for (final m in RegExp(
+        r'\.([a-zA-Z][a-zA-Z0-9_-]*)(?=[\s{,:\[\.]|$)',
+      ).allMatches(cssNoComments))
+        m[1]!,
+    };
+    const voidTags = {
+      'meta',
+      'link',
+      'img',
+      'br',
+      'hr',
+      'input',
+      'source',
+      'area',
+      'base',
+      'col',
+      'embed',
+      'param',
+      'track',
+      'wbr',
+    };
+    final tagPattern = RegExp(r'<(/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>');
+    final classAttrPattern = RegExp(r'''\bclass="([^"]+)"''');
+
+    for (final path in expectedHtmlPaths) {
+      final html = File(path).readAsStringSync().replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
+
+      for (final m in classAttrPattern.allMatches(html)) {
+        for (final cls in m[1]!.trim().split(RegExp(r'\s+'))) {
+          expect(
+            definedClasses.contains(cls),
+            isTrue,
+            reason: '$path 에 site.css에 없는 클래스 "$cls" 가 사용되었습니다',
+          );
+        }
+      }
+
+      final stack = <String>[];
+      for (final m in tagPattern.allMatches(html)) {
+        final isClosing = m[1] == '/';
+        final tag = m[2]!.toLowerCase();
+        final attrs = m[3]!;
+        if (voidTags.contains(tag) || attrs.trimRight().endsWith('/')) continue;
+        if (isClosing) {
+          expect(stack, isNotEmpty, reason: '$path 에 짝 없는 닫는 태그 </$tag>');
+          final opened = stack.removeLast();
+          expect(opened, tag, reason: '$path 태그 중첩 오류: <$opened> 를 </$tag> 로 닫았습니다');
+        } else {
+          stack.add(tag);
+        }
+      }
+      expect(stack, isEmpty, reason: '$path 에 닫히지 않은 태그가 있습니다: $stack');
     }
   });
 

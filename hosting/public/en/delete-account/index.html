@@ -36,12 +36,12 @@
       <div class="meta-row">
         <span>App: Aromemo: My Fragrance Diary</span>
         <span>Operator: 최윤석</span>
-        <span>Effective Date: December 15, 2026</span>
+        <span>Effective Date: December 16, 2026</span>
       </div>
 
       <div class="callout callout-warn">
-        <p><strong>Subscriptions (PRO) Are Not Canceled Automatically</strong></p>
-        <p>Deleting your Aromemo account does not cancel an active paid subscription. Please cancel your subscription directly in <strong>Google Play</strong> or <strong>App Store</strong> subscription settings to stop recurring billing.</p>
+        <p><strong>Subscriptions (PRO) Are Not Canceled or Refunded Automatically</strong></p>
+        <p>Deleting your Aromemo account neither cancels an active paid subscription nor constitutes a refund request. Please cancel your subscription directly in <strong>Google Play</strong> or <strong>App Store</strong> subscription settings to stop recurring billing.</p>
       </div>
 
       <section class="doc-section" id="in-app">
@@ -53,7 +53,7 @@
           <li>Review the confirmation notice and tap <strong>Delete account</strong>.</li>
           <li>Sign in again with the <strong>same account</strong> you are currently using to confirm your identity.</li>
         </ol>
-        <p>Once re-authentication succeeds, your account and social connection are deleted immediately and you are signed out. Deleted accounts cannot be restored.</p>
+        <p>Once re-authentication succeeds, your account and social connection are deleted immediately, deletion of your billing customer record is requested, and you are signed out. Deleted accounts cannot be restored.</p>
       </section>
 
       <section class="doc-section" id="by-email">
@@ -85,27 +85,31 @@
         <h2>3. What Is Deleted vs. What Remains</h2>
 
         <div class="info-box">
-          <p class="info-box-title">Deleted Immediately</p>
-          <p>Deleted from live systems right away, and fully removed from Google's backup systems within a limited period under Google's data deletion policy.</p>
+          <p class="info-box-title">Deleted or Requested for Deletion</p>
+          <p>Your account record is deleted from live systems right away (and removed from Google's backup systems within a limited period under Google's data deletion policy), and deletion of your billing service customer record is requested at the same time.</p>
           <ul>
             <li><strong>Firebase Authentication Account Record</strong>: Your account UID and, for Google Sign-In, the email address, display name, and profile photo URL stored by Firebase.</li>
             <li><strong>Social Account Connections</strong>: Kakao account unlink, Naver disconnect (token revocation), LINE authorization revocation, and Google account disconnect.</li>
+            <li><strong>Billing Service Customer Record (RevenueCat)</strong>: Our server requests deletion of the RevenueCat customer record tied to your account's billing ID, and RevenueCat processes the deletion asynchronously.</li>
           </ul>
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">Not Deleted by Account Deletion or Automatically Expired</p>
+          <p class="info-box-title">Not Deleted by Account Deletion, Retained by Law/Policy, or Automatically Expired</p>
           <ul>
-            <li><strong>On-Device Diary, Photos, Collection, Avatar &amp; Settings</strong>: Stored only on your device and never on our servers, so the Operator cannot delete them. To remove them from your device, uninstall the App or clear the App's storage in device settings.</li>
+            <li><strong>On-Device Diary, Photos, Collection, Layering Records, Avatar &amp; Settings</strong>: Stored only on your device and never on our servers, so the Operator cannot delete them. To remove them from your device, uninstall the App or clear the App's storage in device settings (excluding backup files you created yourself).</li>
+            <li><strong>Google Play and App Store Order Records</strong>: In-app purchase order and transaction records are retained by Google Play (Google) or the applicable app store in accordance with applicable law and that store's own policies.</li>
             <li><strong>Server Access Logs</strong>: Standard Google Cloud request logs (IP address, request timestamps) are kept for security and troubleshooting and are <strong>automatically deleted after approximately 30 days</strong>.</li>
             <li><strong>Optional Error Reports (Firebase Crashlytics)</strong>: Collected only if you enabled error reporting in Settings (contains no diary content, photo paths, user ID, or location) and <strong>automatically deleted after up to 90 days</strong>.</li>
+            <li><strong>Refund and Dispute Inquiry Emails</strong>: Emails exchanged regarding refunds or disputes are retained for the period required by applicable law (for example, 3 years) and then deleted.</li>
           </ul>
         </div>
       </section>
 
       <section class="doc-section" id="subscription">
         <h2>4. Managing PRO Subscriptions</h2>
-        <p>Payments and subscriptions are handled directly by Google Play and the App Store. Deleting your Aromemo account does not stop recurring billing. Cancel your subscription in your app store's subscription settings before the next renewal date.</p>
+        <p>Deleting your Aromemo account is neither a subscription cancellation nor a refund request. Payments and subscriptions are handled directly by Google Play and the App Store, so please cancel your subscription directly in your app store's subscription settings (also accessible via <em>Manage subscription</em> in App Settings or the deletion confirmation dialog) before the next renewal date.</p>
+        <p>For withdrawal restrictions, statutory refund exceptions, and refund request procedures, please see <a href="/en/terms#pro">Section 4 of our Terms of Service</a>.</p>
       </section>
 
       <section class="doc-section" id="support">

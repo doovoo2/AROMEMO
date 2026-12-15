@@ -35,38 +35,40 @@
       <h1 class="page-title">개인정보처리방침</h1>
       <div class="meta-row">
         <span>서비스: Aromemo: My Fragrance Diary</span>
-        <span>시행일: 2026년 12월 15일</span>
+        <span>시행일: 2026년 12월 16일</span>
       </div>
 
       <div class="callout">
         <p><strong>핵심 요약</strong></p>
         <ul>
-          <li>향수 일기·사진·컬렉션·아바타·설정은 <strong>이용자의 기기에만 저장</strong>되며 운영자 서버로 보내지 않습니다.</li>
+          <li>향수 일기·사진·컬렉션·레이어링 기록·아바타·설정은 <strong>이용자의 기기에만 저장</strong>되며 운영자 서버로 보내지 않습니다.</li>
           <li>로그인은 선택 사항이며, 로그인하지 않은 게스트 상태에서도 모든 기록 기능을 이용할 수 있습니다.</li>
-          <li><strong>운영자는 위치정보를 수집·저장하지 않습니다.</strong> 날씨 추천에 대략적 위치를 쓸 때는 기기에서 날씨 제공자(Open-Meteo)로 직접 요청합니다.</li>
+          <li><strong>운영자는 위치정보를 수집·저장하지 않습니다.</strong> 날씨 추천에 대략적 위치를 허용한 경우, 약 1km 단위로 반올림한 좌표가 기기에서 날씨 제공자(OpenWeather)로 직접 전송됩니다.</li>
           <li>오류 보고(Firebase Crashlytics)는 기본 꺼짐이며, 사용자가 설정에서 직접 켠 경우에만 전송됩니다.</li>
-          <li>앱과 이 웹페이지 모두 쿠키와 광고 식별자를 사용하지 않으며, 개인정보를 제3자에게 제공하거나 판매하지 않습니다.</li>
+          <li>이 웹페이지는 쿠키와 분석 스크립트를 쓰지 않습니다. 앱의 무료 버전에는 Google 광고가 표시되며 Google이 광고 ID 등을 직접 수집합니다(10번 참고). PRO 이용 시에는 광고 SDK가 동작하지 않습니다.</li>
+          <li>운영자는 개인정보를 판매하지 않으며 제3자에게 제공하지 않습니다(무료 버전의 광고 SDK 직접 수집은 10번, 기기에서 OpenWeather로 직접 요청하는 날씨 조회는 2번 참고).</li>
         </ul>
       </div>
 
       <section class="doc-section" id="purpose">
         <h2>1. 개인정보의 처리 목적, 처리 항목 및 보유·이용 기간</h2>
         <p>최윤석(이하 &ldquo;운영자&rdquo;)은 <strong>Aromemo: My Fragrance Diary</strong>(이하 &ldquo;앱&rdquo;)를 제공하기 위해 필요한 최소한의 개인정보만을 처리하며, 목적 달성 또는 보유 기간 만료 시 지체 없이 파기합니다.</p>
+        <p>일기·사진·컬렉션·레이어링 기록은 외부 서버로 전송되지 않으며, 앱을 삭제하면 기기에서 삭제됩니다(이용자가 직접 만든 백업 파일 제외).</p>
 
         <div class="info-box">
-          <p class="info-box-title">기기에만 저장되는 정보(운영자 서버 미전송)</p>
+          <p class="info-box-title">기기에만 저장되는 정보(온디바이스 처리, 운영자 서버 미전송)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>항목</dt>
-              <dd>향수 사용 일기, 사용자가 선택한 사진, 향수 컬렉션, 아바타 설정, 앱 환경 설정</dd>
+              <dd>향수 사용 일기, 사용자가 선택한 사진, 향수 컬렉션, 레이어링 기록, 아바타 설정, 앱 환경 설정</dd>
             </div>
             <div class="kv-item">
               <dt>처리 방식</dt>
-              <dd>이용자 기기 내부 저장소(SQLite 데이터베이스 및 앱 내부 파일)에만 저장됩니다. 운영자 서버로 전송·수집되지 않습니다. 사용자가 직접 생성한 백업 파일도 사용자가 선택한 위치에 저장되며 운영자가 받지 않습니다.</dd>
+              <dd>이용자 기기 내부 저장소(SQLite 데이터베이스 및 앱 내부 파일)에만 저장됩니다. 외부 서버로 전송·수집되지 않습니다. 사용자가 직접 생성한 백업 파일도 사용자가 선택한 위치에 저장되며 운영자가 받지 않습니다.</dd>
             </div>
             <div class="kv-item">
               <dt>보유 기간</dt>
-              <dd>운영자는 이 정보를 보유하지 않습니다. 이용자가 앱을 삭제하거나 기기를 초기화하면 기기에서 함께 사라집니다.</dd>
+              <dd>운영자는 이 정보를 보유하지 않습니다. 이용자가 앱을 삭제하거나 기기를 초기화하면 기기에서 삭제됩니다(이용자가 직접 만든 백업 파일 제외).</dd>
             </div>
           </dl>
         </div>
@@ -115,6 +117,42 @@
         </div>
 
         <div class="info-box">
+          <p class="info-box-title">인앱 결제 및 PRO 이용 상태 관리(RevenueCat)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>처리 목적</dt>
+              <dd>PRO 이용 여부 확인, 인앱 결제 처리, 구매 복원 및 환불 문의 대응</dd>
+            </div>
+            <div class="kv-item">
+              <dt>처리 항목</dt>
+              <dd>무작위 결제 ID(로그인 계정은 서버 함수가 Firebase UID로 생성한 복원 불가 해시이며 서버에 저장하지 않음, 비로그인 이용자는 SDK가 생성한 익명 ID), 구매 기록(상품 식별자, 구매·갱신·만료 시각, 앱 스토어 거래 정보), 앱·기기 기본 정보(앱 버전, OS, 기기 모델, 국가·통화 등). 결제 기능이 켜진 빌드에서는 PRO 여부 확인을 위해 앱 실행 시 모든 이용자가 RevenueCat에 연결됩니다. 카드·계좌 등 결제 수단 정보는 Google Play 등 앱 스토어가 직접 처리하며 운영자와 RevenueCat은 받지 않습니다.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>보유·이용 기간</dt>
+              <dd>로그인 계정의 RevenueCat 고객 기록은 계정 삭제 시 RevenueCat에 삭제를 요청합니다(RevenueCat이 비동기로 삭제 처리). 비로그인 익명 ID 기록은 RevenueCat 보관 정책을 따릅니다. 결제·계약·청약철회 기록은 전자상거래법 등 관계 법령에 따라 결제를 처리한 Google Play 주문 기록으로 보존되며, 운영자는 Google Play Console에서 조회합니다(관계 법령이 정한 기간, 예: 계약·청약철회 및 대금결제·공급 기록 5년, 분쟁 처리 기록 3년).</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">앱 설정값 수신(Firebase Remote Config)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>처리 목적</dt>
+              <dd>앱 실행 시 날씨 API 키 등 앱 운영 설정값 전달</dd>
+            </div>
+            <div class="kv-item">
+              <dt>처리 항목</dt>
+              <dd>Firebase 설치 ID 및 앱·기기 기본 정보</dd>
+            </div>
+            <div class="kv-item">
+              <dt>보유·이용 기간</dt>
+              <dd>설정값 전달 및 Firebase 서비스 운영에 필요한 기간(Google Firebase 개인정보 처리 기준에 따름)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
           <p class="info-box-title">서버 접속 기록</p>
           <dl class="kv-list">
             <div class="kv-item">
@@ -141,11 +179,29 @@
             </div>
             <div class="kv-item">
               <dt>처리 항목</dt>
-              <dd>기기 모델, 운영체제(OS) 정보, 앱 버전, 설치 식별자, 오류 발생 위치(스택 트레이스). <strong>일기 내용, 사진 경로, 사용자 ID, 위치정보는 포함하지 않습니다.</strong></dd>
+              <dd>기기 모델, 운영체제(OS) 정보, 앱 버전, 설치 ID(설치 식별자), 오류 발생 위치(스택 트레이스). <strong>일기 내용, 사진 경로, 사용자 ID, 위치정보는 포함하지 않습니다.</strong></dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
               <dd>최대 90일(Firebase Crashlytics 기본 보관 기간). 기본 비활성화되어 있으며 이용자가 앱의 <em>설정 &rarr; 오류 보고 보내기</em>에서 직접 켠 경우에만 전송되고, 언제든 끌 수 있습니다.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">환불·분쟁 및 고객 문의 이메일</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>처리 목적</dt>
+              <dd>환불·분쟁 처리, 계정 삭제 요청 확인 및 이용자 문의 응대</dd>
+            </div>
+            <div class="kv-item">
+              <dt>처리 항목</dt>
+              <dd>이메일 주소 및 이용자가 문의에 기재한 내용(로그인 수단, 주문 확인 정보 등)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>보유·이용 기간</dt>
+              <dd>환불·분쟁 처리 문의 이메일은 관계 법령이 정한 기간(예: 소비자 불만 또는 분쟁 처리 기록 3년) 동안 보관한 뒤 파기합니다. 법령상 보존 의무가 없는 단순 문의는 처리 완료 후 지체 없이 파기합니다.</dd>
             </div>
           </dl>
         </div>
@@ -155,22 +211,22 @@
         <h2>2. 위치정보 및 사진의 처리(운영자 미수집)</h2>
         <ul>
           <li><strong>위치정보 미수집 원칙</strong>: 운영자는 위치정보를 수집·저장하지 않으며, 이용자의 위도·경도를 운영자 서버로 전송하지 않습니다.</li>
-          <li><strong>날씨 추천 시 직접 전송</strong>: 날씨 기반 향수 추천 기능을 이용할 때 이용자가 기기의 대략적 위치 권한(Android <span class="mono">ACCESS_COARSE_LOCATION</span>)을 허용한 경우에 한하여, 약 1km 단위로 반올림한 대략적 좌표가 <strong>이용자 기기에서 날씨 제공자 Open-Meteo(OpenMeteo GmbH, 스위스)로 직접 전송</strong>됩니다.</li>
+          <li><strong>날씨 추천 시 직접 전송</strong>: 날씨 기반 향수 추천 기능을 이용할 때 이용자가 기기의 대략적 위치 권한(Android <span class="mono">ACCESS_COARSE_LOCATION</span>)을 허용한 경우에 한하여, 소수 둘째 자리(약 1km)로 반올림한 대략적 좌표가 <strong>이용자 기기에서 날씨 제공자 OpenWeather(Openweather Ltd, 영국)의 <span class="mono">api.openweathermap.org</span>로 직접 전송</strong>됩니다. 지역 이름은 외부 위치 서비스가 아니라 기기 운영체제의 기능을 통해 변환합니다.</li>
           <li><strong>위치 권한 없이 이용 가능</strong>: 위치 권한을 허용하지 않더라도 앱에서 도시를 직접 선택하여 날씨 추천 기능을 이용할 수 있습니다.</li>
-          <li>Open-Meteo의 개인정보 처리 기준은 공식 안내 페이지(<a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a>)에서 확인할 수 있습니다.</li>
-          <li><strong>사진 처리</strong>: 사용자가 일기나 향수 등록을 위해 직접 고른 사진만 기기 앱 내부 저장소에 복사되며, 운영자 서버로 전송하지 않습니다.</li>
+          <li><strong>OpenWeather 처리 기준</strong>: Openweather Ltd는 공식 개인정보처리방침(<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)에서 API 요청 매개변수(위치·도시명·단위 등)와 IP 주소·사용자 에이전트를 수집·저장하지 않는다고 밝히고 있으며, 자세한 처리는 해당 회사 방침을 따릅니다.</li>
+          <li><strong>사진 및 기록의 온디바이스 처리</strong>: 사용자가 일기나 향수 등록을 위해 직접 고른 사진과 일기·컬렉션·레이어링 기록은 기기 앱 내부 저장소에만 보관되며 외부 서버로 전송되지 않습니다. 앱을 삭제하면 기기에서 삭제됩니다(이용자가 직접 만든 백업 파일 제외).</li>
         </ul>
       </section>
 
       <section class="doc-section" id="third-party">
         <h2>3. 개인정보의 제3자 제공 및 판매</h2>
-        <p>운영자는 이용자의 개인정보를 제3자에게 제공하거나 판매하지 않습니다.</p>
-        <p>다만, 이용자가 카카오, 네이버 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하거나 계정 삭제 시 연동을 해제(토큰 폐기)하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>네이버 주식회사</strong>(대한민국, <a href="https://policy.naver.com/policy/privacy.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy.html</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 또한 날씨 추천에 대략적 위치 권한을 허용한 경우 이용자 기기에서 Open-Meteo로 직접 날씨 요청을 보냅니다.</p>
+        <p>운영자는 이용자의 개인정보를 제3자에게 제공하거나 판매하지 않습니다. 다만, 무료 버전 앱에서는 Google 광고 배너 표시를 위해 Google Mobile Ads SDK가 광고 ID 등을 직접 수집하며, 이에 관한 세부 사항과 거부 방법은 아래 <a href="#cookies">10번(개인정보 자동 수집 장치)</a>에 안내합니다.</p>
+        <p>또한 이용자가 카카오, 네이버 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하거나 계정 삭제 시 연동을 해제(토큰 폐기)하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>네이버 주식회사</strong>(대한민국, <a href="https://policy.naver.com/policy/privacy.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy.html</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 날씨 추천에 대략적 위치 권한을 허용한 경우에는 이용자 기기에서 OpenWeather(Openweather Ltd, 영국, <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)로 직접 날씨 요청을 보냅니다. 인앱 결제의 결제 수단 정보는 Google Play 등 앱 스토어가 직접 처리하며 운영자는 받지 않습니다.</p>
       </section>
 
       <section class="doc-section" id="entrustment">
         <h2>4. 개인정보 처리의 위탁</h2>
-        <p>운영자는 안정적인 인증·서버·오류 보고 및 안내 페이지 제공을 위해 아래와 같이 개인정보 처리 업무를 위탁하고 있습니다.</p>
+        <p>운영자는 안정적인 인증·서버·앱 설정값 전달·인앱 결제 상태 확인·오류 보고 및 안내 페이지 제공을 위해 아래와 같이 개인정보 처리 업무를 위탁하고 있습니다.</p>
         <div class="info-box">
           <dl class="kv-list">
             <div class="kv-item">
@@ -179,7 +235,7 @@
             </div>
             <div class="kv-item">
               <dt>위탁 업무 내용</dt>
-              <dd>계정 인증 관리(Firebase Authentication), 소셜 로그인 토큰 검증 및 계정 삭제 처리(Cloud Functions, 서울 리전), 선택적 오류 보고 처리(Firebase Crashlytics), 법적 안내 페이지 호스팅(Firebase Hosting) 및 서버 접속 로그 처리</dd>
+              <dd>계정 인증 관리(Firebase Authentication), 소셜 로그인 토큰 검증·결제 ID 생성·계정 삭제 처리(Cloud Functions, 서울 리전), 앱 설정값 전달(Firebase Remote Config), 선택적 오류 보고 처리(Firebase Crashlytics), 법적 안내 페이지 호스팅(Firebase Hosting) 및 서버 접속 로그 처리</dd>
             </div>
             <div class="kv-item">
               <dt>개인정보 처리 안내</dt>
@@ -187,11 +243,28 @@
             </div>
           </dl>
         </div>
+
+        <div class="info-box">
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>수탁업체</dt>
+              <dd>RevenueCat, Inc.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>위탁 업무 내용</dt>
+              <dd>인앱 결제 상태(PRO 이용 여부) 확인, 구매 처리, 구매 복원 및 계정 삭제 시 결제 고객 기록 삭제 처리</dd>
+            </div>
+            <div class="kv-item">
+              <dt>개인정보 처리 안내</dt>
+              <dd><a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <section class="doc-section" id="cross-border">
         <h2>5. 개인정보의 국외 이전</h2>
-        <p>운영자는 개인정보 보호법 제28조의8에 따라 국외로 이전되는 개인정보의 세부 사항을 아래와 같이 안내합니다. 주식회사 카카오(대한민국)와 네이버 주식회사(대한민국)는 국내 법인이므로 국외 이전에 해당하지 않습니다.</p>
+        <p>운영자는 개인정보 보호법 제28조의8에 따라 국외로 이전되는 개인정보의 세부 사항을 아래와 같이 안내합니다. 주식회사 카카오(대한민국)와 네이버 주식회사(대한민국)는 국내 법인이므로 국외 이전에 해당하지 않습니다. 무료 버전에서 Google Mobile Ads SDK가 직접 수집하는 사항은 <a href="#cookies">10번</a>에 별도로 안내합니다.</p>
 
         <div class="info-box">
           <p class="info-box-title">5-1. Google LLC (Firebase / Google Cloud)</p>
@@ -201,8 +274,12 @@
               <dd>Google LLC</dd>
             </div>
             <div class="kv-item">
+              <dt>법적 근거</dt>
+              <dd>개인정보 보호법 제28조의8 제1항 제3호(정보주체와의 계약 체결 및 이행을 위한 개인정보 처리위탁·보관)</dd>
+            </div>
+            <div class="kv-item">
               <dt>이전되는 국가</dt>
-              <dd>미국 (Cloud Functions 실행 리전은 대한민국 서울이나, Firebase Authentication·Crashlytics·Hosting 및 Google Cloud 인프라 운영 주체는 미국 소재 Google LLC입니다)</dd>
+              <dd>미국 (Cloud Functions 실행 리전은 대한민국 서울이나, Firebase Authentication·Remote Config·Crashlytics·Hosting 및 Google Cloud 인프라 운영 주체는 미국 소재 Google LLC입니다)</dd>
             </div>
             <div class="kv-item">
               <dt>연락처</dt>
@@ -210,33 +287,79 @@
             </div>
             <div class="kv-item">
               <dt>이전 항목</dt>
-              <dd>로그인 시 계정 식별자(UID) 및 Google 로그인의 경우 이메일·이름·프로필 사진 URL; 서버·웹 요청 시 IP 주소·접속 시각 등 접속 로그; 오류 보고 활성화 시 기기 모델·OS·앱 버전·설치 식별자·오류 위치</dd>
+              <dd>로그인 시 계정 식별자(UID) 및 Google 로그인의 경우 이메일·이름·프로필 사진 URL; 앱 설정값 수신(Firebase Remote Config) 시 Firebase 설치 ID 및 앱·기기 기본 정보; 서버·웹 요청 시 IP 주소·접속 시각 등 접속 로그; 오류 보고 활성화 시 기기 모델·OS·앱 버전·설치 ID·오류 위치</dd>
             </div>
             <div class="kv-item">
               <dt>이전 시기 및 방법</dt>
-              <dd>로그인, 계정 삭제, 오류 보고(사용자가 켠 경우), 안내 웹페이지 접속 시 네트워크를 통한 암호화(HTTPS/TLS) 전송</dd>
+              <dd>앱 실행(Remote Config 설정값 수신), 로그인, 결제 ID 조회, 계정 삭제, 오류 보고(사용자가 켠 경우), 안내 웹페이지 접속 시 네트워크를 통한 암호화(HTTPS/TLS) 전송</dd>
             </div>
             <div class="kv-item">
               <dt>이전 목적</dt>
-              <dd>계정 인증·유지, 소셜 로그인 검증 및 계정 삭제 처리, 선택적 오류 분석, 보안·오류 확인 및 안내 페이지 제공</dd>
+              <dd>계정 인증·유지, 소셜 로그인 검증, 결제 ID 생성 및 계정 삭제 처리, 날씨 API 키 등 앱 설정값 전달, 선택적 오류 분석, 보안·오류 확인 및 안내 페이지 제공</dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
-              <dd>계정 기록은 계정 삭제 시까지, 서버 접속 로그는 약 30일, 오류 보고는 최대 90일</dd>
+              <dd>계정 기록은 계정 삭제 시까지, 서버 접속 로그는 약 30일, 오류 보고는 최대 90일, Remote Config 설치 ID는 설정값 전달 및 Firebase 운영에 필요한 기간</dd>
             </div>
             <div class="kv-item">
               <dt>거부 방법 및 영향</dt>
-              <dd>로그인하지 않고 게스트로 이용하거나 앱 설정에서 계정 삭제 및 오류 보고 끄기를 선택하여 거부할 수 있습니다. 거부 시 PRO 이용 권리의 계정 연동 및 오류 보고 기능만 제한되며, 게스트 모드의 모든 일기·컬렉션 기능은 정상 이용할 수 있습니다.</dd>
+              <dd>로그인하지 않고 게스트로 이용하거나 앱 설정에서 계정 삭제 및 오류 보고 끄기를 선택할 수 있습니다. 앱 실행 시 Remote Config 연결을 포함한 모든 이전을 원하지 않으면 앱 이용을 중단하고 앱을 삭제할 수 있으며, 이 경우 날씨 자동 조회·계정 연동 등 일부 기능을 이용할 수 없습니다.</dd>
             </div>
           </dl>
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">5-2. LY Corporation (LINE) — LINE 로그인 선택 시에만 해당</p>
+          <p class="info-box-title">5-2. RevenueCat, Inc. (인앱 결제 및 PRO 상태 관리)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>이전받는 자</dt>
+              <dd>RevenueCat, Inc.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>법적 근거</dt>
+              <dd>개인정보 보호법 제28조의8 제1항 제3호(정보주체와의 계약 체결 및 이행을 위한 개인정보 처리위탁·보관)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>이전되는 국가</dt>
+              <dd>미국</dd>
+            </div>
+            <div class="kv-item">
+              <dt>연락처</dt>
+              <dd>1032 E Brandon Blvd #3003, Brandon, FL 33511, USA · <a href="mailto:compliance@revenuecat.com">compliance@revenuecat.com</a> · <a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a></dd>
+            </div>
+            <div class="kv-item">
+              <dt>이전 항목</dt>
+              <dd>무작위 결제 ID(로그인 계정은 서버가 Firebase UID로 생성한 복원 불가 해시, 비로그인 이용자는 SDK가 생성한 익명 ID), 구매 기록(상품·구매·갱신·만료 시각, 앱 스토어 거래 정보), 앱·기기 기본 정보(앱 버전, OS, 기기 모델, 국가·통화 등)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>이전 시기 및 방법</dt>
+              <dd>결제 기능이 켜진 빌드에서 앱 실행 시(무료 이용자 포함, PRO 여부 확인 목적), 인앱 결제·구매 복원 및 계정 삭제 요청 시 네트워크를 통한 암호화(HTTPS/TLS) 전송</dd>
+            </div>
+            <div class="kv-item">
+              <dt>이전 목적</dt>
+              <dd>인앱 결제 상태(PRO 이용 여부) 확인, 구매 처리, 구매 복원 및 계정 삭제 시 결제 고객 기록 삭제</dd>
+            </div>
+            <div class="kv-item">
+              <dt>보유·이용 기간</dt>
+              <dd>위탁 계약 종료 시 또는 로그인 계정의 경우 계정 삭제 시 삭제 요청(RevenueCat이 비동기로 삭제 처리하며, 백업은 RevenueCat 정책에 따라 일정 기간 내 삭제). 비로그인 익명 ID 기록은 RevenueCat 보관 정책(<a href="https://www.revenuecat.com/privacy" rel="noopener noreferrer">https://www.revenuecat.com/privacy</a>)을 따릅니다.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>거부 방법 및 영향</dt>
+              <dd>이전을 원하지 않으면 앱 이용을 중단하고 앱을 삭제할 수 있습니다. 이 경우 Aromemo PRO 유료 기능을 이용할 수 없습니다.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="info-box">
+          <p class="info-box-title">5-3. LY Corporation (LINE) — LINE 로그인 선택 시에만 해당</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>이전받는 자</dt>
               <dd>LY Corporation (LINE)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>법적 근거</dt>
+              <dd>개인정보 보호법 제28조의8 제1항 제3호(정보주체가 선택한 LINE 로그인 이행을 위한 처리)</dd>
             </div>
             <div class="kv-item">
               <dt>이전되는 국가</dt>
@@ -270,35 +393,35 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">5-3. OpenMeteo GmbH (Open-Meteo) — 날씨 추천에 위치 권한 허용 시에만 해당</p>
+          <p class="info-box-title">5-4. Openweather Ltd (OpenWeather) — 위치 권한 허용 시 기기에서 직접 전송(운영자 미이전)</p>
           <dl class="kv-list">
             <div class="kv-item">
-              <dt>이전받는 자</dt>
-              <dd>OpenMeteo GmbH (Open-Meteo)</dd>
+              <dt>전송 대상</dt>
+              <dd>Openweather Ltd (OpenWeather) — 운영자가 국외로 이전하는 것이 아니라 이용자의 기기에서 직접 요청합니다.</dd>
             </div>
             <div class="kv-item">
-              <dt>이전되는 국가</dt>
-              <dd>스위스</dd>
+              <dt>국가</dt>
+              <dd>영국</dd>
             </div>
             <div class="kv-item">
               <dt>연락처</dt>
-              <dd>Hintere Schilligmatte 6, 6463 B&uuml;rglen UR, Switzerland · <a href="mailto:info@open-meteo.com">info@open-meteo.com</a> · <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a></dd>
+              <dd>30 St Mary&rsquo;s Axe, The City of London, London, EC3A 8BF, United Kingdom · <a href="mailto:info@openweathermap.org">info@openweathermap.org</a> · <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a></dd>
             </div>
             <div class="kv-item">
-              <dt>이전 항목</dt>
-              <dd>약 1km 단위로 반올림한 대략적 위도·경도 좌표(운영자 서버를 거치지 않고 기기에서 직접 전송)</dd>
+              <dt>전송 항목</dt>
+              <dd>소수 둘째 자리(약 1km)로 반올림한 대략적 위도·경도 좌표(운영자 서버를 거치지 않고 기기에서 <span class="mono">api.openweathermap.org</span>로 직접 전송)</dd>
             </div>
             <div class="kv-item">
-              <dt>이전 시기 및 방법</dt>
+              <dt>전송 시기 및 방법</dt>
               <dd>날씨 정보 조회 시 이용자 기기에서 네트워크를 통해 암호화(HTTPS)로 직접 전송</dd>
             </div>
             <div class="kv-item">
-              <dt>이전 목적</dt>
+              <dt>이용 목적</dt>
               <dd>현재 위치의 날씨 조회 및 날씨 기반 향수 추천 제공</dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
-              <dd>운영자는 위치정보를 보유하지 않습니다. Open-Meteo의 처리는 해당 회사 정책(<a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">https://open-meteo.com/en/terms</a>)을 따릅니다.</dd>
+              <dd>운영자는 위치정보를 보유하지 않습니다. Openweather Ltd는 공식 개인정보처리방침(<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)에서 API 요청 매개변수와 IP 주소·사용자 에이전트를 수집·저장하지 않는다고 밝히고 있으며, 자세한 내용은 해당 회사 방침을 따릅니다.</dd>
             </div>
             <div class="kv-item">
               <dt>거부 방법 및 영향</dt>
@@ -311,8 +434,9 @@
       <section class="doc-section" id="destruction">
         <h2>6. 개인정보의 파기 절차 및 방법</h2>
         <ul>
-          <li><strong>계정 삭제 시 즉시 파기</strong>: 이용자가 앱에서 계정을 삭제하거나 이메일 요청으로 삭제가 완료되면 Firebase Authentication 계정 기록을 운영 시스템에서 즉시 삭제하고(Google의 백업 시스템에서는 Google의 데이터 삭제 정책에 따라 일정 기간 안에 완전히 삭제됩니다), 카카오 연결 끊기·네이버 연동 해제(토큰 폐기)·LINE 권한 해제·Google 연결 끊기를 함께 수행합니다.</li>
-          <li><strong>기기 저장 데이터</strong>: 일기·사진·컬렉션·아바타·설정은 기기에만 저장되므로 계정 삭제 시 함께 삭제되지 않습니다. 이용자가 앱 내에서 개별 삭제하거나 앱을 삭제하여 직접 파기할 수 있습니다.</li>
+          <li><strong>계정 삭제 시 파기</strong>: 이용자가 앱에서 계정을 삭제하거나 이메일 요청으로 삭제가 완료되면 Firebase Authentication 계정 기록을 운영 시스템에서 즉시 삭제하고(Google 백업 시스템에서는 Google 데이터 삭제 정책에 따라 일정 기간 안에 완전 삭제), 카카오 연결 끊기·네이버 연동 해제(토큰 폐기)·LINE 권한 해제·Google 연결 끊기를 수행합니다. 또한 서버 함수가 RevenueCat에 해당 계정 결제 ID의 고객 기록 삭제를 요청합니다(RevenueCat이 비동기로 삭제 처리하며, 앱 스토어 구독은 해지되지 않습니다).</li>
+          <li><strong>관계 법령에 따른 거래기록 보존</strong>: 결제·계약·청약철회 기록은 전자상거래법 등 관계 법령에 따라 결제를 처리한 Google Play 주문 기록으로 보존되며, 운영자는 Google Play Console에서 이를 조회합니다. 환불·분쟁 문의 이메일 등 법령상 보존 대상 기록은 관계 법령이 정한 기간(예: 계약·청약철회 및 대금결제·공급 기록 5년, 소비자 불만·분쟁 처리 기록 3년) 경과 후 지체 없이 파기합니다.</li>
+          <li><strong>기기 저장 데이터</strong>: 일기·사진·컬렉션·레이어링 기록·아바타·설정은 외부 서버로 전송되지 않고 기기에만 저장되므로 계정 삭제 시 함께 삭제되지 않습니다. 이용자가 앱 내에서 개별 삭제하거나 앱을 삭제하여 직접 파기할 수 있습니다(이용자가 직접 만든 백업 파일 제외).</li>
           <li><strong>소셜 토큰 및 로그</strong>: 소셜 로그인 토큰은 검증 직후 폐기하며 저장하지 않습니다. 서버 접속 기록(약 30일)과 선택적 오류 보고(최대 90일)는 각 보관 기간이 지나면 자동 삭제됩니다.</li>
           <li><strong>파기 방법</strong>: 전자적 파일 형태의 정보는 복구할 수 없는 기술적 방법으로 삭제합니다.</li>
         </ul>
@@ -322,7 +446,7 @@
         <h2>7. 정보주체의 권리·의무 및 행사 방법</h2>
         <p>이용자는 언제든지 자신의 개인정보에 대해 열람, 정정, 삭제, 처리정지를 요청할 수 있습니다.</p>
         <ul>
-          <li><strong>앱에서 직접 처리</strong>: 앱의 <em>설정 &rarr; 계정 삭제</em>에서 계정을 즉시 삭제할 수 있으며(자세한 절차는 <a href="/ko/delete-account">계정 삭제 안내</a> 참고), <em>설정 &rarr; 오류 보고 보내기</em>에서 오류 보고를 끄고, 기기 설정에서 위치 권한을 철회할 수 있습니다.</li>
+          <li><strong>앱 및 기기에서 직접 처리</strong>: 앱의 <em>설정 &rarr; 계정 삭제</em>에서 계정을 즉시 삭제할 수 있으며(자세한 절차는 <a href="/ko/delete-account">계정 삭제 안내</a> 참고), <em>설정 &rarr; 오류 보고 보내기</em>에서 오류 보고를 끄고, 기기 설정에서 위치 권한 및 광고 ID를 제어할 수 있습니다. 동의가 필요한 지역에서는 앱의 <em>설정 &rarr; 광고 개인정보 설정</em>에서 광고 동의 선택을 변경할 수 있습니다.</li>
           <li><strong>이메일 요청</strong>: 앱에 접근할 수 없거나 열람·정정·삭제·처리정지 요청이 필요한 경우 <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>로 연락해 주세요. 본인 확인을 거친 뒤 지체 없이 조치합니다.</li>
         </ul>
       </section>
@@ -331,8 +455,8 @@
         <h2>8. 개인정보의 안전성 확보 조치</h2>
         <ul>
           <li><strong>전송 구간 암호화</strong>: 앱, 서버 및 외부 API 간 모든 통신은 HTTPS(TLS)로 암호화합니다.</li>
-          <li><strong>기기 저장 데이터 암호화</strong>: 기기 내 민감 설정(PRO 이용 상태 정보 등)은 기기 수준의 암호화 저장소를 사용하여 보호합니다.</li>
-          <li><strong>최소 수집 및 비식별 처리</strong>: 카카오·네이버·LINE 로그인 시 회원 식별자만 처리하며 이름·이메일을 요청하지 않습니다. 오류 보고에는 일기 내용·사진 경로·사용자 ID·위치정보를 넣지 않으며, 서버 로그에 인증 토큰과 사용자 ID를 남기지 않습니다.</li>
+          <li><strong>기기 저장 데이터 보호</strong>: 기기 내 민감 설정(결제 ID 캐시 및 PRO 이용 상태 정보 등)은 기기 수준의 암호화 저장소를 사용하여 보호합니다.</li>
+          <li><strong>최소 수집 및 비식별 처리</strong>: 카카오·네이버·LINE 로그인 시 회원 식별자만 처리하며 이름·이메일을 요청하지 않습니다. 로그인 계정의 결제 식별자는 서버가 Firebase UID로 생성하는 복원 불가 해시를 사용하며 서버에 저장하지 않습니다. 오류 보고에는 일기 내용·사진 경로·사용자 ID·위치정보를 넣지 않으며, 서버 로그에 인증 토큰·결제 ID·사용자 ID를 남기지 않습니다.</li>
         </ul>
       </section>
 
@@ -343,7 +467,52 @@
 
       <section class="doc-section" id="cookies">
         <h2>10. 개인정보 자동 수집 장치의 설치·운영 및 거부에 관한 사항</h2>
-        <p>Aromemo 앱과 이 안내 웹페이지는 쿠키(Cookie), 광고 식별자, 웹 분석 스크립트, 추적 픽셀을 사용하지 않습니다.</p>
+        <p><strong>안내 웹페이지</strong>: 이 안내 웹페이지는 쿠키(Cookie), 웹 분석 스크립트, 추적 픽셀을 사용하지 않습니다.</p>
+        <p><strong>모바일 앱(제3자 광고 SDK의 자동 수집 허용 — 무료 버전만 해당)</strong>: 무료 버전 앱에서는 배너 광고를 게재하기 위해 Google Mobile Ads SDK(Google LLC)가 동작하며, Google이 아래 표와 같이 광고 식별자 및 행태정보 등을 직접 수집합니다. <strong>Aromemo PRO 이용 중에는 광고 SDK와 동의 도구(UMP)를 아예 시작하지 않습니다.</strong> 앱은 광고 요청에 일기 내용, 향수 정보, 기기 위치 좌표를 넣지 않으며, 광고 콘텐츠 등급은 만 14세 이상 일반 이용자 기준(T)으로 제한합니다. 동의가 필요한 지역(유럽경제지역·영국·스위스 등)에서는 광고 요청 전에 Google 동의 도구(UMP)를 통해 동의를 받습니다. Android 앱에는 광고 SDK 동작을 위한 광고 ID 권한(<span class="mono">com.google.android.gms.permission.AD_ID</span>)이 포함됩니다.</p>
+
+        <div class="info-box">
+          <p class="info-box-title">제3자가 행태정보 등을 수집하도록 허용하는 자동 수집 장치</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>자동 수집 장치 명칭</dt>
+              <dd>Google Mobile Ads SDK</dd>
+            </div>
+            <div class="kv-item">
+              <dt>종류</dt>
+              <dd>SDK(모바일 앱)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>수집 사업자</dt>
+              <dd>Google LLC (미국)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>수집 항목</dt>
+              <dd>광고 ID(Advertising ID)·앱 세트 ID(App Set ID), 앱 실행·탭·광고 조회 등 앱·광고 이용 기록, IP 주소(대략적 위치 추정), 진단 정보(충돌·성능 등)</dd>
+            </div>
+            <div class="kv-item">
+              <dt>수집·이용 목적</dt>
+              <dd>광고 게재, 맞춤형 광고 제공, 광고 성과 측정 및 부정 행위 방지</dd>
+            </div>
+            <div class="kv-item">
+              <dt>거부 방법</dt>
+              <dd>
+                <ul>
+                  <li><strong>Android 기기 설정</strong>: <em>설정 &rarr; 보안 및 개인정보 보호 &rarr; 기타 개인정보 설정 &rarr; 광고 &rarr; 광고 ID 재설정</em> 또는 <em>광고 ID 삭제</em> (기기 제조사 및 OS 버전에 따라 메뉴 이름이 다를 수 있습니다. 예: <em>설정 &rarr; Google &rarr; 광고</em>).</li>
+                  <li><strong>동의가 필요한 지역(유럽경제지역·영국·스위스 등)</strong>: 앱의 <em>설정 &rarr; 광고 개인정보 설정</em>에서 언제든 동의 선택을 다시 고를 수 있습니다(동의가 필요한 지역의 무료 이용자에게만 표시됩니다).</li>
+                  <li><strong>Aromemo PRO 이용</strong>: PRO 이용 시에는 광고 SDK가 동작하지 않으며 광고가 표시되지 않습니다.</li>
+                </ul>
+              </dd>
+            </div>
+            <div class="kv-item">
+              <dt>Google 공식 안내</dt>
+              <dd>
+                <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google 개인정보처리방침</a> ·
+                <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Google이 파트너 사이트·앱의 데이터를 사용하는 방식</a> ·
+                <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK 데이터 공개 문서</a>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <section class="doc-section" id="officer">
@@ -376,7 +545,7 @@
       <section class="doc-section" id="changes">
         <h2>13. 개인정보처리방침의 변경 및 시행일</h2>
         <p>법령·정책 또는 앱 기능의 변경으로 이 개인정보처리방침을 수정하는 경우, 변경 내용과 시행일을 이 페이지에 게시하여 안내합니다.</p>
-        <p><strong>시행일:</strong> 2026년 12월 15일</p>
+        <p><strong>시행일:</strong> 2026년 12월 16일</p>
       </section>
     </main>
 
