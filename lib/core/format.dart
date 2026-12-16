@@ -101,3 +101,44 @@ String truncateGraphemes(String text, int maxCharacters) {
 /// 한글 문장을 낱말 사이에서만 줄바꿈하도록 grapheme 사이에 단어 결합자(U+2060)를 넣습니다.
 String keepWords(String text) =>
     text.split(' ').map((word) => word.characters.join('\u2060')).join(' ');
+
+final _hangul = RegExp('[가-힣]');
+final _kana = RegExp('[ぁ-んァ-ヶ]');
+final _safeWraps = <String, String>{};
+
+/// 줄이 바뀔 때 한두 글자만 다음 줄에 남지 않도록 [text]에 보이지 않는 글자를 넣습니다.
+///
+/// - 한국어: 낱말 중간에서 줄을 바꾸지 않고(가운뎃점 뒤는 허용), 짧은 끝말은 앞 낱말과 함께 내립니다.
+/// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶습니다.
+///
+/// 화면에 그릴 때만 씁니다(저장·공유·비교하는 문자열에는 쓰지 않음).
+String safeWrap(String text) {
+  final hangul = _hangul.hasMatch(text);
+  if (!hangul && !_kana.hasMatch(text)) return text;
+  final cached = _safeWraps[text];
+  if (cached != null) return cached;
+  if (_safeWraps.length >= 500) _safeWraps.clear();
+  return _safeWraps[text] = text.split('\n').map(hangul ? _wrapKorean : _wrapJapanese).join('\n');
+}
+
+String _wrapKorean(String line) {
+  final words = line.split(' ');
+  final joined = [
+    for (final word in words) word.characters.join('\u2060').replaceAll('·\u2060', '·\u200B'),
+  ];
+  final last = words.last.characters.length;
+  final before = words.length > 2 ? words[words.length - 2].characters.length : 0;
+  // '향.', '5' 같은 짧은 끝말. 앞 낱말까지 길면 좁은 칸에서 넘칠 수 있어 묶지 않습니다.
+  if (last > 0 && last <= 2 && before > 0 && before <= 8) {
+    final tail = joined.removeLast();
+    joined.last = '${joined.last}\u00A0$tail';
+  }
+  return joined.join(' ');
+}
+
+String _wrapJapanese(String line) {
+  final chars = line.characters;
+  if (chars.length <= 4) return line;
+  final tail = chars.takeLast(4).join('\u2060').replaceAll(' ', '\u00A0');
+  return '${chars.skipLast(4)}$tail';
+}

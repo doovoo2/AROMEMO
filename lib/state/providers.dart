@@ -567,8 +567,67 @@ class CollectionController extends Notifier<Set<String>> {
     'tf_oud_wood',
   ];
 
+  /// PRO가 끝나 컬렉션에서 풀린 향수(담은 순서). 다시 PRO가 되면 돌려놓습니다.
+  static const releasedKey = 'collection_released_v1';
+
+  static List<String> releasedOf(SharedPreferences prefs) =>
+      prefs.getStringList(releasedKey) ?? const [];
+
   @override
   Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? defaults.toSet();
+
+  /// PRO가 끝난 것이 확인되면 가장 최근에 담은 [kFreeCollectionLimit]개만 남깁니다(12-17 확정).
+  ///
+  /// 풀린 향수의 기록·사진·병 설정은 그대로입니다. 로그인 전환이나 결제 오류로 잠깐 무료가 된 사용자가
+  /// 컬렉션을 잃지 않도록, 풀린 목록을 따로 두었다가 PRO로 돌아오면 되돌립니다.
+  void applyLimit(ProState pro) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final released = releasedOf(prefs);
+    if (pro.isPro) {
+      ref.read(releasedNoticeProvider.notifier).close();
+      if (released.isEmpty) return;
+      final back = [
+        for (final id in released)
+          if (!state.contains(id)) id,
+      ];
+      if (back.isNotEmpty) _save({...back, ...state});
+      unawaited(_forgetReleased(prefs));
+    } else if (pro.isConfirmedFree) {
+      unawaited(_release(prefs));
+    }
+  }
+
+  bool _releasing = false;
+
+  Future<void> _release(SharedPreferences prefs) async {
+    if (_releasing || state.length <= kFreeCollectionLimit) return;
+    _releasing = true;
+    try {
+      final cut = state.take(state.length - kFreeCollectionLimit).toSet();
+      // 풀린 목록을 먼저 저장합니다. 저장하지 못하면 컬렉션도 그대로 둡니다.
+      if (!await prefs.setStringList(releasedKey, {...releasedOf(prefs), ...cut}.toList())) return;
+      if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
+      _save(state.difference(cut));
+      ref.read(releasedNoticeProvider.notifier).show(cut.length);
+    } finally {
+      _releasing = false;
+    }
+  }
+
+  /// 되돌린 컬렉션이 저장된 뒤에만 풀린 목록을 지웁니다(그사이 앱이 꺼져도 잃지 않게).
+  Future<void> _forgetReleased(SharedPreferences prefs) async {
+    final store = ref.read(diaryStoreProvider);
+    await store.flush();
+    if (!ref.mounted || store.lastWriteError != null || !ref.read(proProvider).isPro) return;
+    await prefs.remove(releasedKey);
+  }
+
+  /// 새로 설치한 앱은 빈 컬렉션으로 시작합니다. 예시 향수 [defaults]로 무료 5칸이 이미 차 있으면
+  /// 첫 향수부터 담을 수 없습니다. 예전부터 쓰던 기기(기록이나 저장된 컬렉션이 있음)는 건드리지 않습니다.
+  static void startEmpty(DiaryStore store) {
+    if (store.isFallback || store.readCollection() != null || store.readLogs().isNotEmpty) return;
+    store.writeCollection(const {});
+  }
 
   /// 추가되면 true, 빠지면 false.
   bool toggle(String id) {
@@ -585,6 +644,16 @@ class CollectionController extends Notifier<Set<String>> {
   }
 
   void remove(String id) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final released = releasedOf(prefs);
+    if (released.contains(id)) {
+      unawaited(
+        prefs.setStringList(releasedKey, [
+          for (final other in released)
+            if (other != id) other,
+        ]),
+      );
+    }
     if (!state.contains(id)) return;
     _save({...state}..remove(id));
   }
@@ -594,6 +663,40 @@ class CollectionController extends Notifier<Set<String>> {
     ref.read(diaryStoreProvider).writeCollection(ids);
   }
 }
+
+/// 앱 화면이 떠 있는 동안 컬렉션을 무료 한도에 맞춥니다. 앱을 켰을 때, PRO 상태가 바뀔 때,
+/// 백업을 불러와 컬렉션이 바뀔 때 확인합니다.
+final collectionLimitProvider = Provider<void>((ref) {
+  void check() => Future.microtask(() {
+    if (ref.mounted) ref.read(collectionProvider.notifier).applyLimit(ref.read(proProvider));
+  });
+  ref.listen(proProvider, (_, _) => check());
+  ref.listen(collectionProvider, (_, _) => check());
+  check();
+});
+
+/// PRO가 끝나 컬렉션에서 풀린 향수 수. 사용자가 안내를 닫을 때까지(앱을 다시 켜도) 남습니다.
+class ReleasedNoticeController extends Notifier<int> {
+  static const _key = 'collection_released_notice_v1';
+
+  @override
+  int build() => ref.read(sharedPreferencesProvider).getInt(_key) ?? 0;
+
+  void show(int count) {
+    state = count;
+    unawaited(ref.read(sharedPreferencesProvider).setInt(_key, count));
+  }
+
+  void close() {
+    if (state == 0) return;
+    state = 0;
+    unawaited(ref.read(sharedPreferencesProvider).remove(_key));
+  }
+}
+
+final releasedNoticeProvider = NotifierProvider<ReleasedNoticeController, int>(
+  ReleasedNoticeController.new,
+);
 
 final collectionProvider = NotifierProvider<CollectionController, Set<String>>(
   CollectionController.new,

@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/pro_membership.dart';
 import '../../data/scent_stats.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/pill_toggle.dart';

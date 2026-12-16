@@ -73,7 +73,7 @@ void main() {
       for (final tile in tester.widgetList<NoteTile>(find.byType(NoteTile))) {
         final label = trData(tile.note);
         final text = tester.widget<Text>(
-          find.descendant(of: find.byWidget(tile), matching: find.byType(Text)),
+          find.descendant(of: find.byWidget(tile), matching: find.bySubtype<Text>()),
         );
         // 줄바꿈은 원래 띄어쓰기 자리에만 들어간다.
         expect(text.data!.replaceAll('\n', ' '), label);

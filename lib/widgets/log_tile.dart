@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/format.dart';
 import '../core/i18n.dart';
@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../data/record_tags.dart';
 import '../features/catalog/perfume_detail_screen.dart';
 import '../state/providers.dart';
+import 'app_text.dart';
 import 'perfume_image.dart';
 import 'handwritten_text.dart';
 import 'scent_share_sheet.dart';

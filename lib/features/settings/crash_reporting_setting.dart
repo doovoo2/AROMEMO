@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/crash_reporting.dart';
 import '../../core/i18n.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 
 class CrashReportingSetting extends StatelessWidget {

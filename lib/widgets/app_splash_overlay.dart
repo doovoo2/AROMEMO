@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
+import 'app_text.dart';
 
 /// 앱 실행 직후 2초간 플로럴 수채화 배경 위로 AROMEMO 브랜드 로고를 띄우는 스플래시 오버레이.
 class AppSplashOverlay extends StatefulWidget {

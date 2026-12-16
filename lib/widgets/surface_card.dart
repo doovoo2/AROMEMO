@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/theme/app_palette.dart';
 import '../core/theme/tokens.dart';
+import 'app_text.dart';
 
 /// 콘텐츠 카드. 글래스는 떠 있는 컨트롤에만 쓰고,
 /// 읽는 내용은 반투명 면 + 얇은 테두리로 선명하게 둡니다(기획서 UI 원칙).

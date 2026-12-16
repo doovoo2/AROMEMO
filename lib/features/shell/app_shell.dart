@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
+import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
+import '../../widgets/app_text.dart';
 import '../catalog/catalog_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
@@ -31,6 +33,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final quality = ref.watch(glassQualityProvider);
     final accent = Theme.of(context).colorScheme.primary;
     final store = ref.watch(diaryStoreProvider);
+    ref.watch(collectionLimitProvider);
+    final released = ref.watch(releasedNoticeProvider);
     final latestPerfumeId = ref.watch(
       logsProvider.select((logs) => logs.isEmpty ? null : logs.first.perfumeId),
     );
@@ -68,53 +72,50 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: ListenableBuilder(
               listenable: store.writeErrorListenable,
               builder: (context, _) {
-                final openFailed = store.isFallback && !_fallbackNoticeClosed;
-                if (store.lastWriteError == null && !openFailed) return const SizedBox.shrink();
-                final theme = Theme.of(context);
-                return Material(
-                  color: theme.colorScheme.errorContainer,
-                  elevation: 8,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          color: theme.colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            openFailed
-                                ? tr(
-                                    '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
-                                    "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
-                                    '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
-                                  )
-                                : tr(
-                                    '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
-                                    'Some changes could not be saved. Please try again.',
-                                    '一部の変更を保存できませんでした。もう一度お試しください。',
-                                  ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: openFailed
-                              ? () => setState(() => _fallbackNoticeClosed = true)
-                              : () => store.retryFailedWrites(),
-                          child: Text(
-                            openFailed ? tr('확인', 'OK', 'OK') : tr('다시 시도', 'Retry', '再試行'),
-                          ),
-                        ),
-                      ],
+                final colors = Theme.of(context).colorScheme;
+                if (store.isFallback && !_fallbackNoticeClosed) {
+                  return _ShellNotice(
+                    icon: Icons.error_outline_rounded,
+                    color: colors.errorContainer,
+                    ink: colors.onErrorContainer,
+                    text: tr(
+                      '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
+                      "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
+                      '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
                     ),
-                  ),
-                );
+                    action: tr('확인', 'OK', 'OK'),
+                    onAction: () => setState(() => _fallbackNoticeClosed = true),
+                  );
+                }
+                if (store.lastWriteError != null) {
+                  return _ShellNotice(
+                    icon: Icons.error_outline_rounded,
+                    color: colors.errorContainer,
+                    ink: colors.onErrorContainer,
+                    text: tr(
+                      '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
+                      'Some changes could not be saved. Please try again.',
+                      '一部の変更を保存できませんでした。もう一度お試しください。',
+                    ),
+                    action: tr('다시 시도', 'Retry', '再試行'),
+                    onAction: store.retryFailedWrites,
+                  );
+                }
+                if (released > 0) {
+                  return _ShellNotice(
+                    icon: Icons.bookmark_remove_outlined,
+                    color: colors.secondaryContainer,
+                    ink: colors.onSecondaryContainer,
+                    text: tr(
+                      '지금은 무료 버전이라 최근에 담은 $kFreeCollectionLimit개만 컬렉션에 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
+                      "You're on the free version now, so your collection keeps the $kFreeCollectionLimit perfumes you added last. The other $released come back when you use PRO again. Your past logs are unchanged.",
+                      '現在は無料版のため、最後に追加した$kFreeCollectionLimit本だけをコレクションに残しました。外れた$released本はPROを再開すると戻ります。これまでの記録はそのままです。',
+                    ),
+                    action: tr('확인', 'OK', 'OK'),
+                    onAction: () => ref.read(releasedNoticeProvider.notifier).close(),
+                  );
+                }
+                return const SizedBox.shrink();
               },
             ),
           ),
@@ -159,4 +160,47 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
     );
   }
+}
+
+/// 화면 위쪽에 떠 있는 안내. 사용자가 버튼을 누를 때까지 남습니다.
+class _ShellNotice extends StatelessWidget {
+  const _ShellNotice({
+    required this.icon,
+    required this.color,
+    required this.ink,
+    required this.text,
+    required this.action,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color ink;
+  final String text;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color,
+    elevation: 8,
+    borderRadius: BorderRadius.circular(16),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: ink, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(onPressed: onAction, child: Text(action)),
+        ],
+      ),
+    ),
+  );
 }

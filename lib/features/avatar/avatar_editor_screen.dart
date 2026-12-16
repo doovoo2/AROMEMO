@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
@@ -10,6 +10,7 @@ import '../../data/avatar.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../data/paper_doll_manifest.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';

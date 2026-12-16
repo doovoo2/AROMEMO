@@ -126,7 +126,13 @@ class DiaryBackupData {
     DateTime? now, {
     bool photosIncluded = true,
   }) {
-    final collection = store.readCollection() ?? CollectionController.defaults.toSet();
+    final current = store.readCollection() ?? CollectionController.defaults.toSet();
+    // PRO가 끝나 풀린 향수도 담은 순서대로 함께 넣어, 폰을 바꾼 뒤 다시 PRO가 되면 돌아오게 합니다.
+    final collection = {
+      for (final id in CollectionController.releasedOf(prefs))
+        if (!current.contains(id)) id,
+      ...current,
+    };
     final bottleSettings = store.readBottleSettings();
     final customPerfumes = store.readPerfumes(archived: false);
     final archivedPerfumes = store.readPerfumes(archived: true);

@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../core/open_link.dart';
+import 'app_text.dart';
 
 /// OpenWeather 공식 출처 표기(ODbL 무료 요금제 필수 항목: 원문 문구 + 공식 로고 + 링크).
 ///

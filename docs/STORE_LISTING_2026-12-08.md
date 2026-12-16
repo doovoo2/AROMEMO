@@ -48,8 +48,8 @@ Aromemo는 매일의 향기를 다이어리처럼 남기는 향수 기록 앱입
 기록·사진·컬렉션은 기기에 저장됩니다. 로그인하지 않아도 쓸 수 있고, 로그인해도 일기는 서버로 올라가지 않습니다. 백업 파일로 내보내고 가져올 수 있습니다.
 
 ■ 무료와 PRO
-무료 버전은 컬렉션 5종과 최근 1주일 통계까지 쓸 수 있고 광고가 나옵니다.
-PRO는 광고가 없고, 컬렉션을 제한 없이 등록하고, 향수를 최대 3종까지 겹쳐 뿌린 레이어링을 기록하고, 전체 기간 통계를 볼 수 있습니다.
+무료 버전은 내 컬렉션에 담은 향수(최대 5종, 언제든 교체 가능)를 기록하고 최근 1주일 통계를 볼 수 있으며 광고가 나옵니다.
+PRO는 광고가 없고, 모든 향수를 제한 없이 담고 기록하고, 향수를 최대 3종까지 겹쳐 뿌린 레이어링을 기록하고, 전체 기간 통계를 볼 수 있습니다.
 PRO는 앱 안에서 월·연 구독 또는 평생 이용권으로 살 수 있습니다. 구독은 해지할 때까지 자동으로 갱신되며, 스토어의 구독 관리에서 언제든 해지할 수 있습니다.
 
 만 14세 이상을 위한 앱입니다.
@@ -95,8 +95,8 @@ Choose outfits and hairstyles for your logging screen.
 Logs, photos and your collection are stored on your device. No sign-in is needed, and your diary is never uploaded to our servers even if you sign in. Export and import a backup file any time.
 
 ■ Free and PRO
-The free version holds up to 5 perfumes in your collection, shows stats for the last week, and contains ads.
-PRO removes ads, lifts the collection limit, lets you log layering of up to 3 perfumes, and opens stats for all time.
+The free version logs the perfumes in your collection (up to 5, swap them any time), shows stats for the last week, and contains ads.
+PRO removes ads, lets you add and log any perfume without a limit, lets you log layering of up to 3 perfumes, and opens stats for all time.
 PRO is an in-app purchase: a monthly or yearly subscription, or a one-time lifetime pass. Subscriptions renew automatically until you cancel, which you can do any time in your store’s subscription settings.
 
 For ages 14 and over.
@@ -142,8 +142,8 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 記録・写真・コレクションは端末に保存されます。ログインしなくても使え、ログインしても日記がサーバーに送られることはありません。バックアップファイルの書き出しと読み込みができます。
 
 ■ 無料版とPRO
-無料版はコレクション5本、直近1週間の統計まで使え、広告が表示されます。
-PROは広告なしで、コレクションを無制限に登録でき、最大3種のレイヤリングを記録し、全期間の統計を見られます。
+無料版では、コレクションに追加した香水（最大5本、いつでも入れ替え可能）を記録でき、直近1週間の統計を見られます。広告が表示されます。
+PROは広告なしで、すべての香水を無制限に追加・記録でき、最大3種のレイヤリングを記録し、全期間の統計を見られます。
 PROはアプリ内で、月額・年額の定期購入または買い切りの永久ライセンスとして購入できます。定期購入は解約するまで自動更新され、ストアの定期購入の管理画面からいつでも解約できます。
 
 14歳以上の方を対象としたアプリです。

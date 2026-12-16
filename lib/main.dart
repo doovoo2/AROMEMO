@@ -75,6 +75,8 @@ Future<void> main() async {
   if (!billingTest && (!kReleaseMode || kIsWeb)) {
     await seedDiarySamplesOnce(prefs, store: store);
     await seedTwoMonthDiarySamplesOnce(prefs, store: store);
+  } else {
+    CollectionController.startEmpty(store);
   }
 
   runApp(

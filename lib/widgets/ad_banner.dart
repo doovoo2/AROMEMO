@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/ads/ad_config.dart';
 import '../core/ads/ads_service.dart';
@@ -10,6 +10,7 @@ import '../core/theme/tokens.dart';
 import '../data/pro_membership.dart';
 import '../state/ads_controller.dart';
 import '../state/providers.dart';
+import 'app_text.dart';
 import 'paywall_sheet.dart';
 
 /// 스크롤 화면에 넣는 배너 광고 자리.

@@ -115,7 +115,8 @@ class BillingController extends Notifier<BillingState> {
     if (!pro.isPro || end == null) return;
     _expiry = Timer(end.difference(DateTime.now()), () {
       if (!ref.mounted) return;
-      state = state.copyWith(pro: ProState(source: state.pro.source));
+      // 갱신됐을 수 있으므로 스토어가 확인할 때까지 '무료 확정'으로 보지 않습니다(컬렉션 정리 방지).
+      state = state.copyWith(pro: const ProState(source: ProSource.cache));
       unawaited(refresh());
     });
   }

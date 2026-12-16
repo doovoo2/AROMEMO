@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -22,6 +22,7 @@ import '../../data/record_tags.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_service.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -30,6 +31,7 @@ import '../../widgets/diary_scene_view.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
+import '../../widgets/record_gate.dart';
 import '../../widgets/surface_card.dart';
 import '../avatar/avatar_editor_screen.dart';
 import '../catalog/add_perfume_screen.dart';
@@ -39,7 +41,11 @@ import 'spray_effect.dart';
 import 'record_weather_row.dart';
 
 /// '뿌리기' 글래스 시트: 향수 → 시점 → 내 아바타 위 부위·횟수 → 저장.
-Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) {
+///
+/// [initial]을 주면 그 향수로 엽니다. 무료인데 컬렉션에 없는 향수면 먼저 담을지 묻습니다.
+Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) async {
+  if (initial != null && !await ensureCanRecord(context, initial)) return;
+  if (!context.mounted) return;
   HapticFeedback.mediumImpact();
   return GlassModalSheet.show<void>(
     context: context,
@@ -825,7 +831,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
     final id = _perfumeId;
     if (id == null || _total == 0 || _total > SprayLog.maxTotalSprays) return;
     if (_pickingPhoto) {
@@ -854,6 +860,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       for (final pid in _sprayIds)
         if (_totalOf(pid) > 0) pid,
     ];
+    // 시트를 연 뒤 PRO가 끝난 경우까지, 저장 직전에 한 번 더 확인합니다.
+    for (final pid in sprayedIds) {
+      final perfume = ref.read(catalogByIdProvider)[pid];
+      if (perfume != null && !await ensureCanRecord(context, perfume)) return;
+      if (!mounted) return;
+    }
     final effectiveMainId = sprayedIds.isNotEmpty ? sprayedIds.first : id;
     final effectiveLayeredIds = sprayedIds.length > 1 ? sprayedIds.sublist(1) : const <String>[];
     final effectiveLayered = effectiveLayeredIds.isNotEmpty;

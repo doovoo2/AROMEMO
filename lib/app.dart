@@ -1,6 +1,6 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import 'core/i18n.dart';
 import 'core/secure_storage_codec.dart';
@@ -10,6 +10,7 @@ import 'features/shell/app_shell.dart';
 import 'state/ads_controller.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
+import 'widgets/app_text.dart';
 
 final _billingLifecycle = Provider<void>((ref) {
   final billing = ref.watch(billingProvider.notifier);

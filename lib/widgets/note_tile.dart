@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../core/i18n.dart';
 import '../data/note_descriptions.dart';
 import '../data/notes.dart';
+import 'app_text.dart';
 import 'glass_sheet_style.dart';
 
 /// 노트 그림(3D) 한 장. 그림 파일이 없으면 계열 아이콘으로 대신합니다.

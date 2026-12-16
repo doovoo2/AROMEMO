@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../data/weather_cities.dart';
 import '../data/weather_service.dart';
+import 'app_text.dart';
 import 'openweather_attribution.dart';
 
 /// GPS 자동 위치 조회 또는 국내·해외 주요 도시 선택 시트.

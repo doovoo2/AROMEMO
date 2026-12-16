@@ -25,7 +25,7 @@ SprayLog _log({String id = 'w', String? kind, double? temp, String? place, DateT
     );
 
 bool _hasWeatherEmoji(WidgetTester tester) => tester
-    .widgetList<Text>(find.byType(Text))
+    .widgetList<Text>(find.bySubtype<Text>())
     .any((t) => WeatherKind.values.any((k) => (t.data ?? '').contains(k.emoji)));
 
 void main() {

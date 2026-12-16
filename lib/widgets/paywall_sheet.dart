@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/billing/billing_service.dart';
 import '../core/billing/subscription_links.dart';
@@ -12,6 +12,7 @@ import '../core/open_link.dart';
 import '../core/theme/tokens.dart';
 import '../data/pro_membership.dart';
 import '../state/providers.dart';
+import 'app_text.dart';
 import 'app_toast.dart';
 import 'glass_sheet_style.dart';
 
@@ -108,9 +109,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         Icons.inventory_2_outlined,
         tr('내 컬렉션 무제한 등록', 'Unlimited My Collection', 'マイコレクション無制限登録'),
         tr(
-          '무료 5개 제한을 풀고 보유 향수를 모두 관리해요',
-          'Unlock beyond the 5-bottle free cap',
-          '無料5本の上限を解除してすべての香水を管理',
+          '무료 5개 제한 없이 모든 향수를 담고 기록해요. 구독이 끝나면 최근에 담은 5개만 남아요',
+          'Add and log every perfume beyond the free 5. When a subscription ends, the last 5 you added stay',
+          '無料5本の上限なしで、すべての香水を追加・記録できます。定期購入が終わると最後に追加した5本が残ります',
         ),
         PaywallFeature.unlimitedCollection,
       ),

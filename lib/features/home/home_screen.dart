@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -18,6 +18,7 @@ import '../../data/weather_service.dart';
 import '../../pixel/diary_scene.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/diary_scene_view.dart';
@@ -30,6 +31,7 @@ import '../../widgets/surface_card.dart';
 import '../../widgets/visible_ticker.dart';
 import '../../widgets/weather_location_sheet.dart';
 import '../avatar/avatar_editor_screen.dart';
+import '../catalog/add_perfume_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/settings_sheet.dart';
@@ -165,7 +167,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 last: lastToday,
                 lastPerfume: lastPerfume,
                 onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
-                onSprayNow: () => showRecordSheet(context, initial: lastPerfume),
+                // 컬렉션에서 뺀 향수면 다시 담으라고 묻지 않고 빈 시트로 엽니다.
+                onSprayNow: () => showRecordSheet(
+                  context,
+                  initial:
+                      lastPerfume != null &&
+                          ref
+                              .read(proProvider)
+                              .canRecord(ref.read(collectionProvider), lastPerfume.id)
+                      ? lastPerfume
+                      : null,
+                ),
               ),
             ),
           ),
@@ -192,7 +204,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             recentIds.isNotEmpty ? tr('최근 쓴 향수', 'Recently used') : tr('내 컬렉션', 'My collection'),
           ),
         ),
-        SliverToBoxAdapter(child: _PerfumeCarousel(perfumes: carousel)),
+        SliverToBoxAdapter(
+          child: carousel.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpace.screen),
+                  child: _EmptyCollection(),
+                )
+              : _PerfumeCarousel(perfumes: carousel),
+        ),
         SliverToBoxAdapter(child: SectionTitle(tr('오늘의 기록', "Today's log"))),
         if (today.isEmpty)
           SliverToBoxAdapter(
@@ -470,7 +489,10 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProvi
                                       p == null || lastLog == null
                                           ? tr('오늘의 첫 향을 뿌려 보세요.', "Spray today's first scent.")
                                           : '${p.nameLocal} · ${formatTime(lastLog.sprayedAt)}',
-                                      maxLines: 2,
+                                      // 글자를 크게 쓰면 카드 높이가 모자라 두 줄까지만 둡니다.
+                                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.2
+                                          ? 2
+                                          : 3,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: muted,
@@ -964,6 +986,38 @@ class _PerfumeCarousel extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// 처음 설치했을 때: 가진 향수부터 담도록 안내합니다.
+class _EmptyCollection extends StatelessWidget {
+  const _EmptyCollection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SurfaceCard(
+      onTap: () => Navigator.of(context).push(AddPerfumeScreen.route()),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      child: Row(
+        children: [
+          Icon(Icons.bookmark_add_outlined, color: theme.colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              tr(
+                '가진 향수를 컬렉션에 담아 보세요. 담은 향수로 바로 기록할 수 있어요.',
+                'Add the perfumes you own, then log them right away.',
+                'お持ちの香水をコレクションに追加しましょう。追加した香水はすぐに記録できます。',
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(Icons.add_rounded, color: theme.colorScheme.primary),
+        ],
       ),
     );
   }

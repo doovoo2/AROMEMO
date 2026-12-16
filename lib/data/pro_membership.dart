@@ -37,8 +37,9 @@ enum PaywallFeature {
     PaywallFeature.general => tr('나만의 향기 기록을 제한 없이 즐겨보세요', 'Unlock the full AROMEMO experience'),
     PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
     PaywallFeature.unlimitedCollection => tr(
-      '내 컬렉션 5개 제한을 풀고 무제한으로 관리하세요',
-      'Remove the 5-bottle limit and track your whole collection',
+      '5개 제한 없이 모든 향수를 담고 기록하세요',
+      'Add and log every perfume, with no 5-bottle limit',
+      '5本の制限なしで、すべての香水を追加・記録',
     ),
     PaywallFeature.layering => tr(
       '향수 레이어링 & 나만의 조합을 해금하세요',
@@ -72,6 +73,9 @@ class ProState {
   final ProSource source;
 
   bool get isPro => active && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
+
+  /// 스토어가 무료라고 확인한 상태. 오프라인·확인 전·만료 시각만 지난 상태는 아닙니다.
+  bool get isConfirmedFree => source == ProSource.store && !active;
   ProPlan? get plan => ProPlan.fromProduct(productId);
   bool get isSubscription => isPro && plan != ProPlan.lifetime && expiresAt != null;
 
@@ -82,4 +86,7 @@ class ProState {
   /// 이미 보유 중이거나 PRO이거나 5개 미만이면 허용합니다.
   bool canAddToCollection(Set<String> currentCollection, String id) =>
       isPro || currentCollection.contains(id) || currentCollection.length < kFreeCollectionLimit;
+
+  /// 향수([id])를 기록할 수 있는지. 무료는 내 컬렉션에 담은 향수만 기록합니다.
+  bool canRecord(Set<String> collection, String id) => isPro || collection.contains(id);
 }

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/auth/auth_backend.dart';
 import '../../core/billing/subscription_links.dart';
@@ -16,6 +16,7 @@ import '../../data/backup_service.dart';
 import '../../data/pro_membership.dart';
 import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
@@ -1008,7 +1009,7 @@ class _PresetCard extends StatelessWidget {
               ),
               Text(
                 preset.mood,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(color: p.inkSoft),
               ),

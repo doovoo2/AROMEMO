@@ -359,12 +359,13 @@ void main() {
       'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
+      'lib/widgets/record_gate.dart': 1,
     };
     final autoTriggers = RegExp(
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(|answer == _GateAnswer\.pro',
     );
     final found = <String, int>{};
 
@@ -388,7 +389,7 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 7);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 8);
 
     // 레이어링 PRO 확인은 조합 누르기·길게 눌러 불러오기·향수 추가 세 곳에서만 부릅니다.
     final record = File('lib/features/record/record_sheet.dart').readAsStringSync();

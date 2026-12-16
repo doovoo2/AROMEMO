@@ -208,7 +208,7 @@ void main() {
                   final linkText = tester.widget<Text>(
                     find.descendant(
                       of: find.byKey(const ValueKey('ad_banner_remove_ads')).first,
-                      matching: find.byType(Text),
+                      matching: find.bySubtype<Text>(),
                     ),
                   );
                   expect(RegExp('[가-힣]').hasMatch(linkText.data ?? ''), isFalse);
@@ -290,7 +290,7 @@ void main() {
                 await settle();
                 if (lang != AppLang.ko) {
                   final label = tester.widget<Text>(
-                    find.descendant(of: privacyBtn, matching: find.byType(Text)),
+                    find.descendant(of: privacyBtn, matching: find.bySubtype<Text>()),
                   );
                   expect(RegExp('[가-힣]').hasMatch(label.data ?? ''), isFalse);
                 }

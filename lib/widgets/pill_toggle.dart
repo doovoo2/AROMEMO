@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
+
+import 'app_text.dart';
 
 /// 스프링처럼 미끄러지는 알약형 토글(글래스 시트 안에서 쓰는 가벼운 세그먼트).
 class PillToggle extends StatelessWidget {

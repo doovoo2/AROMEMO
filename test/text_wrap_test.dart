@@ -1,0 +1,122 @@
+import 'dart:io';
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/format.dart';
+import 'package:fragrance_diary/widgets/app_text.dart' as app;
+import 'package:material_ui/material_ui.dart';
+
+/// 줄이 바뀔 때 "요?", "요."처럼 한두 글자만 남지 않는다(12-17 사용자 요청).
+void main() {
+  String plain(String s) => s.replaceAll(RegExp('[\u2060\u200B]'), '').replaceAll('\u00A0', ' ');
+
+  List<String> linesOf(String text, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(fontSize: 10, fontFamily: 'FlutterTest'),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    final lines = <String>[];
+    var at = 0;
+    while (at < text.length) {
+      final range = painter.getLineBoundary(TextPosition(offset: at));
+      final end = range.end <= at ? at + 1 : range.end;
+      lines.add(plain(text.substring(at, end)).trim());
+      at = end;
+      while (at < text.length && (text[at] == ' ' || text[at] == '\n')) {
+        at++;
+      }
+    }
+    painter.dispose();
+    return lines;
+  }
+
+  const korean = [
+    '컬렉션에 담고 기록할까요?',
+    '무료 버전은 내 컬렉션에 담은 향수만 기록할 수 있어요. ‘상탈 33’ 향수를 담고 시작할까요?',
+    '가장 많이 뿌린 향수 TOP 5',
+    '크리미한 샌달우드에 가죽과 아이리스가 겹쳐지는 중성적인 우디 향.',
+  ];
+  const japanese = ['コレクションに追加しますか？', 'この期間のスプレー記録はまだありません。', 'よく使った香水 TOP 5'];
+
+  test('한국어는 낱말 중간에서 끊기지 않고, 마지막 줄에 한두 글자만 남지 않는다', () {
+    for (final text in korean) {
+      for (var width = 110.0; width <= 420; width += 10) {
+        final lines = linesOf(safeWrap(text), width);
+        expect(lines.join(' '), text, reason: '폭 $width에서 낱말이 끊김: $lines');
+        if (lines.length > 1) expect(lines.last.length, greaterThan(2), reason: '$width $lines');
+      }
+    }
+    // 규칙이 없으면 실제로 한 글자가 남는다(재현).
+    expect(linesOf(korean.first, 130).last, '요?');
+  });
+
+  test('일본어는 마지막 줄에 네 글자 이상 남는다', () {
+    for (final text in japanese) {
+      for (var width = 80.0; width <= 300; width += 10) {
+        final lines = linesOf(safeWrap(text), width);
+        if (lines.length > 1) {
+          expect(lines.last.length, greaterThanOrEqualTo(4), reason: '$width $lines');
+        }
+      }
+    }
+  });
+
+  test('보이는 글자는 바뀌지 않고, 영어·이모지·여러 문단도 그대로다', () {
+    for (final text in [
+      ...korean,
+      ...japanese,
+      'Add to your collection?',
+      '향기 👩‍👩‍👦 가족',
+      '첫 문단이에요.\n\n· 둘째 문단이에요.',
+      '',
+      ' ',
+      '향',
+    ]) {
+      expect(plain(safeWrap(text)), text);
+    }
+    expect(safeWrap('Add to your collection?'), same('Add to your collection?'));
+    expect(safeWrap('향기 👩‍👩‍👦 가족'), contains('👩‍👩‍👦'));
+    // 칸보다 긴 가운뎃점 묶음은 점 뒤에서 나눌 수 있다.
+    expect(linesOf(safeWrap('월간·3개월·전체'), 60).first, '월간·');
+  });
+
+  testWidgets('앱 Text는 원래 문구를 data와 화면 낭독기에 남기고, 한 줄 글자는 건드리지 않는다', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 120,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [app.Text('컬렉션에 담을까요?'), app.Text('한 줄 이름', maxLines: 1)],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('컬렉션에 담을까요?'), findsOneWidget);
+    expect(find.bySemanticsLabel('컬렉션에 담을까요?'), findsOneWidget);
+    final drawn = [
+      for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText)))
+        p.text.toPlainText(),
+    ];
+    expect(drawn.first, contains('\u2060'));
+    expect(drawn.last, '한 줄 이름');
+    semantics.dispose();
+  });
+
+  test('화면 파일은 모두 앱 Text를 쓴다', () {
+    final missing = [
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart') && !f.path.endsWith('app_text.dart'))
+          if (RegExp(r'\bText\(').hasMatch(f.readAsStringSync()) &&
+              !f.readAsStringSync().contains('app_text.dart'))
+            f.path,
+    ];
+    expect(missing, isEmpty);
+  });
+}

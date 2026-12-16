@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -13,6 +13,7 @@ import '../../data/models.dart';
 import '../../data/record_tags.dart';
 import '../../data/weather_recommender.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/handwritten_text.dart';
 import '../../widgets/log_tile.dart';

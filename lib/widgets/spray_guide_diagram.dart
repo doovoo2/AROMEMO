@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/models.dart';
 import '../data/spray_guide.dart';
+import 'app_text.dart';
 import 'avatar_painter.dart';
 
 /// 향수 상세의 '분사 가이드'용 신체 모형 도식.

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/card_share.dart';
 import '../core/format.dart';
@@ -17,6 +17,7 @@ import '../data/avatar.dart';
 import '../data/models.dart';
 import '../data/scent_stats.dart';
 import '../state/providers.dart';
+import 'app_text.dart';
 import 'app_toast.dart';
 import 'avatar_painter.dart';
 import 'diary_scene_view.dart';
@@ -169,58 +170,61 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.62,
-                  maxWidth: 320,
-                ),
-                child: AspectRatio(
-                  aspectRatio: 9 / 16,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.16),
-                          blurRadius: 22,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: isLog
-                          // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
-                          // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
-                          ? FittedBox(
-                              child: SizedBox.fromSize(
-                                size: _LogPoster9x16.designSize,
-                                child: MediaQuery(
-                                  data: MediaQuery.of(context).copyWith(
-                                    textScaler: TextScaler.noScaling,
-                                    devicePixelRatio: _LogPoster9x16.exportPixelRatio,
-                                  ),
-                                  child: RepaintBoundary(
-                                    key: _cardKey,
-                                    child: _LogPoster9x16(
-                                      log: widget.log!,
-                                      avatar: avatar,
-                                      byId: byId,
-                                      palette: palette,
+            // 글자를 크게 써서 자리가 모자라면 미리보기가 줄어듭니다(내보내는 그림 크기는 그대로).
+            Flexible(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+                    maxWidth: 320,
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 9 / 16,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: isLog
+                            // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
+                            // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
+                            ? FittedBox(
+                                child: SizedBox.fromSize(
+                                  size: _LogPoster9x16.designSize,
+                                  child: MediaQuery(
+                                    data: MediaQuery.of(context).copyWith(
+                                      textScaler: TextScaler.noScaling,
+                                      devicePixelRatio: _LogPoster9x16.exportPixelRatio,
+                                    ),
+                                    child: RepaintBoundary(
+                                      key: _cardKey,
+                                      child: _LogPoster9x16(
+                                        log: widget.log!,
+                                        avatar: avatar,
+                                        byId: byId,
+                                        palette: palette,
+                                      ),
                                     ),
                                   ),
                                 ),
+                              )
+                            : RepaintBoundary(
+                                key: _cardKey,
+                                child: _StatsPoster9x16(
+                                  report: widget.report!,
+                                  avatar: avatar,
+                                  palette: palette,
+                                ),
                               ),
-                            )
-                          : RepaintBoundary(
-                              key: _cardKey,
-                              child: _StatsPoster9x16(
-                                report: widget.report!,
-                                avatar: avatar,
-                                palette: palette,
-                              ),
-                            ),
+                      ),
                     ),
                   ),
                 ),

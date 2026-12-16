@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../core/theme/tokens.dart';
+import 'app_text.dart';
 
 /// 상표권·비제휴 면책 고지 위젯.
 /// 향수 카탈로그, 향수 상세, 향수 추가, 설정 시트 등에 일관된 톤으로 배치합니다.

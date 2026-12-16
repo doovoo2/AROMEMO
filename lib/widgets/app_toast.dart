@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
+
+import 'app_text.dart';
 
 /// 화면 위쪽에 잠깐 떴다 사라지는 알림(시트를 닫은 뒤에도 남도록 최상위 Overlay 사용).
 void showAppToast(

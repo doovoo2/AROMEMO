@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/auth/auth_backend.dart';
 import '../../core/i18n.dart';
 import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import 'social_brand_logo.dart';
 

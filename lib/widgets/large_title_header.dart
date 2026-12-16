@@ -1,9 +1,10 @@
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/format.dart';
+import 'app_text.dart';
 import 'glass_sheet_style.dart';
 
 /// One UI식 큰 제목. 위쪽을 넉넉히 비워 두었다가(보는 영역)

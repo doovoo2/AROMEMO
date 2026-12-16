@@ -740,7 +740,7 @@ void main() {
           expect(tester.takeException(), isNull);
 
           if (lang != AppLang.ko) {
-            for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            for (final text in tester.widgetList<Text>(find.bySubtype<Text>())) {
               final value = text.data;
               // 상단 언어 빠른 전환 버튼의 '한국어' 라벨은 의도적 표기입니다.
               if (value == null || value == '한국어') continue;
@@ -788,7 +788,7 @@ void main() {
           expect(tester.takeException(), isNull);
 
           if (lang != AppLang.ko) {
-            for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            for (final text in tester.widgetList<Text>(find.bySubtype<Text>())) {
               final value = text.data;
               // 언어 선택 라벨('언어 · Language · 言語', '한국어')은 모든 언어에서 표시합니다.
               if (value == null || value == '한국어' || value == '언어 · Language · 言語') continue;

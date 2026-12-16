@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/i18n.dart';
@@ -13,6 +13,7 @@ import '../../data/diary_archive.dart';
 import '../../data/store/diary_store.dart';
 import '../../data/store/drift_diary_store.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_text.dart';
 
 const _channel = MethodChannel('com.fragrancediary/native');
 

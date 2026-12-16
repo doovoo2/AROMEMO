@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/open_link.dart';
@@ -19,6 +19,7 @@ import '../../data/spray_guide.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/app_background.dart';
+import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/paywall_sheet.dart';

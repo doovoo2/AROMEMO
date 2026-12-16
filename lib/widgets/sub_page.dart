@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../state/providers.dart';
 import 'app_background.dart';
+import 'app_text.dart';
 
 /// 하위 화면 공통 틀: 배경 + 글래스 뒤로 버튼 + 제목 + 본문 + 아래 고정 버튼.
 class SubPage extends ConsumerWidget {

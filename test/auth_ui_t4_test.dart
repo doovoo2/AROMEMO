@@ -481,7 +481,7 @@ void main() {
 
           void assertNoHangul(String stage) {
             if (lang == AppLang.ko) return;
-            for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            for (final text in tester.widgetList<Text>(find.bySubtype<Text>())) {
               final value = text.data;
               if (value == null || value == '한국어' || value == '언어 · Language · 言語') continue;
               expect(
