@@ -339,8 +339,8 @@ void main() {
       await settle();
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
       await settle();
-      // 병 그림이 두 줄 보이게 큰 제목을 접을 만큼 올립니다.
-      await tester.dragFrom(const Offset(195, 600), const Offset(0, -190));
+      // 큰 제목만 접습니다. 더 올리면 검색창 글자가 유리 제목 뒤로 흐릿하게 비칩니다.
+      await tester.dragFrom(const Offset(195, 600), const Offset(0, -135));
       screens['collection'] = await shot('collection');
 
       // 7) 향수 상세(노트 피라미드)
