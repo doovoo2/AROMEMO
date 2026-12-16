@@ -43,7 +43,7 @@
         <ul>
           <li>香水の日記・写真・コレクション・レイヤリング記録・アバター・設定は<strong>利用者の端末内のみに保存</strong>され、運営者のサーバーには送信されません。</li>
           <li>ログインは任意です。ログインしないゲスト状態でも、すべての記録機能をご利用いただけます。</li>
-          <li><strong>運営者は位置情報を収集・保存しません。</strong>天気おすすめ機能でおおよその位置情報を許可した場合、約1km単位に丸めた座標が端末から天気提供元（OpenWeather）へ直接送信されます。</li>
+          <li><strong>運営者は位置情報を収集・保存しません。</strong>天気おすすめ機能でおおよその位置情報を許可した場合、約1km単位に丸めた座標が端末から天気提供元（OpenWeather）へ直接送信されます。地域名の表示には端末OSの機能を使用します（3. をご覧ください）。</li>
           <li>エラー報告（Firebase Crashlytics）は初期設定でオフであり、利用者が設定からオンにした場合のみ送信されます。</li>
           <li>本ウェブページはCookieやアクセス解析ツールを使用しません。本アプリの無料版ではGoogle広告が表示され、Googleが広告ID等を直接収集します（8. をご覧ください）。PROご利用時は広告SDKが起動しません。</li>
           <li>運営者は個人情報を販売せず、第三者へ提供しません（無料版におけるGoogle広告SDKの直接収集は8. 、端末からOpenWeatherへの直接リクエストは3. をご覧ください）。</li>
@@ -197,7 +197,8 @@
         <h2>3. 位置情報および写真について</h2>
         <ul>
           <li><strong>運営者による位置情報の非収集</strong>: 運営者は利用者の位置情報を収集・保存せず、運営者のサーバーへ送信しません。</li>
-          <li><strong>天気おすすめ機能での直接送信</strong>: 天気に基づく香水おすすめ機能において、利用者が端末のおおよその位置情報権限（Android <span class="mono">ACCESS_COARSE_LOCATION</span>）を許可した場合に限り、小数第2位（約1km単位）に丸めた概略座標が<strong>利用者の端末から天気提供元OpenWeather（Openweather Ltd、英国）の <span class="mono">api.openweathermap.org</span> へ直接送信</strong>されます。地域名の表示は外部の位置情報サービスではなく、端末OSの標準機能で行います。</li>
+          <li><strong>天気おすすめ機能での直接送信</strong>: 天気に基づく香水おすすめ機能において、利用者が端末のおおよその位置情報権限（Android <span class="mono">ACCESS_COARSE_LOCATION</span>）を許可した場合に限り、小数第2位（約1km単位）に丸めた概略座標が<strong>利用者の端末から天気提供元OpenWeather（Openweather Ltd、英国）の <span class="mono">api.openweathermap.org</span> へ直接送信</strong>されます。</li>
+          <li><strong>地域名の表示</strong>: 同じ場合に、地域名（市区町村）を表示するため、端末OSの住所変換機能（Android <span class="mono">Geocoder</span>）を使用します。その際、上記のとおり丸めた概略座標が、利用者の端末からOS提供者（例: Google）のサーバーへ送信されることがあります。運営者はこの座標を受け取りません。詳細は当該提供者のポリシー（Google: <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a>）に従います。</li>
           <li><strong>手動での都市選択</strong>: 位置情報権限を許可しない場合でも、アプリ内で都市を手動選択して天気おすすめ機能を利用できます。</li>
           <li><strong>OpenWeatherの取扱い</strong>: Openweather Ltdは公式プライバシーポリシー（<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>）において、APIリクエストのパラメータ（位置・都市名・単位等）およびIPアドレス・ユーザーエージェントを収集・保存しない旨を公表しています。詳細は同社のポリシーに従います。</li>
           <li><strong>写真および記録のオンデバイス保存</strong>: 利用者が選択した写真および日記・コレクション・レイヤリング記録は端末内のアプリ領域のみに保存され、外部サーバーへ送信されません。アプリを削除すると端末内から削除されます（利用者がご自身で作成したバックアップファイルを除きます）。</li>

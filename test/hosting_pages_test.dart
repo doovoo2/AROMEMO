@@ -279,6 +279,10 @@ void main() {
       'operator collects location',
       '位置情報を収集します',
       '位置情報を保存します',
+      // 지역 이름은 운영체제가 서버로 바꿀 수 있어(Android Geocoder) 기기 안에서만 한다고 쓰지 않습니다.
+      '외부 위치 서비스가 아니라',
+      'resolved locally',
+      '外部の位置情報サービスではなく',
     ];
 
     for (final path in expectedHtmlPaths) {
@@ -293,6 +297,7 @@ void main() {
       final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
       expect(privacy, contains('https://openweather.co.uk/privacy-policy'));
       expect(privacy, contains('Openweather Ltd'));
+      expect(privacy, contains('Geocoder'), reason: '$lang 지역 이름 변환 안내');
     }
   });
 
