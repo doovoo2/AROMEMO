@@ -14,6 +14,8 @@ void main() {
   const operatorName = '최윤석';
   const operatorEmail = 'youni-4ever@hanmail.net';
   const effectiveDates = {'ko': '2026년 12월 16일', 'en': 'December 16, 2026', 'ja': '2026年12月16日'};
+  // 이용약관은 12-17에 'PRO 종료 후 컬렉션' 항목을 더해 시행일이 다릅니다.
+  const termsDates = {'ko': '2026년 12월 17일', 'en': 'December 17, 2026', 'ja': '2026年12月17日'};
 
   final expectedHtmlPaths = <String>[
     '$publicRoot/index.html',
@@ -170,7 +172,8 @@ void main() {
       if (parts.length == 5) {
         expect(text, contains(operatorName), reason: path);
         expect(text, contains('mailto:$operatorEmail'), reason: path);
-        expect(text, contains(effectiveDates[parts[2]]!), reason: path);
+        final dates = parts[3] == 'terms' ? termsDates : effectiveDates;
+        expect(text, contains(dates[parts[2]]!), reason: path);
       }
     }
   });
@@ -470,6 +473,24 @@ void main() {
       final text = File(path).readAsStringSync();
       for (final pattern in forbiddenTrialAndNoRefund) {
         expect(pattern.hasMatch(text), isFalse, reason: '$path 에 금지 표현이 있습니다: $pattern');
+      }
+    }
+  });
+
+  test('3개 언어 이용약관에 PRO가 끝나면 최근에 담은 5개만 남는다는 내용이 있다', () {
+    const required = {
+      'ko': ['가장 최근에 담은 향수 5개만 남고', '컬렉션에 담은 향수만 새로 기록', '기록과 사진은 삭제되지 않습니다'],
+      'en': [
+        'only the 5 perfumes you added most recently',
+        'only for perfumes in your collection',
+        'are not deleted',
+      ],
+      'ja': ['最後に追加した香水5本だけが残り', 'コレクションに入っている香水のみ', '記録と写真は削除されません'],
+    };
+    for (final lang in langs) {
+      final html = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
+      for (final text in required[lang]!) {
+        expect(html, contains(text), reason: '$lang/terms');
       }
     }
   });
