@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Play 계정 유형 | 조직 → 개인 불가. 새 계정 + 앱 이전 | 개인 | ✅ 전환 규정은 [공식](https://support.google.com/googleplay/android-developer/answer/16260648), 정산 보류는 [실제 사례](https://www.inflearn.com/community/questions/1859916) |
 | Play 결제 프로필 유형·국가 | 기존 프로필에서 변경 불가 | 개인, 대한민국 | ✅ [구글 결제 센터](https://support.google.com/paymentscenter/answer/11543916), 위 공식 문서 |
-| AdMob 계정 유형·국가 | 국가는 변경 불가(공식). 유형도 불가로 안내됨(커뮤니티 글, 공식 원문은 못 봄) | 개인, 대한민국 | ⬜ **이미 가입함. 사용자가 화면에서 유형 확인** |
+| AdMob 계정 유형·국가 | 유형은 영구 설정(AdMob 화면 안내), 국가도 변경 불가(공식) | 개인, 대한민국 | ✅ 12-16 사용자 화면으로 확인: 개인, 대한민국 |
 | AdMob 지급 이름 | 신원 확인 뒤 변경 불가([공식](https://support.google.com/admob/answer/2772306)) | 신분증의 실명 | ⬜ 사용자 확인 |
 | Apple 계정 유형 | 개인 → 조직은 Apple에 문의 | 개인(개인사업자는 개인 가입이 의무) | ✅ [공식](https://developer.apple.com/help/account/membership/program-enrollment/) |
 | 사무실 계약 | 위약금, 주소 증빙 실패 | 미정 | ⬜ 체크리스트의 "서명하기 전" 먼저 |
