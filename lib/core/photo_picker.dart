@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import 'jpeg_metadata.dart';
 import 'local_file_image.dart';
 
 /// 기록에 붙은 사진: 사용자가 첨부한 사진(base64 또는 기기에 저장된 파일) 또는 앱에 들어 있는 예시 사진(asset).
@@ -62,7 +63,7 @@ Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
 Future<PhotoPickResult> processPickedPhotoBytes(Uint8List? bytes) async {
   if (bytes == null) return const PhotoPickResult(PhotoPickStatus.cancelled);
   if (bytes.isEmpty) return const PhotoPickResult(PhotoPickStatus.failed);
-  final optimized = await shrinkPngPhotoToLimit(bytes);
+  final optimized = await shrinkPngPhotoToLimit(stripJpegMetadata(bytes));
   if (optimized == null) return const PhotoPickResult(PhotoPickStatus.rejected);
   return PhotoPickResult(PhotoPickStatus.attached, base64: base64Encode(optimized));
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -570,7 +570,7 @@ class _SettingsBody extends ConsumerWidget {
             const SizedBox(height: 20),
             CrashReportingSetting(reporting: CrashReporting.instance),
           ],
-          if (!kReleaseMode || kIsWeb) ...[
+          if (showSampleTools) ...[
             const SizedBox(height: 24),
             Text(
               tr('테스트 데이터', 'Test data', 'テストデータ'),
@@ -607,11 +607,7 @@ class _SettingsBody extends ConsumerWidget {
               label: Text(tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定')),
             ),
           TextButton.icon(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: 'AROMEMO',
-              applicationVersion: tr('Phase 0 프로토타입', 'Phase 0 prototype', 'Phase 0 プロトタイプ'),
-            ),
+            onPressed: () => showLicensePage(context: context, applicationName: 'AROMEMO'),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
             icon: const Icon(Icons.description_outlined, size: 18),
             label: Text(tr('오픈소스 라이선스', 'Open-source licenses', 'オープンソースライセンス')),

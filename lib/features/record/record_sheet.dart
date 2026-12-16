@@ -511,6 +511,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     );
   }
 
+  /// 레이어링은 PRO 기능입니다. 무료면 안내 화면을 띄우고, 그 자리에서 풀렸을 때만 true.
+  Future<bool> _ensureLayeringUnlocked() async {
+    if (ref.read(isProProvider)) return true;
+    final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.layering);
+    return unlocked && mounted;
+  }
+
   /// 조합을 길게 누르면: 불러오기 · 이름 바꾸기 · 삭제.
   Future<void> _manageCombo(LayeringCombo c) async {
     HapticFeedback.mediumImpact();
@@ -573,7 +580,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     if (!mounted) return;
     switch (action) {
       case 'load':
-        _applyCombo(c);
+        if (await _ensureLayeringUnlocked()) _applyCombo(c);
       case 'rename':
         final result = await showDialog<(String, bool)>(
           context: context,
@@ -821,6 +828,21 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
   void _save() {
     final id = _perfumeId;
     if (id == null || _total == 0 || _total > SprayLog.maxTotalSprays) return;
+    if (_pickingPhoto) {
+      // 지금 저장하면 고른 사진이 빠진 채로 남습니다.
+      showAppToast(
+        context,
+        tr(
+          '사진을 불러오는 중이에요. 잠시 뒤에 저장해 주세요',
+          'Your photo is still loading. Save again in a moment',
+          '写真を読み込んでいます。少し待ってから保存してください',
+        ),
+        icon: Icons.hourglass_top_rounded,
+      );
+      return;
+    }
+    // 완료를 누르지 않고 적어 둔 태그도 함께 남깁니다(메모 칸과 같은 방식).
+    if (_customTagController.text.trim().isNotEmpty) _addCustomTag(_customTagController.text);
     final memoText = _memoController.text.trim();
     final clippedMemo = memoText.isEmpty
         ? null
@@ -874,6 +896,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
           ? tr(
               '기록했어요 · ${perPerfume.map((e) => '${e.$1} ${e.$2}회').join(' · ')}',
               'Logged · ${perPerfume.map((e) => '${e.$1} ×${e.$2}').join(' · ')}',
+              '記録しました · ${perPerfume.map((e) => '${e.$1} ${e.$2}回').join(' · ')}',
             )
           : tr(
               '기록했어요 · $name ${log.total}회',
@@ -1238,11 +1261,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
             perfumesOf: (c) => [for (final id in c.perfumeIds) ?byId[id]],
             accent: accent,
             onApply: (c) async {
-              if (!isPro) {
-                final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.layering);
-                if (!unlocked || !mounted) return;
-              }
-              _applyCombo(c);
+              if (await _ensureLayeringUnlocked()) _applyCombo(c);
             },
             onManage: _manageCombo,
           ),
@@ -1259,11 +1278,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
             locked: !isPro,
             onRemove: _removeLayered,
             onAddTap: () async {
-              if (!isPro) {
-                final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.layering);
-                if (!unlocked || !mounted) return;
-              }
-              _pickLayeredPerfume(catalog, collection);
+              if (await _ensureLayeringUnlocked()) _pickLayeredPerfume(catalog, collection);
             },
             saved: savedCombo != null,
             onSaveCombo: _layering ? _saveCombo : null,

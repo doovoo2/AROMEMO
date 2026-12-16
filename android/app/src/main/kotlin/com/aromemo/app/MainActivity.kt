@@ -7,9 +7,14 @@ import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -23,10 +28,15 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.fragrancediary/native"
         private const val REQ_COARSE_LOCATION = 4102
+
+        // 이보다 오래된 마지막 위치는 바로 쓰지 않고 지금 위치를 다시 찾습니다.
+        private const val FRESH_LOCATION_MS = 30L * 60 * 1000
+        private const val LOCATION_LOOKUP_MS = 12L * 1000
     }
 
-    private var pendingLocationResult: MethodChannel.Result? = null
-    private var activeLocationSignal: CancellationSignal? = null
+    private val locationWaiters = mutableListOf<MethodChannel.Result>()
+    private var askingLocationPermission = false
+    private var cancelLocationLookup: (() -> Unit)? = null
     private val backupDocuments by lazy { BackupDocuments(this) }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -36,9 +46,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        activeLocationSignal?.cancel()
-        activeLocationSignal = null
-        pendingLocationResult = null
+        cancelLocationLookup?.invoke()
+        cancelLocationLookup = null
+        locationWaiters.clear()
         super.onDestroy()
     }
 
@@ -73,21 +83,21 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    // 위치를 찾습니다. 이미 묻거나 찾는 중이면 같은 결과를 함께 기다립니다
+    // (따로 null을 주면 앱이 서울 날씨로 굳고, 뒤에 온 실제 위치를 버렸음).
     private fun handleGetCoarseLocation(result: MethodChannel.Result) {
+        locationWaiters.add(result)
         val granted = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (granted) {
-            fetchBestLocation(result)
+            askingLocationPermission = false
+            if (cancelLocationLookup == null) fetchBestLocation()
             return
         }
-        // 진행 중인 요청이 있으면 중복 요청하지 않고 null 반환
-        if (pendingLocationResult != null) {
-            result.success(null)
-            return
-        }
-        pendingLocationResult = result
+        if (askingLocationPermission) return
+        askingLocationPermission = true
         ActivityCompat.requestPermissions(
             this,
             arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
@@ -101,27 +111,31 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_COARSE_LOCATION) {
-            val cb = pendingLocationResult
-            pendingLocationResult = null
-            if (cb != null) {
-                val granted = grantResults.isNotEmpty() &&
-                    grantResults[0] == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    fetchBestLocation(cb)
-                } else {
-                    cb.success(null)
-                }
-            }
+        if (requestCode != REQ_COARSE_LOCATION || !askingLocationPermission) return
+        askingLocationPermission = false
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            if (cancelLocationLookup == null) fetchBestLocation()
+        } else {
+            replyLocation(null)
         }
     }
 
+    private fun replyLocation(loc: Location?, stale: Boolean = false) {
+        cancelLocationLookup = null
+        val waiting = locationWaiters.toList()
+        locationWaiters.clear()
+        val value = loc?.let {
+            mapOf("lat" to it.latitude, "lon" to it.longitude, "stale" to stale)
+        }
+        for (result in waiting) result.success(value)
+    }
+
     @Suppress("MissingPermission")
-    private fun fetchBestLocation(result: MethodChannel.Result) {
+    private fun fetchBestLocation() {
         try {
             val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             if (lm == null) {
-                result.success(null)
+                replyLocation(null)
                 return
             }
             // Android 12+ 통합 제공자(FUSED)는 다른 제공자에 최근 위치가 없을 때도 값을 갖고 있는 일이 많습니다.
@@ -140,48 +154,74 @@ class MainActivity : FlutterActivity() {
                 } catch (_: Exception) {
                     null
                 }
-                if (loc != null && (best == null || loc.time > best.time)) {
+                if (loc != null &&
+                    (best == null || loc.elapsedRealtimeNanos > best.elapsedRealtimeNanos)
+                ) {
                     best = loc
                 }
             }
-            if (best != null) {
-                result.success(mapOf("lat" to best.latitude, "lon" to best.longitude))
+            val last = best
+            if (last != null && locationAgeMs(last) <= FRESH_LOCATION_MS) {
+                replyLocation(last)
                 return
             }
-            // Android 11+ 단일 위치 조회 폴백
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val activeProvider = when {
-                    fused && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) ->
-                        LocationManager.FUSED_PROVIDER
-                    lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                    lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                    else -> null
-                }
-                if (activeProvider != null) {
-                    activeLocationSignal?.cancel()
-                    val signal = CancellationSignal()
-                    activeLocationSignal = signal
-                    var replied = false
-                    lm.getCurrentLocation(activeProvider, signal, mainExecutor) { loc ->
-                        if (activeLocationSignal === signal) {
-                            activeLocationSignal = null
-                        }
-                        if (!replied) {
-                            replied = true
-                            if (loc != null) {
-                                result.success(mapOf("lat" to loc.latitude, "lon" to loc.longitude))
-                            } else {
-                                result.success(null)
-                            }
-                        }
-                    }
-                    return
-                }
+            // 마지막 위치가 없거나 오래됐으면(다른 도시에서 받은 값일 수 있음) 지금 위치를 한 번 찾습니다.
+            val provider = providers.firstOrNull {
+                it != LocationManager.PASSIVE_PROVIDER && lm.isProviderEnabled(it)
             }
-            result.success(null)
+            if (provider == null) {
+                replyLocation(last, stale = true)
+                return
+            }
+            try {
+                lookUpLocation(lm, provider, last)
+            } catch (_: Exception) {
+                cancelLocationLookup?.invoke()
+                replyLocation(last, stale = true)
+            }
         } catch (_: Exception) {
-            result.success(null)
+            cancelLocationLookup?.invoke()
+            replyLocation(null)
         }
+    }
+
+    private fun locationAgeMs(loc: Location): Long =
+        (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000
+
+    // 지금 위치를 한 번 찾습니다. 시간 안에 못 찾으면 [last]를 오래된 값이라고 표시해 돌려줍니다.
+    @Suppress("MissingPermission", "DEPRECATION")
+    private fun lookUpLocation(lm: LocationManager, provider: String, last: Location?) {
+        val handler = Handler(Looper.getMainLooper())
+        var done = false
+        lateinit var stop: () -> Unit
+        fun finish(loc: Location?) {
+            if (done) return
+            done = true
+            handler.removeCallbacksAndMessages(null)
+            stop()
+            if (loc != null) replyLocation(loc) else replyLocation(last, stale = true)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val signal = CancellationSignal()
+            stop = { signal.cancel() }
+            cancelLocationLookup = { done = true; handler.removeCallbacksAndMessages(null); stop() }
+            lm.getCurrentLocation(provider, signal, mainExecutor) { finish(it) }
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) = finish(location)
+
+                // Android 10 이하에서는 아래 셋을 구현하지 않으면 앱이 멈춥니다.
+                override fun onProviderEnabled(provider: String) = Unit
+                override fun onProviderDisabled(provider: String) = finish(null)
+
+                @Deprecated("Deprecated in Java")
+                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+            }
+            stop = { lm.removeUpdates(listener) }
+            cancelLocationLookup = { done = true; handler.removeCallbacksAndMessages(null); stop() }
+            lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+        }
+        if (!done) handler.postDelayed({ finish(null) }, LOCATION_LOOKUP_MS)
     }
 
     // 좌표 → 시·구 이름. 기기 운영체제의 주소 변환 기능만 쓰고, 외부 지명 서비스로 좌표를 보내지 않습니다.
@@ -244,6 +284,9 @@ class MainActivity : FlutterActivity() {
         if (bytes.isEmpty() || bytes.size > 15 * 1024 * 1024) return false
         return try {
             val dir = File(cacheDir, "shared_cards").apply { mkdirs() }
+            // 받는 앱이 아직 읽는 중일 수 있어 하루 지난 카드만 지웁니다.
+            val expired = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+            dir.listFiles()?.forEach { if (it.isFile && it.lastModified() < expired) it.delete() }
             val stem = filename
                 .removeSuffix(".png")
                 .replace(Regex("[^a-zA-Z0-9_-]"), "_")

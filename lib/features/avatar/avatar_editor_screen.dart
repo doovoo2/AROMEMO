@@ -667,6 +667,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
                                   tr(
                                     '현재 조합: ${activePreset.label} · ${_hairName(_draft)}',
                                     "Current look: ${activePreset.label} · ${_hairName(_draft)}",
+                                    '現在のコーデ: ${activePreset.label} · ${_hairName(_draft)}',
                                   ),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

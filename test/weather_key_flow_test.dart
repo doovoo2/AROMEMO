@@ -289,6 +289,73 @@ void main() {
     expect(source.calls, 2);
   });
 
+  test('지금 위치를 못 찾아 오래된 위치로 받은 날씨는 보여만 주고 기록에는 남기지 않는다', () async {
+    for (final stale in [true, false]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        _nativeChannel,
+        (call) async => call.method == 'getCoarseLocation'
+            ? {'lat': 35.18, 'lon': 129.08, 'stale': stale}
+            : '부산',
+      );
+      final snapshot = await HttpOverrides.runZoned(
+        () => fetchCurrentLocationWeather(apiKey: _validKey),
+        createHttpClient: (_) => _HttpClient((_) async => _HttpRequest(_sampleBody)),
+      );
+      expect(snapshot!.locationName, '부산');
+      expect(snapshot.isStaleLocation, stale);
+      final recorded = weatherForRecording(
+        snapshot: snapshot,
+        selectedCity: null,
+        now: snapshot.fetchedAt.add(const Duration(minutes: 1)),
+      );
+      expect(recorded, stale ? isNull : same(snapshot));
+    }
+  });
+
+  testWidgets('권한 창을 30초 넘게 두었다가 허용해도 실제 위치로 다시 받는다', (tester) async {
+    final permission = Completer<Object?>();
+    var locationCalls = 0;
+    final places = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_nativeChannel, (call) {
+      if (call.method == 'getCoarseLocation') {
+        locationCalls++;
+        return permission.future;
+      }
+      return Future.value('부산');
+    });
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        weatherKeySourceProvider.overrideWithValue(_FakeKeySource(_validKey)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await HttpOverrides.runZoned(
+      () async {
+        unawaited(container.read(weatherProvider.notifier).refresh());
+        await tester.pump(const Duration(seconds: 31));
+        await tester.pump(const Duration(seconds: 1));
+        expect(container.read(weatherProvider).isLiveLocation, isFalse);
+
+        permission.complete({'lat': 35.18, 'lon': 129.08, 'stale': false});
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      },
+      createHttpClient: (_) => _HttpClient((uri) async {
+        places.add(uri.queryParameters['lat'] ?? '');
+        return _HttpRequest(_sampleBody);
+      }),
+    );
+    expect(locationCalls, 2);
+    expect(places, hasLength(2));
+    expect(double.parse(places.last), closeTo(35.18, 0.01));
+    expect(container.read(weatherProvider).locationName, '부산');
+    expect(container.read(weatherProvider).isLiveLocation, isTrue);
+  });
+
   group('FirebaseWeatherKeySource', () {
     test('미지원 플랫폼에서는 Firebase에 연결하지 않고 즉시 null을 반환한다', () async {
       var connectCalls = 0;

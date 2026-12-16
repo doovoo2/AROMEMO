@@ -98,7 +98,8 @@ class AdsController extends Notifier<AdsState> {
     return const AdsState();
   }
 
-  void _evaluate() {
+  /// [settled]는 상태가 바뀐 순간이 지난 뒤 다시 확인하는 호출입니다.
+  void _evaluate({bool settled = false}) {
     if (!ref.mounted || !_service.enabled) return;
     final authReady = ref.read(authReadyProvider);
     final onboardingDone = ref.read(authProvider).onboardingDone;
@@ -125,6 +126,13 @@ class AdsController extends Notifier<AdsState> {
         _waitTimedOut = true;
         _evaluate();
       });
+      return;
+    }
+
+    // 로그인 순간에는 proProvider가 아직 게스트의 '무료 확정'일 수 있습니다. 멈추는 것은 바로 하고,
+    // 시작은 바뀐 값이 모두 반영된 다음에 한 번 더 확인합니다(기존 PRO 사용자에게 광고 동의 창 방지).
+    if (!settled) {
+      Future.microtask(() => _evaluate(settled: true));
       return;
     }
 

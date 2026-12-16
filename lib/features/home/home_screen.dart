@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ import '../../widgets/openweather_attribution.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
+import '../../widgets/visible_ticker.dart';
 import '../../widgets/weather_location_sheet.dart';
 import '../avatar/avatar_editor_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
@@ -33,11 +35,48 @@ import '../record/record_sheet.dart';
 import '../settings/settings_sheet.dart';
 
 /// 오늘: 전면 아바타 히어로 스테이지 · 최근 쓴 향수 · 오늘의 기록.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  Timer? _midnight;
+  DateTime _shownAt = DateTime.now();
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: _rollDay);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+    _watchMidnight();
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// 자정을 넘기거나 다음 날 앱으로 돌아오면 '오늘'을 새 날짜로 다시 그립니다.
+  void _rollDay() {
+    if (!mounted) return;
+    if (!isSameDay(_shownAt, DateTime.now())) setState(() {});
+    _watchMidnight();
+  }
+
+  void _watchMidnight() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1, 0, 0, 1);
+    _midnight = Timer(next.difference(now), _rollDay);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final logs = ref.watch(logsProvider);
     final collection = ref.watch(collectionProvider);
     final quality = ref.watch(glassQualityProvider);
@@ -50,7 +89,7 @@ class HomeScreen extends ConsumerWidget {
       ownedPerfumes.isNotEmpty ? ownedPerfumes : byId.values.toList(),
       weather,
     );
-    final now = DateTime.now();
+    final now = _shownAt = DateTime.now();
     final today = [
       for (final l in logs)
         if (isSameDay(l.sprayedAt, now)) l,
@@ -117,15 +156,17 @@ class HomeScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-            child: _AvatarHeroCard(
-              avatar: displayAvatar,
-              now: now,
-              total: todayTotal,
-              sessions: today.length,
-              last: lastToday,
-              lastPerfume: lastPerfume,
-              onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
-              onSprayNow: () => showRecordSheet(context, initial: lastPerfume),
+            child: VisibleTicker(
+              child: _AvatarHeroCard(
+                avatar: displayAvatar,
+                now: now,
+                total: todayTotal,
+                sessions: today.length,
+                last: lastToday,
+                lastPerfume: lastPerfume,
+                onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
+                onSprayNow: () => showRecordSheet(context, initial: lastPerfume),
+              ),
             ),
           ),
         ),
@@ -495,19 +536,26 @@ class _CountRing extends StatelessWidget {
             color: color,
             track: theme.colorScheme.onSurface.withValues(alpha: 0.09),
           ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  v.round().toString(),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    height: 1,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    v.round().toString(),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
                   ),
-                ),
-                Text(tr('회', 'sprays'), style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
-              ],
+                  Text(
+                    tr('회', 'sprays'),
+                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -965,7 +1013,8 @@ class _EmptyToday extends StatelessWidget {
               ],
             ),
           ),
-          if (!hasAnyLogs) TextButton(onPressed: onDemo, child: Text(tr('샘플', 'Sample'))),
+          if (!hasAnyLogs && showSampleTools)
+            TextButton(onPressed: onDemo, child: Text(tr('샘플', 'Sample'))),
         ],
       ),
     );

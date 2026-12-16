@@ -88,7 +88,9 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       final stamp =
           '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
       final prefix = widget.log != null ? 'scent_card' : 'scent_recap';
-      final filename = 'fragrance_diary_${prefix}_$stamp.png';
+      // 같은 날 카드를 두 번 공유해도 먼저 보낸 파일을 덮어쓰지 않게 이름을 다르게 합니다.
+      final unique = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+      final filename = 'fragrance_diary_${prefix}_${stamp}_$unique.png';
       final ok = await shareOrDownloadCardPng(
         bytes: bytes,
         filename: filename,

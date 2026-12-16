@@ -25,6 +25,7 @@ import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
+import '../../widgets/visible_ticker.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
 import '../record/record_sheet.dart';
@@ -823,6 +824,8 @@ class _CustomActions extends ConsumerWidget {
                       '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
                   "'${perfume.nameLocal}' will be removed from the perfume list and your collection. "
                       'Your $logCount logs with this perfume stay, along with its name.',
+                  '「${perfume.nameLocal}」が香水リストとコレクションから消えます。'
+                      'この香水の記録$logCount件は、名前と一緒にそのまま残ります。',
                 ),
         ),
         actions: [
@@ -1026,12 +1029,14 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
               ],
             ),
             const SizedBox(height: 14),
-            SprayGuideDiagram(
-              avatar: avatar,
-              guide: guide,
-              accent: accent,
-              focusedSpotIndex: _focusedSpot,
-              focusTrigger: _focusTrigger,
+            VisibleTicker(
+              child: SprayGuideDiagram(
+                avatar: avatar,
+                guide: guide,
+                accent: accent,
+                focusedSpotIndex: _focusedSpot,
+                focusTrigger: _focusTrigger,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -1054,6 +1059,8 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                             '${top == null ? '' : ' · 주로 ${top.label}'}',
                         'My logs: ${stat.count} · avg ${stat.avgTotal.toStringAsFixed(1)} sprays'
                             "${top == null ? '' : ' · mostly ${top.label}'}",
+                        'マイ記録 ${stat.count}件 · 平均 ${stat.avgTotal.toStringAsFixed(1)}回'
+                            '${top == null ? '' : ' · 主に${top.label}'}',
                       ),
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -1265,11 +1272,19 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
               children: [
                 stat(
                   tr('총 분사', 'Total sprays'),
-                  tr('${groupDigits(supply.total)}회', groupDigits(supply.total)),
+                  tr(
+                    '${groupDigits(supply.total)}회',
+                    groupDigits(supply.total),
+                    '${groupDigits(supply.total)}回',
+                  ),
                 ),
                 stat(
                   tr('기록한 분사', 'Logged sprays'),
-                  tr('${groupDigits(supply.used)}회', groupDigits(supply.used)),
+                  tr(
+                    '${groupDigits(supply.used)}회',
+                    groupDigits(supply.used),
+                    '${groupDigits(supply.used)}回',
+                  ),
                 ),
                 stat(
                   tr('최근 사용', 'Recent use'),

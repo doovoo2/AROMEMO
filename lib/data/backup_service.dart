@@ -351,7 +351,7 @@ class DiaryBackupData {
       }
       for (final entry in rawPerfumePhotos.entries) {
         final photo = entry.value;
-        if (entry.key is! String) {
+        if (entry.key is! String || (entry.key as String).isEmpty) {
           skippedItemCount++;
         } else if (!photosIncluded || photo is! String || !SprayLog.isValidPhotoBase64(photo)) {
           excludedPhotoCount++;

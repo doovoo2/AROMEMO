@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -40,6 +41,9 @@ final diaryStoreProvider = Provider<DiaryStore>(
   (ref) => PrefsDiaryStore(ref.watch(sharedPreferencesProvider)),
 );
 
+/// 샘플 기록 버튼을 보일지. 스토어에 올리는 앱에는 보이지 않습니다.
+const showSampleTools = !kReleaseMode || kIsWeb;
+
 /// 분사 기록(최신순). 읽고 쓰기는 [diaryStoreProvider]가 맡습니다
 /// (기기: SQLite + 사진 파일, 웹·테스트: shared_preferences).
 class LogsController extends Notifier<List<SprayLog>> {
@@ -63,7 +67,7 @@ class LogsController extends Notifier<List<SprayLog>> {
     _save([for (final l in state) l.withAvatar(avatar)]);
   }
 
-  /// 화면 확인용 샘플 기록.
+  /// 화면 확인용 샘플 기록. 실제 일기에 섞이지 않게 [showSampleTools]일 때만 버튼을 보입니다.
   void addDemoData() {
     final now = DateTime.now();
     DateTime at(int daysAgo, int hour, int minute) =>
@@ -528,7 +532,15 @@ bool deleteCustomPerfume(T Function<T>(ProviderListenable<T> provider) read, Per
   final keepArchived = hasLogs || hasCombos;
   read(collectionProvider.notifier).remove(perfume.id);
   read(customPerfumesProvider.notifier).remove(perfume.id);
-  if (keepArchived) read(archivedPerfumesProvider.notifier).add(perfume);
+  if (keepArchived) {
+    read(archivedPerfumesProvider.notifier).add(perfume);
+  } else {
+    // 완전히 지울 때는 찍어 둔 병 사진과 병 설정도 남기지 않습니다(백업에도 들어가지 않게).
+    if (read(perfumePhotosProvider).containsKey(perfume.id)) {
+      read(perfumePhotosProvider.notifier).set(perfume.id, null);
+    }
+    read(bottleSettingsProvider.notifier).remove(perfume.id);
+  }
   return keepArchived;
 }
 
@@ -596,6 +608,13 @@ class BottleSettingsController extends Notifier<Map<String, BottleSetting>> {
 
   void set(String perfumeId, BottleSetting setting) {
     final next = {...state, perfumeId: setting};
+    state = next;
+    ref.read(diaryStoreProvider).writeBottleSettings(next);
+  }
+
+  void remove(String perfumeId) {
+    if (!state.containsKey(perfumeId)) return;
+    final next = {...state}..remove(perfumeId);
     state = next;
     ref.read(diaryStoreProvider).writeBottleSettings(next);
   }

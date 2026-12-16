@@ -107,7 +107,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       top: _top,
       middle: _middle,
       base: _base,
-      description: memo.isEmpty ? tr('직접 등록한 향수예요.', 'A perfume I added myself.') : memo,
+      description: memo.isEmpty ? Perfume.customDefaultDescription : memo,
       color: _bottleColors[_color],
       shape: _shape,
       isCustom: true,

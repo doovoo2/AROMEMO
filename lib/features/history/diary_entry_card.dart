@@ -105,7 +105,11 @@ class DiaryEntryCard extends ConsumerWidget {
     final memoWidget = memo.isNotEmpty
         ? HandwrittenText(memo, fontSize: 19, maxLines: 3, color: palette.ink)
         : Text(
-            tr('${p?.nameKo ?? '향수'} 뿌린 날', "The day I wore ${p?.nameLocal ?? 'perfume'}"),
+            tr(
+              '${p?.nameKo ?? '향수'} 뿌린 날',
+              "The day I wore ${p?.nameLocal ?? 'perfume'}",
+              '${p?.nameLocal ?? '香水'}をまとった日',
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: hand.copyWith(fontSize: 19, color: palette.inkSoft),

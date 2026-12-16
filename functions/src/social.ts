@@ -233,6 +233,15 @@ async function verifyLineAccessToken(accessToken: string, channelId: string): Pr
   if (body.client_id !== channelId || !positiveInteger(body.expires_in)) rejected();
 }
 
+// 해제할 액세스 토큰이 ID 토큰으로 확인한 본인의 것인지 대조한다(남의 연결을 끊지 않도록).
+async function verifyLineTokenOwner(accessToken: string, sub: string): Promise<void> {
+  const { body } = await providerRequest("https://api.line.me/oauth2/v2.1/userinfo", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + accessToken },
+  }, "verify");
+  if (body.sub !== sub) throw new HttpsError("permission-denied", "Account mismatch.");
+}
+
 async function issueLineChannelToken(channelId: string, channelSecret: string): Promise<string> {
   if (!/^[1-9]\d*$/.test(channelId) || !channelSecret) unavailable();
   const { status, body } = await providerRequest("https://api.line.me/oauth2/v3/token", {
@@ -258,10 +267,12 @@ async function issueLineChannelToken(channelId: string, channelSecret: string): 
 
 export async function deauthorizeLine(
   accessToken: string,
+  sub: string,
   channelId: string,
   channelSecret: string,
 ): Promise<void> {
   await verifyLineAccessToken(accessToken, channelId);
+  await verifyLineTokenOwner(accessToken, sub);
   const channelToken = await issueLineChannelToken(channelId, channelSecret);
   const { status, body } = await providerRequest("https://api.line.me/user/v1/deauthorize", {
     method: "POST",

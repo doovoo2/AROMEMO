@@ -96,7 +96,10 @@ class BillingController extends Notifier<BillingState> {
       _tail = _tail.then((_) => _logout());
     }
     if (!_service.enabled) return;
-    state = BillingState(pro: signedOut || initial ? _initialPro() : state.pro);
+    // 게스트로 산 PRO는 새 계정에 연결하는 동안 유지합니다. 무료였다면 '무료 확정'을 물려받지 않고
+    // 새 계정 확인을 기다립니다(기존 PRO 사용자가 로그인할 때 광고 SDK가 먼저 켜지지 않게).
+    final keepGuestPro = !signedOut && !initial && state.pro.isPro;
+    state = BillingState(pro: keepGuestPro ? state.pro : _initialPro());
     unawaited(refresh());
   }
 

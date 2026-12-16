@@ -24,6 +24,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   int _tab = 0;
   final Set<int> _visited = {0};
+  bool _fallbackNoticeClosed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +68,8 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: ListenableBuilder(
               listenable: store.writeErrorListenable,
               builder: (context, _) {
-                if (store.lastWriteError == null) return const SizedBox.shrink();
+                final openFailed = store.isFallback && !_fallbackNoticeClosed;
+                if (store.lastWriteError == null && !openFailed) return const SizedBox.shrink();
                 final theme = Theme.of(context);
                 return Material(
                   color: theme.colorScheme.errorContainer,
@@ -84,11 +86,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            tr(
-                              '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
-                              'Some changes could not be saved. Please try again.',
-                              '一部の変更を保存できませんでした。もう一度お試しください。',
-                            ),
+                            openFailed
+                                ? tr(
+                                    '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
+                                    "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
+                                    '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
+                                  )
+                                : tr(
+                                    '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
+                                    'Some changes could not be saved. Please try again.',
+                                    '一部の変更を保存できませんでした。もう一度お試しください。',
+                                  ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onErrorContainer,
                               fontWeight: FontWeight.w600,
@@ -96,8 +104,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => store.retryFailedWrites(),
-                          child: Text(tr('다시 시도', 'Retry', '再試行')),
+                          onPressed: openFailed
+                              ? () => setState(() => _fallbackNoticeClosed = true)
+                              : () => store.retryFailedWrites(),
+                          child: Text(
+                            openFailed ? tr('확인', 'OK', 'OK') : tr('다시 시도', 'Retry', '再試行'),
+                          ),
                         ),
                       ],
                     ),

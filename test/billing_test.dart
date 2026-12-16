@@ -356,7 +356,7 @@ void main() {
       'lib/features/catalog/custom_perfume_screen.dart': 1,
       'lib/features/catalog/perfume_detail_screen.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
-      'lib/features/record/record_sheet.dart': 2,
+      'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
     };
@@ -364,7 +364,7 @@ void main() {
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(',
     );
     final found = <String, int>{};
 
@@ -388,7 +388,12 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 8);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 7);
+
+    // 레이어링 PRO 확인은 조합 누르기·길게 눌러 불러오기·향수 추가 세 곳에서만 부릅니다.
+    final record = File('lib/features/record/record_sheet.dart').readAsStringSync();
+    expect(RegExp(r'await _ensureLayeringUnlocked\(\)').allMatches(record), hasLength(3));
+    expect(record, contains("case 'load':\n        if (await _ensureLayeringUnlocked())"));
 
     // _add / _save 내부 호출 파일에서도 해당 메서드가 탭 콜백에서만 호출되고 자동 훅에서 호출되지 않는지 확인합니다.
     for (final (path, method) in const [

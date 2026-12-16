@@ -54,6 +54,9 @@ abstract class DiaryStore {
   /// 뒤에서 쓰다가 난 마지막 오류(없으면 null).
   Object? get lastWriteError => null;
 
+  /// 기기의 일기 저장소를 열지 못해 이번 실행만 임시로 쓰는 저장소인지.
+  bool get isFallback => false;
+
   /// 저장 오류가 바뀔 때 알립니다.
   Listenable get writeErrorListenable => _noWriteErrorChanges;
 
@@ -133,9 +136,12 @@ final _noWriteErrorChanges = ChangeNotifier();
 
 /// shared_preferences에 JSON으로 저장하는 예전 방식.
 class PrefsDiaryStore implements DiaryStore {
-  PrefsDiaryStore(this.prefs);
+  PrefsDiaryStore(this.prefs, {this.isFallback = false});
 
   final SharedPreferences prefs;
+
+  @override
+  final bool isFallback;
 
   static const logsKey = 'spray_logs_v1';
 

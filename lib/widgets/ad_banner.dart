@@ -94,6 +94,10 @@ class _AdBannerState extends ConsumerState<AdBanner> {
   bool _loadScheduled = false;
   int _requestToken = 0;
 
+  /// 폴더블을 접어 화면이 좁아졌을 때 다시 받는 횟수(창 크기를 계속 바꿔도 요청이 쌓이지 않게 제한).
+  static const _maxRefits = 3;
+  int _refits = 0;
+
   @override
   void dispose() {
     _requestToken++;
@@ -205,6 +209,14 @@ class _AdBannerState extends ConsumerState<AdBanner> {
         final maxWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
+        final loaded = _loadedSize;
+        if (loaded != null && loaded.width > maxWidth && _refits < _maxRefits) {
+          // 펼친 화면에 맞춰 받은 광고는 접은 화면에 들어가지 않으므로 버리고 새로 받습니다.
+          _refits++;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && identical(_loadedSize, loaded)) _clearAd();
+          });
+        }
         if (!_attempted && !_loadScheduled && maxWidth > 0) {
           _loadScheduled = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {

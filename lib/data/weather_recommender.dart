@@ -1,3 +1,4 @@
+import '../core/format.dart' show truncateGraphemes;
 import '../core/i18n.dart';
 import 'models.dart';
 
@@ -44,6 +45,7 @@ class WeatherSnapshot {
     required this.isLiveLocation,
     this.cityId,
     this.isPlaceholder = false,
+    this.isStaleLocation = false,
     required this.fetchedAt,
   });
 
@@ -57,24 +59,39 @@ class WeatherSnapshot {
 
   /// 실제로 조회한 날씨가 아니라 계절에 맞춘 임시 값인지. 화면에 실제 날씨처럼 보여 주면 안 됩니다.
   final bool isPlaceholder;
+
+  /// 지금 위치를 찾지 못해 기기에 남은 오래된 위치로 받은 날씨인지. 이동했을 수 있어 기록에는 남기지 않습니다.
+  final bool isStaleLocation;
   final DateTime fetchedAt;
 
   /// 기록에 남길 지역 이름. 이름을 알아내지 못해 '내 위치'로만 나온 경우는 나중에 보면
   /// 어디인지 알 수 없으므로 남기지 않습니다.
-  String? get recordPlace =>
-      const {'내 위치', 'My location', '現在地'}.contains(locationName) ? null : locationName;
+  /// 긴 해외 지명은 저장본을 읽을 때와 같은 길이로 자릅니다(길이가 다르면 파일 백업이 실패).
+  String? get recordPlace {
+    if (const {'내 위치', 'My location', '現在地'}.contains(locationName)) return null;
+    final place = truncateGraphemes(locationName.trim(), SprayLog.weatherPlaceMaxLength);
+    return place.isEmpty ? null : place;
+  }
 
-  WeatherSnapshot withCityId(String? value) => WeatherSnapshot(
-    locationName: locationName,
-    tempC: tempC,
-    humidity: humidity,
-    windKmh: windKmh,
-    kind: kind,
-    isLiveLocation: isLiveLocation,
-    cityId: value,
-    isPlaceholder: isPlaceholder,
-    fetchedAt: fetchedAt,
-  );
+  WeatherSnapshot withCityId(String? value) => _copy(cityId: value);
+
+  /// 기기가 알려 준 지역 이름과 위치 상태를 붙입니다.
+  WeatherSnapshot withLocation({String? name, required bool stale}) =>
+      _copy(locationName: name, isStaleLocation: stale, cityId: cityId);
+
+  WeatherSnapshot _copy({String? locationName, bool? isStaleLocation, required String? cityId}) =>
+      WeatherSnapshot(
+        locationName: locationName ?? this.locationName,
+        tempC: tempC,
+        humidity: humidity,
+        windKmh: windKmh,
+        kind: kind,
+        isLiveLocation: isLiveLocation,
+        cityId: cityId,
+        isPlaceholder: isPlaceholder,
+        isStaleLocation: isStaleLocation ?? this.isStaleLocation,
+        fetchedAt: fetchedAt,
+      );
 
   /// OpenWeather `/data/2.5/weather`(`units=metric`) 응답을 변환합니다.
   /// 일부 값이 빠지거나 범위·형식이 어긋난 응답은 임의의 기온·맑음으로 채워 기록하지 않습니다.

@@ -123,7 +123,7 @@ export const deleteMyAccount = safeBody(onCall(
       if (verifiedUid !== uid) {
         throw new HttpsError("permission-denied", "Account mismatch.");
       }
-      await deauthorizeLine(input.accessToken, lineChannelId.value(), lineChannelSecret.value());
+      await deauthorizeLine(input.accessToken, sub, lineChannelId.value(), lineChannelSecret.value());
     } else {
       // 삭제 대상은 검증된 Firebase 인증 정보에서만 결정한다.
       if (data != null && (!isObject(data) || Object.keys(data).length !== 0)) {

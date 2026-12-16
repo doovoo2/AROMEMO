@@ -93,6 +93,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
 
     final isLocked = pro.isStatsLocked(_range);
     final now = DateTime.now();
+    final sheetHeight = MediaQuery.sizeOf(context).height * 0.86;
 
     final rawReport = _getReport(logs: logs, byId: byId, owned: owned, range: _range, now: now);
     final displayReport = isLocked && rawReport.totalLogs == 0
@@ -233,27 +234,37 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                             items: displayReport.familyDna,
                             track: theme.colorScheme.onSurface.withValues(alpha: 0.08),
                           ),
+                          // 도넛 크기는 고정이라 글자를 크게 쓰면 안쪽에 맞춰 줄입니다.
                           child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${(displayReport.familyDna.first.share * 100).round()}%',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    color: displayReport.familyDna.first.color,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 72),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 112),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${(displayReport.familyDna.first.share * 100).round()}%',
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                          color: displayReport.familyDna.first.color,
+                                        ),
+                                      ),
+                                      Text(
+                                        displayReport.familyDna.first.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  displayReport.familyDna.first.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -472,57 +483,61 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
 
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.86,
+        height: sheetHeight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tr('향기 통계 · 결산', 'Scent Stats & Recap', '香りレポート'),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+            // 아주 작은 화면(플립 커버)에서 글자를 크게 써도 넘치지 않게, 제목 칸이 길어지면 따로 스크롤합니다.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: math.max(120, sheetHeight - 80)),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr('향기 통계 · 결산', 'Scent Stats & Recap', '香りレポート'),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                            Text(
-                              displayReport.periodTitle,
-                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                            ),
-                          ],
+                              Text(
+                                displayReport.periodTitle,
+                                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: isLocked || rawReport.totalLogs == 0
-                            ? null
-                            : () => showStatsShareCardSheet(context, report: rawReport),
-                        icon: const Icon(Icons.ios_share_rounded, size: 16),
-                        label: Text(tr('결산 공유', 'Share', '共有')),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  PillToggle(
-                    labels: [
-                      for (final r in StatsRange.values)
-                        pro.isStatsLocked(r) ? '${r.label} 🔒' : r.label,
-                    ],
-                    index: StatsRange.values.indexOf(_range),
-                    width: double.infinity,
-                    onChanged: (i) {
-                      HapticFeedback.selectionClick();
-                      setState(() => _range = StatsRange.values[i]);
-                    },
-                  ),
-                ],
+                        FilledButton.tonalIcon(
+                          onPressed: isLocked || rawReport.totalLogs == 0
+                              ? null
+                              : () => showStatsShareCardSheet(context, report: rawReport),
+                          icon: const Icon(Icons.ios_share_rounded, size: 16),
+                          label: Text(tr('결산 공유', 'Share', '共有')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    PillToggle(
+                      labels: [
+                        for (final r in StatsRange.values)
+                          pro.isStatsLocked(r) ? '${r.label} 🔒' : r.label,
+                      ],
+                      index: StatsRange.values.indexOf(_range),
+                      width: double.infinity,
+                      onChanged: (i) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _range = StatsRange.values[i]);
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -530,19 +545,21 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   ? Stack(
                       children: [
                         Positioned.fill(
-                          child: IgnorePointer(
-                            child: RepaintBoundary(
-                              child: ClipRect(
-                                child: ImageFiltered(
-                                  imageFilter: ImageFilter.blur(
-                                    sigmaX: 6.5,
-                                    sigmaY: 6.5,
-                                    tileMode: TileMode.decal,
-                                  ),
-                                  child: SingleChildScrollView(
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                                    child: statsContent,
+                          child: ExcludeSemantics(
+                            child: IgnorePointer(
+                              child: RepaintBoundary(
+                                child: ClipRect(
+                                  child: ImageFiltered(
+                                    imageFilter: ImageFilter.blur(
+                                      sigmaX: 6.5,
+                                      sigmaY: 6.5,
+                                      tileMode: TileMode.decal,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      physics: const NeverScrollableScrollPhysics(),
+                                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                                      child: statsContent,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1040,11 +1057,13 @@ class _PatternBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.onSurface,
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ],

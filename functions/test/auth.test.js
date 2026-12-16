@@ -80,6 +80,9 @@ function lineDeleteResponder(overrides = {}) {
         ? overrides.accessToken(url, init)
         : Response.json({ client_id: claims.aud, expires_in: 600, scope: "openid" });
     }
+    if (url === "https://api.line.me/oauth2/v2.1/userinfo") {
+      return overrides.owner ? overrides.owner(url, init) : Response.json({ sub: claims.sub });
+    }
     if (url === "https://api.line.me/oauth2/v3/token") {
       return overrides.channelToken
         ? overrides.channelToken(url, init)
@@ -433,10 +436,10 @@ test("카카오 연결 해제 후 Firebase 삭제가 실패해도 재시도에�
   );
 });
 
-test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 채널 토큰 발급 → 권한 해제 → Firebase 삭제 순서를 지킨다", async (t) => {
+test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 주인 대조 → 채널 토큰 발급 → 권한 해제 → Firebase 삭제 순서를 지킨다", async (t) => {
   const { actions, fetch, erase } = setup(t, lineDeleteResponder());
   assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
 
   const [idUrl, idInit] = fetch.mock.calls[0].arguments;
   assert.equal(idUrl, "https://api.line.me/oauth2/v2.1/verify");
@@ -453,7 +456,13 @@ test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 채널 토큰 
   assert.equal(accessInit.method, "GET");
   assert.equal(accessInit.redirect, "error");
 
-  const [tokenUrl, tokenInit] = fetch.mock.calls[2].arguments;
+  const [ownerUrl, ownerInit] = fetch.mock.calls[2].arguments;
+  assert.equal(ownerUrl, "https://api.line.me/oauth2/v2.1/userinfo");
+  assert.equal(ownerInit.method, "GET");
+  assert.equal(ownerInit.redirect, "error");
+  assert.equal(ownerInit.headers.Authorization, "Bearer " + lineAccessToken);
+
+  const [tokenUrl, tokenInit] = fetch.mock.calls[3].arguments;
   assert.equal(tokenUrl, "https://api.line.me/oauth2/v3/token");
   assert.equal(tokenInit.method, "POST");
   assert.equal(tokenInit.redirect, "error");
@@ -463,7 +472,7 @@ test("LINE은 ID 토큰 재확인 → 액세스 토큰 검증 → 채널 토큰 
     client_secret: process.env.LINE_CHANNEL_SECRET,
   });
 
-  const [deauthUrl, deauthInit] = fetch.mock.calls[3].arguments;
+  const [deauthUrl, deauthInit] = fetch.mock.calls[4].arguments;
   assert.equal(deauthUrl, "https://api.line.me/user/v1/deauthorize");
   assert.equal(deauthInit.method, "POST");
   assert.equal(deauthInit.redirect, "error");
@@ -505,7 +514,7 @@ for (const [name, reply] of [
   test("LINE Stateless 채널 토큰 발급 실패(" + name + ") 시 Firebase 계정을 보존한다", async (t) => {
     const { actions } = setup(t, lineDeleteResponder({ channelToken: reply }));
     await fails(remove(lineAuth, lineDelete), "unavailable");
-    assert.deepEqual(actions, ["fetch", "fetch", "fetch"]);
+    assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch"]);
   });
 }
 
@@ -519,7 +528,7 @@ for (const [name, reply] of [
   test("LINE 권한 해제 실패(" + name + ") 시 Firebase 계정을 보존한다", async (t) => {
     const { actions } = setup(t, lineDeleteResponder({ deauthorize: reply }));
     await fails(remove(lineAuth, lineDelete), "unavailable");
-    assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch"]);
+    assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "fetch"]);
   });
 }
 
@@ -528,7 +537,7 @@ test("LINE 권한 해제가 이미 완료된 상태(400 invalid token)이면 Fir
     deauthorize: () => Response.json({ message: "invalid token" }, { status: 400 }),
   }));
   assert.deepEqual(await remove(lineAuth, lineDelete), { deleted: true });
-  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "fetch", "billing", "erase"]);
   assert.deepEqual(erase.mock.calls[0].arguments, [lineUid]);
 });
 
@@ -538,9 +547,28 @@ test("LINE 권한 해제 시간 초과 시 Firebase 계정을 보존한다", asy
   }));
   const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
   await fails(remove(lineAuth, lineDelete), "unavailable");
-  assert.deepEqual(timeout.mock.calls[3].arguments, [5000]);
-  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch"]);
+  assert.deepEqual(timeout.mock.calls[4].arguments, [5000]);
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch", "fetch", "fetch"]);
 });
+
+test("LINE 액세스 토큰의 주인이 본인이 아니면 해제·삭제를 하지 않는다", async (t) => {
+  const { actions } = setup(t, lineDeleteResponder({
+    owner: () => Response.json({ sub: "U" + "0".repeat(32) }),
+  }));
+  await fails(remove(lineAuth, lineDelete), "permission-denied");
+  assert.deepEqual(actions, ["fetch", "fetch", "fetch"]);
+});
+
+for (const [name, reply, code] of [
+  ["503 오류", () => new Response(null, { status: 503 }), "unavailable"],
+  ["403 거부", () => new Response(null, { status: 403 }), "unauthenticated"],
+]) {
+  test("LINE 토큰 주인 확인 실패(" + name + ") 시 해제·삭제를 하지 않는다", async (t) => {
+    const { actions } = setup(t, lineDeleteResponder({ owner: reply }));
+    await fails(remove(lineAuth, lineDelete), code);
+    assert.deepEqual(actions, ["fetch", "fetch", "fetch"]);
+  });
+}
 
 test("네이버는 오래된 세션에서도 토큰 재확인 → 토큰 폐기(200 빈 본문) → Firebase 삭제 순서를 지킨다", async (t) => {
   const { actions, fetch, erase } = setup(t, naverDeleteResponder());

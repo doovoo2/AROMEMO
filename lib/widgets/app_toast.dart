@@ -17,6 +17,7 @@ void showAppToast(
       icon: icon,
       onDone: () {
         if (entry.mounted) entry.remove();
+        entry.dispose();
       },
     ),
   );

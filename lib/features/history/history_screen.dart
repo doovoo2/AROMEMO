@@ -515,6 +515,7 @@ class _PhraseCard extends StatelessWidget {
               label: tr(
                 '$label: ${phrase?.text ?? '아직 기록이 없어요'}',
                 "$label: ${phrase?.text ?? 'No logs yet'}",
+                '$label: ${phrase?.text ?? 'まだ記録がありません'}',
               ),
               excludeSemantics: true,
               child: Row(
@@ -693,6 +694,7 @@ class _DayDot extends StatelessWidget {
             '${recorded ? phrase?.text ?? '기록 있음' : '기록 없음'}',
         '${weekdayShort(day)}, ${formatMonthDay(day)}, '
             "${recorded ? phrase?.text ?? 'Logged' : 'No log'}",
+        '${formatDateLong(day)}、${recorded ? phrase?.text ?? '記録あり' : '記録なし'}',
       ),
       excludeSemantics: true,
       child: GestureDetector(
@@ -942,12 +944,14 @@ class _EmptyBook extends ConsumerWidget {
               tr('아직 기록이 없어요', 'No logs yet'),
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: () => ref.read(logsProvider.notifier).addDemoData(),
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-              label: Text(tr('샘플 기록 넣어 보기', 'Try adding sample logs')),
-            ),
+            if (showSampleTools) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => ref.read(logsProvider.notifier).addDemoData(),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text(tr('샘플 기록 넣어 보기', 'Try adding sample logs')),
+              ),
+            ],
           ],
         ),
       ),

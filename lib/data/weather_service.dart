@@ -136,6 +136,9 @@ class WeatherController extends Notifier<WeatherSnapshot> {
         apiKey: apiKey,
         manualCity: city,
         isEnglish: L.isEn,
+        onLateLocation: () {
+          if (ref.mounted && ref.read(weatherCityProvider) == null) unawaited(refresh());
+        },
       );
       // 그사이 새 조회가 시작됐으면 그 결과를 따릅니다.
       if (!ref.mounted || seq != _seq) return false;
@@ -167,7 +170,7 @@ WeatherSnapshot? weatherForRecording({
   if (snapshot == null || snapshot.isPlaceholder || snapshot.cityId != selectedCity?.id) {
     return null;
   }
-  if (selectedCity == null && !snapshot.isLiveLocation) return null;
+  if (selectedCity == null && (!snapshot.isLiveLocation || snapshot.isStaleLocation)) return null;
   final age = (now ?? DateTime.now()).difference(snapshot.fetchedAt);
   if (age.isNegative || age > _maxRecordWeatherAge) return null;
   return snapshot;

@@ -102,8 +102,17 @@ class Perfume {
   /// 지금 언어의 향 계열 이름(저장값은 한국어 그대로).
   String get familyLocal => trFamily(family);
 
+  /// 메모 없이 직접 등록한 향수의 소개 글(저장할 때의 언어로 남아 있습니다).
+  static String get customDefaultDescription =>
+      tr('직접 등록한 향수예요.', 'A perfume I added myself.', '自分で登録した香水です。');
+  static const _customDefaults = {'직접 등록한 향수예요.', 'A perfume I added myself.', '自分で登録した香水です。'};
+
   /// 지금 언어의 소개 글. 번역이 없으면 계열·대표 노트로 자연스럽게 소개합니다.
   String get descriptionLocal {
+    if (isCustom && description.isNotEmpty) {
+      // 사용자가 쓴 메모는 어느 언어에서나 그대로, 적지 않았을 때의 기본 문구만 옮깁니다.
+      return _customDefaults.contains(description) ? customDefaultDescription : description;
+    }
     if (L.isJa) {
       final notes = signatureNotes.map(trData).join('・');
       final fam = familyLocal.trim();

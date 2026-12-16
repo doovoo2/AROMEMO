@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -25,17 +26,20 @@ Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
 ///
 /// **위치 좌표는 기기에서 날씨 API(OpenWeather)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
 /// 위치기반서비스사업 신고 대상에서 빠지는 구조(개인위치정보를 단말기에서만 활용)를 지키기 위한
-/// 규칙이며, `test/location_privacy_test.dart`가 지킵니다. 지역 이름은 외부 서비스가 아니라
-/// 기기 운영체제의 주소 변환 기능(Android `Geocoder`)으로 얻습니다.
+/// 규칙이며, `test/location_privacy_test.dart`가 지킵니다. 지역 이름은 기기 운영체제의
+/// 주소 변환 기능(Android `Geocoder`)으로 얻으며, 이때 운영체제가 제공자 서버를 쓸 수 있습니다
+/// (개인정보처리방침에 안내).
 /// - [apiKey]가 없거나 형식이 맞지 않으면 위치를 읽지 않고 즉시 null을 반환합니다.
 /// - [manualCity]가 지정되면 해당 도시 좌표로 바로 조회합니다.
 /// - [manualCity]가 null이면 Android 네이티브 GPS(`ACCESS_COARSE_LOCATION`)를 조회하고,
 ///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다.
+/// - 권한 창을 오래 두었다가 허용하면 [onLateLocation]으로 알려 다시 받게 합니다.
 /// - 오프라인·HTTP 오류·파싱 실패 시 null을 반환해 기존 날씨/선택 도시를 덮어쓰지 않습니다.
 Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   required String? apiKey,
   WeatherCity? manualCity,
   bool isEnglish = false,
+  void Function()? onLateLocation,
 }) async {
   final key = FirebaseWeatherKeySource.normalizeKey(apiKey);
   if (key == null) return null;
@@ -44,11 +48,12 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   var lat = manualCity?.lat ?? WeatherCity.seoul.lat;
   var lon = manualCity?.lon ?? WeatherCity.seoul.lon;
   var gotGps = false;
+  var stale = false;
 
   if (manualCity == null) {
+    final pending = _nativeChannel.invokeMethod<Map<Object?, Object?>>('getCoarseLocation');
     try {
-      final raw = await _nativeChannel
-          .invokeMethod<Map<Object?, Object?>>('getCoarseLocation')
+      final raw = await pending
           // 처음 실행 때는 위치 권한 창이 떠서 사람이 누를 때까지 기다립니다(6초면 허용해도 서울로
           // 굳었음). 그동안 화면에는 계절 기본 날씨가 먼저 보이므로 길게 기다려도 막히지 않습니다.
           .timeout(const Duration(seconds: 30));
@@ -58,7 +63,15 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
         lat = gpsLat;
         lon = gpsLon;
         gotGps = true;
+        stale = raw?['stale'] == true;
       }
+    } on TimeoutException {
+      // 그 뒤에 허용하면 서울 날씨로 굳지 않게 다시 받습니다.
+      unawaited(
+        pending.then((raw) {
+          if (raw != null) onLateLocation?.call();
+        }, onError: (Object _) {}),
+      );
     } catch (_) {
       // 테스트 환경·데스크톱·권한 거부 시 조용히 기본 도시 폴백
     }
@@ -90,7 +103,7 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
     if (initial == null) return null;
 
     if (gotGps) {
-      // 좌표 → 시·구 이름은 기기 운영체제가 바꿉니다(외부 지명 서비스로 좌표를 보내지 않음).
+      // 좌표 → 시·구 이름은 기기 운영체제가 바꿉니다(앱이 외부 지명 서비스를 직접 부르지 않음).
       try {
         final name = await _nativeChannel
             .invokeMethod<String>('reverseGeocode', {
@@ -100,22 +113,12 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
             })
             .timeout(const Duration(seconds: 4));
         if (name != null && name.trim().isNotEmpty) {
-          return WeatherSnapshot(
-            locationName: name.trim(),
-            tempC: initial.tempC,
-            humidity: initial.humidity,
-            windKmh: initial.windKmh,
-            kind: initial.kind,
-            isLiveLocation: initial.isLiveLocation,
-            cityId: initial.cityId,
-            isPlaceholder: initial.isPlaceholder,
-            fetchedAt: initial.fetchedAt,
-          );
+          return initial.withLocation(name: name.trim(), stale: stale);
         }
       } catch (_) {}
     }
 
-    return initial;
+    return initial.withLocation(stale: stale);
   } catch (_) {
     return null;
   }

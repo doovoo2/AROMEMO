@@ -17,7 +17,8 @@ import 'state/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(CrashReporting.instance.initialize());
+  final crashReporting = CrashReporting.instance.initialize();
+  unawaited(crashReporting);
   // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/licenses/fluentui_emoji_LICENSE.txt');
@@ -63,7 +64,13 @@ Future<void> main() async {
   // 디버그·웹 미리보기에서는 주차·월별 넘김 체험용 두 달치 예시 다이어리를 1회 시딩하고,
   // 실제 스토어 출시용 네이티브 릴리스 빌드에서는 사용자의 실제 기록이 섞이지 않도록 깨끗하게 시작합니다.
   // 기록 저장소: 기기는 SQLite + 사진 파일(예전 저장본은 처음 한 번 옮김), 웹은 예전 방식 그대로.
-  final store = await openDiaryStore(prefs);
+  final store = await openDiaryStore(
+    prefs,
+    // 보고를 켠 사용자에 한해 오류 종류만 보냅니다(본문은 crash_reporting.dart에서 버림).
+    onOpenFailed: (error, stack) => unawaited(
+      crashReporting.then((_) => CrashReporting.instance.report(error, stack, fatal: false)),
+    ),
+  );
   const billingTest = bool.fromEnvironment('AROMEMO_BILLING_TEST');
   if (!billingTest && (!kReleaseMode || kIsWeb)) {
     await seedDiarySamplesOnce(prefs, store: store);

@@ -60,7 +60,11 @@ abstract final class DiaryArchive {
       for (var i = 0; i < data.logs.length; i++)
         if (data.logs[i].photoBase64 != null || data.logs[i].photoFile != null) i,
     ];
-    final bottles = data.perfumePhotos.keys.toList();
+    // 향수를 가리키지 않는 사진은 넣지 않습니다(넣으면 읽을 때 걸려 백업 전체를 못 열었음).
+    final bottles = [
+      for (final id in data.perfumePhotos.keys)
+        if (id.isNotEmpty) id,
+    ];
     final manifest = utf8.encode(jsonEncode([json, indexes, bottles]));
     if (manifest.length > DiaryBackupData.maxRawChars) throw const ArchiveTooLarge();
     final random = Random.secure();
@@ -158,8 +162,9 @@ abstract final class DiaryArchive {
       }
       final photos = <String, String>{};
       for (final id in bottles) {
-        if (id.isEmpty) throw const FormatException('Invalid bottle');
-        photos[id] = base64Encode(await frame());
+        final photo = await frame();
+        // 예전 앱이 만든 파일에는 빈 ID가 들어 있을 수 있어, 그 사진만 건너뜁니다.
+        if (id.isNotEmpty) photos[id] = base64Encode(photo);
       }
       if (await input.position() != size) throw const FormatException('Trailing archive data');
       return DiaryBackupData(

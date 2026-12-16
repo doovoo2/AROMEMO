@@ -13,7 +13,11 @@ import 'drift_diary_store.dart';
 ///
 /// 저장소를 열지 못하면(드문 경우) 앱이 멈추지 않도록 예전 방식으로 이번 실행만 버팁니다.
 /// 그때 쓴 기록은 다음에 저장소가 열리면 받아들입니다.
-Future<DiaryStore> openDiaryStore(SharedPreferences prefs) async {
+/// [onOpenFailed]에는 열지 못한 이유를 넘깁니다(충돌 보고용).
+Future<DiaryStore> openDiaryStore(
+  SharedPreferences prefs, {
+  void Function(Object error, StackTrace stack)? onOpenFailed,
+}) async {
   DiaryDatabase? db;
   try {
     final dir = await getApplicationSupportDirectory();
@@ -33,6 +37,7 @@ Future<DiaryStore> openDiaryStore(SharedPreferences prefs) async {
     try {
       await db?.close();
     } catch (_) {}
-    return PrefsDiaryStore(prefs);
+    onOpenFailed?.call(e, st);
+    return PrefsDiaryStore(prefs, isFallback: true);
   }
 }

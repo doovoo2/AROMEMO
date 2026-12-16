@@ -66,6 +66,9 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
   Object? get lastWriteError => _lastWriteError;
 
   @override
+  bool get isFallback => false;
+
+  @override
   Listenable get writeErrorListenable => this;
 
   @override
@@ -582,7 +585,68 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     return flush();
   }
 
+  /// 사진을 새로 쓰지 않는 기록 변경은 한 번에 저장합니다.
+  ///
+  /// 아바타 굳히기·전체 삭제처럼 수천 건이 한꺼번에 바뀔 때 한 건씩 커밋하면 수십 초가 걸리고,
+  /// 그 사이에 앱이 꺼지면 뒤에 남긴 기록까지 잃습니다. 실패하면 호출한 쪽이 한 건씩 다시 저장합니다.
+  Future<void> _persistPlainLogs(int through) async {
+    final changes = <({String id, SprayLog? log, int revision, String? oldName, String? name})>[];
+    for (final MapEntry(key: id, value: log) in _dirtyLogs.entries) {
+      final revision = _dirtyLogRevisions[id];
+      if (revision == null || revision > through || log?.photoBase64 != null) continue;
+      final oldName = _logPhotoNames[id];
+      changes.add((
+        id: id,
+        log: log,
+        revision: revision,
+        oldName: oldName,
+        name: log == null ? null : _existingPhotoName(log, oldName),
+      ));
+    }
+    if (changes.length < 2) return;
+
+    try {
+      await _db.transaction(() async {
+        await _db.batch((batch) {
+          for (final c in changes) {
+            if (c.log == null) batch.deleteWhere(_db.logRows, (t) => t.id.equals(c.id));
+          }
+          batch.insertAllOnConflictUpdate(_db.logRows, [
+            for (final c in changes)
+              if (c.log case final log?) _logRow(log, c.name),
+          ]);
+        });
+      });
+    } catch (_) {
+      return;
+    }
+
+    for (final c in changes) {
+      if (c.log == null) {
+        _logPhotoNames.remove(c.id);
+      } else {
+        _logPhotoNames[c.id] = c.name;
+      }
+      if (_dirtyLogRevisions[c.id] == c.revision) {
+        _dirtyLogs.remove(c.id);
+        _dirtyLogRevisions.remove(c.id);
+      }
+    }
+    for (final c in changes) {
+      if (c.oldName case final old? when old != c.name) await _deletePhotoIfUnreferenced(old);
+    }
+  }
+
+  /// 새 사진 데이터가 없는 기록이 가리킬 사진 파일 이름.
+  String? _existingPhotoName(SprayLog log, String? oldName) {
+    final path = log.photoFile;
+    if (path == null) return null;
+    final candidate = _nameOf(path);
+    return _safeFile(candidate)?.existsSync() == true ? candidate : oldName;
+  }
+
   Future<void> _persistDirtyWrites(int through) async {
+    await _persistPlainLogs(through);
     for (final id in _dirtyLogs.keys.toList()) {
       final revision = _dirtyLogRevisions[id];
       if (revision == null || revision > through || !_dirtyLogs.containsKey(id)) continue;
@@ -689,12 +753,8 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       } catch (error) {
         photoError = error;
       }
-    } else if (log.photoFile != null) {
-      final candidate = _nameOf(log.photoFile!);
-      final file = _safeFile(candidate);
-      if (_safePhotoFileName.hasMatch(candidate) && file?.existsSync() == true) name = candidate;
     } else {
-      name = null;
+      name = _existingPhotoName(log, oldName);
     }
 
     try {
@@ -1065,6 +1125,14 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       _perfumePhotoNames = committedPerfumeNames;
       _clearDirtyThrough(cutoff);
       _setWriteError(null);
+      // 향수·조합·병 설정은 통째로 바뀌었으니, 읽지 못한 줄은 기록 표에만 남아 있을 수 있습니다.
+      // 이미 커밋한 뒤라 여기서 실패해도 복원을 되돌리지 않습니다.
+      try {
+        final storedLogs = await _db.logRows.count().getSingle();
+        final storedBottles = await _db.perfumePhotoRows.count().getSingle();
+        _unreadableRows =
+            storedLogs != targetLogRows.length || storedBottles != nextPhotoNames.length;
+      } catch (_) {}
 
       for (final name in oldFileNames.difference({
         ..._logPhotoNames.values.nonNulls,
