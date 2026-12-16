@@ -9,9 +9,15 @@ class ExternalLink {
   final String caption;
 }
 
+/// 리뷰·평점 사이트에 등록된 이름이 카탈로그의 브랜드 이름과 다른 경우의 검색어.
+/// 사이트에는 'Kilian'(Fragrantica는 'By Kilian')으로 있어 'Kilian Paris'로는 결과가 없습니다(12-17 확인).
+const _reviewSiteBrands = <String, String>{'kilian paris': 'Kilian'};
+
 /// 외부 평점·리뷰 사이트로 바로 연결합니다(구글 경유 없이 해당 사이트 내 직접 검색/열기).
 List<ExternalLink> ratingLinksFor(Perfume p) {
-  final q = p.enQuery.isNotEmpty ? p.enQuery : p.koQuery;
+  final brand = _reviewSiteBrands[p.brand.trim().toLowerCase()] ?? p.brand;
+  final en = '$brand ${p.name}'.trim();
+  final q = en.isNotEmpty ? en : p.koQuery;
   return [
     ExternalLink(
       name: 'Fragrantica',
@@ -20,7 +26,8 @@ List<ExternalLink> ratingLinksFor(Perfume p) {
     ),
     ExternalLink(
       name: 'Parfumo',
-      uri: Uri.https('www.parfumo.com', '/s_perfumes.php', {'lt': '1', 'filter': q}),
+      // s_perfumes.php는 이 주소로 넘기면서 작은따옴표를 깨뜨려 "Angels' Share" 등을 찾지 못합니다.
+      uri: Uri.https('www.parfumo.com', '/s_perfumes_x.php', {'filter': q}),
       caption: tr('Parfumo에서 바로 평점·노트 보기', 'View ratings & notes directly on Parfumo'),
     ),
     ExternalLink(

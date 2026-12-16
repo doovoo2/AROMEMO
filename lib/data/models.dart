@@ -128,9 +128,8 @@ class Perfume {
     return notes.isEmpty ? 'A $fam fragrance.' : 'A $fam fragrance with $notes.';
   }
 
-  /// 국내 쇼핑몰 검색어(한글)와 해외 사이트 검색어(영문).
+  /// 한글 검색어. 해외 사이트 검색어는 `links.dart`의 `ratingLinksFor`가 만듭니다.
   String get koQuery => '$brandKo $nameKo'.trim();
-  String get enQuery => '$brand $name'.trim();
 
   /// 분사 이펙트·요약에 쓰는 대표 노트(최대 3개).
   List<String> get signatureNotes {
@@ -173,6 +172,8 @@ class Perfume {
   String get _searchHay => _searchHayCache[this] ??= [
     brand,
     brandKo,
+    // 한글로 읽은 이름으로도 찾을 수 있게.
+    if (brand == 'BDK Parfums') '비디케이',
     name,
     nameKo,
     family,

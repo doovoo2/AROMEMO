@@ -2140,7 +2140,7 @@ const catalogExpand1000A = <Perfume>[
     signature: ['라브다넘', '바닐라', '머스크'],
     bottleKey: 'b1_lelabo_clear',
   ),
-  // ── 킬리안 파리 (Kilian Paris) ──
+  // ── 킬리안 (Kilian Paris) ──
   Perfume(
     id: 'kilian_intoxicated',
     brand: 'Kilian Paris',
@@ -2213,11 +2213,11 @@ const catalogExpand1000A = <Perfume>[
     signature: ['화이트 피치', '아이리스', '장미'],
     bottleKey: 'b2_kilian_white',
   ),
-  // ── 비디케이 퍼퓸 (BDK Parfums) ──
+  // ── BDK 퍼퓸 (BDK Parfums) ──
   Perfume(
     id: 'bdk_creme_de_cuir',
     brand: 'BDK Parfums',
-    brandKo: '비디케이 퍼퓸',
+    brandKo: 'BDK 퍼퓸',
     name: 'Crème de Cuir',
     nameKo: '크렘 드 퀴르',
     concentration: Concentration.edp,
@@ -2234,7 +2234,7 @@ const catalogExpand1000A = <Perfume>[
   Perfume(
     id: 'bdk_tabac_rose',
     brand: 'BDK Parfums',
-    brandKo: '비디케이 퍼퓸',
+    brandKo: 'BDK 퍼퓸',
     name: 'Tabac Rose',
     nameKo: '타박 로즈',
     concentration: Concentration.edp,
@@ -2251,7 +2251,7 @@ const catalogExpand1000A = <Perfume>[
   Perfume(
     id: 'bdk_citrus_riviera',
     brand: 'BDK Parfums',
-    brandKo: '비디케이 퍼퓸',
+    brandKo: 'BDK 퍼퓸',
     name: 'Citrus Riviera',
     nameKo: '시트러스 리비에라',
     concentration: Concentration.edp,
@@ -2268,7 +2268,7 @@ const catalogExpand1000A = <Perfume>[
   Perfume(
     id: 'bdk_wood_jasmin',
     brand: 'BDK Parfums',
-    brandKo: '비디케이 퍼퓸',
+    brandKo: 'BDK 퍼퓸',
     name: 'Wood Jasmin',
     nameKo: '우드 자스민',
     concentration: Concentration.edp,
