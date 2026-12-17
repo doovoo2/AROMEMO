@@ -95,4 +95,31 @@ void main() {
   test('노트를 일본어로도 찾을 수 있다', () {
     expect(find('ローズ'), isNotEmpty);
   });
+
+  test('이름이 바뀐 이솝 향수는 새 이름과 예전 이름 모두로 검색된다', () {
+    const cases = [
+      ('aesop_tacit', '테싯 트루스', 'Tacit Truths', ['테싯', '이솝테싯', 'Aesop Tacit', 'aesoptacit']),
+      ('aesop_hwyl', '사일런틀리, 휠', 'Silently, Hwyl', ['휠', '이솝휠', '사일런틀리 휠', 'Aesop Hwyl']),
+      ('aesop_rozu', '로즈 어라이즈', 'Rōzu Arises', ['이솝 로즈', '이솝로즈', 'Aesop Rozu']),
+      ('aesop_karst', '이터널 카르스트', 'Eternal Karst', ['카르스트', '이솝카르스트', 'Aesop Karst']),
+      ('aesop_eidesis', '이보킹 이더시스', 'Evoking Eidesis', ['이더시스', '이솝이더시스', 'Aesop Eidesis']),
+      ('aesop_eremia', '바운드리스 에레미아', 'Boundless Erémia', ['에레미아', '이솝에레미아', 'Aesop Eremia']),
+      ('aesop_ouranon', '저니 투 우라논', 'Journey to Ouranon', ['우라논', '이솝우라논', 'Aesop Ouranon']),
+      ('aesop_virere', '시킹 비레레', 'Seeking Virēre', ['비레레', '이솝비레레', 'Aesop Virere']),
+      (
+        'aesop_aurner',
+        '인타이어리 오르너',
+        'Entirely Aurner',
+        ['오르너', '이솝오르너', '엔타이어리 오르너', 'Aesop Aurner'],
+      ),
+    ];
+    for (final (id, nameKo, nameEn, aliases) in cases) {
+      final perfume = sampleCatalog.firstWhere((p) => p.id == id);
+      expect(perfume.nameKo, nameKo, reason: id);
+      expect(perfume.name, nameEn, reason: id);
+      for (final q in [nameKo, nameEn, ...aliases]) {
+        expect(find(q), contains(id), reason: '$id: $q');
+      }
+    }
+  });
 }

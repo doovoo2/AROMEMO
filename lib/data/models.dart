@@ -124,6 +124,20 @@ const _brandAliases = <String, List<String>>{
   'Santa Maria Novella': ['SMN'],
 };
 
+/// 이름이 바뀐 향수의 예전 이름이나 흔한 표기. 화면에는 나오지 않고 검색에만 씁니다.
+const _perfumeAliases = <String, List<String>>{
+  // 이솝 프래그런트 페이블즈 개편(2026-09) 이전 이름과 흔한 외래어 표기.
+  'aesop_tacit': ['테싯', 'Tacit'],
+  'aesop_hwyl': ['휠', 'Hwyl'],
+  'aesop_rozu': ['로즈', 'Rōzu'],
+  'aesop_karst': ['카르스트', 'Karst'],
+  'aesop_eidesis': ['이더시스', 'Eidesis'],
+  'aesop_eremia': ['에레미아', 'Erémia'],
+  'aesop_ouranon': ['우라논', 'Ouranon'],
+  'aesop_virere': ['비레레', 'Virēre'],
+  'aesop_aurner': ['오르너', '엔타이어리 오르너', 'Aurner'],
+};
+
 /// 제품 사진 대신 그리는 병 실루엣의 모양.
 enum BottleShape { classic, tall, round, square }
 
@@ -283,6 +297,12 @@ class Perfume {
     }) ...['$brandKo$name', '$name$brandKo'],
     '$brand$name',
     '$name$brand',
+    for (final alias in _perfumeAliases[id] ?? const <String>[]) ...[
+      '$brandKo$alias',
+      '$alias$brandKo',
+      '$brand$alias',
+      '$alias$brand',
+    ],
     ...?_brandAliases[brand],
   ].map((s) => _soundKey(searchKey(s))).join('\n');
 
