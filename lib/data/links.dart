@@ -13,10 +13,16 @@ class ExternalLink {
 /// 사이트에는 'Kilian'(Fragrantica는 'By Kilian')으로 있어 'Kilian Paris'로는 결과가 없습니다(12-17 확인).
 const _reviewSiteBrands = <String, String>{'kilian paris': 'Kilian'};
 
+/// 리뷰·평점 사이트에서는 빼고 찾아야 하는 낱말(브랜드 → 낱말). 예: '1872 Masculine' → '1872'(12-17 사용자 확인).
+const _reviewSiteDrops = <String, String>{'clive christian': ' Masculine'};
+
 /// 외부 평점·리뷰 사이트로 바로 연결합니다(구글 경유 없이 해당 사이트 내 직접 검색/열기).
 List<ExternalLink> ratingLinksFor(Perfume p) {
-  final brand = _reviewSiteBrands[p.brand.trim().toLowerCase()] ?? p.brand;
-  final en = '$brand ${p.name}'.trim();
+  final key = p.brand.trim().toLowerCase();
+  final brand = _reviewSiteBrands[key] ?? p.brand;
+  final drop = _reviewSiteDrops[key];
+  final name = drop == null ? p.name : p.name.replaceAll(drop, '');
+  final en = '$brand $name'.trim();
   final q = en.isNotEmpty ? en : p.koQuery;
   return [
     ExternalLink(
@@ -143,6 +149,26 @@ const _officialBrandHosts = <String, String>{
   'youssoful': 'https://youssoful.com',
   'arabiyat prestige': 'https://arabiyatprestige.com',
   'french avenue': 'https://frenchavenue.com',
+  'louis vuitton': 'https://www.louisvuitton.com',
+  'celine': 'https://www.celine.com',
+  'cartier': 'https://www.cartier.com',
+  'van cleef & arpels': 'https://www.vancleefarpels.com',
+  'salvatore ferragamo': 'https://www.ferragamo.com',
+  'lanvin': 'https://www.lanvin.com',
+  'jimmy choo': 'https://www.jimmychoo.com',
+  'davidoff': 'https://www.zinodavidoff.com',
+  'estée lauder': 'https://www.esteelauder.com',
+  'elizabeth arden': 'https://www.elizabetharden.com',
+  'miu miu': 'https://www.miumiu.com',
+  'moschino': 'https://www.moschino.com',
+  'escentric molecules': 'https://www.escentric.com',
+  'comme des garçons': 'https://comme-des-garcons-parfum.com',
+  'marc-antoine barrois': 'https://marcantoinebarrois.com',
+  'etat libre d\'orange': 'https://www.etatlibredorange.com',
+  'bond no. 9': 'https://www.bondno9.com',
+  'tiziana terenzi': 'https://tizianaterenzi.com',
+  'phlur': 'https://phlur.com',
+  'clean': 'https://www.cleanbeauty.com',
 };
 
 /// 해당 향수 브랜드의 공식 홈페이지 링크를 반환합니다(직접 등록 브랜드 등 미등록 시 null).

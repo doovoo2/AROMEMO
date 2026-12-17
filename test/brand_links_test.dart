@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/links.dart';
+import 'package:fragrance_diary/data/perfume_metadata.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 
 /// 브랜드 이름 통일과 리뷰·평점 사이트 검색어(12-17 사용자 요청).
@@ -39,5 +40,25 @@ void main() {
     final parfumo = ratingLinksFor(aventus).firstWhere((l) => l.name == 'Parfumo').uri;
     expect(parfumo.path, '/s_perfumes_x.php');
     expect(parfumo.queryParameters['filter'], 'Creed Aventus');
+  });
+
+  test('클라이브 크리스찬은 "Masculine"을 빼고 검색하고 화면 이름은 그대로다', () {
+    final clive = sampleCatalog.where((p) => p.brand == 'Clive Christian').toList();
+    expect(clive, isNotEmpty);
+    expect(clive.where((p) => p.name.contains('Masculine')), hasLength(2));
+    for (final p in clive) {
+      for (final link in ratingLinksFor(p)) {
+        final query = link.uri.queryParameters.values.single;
+        expect(query, 'Clive Christian ${p.name.replaceAll(' Masculine', '')}');
+      }
+    }
+  });
+
+  test('12-17에 넣은 새 향수는 성별이 하나하나 정해져 있다', () {
+    final added = {for (final p in catalogExpand1100) p.id: genderOfPerfume(p)};
+    expect(added, hasLength(54));
+    expect(added.values.where((g) => g == PerfumeGender.man), hasLength(6));
+    expect(added.values.where((g) => g == PerfumeGender.women), hasLength(28));
+    expect(added['eldo_ghost_shell'], PerfumeGender.unisex);
   });
 }

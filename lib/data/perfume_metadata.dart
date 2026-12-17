@@ -48,10 +48,79 @@ class MainAccord {
 final _genderCache = Expando<PerfumeGender>('Perfume.gender');
 final _accordsCache = Expando<List<MainAccord>>('Perfume.mainAccords');
 
+/// 이름의 낱말로 가리지 못하거나 잘못 걸리는 향수의 성별(예: 'Etat Libre'가 여성 목록의 'libre'에 걸림).
+final _genderById = <String, PerfumeGender>{
+  for (final id in [
+    'lv_limmensite',
+    'cartier_declaration',
+    'jimmychoo_man',
+    'davidoff_cool_water',
+    'davidoff_adventure',
+    'moschino_toy_boy',
+  ])
+    id: PerfumeGender.man,
+  for (final id in [
+    'lv_attrape_reves',
+    'cartier_la_panthere',
+    'vca_first',
+    'vca_santal_blanc',
+    'ferragamo_signorina',
+    'ferragamo_signorina_eleganza',
+    'ferragamo_incanto_charms',
+    'lanvin_eclat_darpege',
+    'lanvin_arpege',
+    'lanvin_modern_princess',
+    'jimmychoo_edp',
+    'jimmychoo_i_want_choo',
+    'davidoff_cool_water_woman',
+    'estee_pleasures',
+    'estee_beautiful',
+    'estee_white_linen',
+    'arden_green_tea',
+    'arden_white_tea',
+    'arden_red_door',
+    'miumiu_edp',
+    'miumiu_leau_bleue',
+    'miumiu_twist',
+    'moschino_toy2',
+    'moschino_toy2_bubblegum',
+    'bond9_chinatown',
+    'bond9_scent_of_peace',
+    'clean_warm_cotton',
+    'clean_cool_cotton',
+  ])
+    id: PerfumeGender.women,
+  for (final id in [
+    'lv_ombre_nomade',
+    'celine_parade',
+    'celine_black_tie',
+    'celine_dans_paris',
+    'vca_moonlight_patchouli',
+    'escentric_molecule01',
+    'escentric_01',
+    'escentric_molecule02',
+    'cdg_wonderwood',
+    'cdg_avignon',
+    'cdg_hinoki',
+    'mab_ganymede',
+    'mab_b683',
+    'mab_encelade',
+    'eldo_jasmin_cigarette',
+    'eldo_ghost_shell',
+    'terenzi_kirke',
+    'terenzi_cassiopea',
+    'phlur_missing_person',
+    'phlur_vanilla_skin',
+  ])
+    id: PerfumeGender.unisex,
+};
+
 /// 향수의 공식 추천 성별(`WOMEN` / `MAN` / `UNISEX`)을 반환합니다.
 PerfumeGender genderOfPerfume(Perfume p) => _genderCache[p] ??= _computeGenderOfPerfume(p);
 
 PerfumeGender _computeGenderOfPerfume(Perfume p) {
+  final fixed = _genderById[p.id];
+  if (fixed != null) return fixed;
   final id = p.id.toLowerCase();
   final en = '${p.brand} ${p.name}'.toLowerCase();
   final ko = '${p.brandKo} ${p.nameKo}';

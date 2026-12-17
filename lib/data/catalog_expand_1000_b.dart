@@ -246,7 +246,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF28589C),
     signature: ['멜론', '오이', '스웨이드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b13_ralph_blue',
   ),
   Perfume(
     id: 'rl_polo_green',
@@ -264,7 +264,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF1F4E32),
     signature: ['소나무', '레더', '토바코'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b7_trudon_green',
+    bottleKey: 'b13_ralph_green',
   ),
   Perfume(
     id: 'rl_polo_red',
@@ -300,7 +300,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF1E3A68),
     signature: ['파인애플', '베르가못', '베티버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b13_ralph_blue',
   ),
   Perfume(
     id: 'rl_romance',
@@ -356,7 +356,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF3E444D),
     signature: ['배', '카다멈', '스웨이드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_coach_blue',
   ),
   Perfume(
     id: 'coach_edp',
@@ -374,7 +374,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0C8CE),
     signature: ['라즈베리', '배', '터키쉬 로즈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b13_coach_blush',
   ),
   Perfume(
     id: 'coach_dreams',
@@ -393,7 +393,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['배', '가데니아', '암브록산'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b13_coach_blush',
   ),
   Perfume(
     id: 'coach_floral',
@@ -411,7 +411,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0B8C8),
     signature: ['파인애플', '가데니아', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b13_coach_blush',
   ),
   Perfume(
     id: 'coach_green',
@@ -2025,7 +2025,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오드', '프랄린', '사프란'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_khamrah',
+    bottleKey: 'b13_swissarabian_gold',
   ),
   Perfume(
     id: 'sa_shaghaf_oud_azraq',
@@ -2080,7 +2080,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF6B3E78),
     signature: ['자두', '일랑일랑', '오드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_fakhar',
+    bottleKey: 'b13_swissarabian_gold',
   ),
   Perfume(
     id: 'sa_shaghaf_oud_tonka',
@@ -2137,7 +2137,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['멜론', '파인애플', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_khamrah',
+    bottleKey: 'b13_alharamain_amber',
   ),
   Perfume(
     id: 'ah_amber_oud_tobacco',
@@ -2156,7 +2156,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['토바코', '바닐라', '시나몬'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_asad',
+    bottleKey: 'b13_alharamain_amber',
   ),
   Perfume(
     id: 'ah_laventure',
@@ -2212,7 +2212,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFA8C8B2),
     signature: ['베르가못', '클라리 세이지', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b13_sw19_mist',
   ),
   Perfume(
     id: 'sw19_noon',
@@ -2230,7 +2230,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD4E6EC),
     signature: ['워터리 노트', '베티버', '오리스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b13_sw19_mist',
   ),
   Perfume(
     id: 'sw19_3pm',
@@ -2248,7 +2248,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFE6DCBA),
     signature: ['탕헤린', '자스민', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b13_sw19_mist',
   ),
   Perfume(
     id: 'sw19_9pm',
@@ -2266,7 +2266,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFB88862),
     signature: ['체스트넛', '과이악 우드', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b13_sw19_mist',
   ),
   Perfume(
     id: 'sw19_midnight',
@@ -2284,7 +2284,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF485268),
     signature: ['화이트 머스크', '은방울꽃', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b13_sw19_mist',
   ),
   // ── 유쏘풀 (Youssoful) ──
   Perfume(
@@ -2303,7 +2303,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFEAD4C8),
     signature: ['무화과', '피오니', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_shiro_clear',
+    bottleKey: 'b13_youssoful_soft',
   ),
   Perfume(
     id: 'youssoful_berry_sexy',
@@ -2321,7 +2321,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7B4A6E),
     signature: ['딸기', '바닐라', '휘핑크림'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_shiro_clear',
+    bottleKey: 'b13_youssoful_soft',
   ),
   Perfume(
     id: 'youssoful_coco_hawaii',
@@ -2339,7 +2339,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF2DFB2),
     signature: ['코코넛', '프랄린', '럼'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_shiro_clear',
+    bottleKey: 'b13_youssoful_soft',
   ),
   Perfume(
     id: 'youssoful_je_taime',
@@ -2357,7 +2357,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0B8C4),
     signature: ['피오니', '복숭아', '장미'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_shiro_clear',
+    bottleKey: 'b13_youssoful_soft',
   ),
   // ── 아라비얏 프레스티지 (Arabiyat Prestige) ──
   Perfume(

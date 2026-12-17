@@ -1,4 +1,5 @@
 import 'catalog_en_1000.dart';
+import 'catalog_en_1100.dart';
 import 'catalog_en_750.dart';
 
 /// 카탈로그 향수 소개 글의 영어 번역(향수 id → 영어). 없는 향수는 계열·대표 노트로
@@ -658,4 +659,5 @@ const Map<String, String> kDescriptionEn = {
       'Soft black leather topped with violet leaf completes a chic, polished leather mood.',
   ...kDescriptionEn750,
   ...kDescriptionEn1000,
+  ...kDescriptionEn1100,
 };

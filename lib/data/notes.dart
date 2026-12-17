@@ -628,6 +628,9 @@ const Map<String, NoteInfo> noteDictionary = {
   '플라타너스': NoteInfo('nb_cedarwood', NoteKind.woody),
   '허브 노트': NoteInfo('nb_sage', NoteKind.herbal),
   '호두': NoteInfo('nb_pistachio', NoteKind.sweet),
+  '풍선껌': NoteInfo('nb_marshmallow', NoteKind.sweet),
+  '레드 스파이더 릴리': NoteInfo('nb_lily', NoteKind.floral),
+  '화이트 커런트': NoteInfo('nb_raspberry', NoteKind.fruity),
 };
 
 /// 사전에 없는 직접 입력 노트의 계열을 이름 속 단어로 추정합니다(앞에 있는 계열이 우선).

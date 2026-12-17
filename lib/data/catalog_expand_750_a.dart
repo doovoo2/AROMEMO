@@ -1608,7 +1608,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['자두', '워터리 노트', '앰버그리스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_hawas_ice',
@@ -1627,7 +1627,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '사과', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_la_yuqawam',
@@ -1646,7 +1646,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['레더', '라즈베리', '사프란'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_shuhrah',
@@ -1665,7 +1665,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['장미', '레더', '오크모스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_fattan',
@@ -1684,7 +1684,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['베티버', '자몽', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_daarej',
@@ -1703,7 +1703,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바닐라', '카다멈', '통카빈'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
   Perfume(
     id: 'rasasi_qasamat_rasana',
@@ -1722,7 +1722,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['사과', '앰버', '오드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_rasasi_navy',
   ),
 
   // ── 11. 그랑핸드 (Granhand) — 10종 (국내 K-니치 대표) ──
@@ -1935,7 +1935,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '시더우드', '패출리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b13_pesade_stone',
   ),
   Perfume(
     id: 'pesade_in_hindsight',
@@ -1954,7 +1954,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '라즈베리', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b13_pesade_stone',
   ),
   Perfume(
     id: 'pesade_the_new_error',
@@ -1973,7 +1973,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙 티', '럼', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b13_pesade_stone',
   ),
   Perfume(
     id: 'pesade_de_nude',
@@ -1992,7 +1992,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '레더', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b13_pesade_stone',
   ),
   Perfume(
     id: 'pesade_an_unseen',
@@ -2011,7 +2011,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['네롤리', '풀잎', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b13_pesade_stone',
   ),
 
   // ── 13. 이세이 미야케 (Issey Miyake) — 7종 (아시아 클래식) ──
@@ -2032,7 +2032,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['연꽃', '백합', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_frost',
   ),
   Perfume(
     id: 'issey_leau_dissey_homme',
@@ -2051,7 +2051,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['유자', '레몬', '베티버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_steel',
   ),
   Perfume(
     id: 'issey_leau_dissey_pure',
@@ -2070,7 +2070,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '백합', '캐시미어 우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_frost',
   ),
   Perfume(
     id: 'issey_a_drop_dissey',
@@ -2089,7 +2089,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.round,
     signature: ['라일락', '아몬드 밀크', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_omnia',
+    bottleKey: 'b13_issey_frost',
   ),
   Perfume(
     id: 'issey_le_sel_dissey',
@@ -2108,7 +2108,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['바다 소금', '진저', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_steel',
   ),
   Perfume(
     id: 'issey_pivoine',
@@ -2127,7 +2127,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['피오니', '서양배', '라즈베리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_frost',
   ),
   Perfume(
     id: 'issey_nuit_dissey',
@@ -2146,7 +2146,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레더', '인센스', '자몽'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_issey_steel',
   ),
 
   // ── 14. 겐조 (Kenzo) — 7종 (아시아 클래식) ──
@@ -2167,7 +2167,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바이올렛', '바닐라', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b13_kenzo_red',
   ),
   Perfume(
     id: 'kenzo_leau_femme',
@@ -2186,7 +2186,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['수련', '민트', '복숭아'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_omnia',
+    bottleKey: 'b13_kenzo_wave',
   ),
   Perfume(
     id: 'kenzo_leau_homme',
@@ -2205,7 +2205,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['유자', '민트', '연꽃'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_kenzo_wave',
   ),
   Perfume(
     id: 'kenzo_homme_edp',
@@ -2224,7 +2224,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '레더', '패출리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_kenzo_wave',
   ),
   Perfume(
     id: 'kenzo_homme_intense',
@@ -2243,7 +2243,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '무화과', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b13_kenzo_wave',
   ),
   Perfume(
     id: 'kenzo_amour',
@@ -2262,7 +2262,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바닐라', '쌀', '헬리오트로프'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b13_kenzo_red',
   ),
   Perfume(
     id: 'kenzo_flower_ikebana',
@@ -2281,6 +2281,6 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['체리 블라썸', '샌달우드', '튜베로즈'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b13_kenzo_red',
   ),
 ];

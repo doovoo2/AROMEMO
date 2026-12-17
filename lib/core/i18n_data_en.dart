@@ -914,6 +914,9 @@ const _notes = {
   '헤비 크림': 'heavy cream',
   '호두': 'walnut',
   '화이트 바이올렛': 'white violet',
+  '레드 스파이더 릴리': 'red spider lily',
+  '풍선껌': 'bubble gum',
+  '화이트 커런트': 'white currant',
   '스파클링': 'sparkling',
   '와인': 'wine',
 };

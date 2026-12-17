@@ -1696,7 +1696,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['패출리', '자스민', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b13_viktor_pink',
   ),
   Perfume(
     id: 'vr_spicebomb',
@@ -1715,7 +1715,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['시나몬', '토바코', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b13_viktor_smoke',
   ),
   Perfume(
     id: 'vr_spicebomb_extreme',
@@ -1734,7 +1734,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '토바코', '블랙 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b13_viktor_smoke',
   ),
   Perfume(
     id: 'vr_spicebomb_infrared',
@@ -1791,7 +1791,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['카라멜', '복숭아', '오렌지 블라썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b13_viktor_pink',
   ),
   Perfume(
     id: 'vr_flowerbomb_nectar',
@@ -1810,7 +1810,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '오스만투스', '벤조인'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b13_viktor_pink',
   ),
   Perfume(
     id: 'vr_spicebomb_night_vision',
@@ -1850,7 +1850,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['베르가못', '암브록산', '베티버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_montblanc_black',
   ),
   Perfume(
     id: 'montblanc_legend',
@@ -1869,7 +1869,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['라벤더', '파인애플', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_montblanc_black',
   ),
   Perfume(
     id: 'montblanc_legend_spirit',
@@ -1907,7 +1907,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['라즈베리', '라벤더', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b13_montblanc_black',
   ),
   Perfume(
     id: 'montblanc_signature',
@@ -1966,7 +1966,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['레몬', '그린티', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b13_ck_frost',
   ),
   Perfume(
     id: 'ck_everyone',
@@ -1985,7 +1985,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['오렌지', '워터리 노트', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b13_ck_frost',
   ),
   Perfume(
     id: 'ck_eternity_men',
@@ -2004,7 +2004,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라벤더', '세이지', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b13_ck_frost',
   ),
   Perfume(
     id: 'ck_euphoria',
@@ -2023,7 +2023,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['석류', '오키드', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_mugler_alien',
+    bottleKey: 'b13_ck_violet',
   ),
   Perfume(
     id: 'ck_obsession',
@@ -2061,7 +2061,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['머스크', '라벤더', '복숭아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b13_ck_frost',
   ),
 
   // ── 13. 기존 상위 디자이너 하우스 필수 플랭커·클래식 보강 — 18종 ──
