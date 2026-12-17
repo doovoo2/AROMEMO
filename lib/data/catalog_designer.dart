@@ -158,7 +158,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_classic_green',
+    bottleKey: 'b19_chanel_poudre',
   ),
   Perfume(
     id: 'chanel_paris_deauville',
@@ -177,7 +177,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['바질', '라임', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_les_eaux',
+    bottleKey: 'b19_eaux_deauville',
   ),
   Perfume(
     id: 'chanel_1957',
@@ -489,7 +489,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['시더우드', '카다멈', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chloe_atelier',
+    bottleKey: 'b19_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_magnolia_alba',
@@ -508,7 +508,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레몬', '자스민', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chloe_atelier',
+    bottleKey: 'b19_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_rosa_damascena',
@@ -527,7 +527,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chloe_atelier_rose',
+    bottleKey: 'b19_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_jasminum',
@@ -546,7 +546,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자스민', '네롤리', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chloe_atelier',
+    bottleKey: 'b19_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_naturelle',

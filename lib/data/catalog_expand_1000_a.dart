@@ -977,7 +977,7 @@ const catalogExpand1000A = <Perfume>[
     description: '신화 속 순백의 유니콘처럼 포근한 우유·튜베로즈·바닐라 머스크가 몽환적으로 감싸는 향.',
     color: Color(0xFFF4EFE8),
     signature: ['밀크', '튜베로즈', '바닐라'],
-    bottleKey: 'b17_liquides_white',
+    bottleKey: 'b19_liquides_white',
   ),
   Perfume(
     id: 'li_dom_rosa',
@@ -1011,7 +1011,7 @@ const catalogExpand1000A = <Perfume>[
     description: '성스러운 빛처럼 투명한 시트러스·알데하이드와 맑은 인센스·전나무가 마음을 정화하는 향.',
     color: Color(0xFFDCE4E8),
     signature: ['인센스', '알데하이드', '전나무 발삼'],
-    bottleKey: 'b17_liquides_yellow',
+    bottleKey: 'b19_liquides_yellow',
   ),
   Perfume(
     id: 'li_fleuve_tendre',
@@ -1028,7 +1028,7 @@ const catalogExpand1000A = <Perfume>[
     description: '따뜻한 스파이스와 부드러운 장미·스웨이드 머스크가 살결처럼 은은하게 흐르는 감성적인 향.',
     color: Color(0xFFD8B8B0),
     signature: ['스웨이드', '머스크', '장미'],
-    bottleKey: 'b17_liquides_blue',
+    bottleKey: 'b19_liquides_blue',
   ),
   Perfume(
     id: 'li_bloody_wood',
@@ -1286,7 +1286,7 @@ const catalogExpand1000A = <Perfume>[
     description: '달콤한 만다린·서양배와 화사한 화이트 플로럴이 부드러운 바닐라로 흐르는 우아한 선율.',
     color: Color(0xFFEAB8A8),
     signature: ['만다린', '서양배', '바닐라'],
-    bottleKey: 'b17_sospiro_yellow',
+    bottleKey: 'b19_sospiro_yellow',
   ),
   // ── 플로리스 런던 (Floris London) ──
   Perfume(

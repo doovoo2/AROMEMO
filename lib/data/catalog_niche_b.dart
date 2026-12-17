@@ -944,7 +944,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF2D694),
     shape: BottleShape.round,
     signature: ['서양배', '복숭아', '바닐라'],
-    bottleKey: 'b17_goutal_fluted',
+    bottleKey: 'b19_goutal_mint',
   ),
   Perfume(
     id: 'goutal_eau_dhadrien',
@@ -962,7 +962,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEBD678),
     shape: BottleShape.round,
     signature: ['레몬', '자몽', '베르가못'],
-    bottleKey: 'b17_goutal_clear',
+    bottleKey: 'b19_goutal_pale',
   ),
   Perfume(
     id: 'goutal_rose_pompon',
@@ -980,7 +980,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF3B4C6),
     shape: BottleShape.round,
     signature: ['장미', '작약', '블랙커런트'],
-    bottleKey: 'b17_goutal_rose',
+    bottleKey: 'b19_goutal_rose',
   ),
   Perfume(
     id: 'goutal_tenue_de_soiree',
@@ -998,7 +998,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFD6A8C4),
     shape: BottleShape.round,
     signature: ['아이리스', '패출리', '블랙커런트'],
-    bottleKey: 'b17_goutal_night',
+    bottleKey: 'b19_goutal_tenue',
   ),
   Perfume(
     id: 'goutal_chat_perche',
@@ -1016,7 +1016,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0E4B8),
     shape: BottleShape.round,
     signature: ['레몬', '화이트 머스크', '프리지아'],
-    bottleKey: 'b17_goutal_clear',
+    bottleKey: 'b19_goutal_chat',
   ),
   Perfume(
     id: 'goutal_etoile_dune_nuit',
@@ -1034,7 +1034,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9E7B9C),
     shape: BottleShape.round,
     signature: ['아이리스', '장미', '화이트 머스크'],
-    bottleKey: 'b17_goutal_night',
+    bottleKey: 'b19_goutal_etoile',
   ),
   Perfume(
     id: 'goutal_nuit_et_confidences',
@@ -1052,7 +1052,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC29064),
     shape: BottleShape.round,
     signature: ['바닐라', '통카빈', '인센스'],
-    bottleKey: 'b17_goutal_night',
+    bottleKey: 'b19_goutal_nuit',
   ),
   Perfume(
     id: 'goutal_chevrefeuille',
@@ -1070,7 +1070,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC8DC9C),
     shape: BottleShape.round,
     signature: ['레몬', '자스민', '화이트 머스크'],
-    bottleKey: 'b17_goutal_fluted',
+    bottleKey: 'b19_goutal_pale',
   ),
   Perfume(
     id: 'goutal_songes',
@@ -1088,7 +1088,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEBD08A),
     shape: BottleShape.round,
     signature: ['자스민', '바닐라', '샌달우드'],
-    bottleKey: 'b17_goutal_amber',
+    bottleKey: 'b19_goutal_gold',
   ),
   Perfume(
     id: 'goutal_temps_des_reves',
@@ -1106,7 +1106,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0D9A0),
     shape: BottleShape.round,
     signature: ['네롤리', '오렌지 블로썸', '화이트 머스크'],
-    bottleKey: 'b17_goutal_clear',
+    bottleKey: 'b19_goutal_lemon',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

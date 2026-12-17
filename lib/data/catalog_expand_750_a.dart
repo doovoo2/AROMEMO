@@ -791,7 +791,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9EB596),
     shape: BottleShape.square,
     signature: ['그린티', '베르가못', '마테'],
-    bottleKey: 'b17_miller_harris',
+    bottleKey: 'b19_miller_tea',
   ),
   Perfume(
     id: 'miller_scherzo',
@@ -809,7 +809,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFB8546E),
     shape: BottleShape.square,
     signature: ['장미', '오드', '바닐라'],
-    bottleKey: 'b17_miller_rose',
+    bottleKey: 'b19_miller_scherzo',
   ),
   Perfume(
     id: 'miller_lumiere_doree',
@@ -827,7 +827,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE8CC78),
     shape: BottleShape.square,
     signature: ['네롤리', '오렌지 블라썸', '베르가못'],
-    bottleKey: 'b17_miller_gold',
+    bottleKey: 'b19_miller_tea',
   ),
   Perfume(
     id: 'miller_rose_silence',
@@ -845,7 +845,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE09BAE),
     shape: BottleShape.square,
     signature: ['장미', '블랙커런트', '패출리'],
-    bottleKey: 'b17_miller_blush',
+    bottleKey: 'b19_miller_rosesilence',
   ),
   Perfume(
     id: 'miller_peau_santal',
@@ -863,7 +863,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC29E7C),
     shape: BottleShape.square,
     signature: ['샌달우드', '핑크 페퍼', '바닐라'],
-    bottleKey: 'b17_miller_amber',
+    bottleKey: 'b19_miller_peau',
   ),
   Perfume(
     id: 'miller_etui_noir',
@@ -881,7 +881,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF4A424C),
     shape: BottleShape.square,
     signature: ['레더', '아이리스', '인센스'],
-    bottleKey: 'b17_miller_amber',
+    bottleKey: 'b19_miller_etui',
   ),
   Perfume(
     id: 'miller_secret_gardenia',
@@ -899,7 +899,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE6DFC8),
     shape: BottleShape.square,
     signature: ['가데니아', '서양배', '자스민'],
-    bottleKey: 'b17_miller_blush',
+    bottleKey: 'b19_miller_gardenia',
   ),
   Perfume(
     id: 'miller_soufflot',
@@ -917,7 +917,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFB57C4E),
     shape: BottleShape.square,
     signature: ['밤', '시나몬', '토바코'],
-    bottleKey: 'b17_miller_gold',
+    bottleKey: 'b19_miller_soufflot',
   ),
 
   // ── 7. 기존 상위 니치 하우스 명작 보강 — 20종 ──
@@ -2224,7 +2224,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '레더', '패출리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_kenzo_homme',
+    bottleKey: 'b19_kenzo_edp',
   ),
   Perfume(
     id: 'kenzo_homme_intense',
@@ -2243,7 +2243,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '무화과', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_kenzo_intense',
+    bottleKey: 'b19_kenzo_intense',
   ),
   Perfume(
     id: 'kenzo_amour',

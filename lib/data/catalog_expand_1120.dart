@@ -41,7 +41,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '클로브', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_classic_deep',
+    bottleKey: 'b19_chanel_coco',
   ),
   Perfume(
     id: 'chanel_bleu_edt',
@@ -427,7 +427,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['블러드 오렌지', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_dg_k_edt',
+    bottleKey: 'b19_dg_k_edt',
   ),
   Perfume(
     id: 'dg_the_one_men_edt',

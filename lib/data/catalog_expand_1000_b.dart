@@ -809,7 +809,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD4A858),
     signature: ['복숭아', '오크모스', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_guer_mitsouko',
+    bottleKey: 'b19_guer_mitsouko',
   ),
   Perfume(
     id: 'guerlain_lheure_bleue',
@@ -1852,7 +1852,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라즈베리', '장미', '카시스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_lancome_midnight',
+    bottleKey: 'b19_lancome_midnight',
   ),
   Perfume(
     id: 'lancome_la_nuit_tresor_folie',
@@ -1871,7 +1871,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '레드커런트', '다마스크 로즈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_lancome_folie',
+    bottleKey: 'b19_lancome_folie',
   ),
   // ── 끌로에 (Chloé) ──
   Perfume(
@@ -1948,7 +1948,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['샌달우드', '밀크', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chloe_atelier_amber',
+    bottleKey: 'b19_chloe_santalum',
   ),
   // ── 스위스 아라비안 (Swiss Arabian) ──
   Perfume(
@@ -2246,7 +2246,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFEAD4C8),
     signature: ['무화과', '피오니', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_youssoful',
+    bottleKey: 'b19_youssoful',
   ),
   Perfume(
     id: 'youssoful_berry_sexy',
@@ -2264,7 +2264,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7B4A6E),
     signature: ['딸기', '바닐라', '휘핑크림'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_youssoful_pink',
+    bottleKey: 'b19_youssoful',
   ),
   Perfume(
     id: 'youssoful_coco_hawaii',
@@ -2282,7 +2282,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF2DFB2),
     signature: ['코코넛', '프랄린', '럼'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_youssoful',
+    bottleKey: 'b19_youssoful',
   ),
   Perfume(
     id: 'youssoful_je_taime',
@@ -2300,7 +2300,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0B8C4),
     signature: ['피오니', '복숭아', '장미'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b17_youssoful',
+    bottleKey: 'b19_youssoful',
   ),
   // ── 아라비얏 프레스티지 (Arabiyat Prestige) ──
   Perfume(
@@ -2319,7 +2319,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7CB4D8),
     signature: ['블랙 티', '베르가못', '진저'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b11_arabiyat_marwa',
+    bottleKey: 'b18_arabiyat_marwa',
   ),
   Perfume(
     id: 'arabiyat_uhud',
@@ -2337,7 +2337,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD4964A),
     signature: ['카라멜', '꿀', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b11_arabiyat_uhud',
+    bottleKey: 'b19_arabiyat_uhud',
   ),
   Perfume(
     id: 'arabiyat_nyla',
@@ -2355,7 +2355,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0C4C8),
     signature: ['코코넛', '복숭아', '티아레'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b11_arabiyat_nyla',
+    bottleKey: 'b19_arabiyat_nyla',
   ),
   Perfume(
     id: 'arabiyat_nyla_suede',
@@ -2373,7 +2373,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD8B894),
     signature: ['프랄린', '카라멜', '레더'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b11_arabiyat_nyla',
+    bottleKey: 'b19_arabiyat_suede',
   ),
   Perfume(
     id: 'arabiyat_mahd_al_dhahab',
@@ -2391,7 +2391,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD4AF37),
     signature: ['자몽', '티', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b19_arabiyat_mahd',
   ),
   Perfume(
     id: 'arabiyat_al_noor',
@@ -2409,7 +2409,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF9C663A),
     signature: ['블랙 티', '무화과', '카다멈'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b11_arabiyat_uhud',
+    bottleKey: 'b19_arabiyat_noor',
   ),
   Perfume(
     id: 'arabiyat_aariz',
@@ -2427,7 +2427,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF8AB8B8),
     signature: ['자몽', '진저', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b7_xerjoff_teal',
+    bottleKey: 'b19_arabiyat_aariz',
   ),
   Perfume(
     id: 'arabiyat_ramad',
@@ -2445,7 +2445,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7A5A42),
     signature: ['카다멈', '시나몬', '토바코'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_asad',
+    bottleKey: 'b19_arabiyat_ramad',
   ),
   // ── 프렌치 애비뉴 (French Avenue) ──
   Perfume(

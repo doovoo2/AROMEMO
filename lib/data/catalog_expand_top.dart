@@ -882,7 +882,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFEADBC4),
     shape: BottleShape.classic,
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_les_eaux_pale',
+    bottleKey: 'b19_eaux_venise',
   ),
   Perfume(
     id: 'chanel_no5_leau',
@@ -900,7 +900,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF3EFE4),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_classic_clear',
+    bottleKey: 'b19_chanel_leau',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

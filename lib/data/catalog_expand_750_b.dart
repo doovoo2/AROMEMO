@@ -1291,7 +1291,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['무화과', '블러드 오렌지', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_dg_k',
+    bottleKey: 'b19_dg_k',
   ),
   Perfume(
     id: 'dg_limperatrice_3',
@@ -1426,7 +1426,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['프랄린', '딸기', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_lancome_lanuit',
+    bottleKey: 'b19_lancome_lanuit',
   ),
   Perfume(
     id: 'lancome_hypnose',

@@ -992,7 +992,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFFF6E3CF),
     shape: BottleShape.tall,
     signature: ['코튼 플라워', '버베나', '머스크'],
-    bottleKey: 'b17_clean_warm',
+    bottleKey: 'b19_clean_warm',
   ),
   Perfume(
     id: 'clean_cool_cotton',
@@ -1010,6 +1010,6 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFFD5E6F0),
     shape: BottleShape.tall,
     signature: ['코튼 플라워', '민트', '그린 애플'],
-    bottleKey: 'b17_clean_bottle',
+    bottleKey: 'b19_clean_cool',
   ),
 ];

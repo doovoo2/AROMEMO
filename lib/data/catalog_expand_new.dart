@@ -730,7 +730,7 @@ const catalogExpandNew = <Perfume>[
     description: '싱그러운 자몽과 차분한 사이프러스·베티버가 어우러진 프랑스 왕실 하우스의 걸작.',
     color: Color(0xFF42845C),
     shape: BottleShape.round,
-    bottleKey: 'b17_trudon',
+    bottleKey: 'b19_trudon_pale',
   ),
   Perfume(
     id: 'trudon_aphelie',
@@ -747,7 +747,7 @@ const catalogExpandNew = <Perfume>[
     description: '이끼 낀 비밀 정원 담벼락의 푸른 아이비와 이슬 맺힌 생장미의 신비로운 조화.',
     color: Color(0xFF3E7C56),
     shape: BottleShape.round,
-    bottleKey: 'b17_trudon',
+    bottleKey: 'b19_trudon_cream',
   ),
   Perfume(
     id: 'trudon_mortel',
@@ -764,7 +764,7 @@ const catalogExpandNew = <Perfume>[
     description: '고대 성당의 성스러운 프랑킨센스와 따뜻한 블랙 페퍼·머르가 깊게 울리는 인센스.',
     color: Color(0xFF4E4038),
     shape: BottleShape.round,
-    bottleKey: 'b17_trudon_amber',
+    bottleKey: 'b19_trudon_gold',
   ),
   Perfume(
     id: 'trudon_deux',
@@ -781,7 +781,7 @@ const catalogExpandNew = <Perfume>[
     description: '깊은 침엽수림의 맑은 소나무와 주니퍼 향기가 숲속 산책처럼 상쾌하게 퍼지는 향.',
     color: Color(0xFF2D6C4C),
     shape: BottleShape.round,
-    bottleKey: 'b17_trudon',
+    bottleKey: 'b19_trudon_pale',
   ),
   Perfume(
     id: 'trudon_isla',
@@ -798,7 +798,7 @@ const catalogExpandNew = <Perfume>[
     description: '지중해 섬의 따사로운 햇살을 머금은 맑고 우아한 베르가못·로즈마리 시트러스.',
     color: Color(0xFF8AB886),
     shape: BottleShape.round,
-    bottleKey: 'b17_trudon',
+    bottleKey: 'b19_trudon_isla',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1062,7 +1062,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE6EDF2),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_bvl_omnia_clear',
+    bottleKey: 'b19_omnia_crystalline',
   ),
   Perfume(
     id: 'bvlgari_omnia_amethyste',
@@ -1080,7 +1080,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFC2A4D8),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_bvl_omnia',
+    bottleKey: 'b19_omnia_amethyste',
   ),
   Perfume(
     id: 'bvlgari_pour_homme',
@@ -1152,7 +1152,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE8AAB6),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_bvl_goldea_rose',
+    bottleKey: 'b19_goldea_rose',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
