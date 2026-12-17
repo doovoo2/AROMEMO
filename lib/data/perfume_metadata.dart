@@ -305,7 +305,6 @@ final _genderById = <String, PerfumeGender>{
     'granhand_weimar',
     'granhand_modle',
     'prada_infusion_de_figue',
-    'prada_infusion_de_mandarine',
     'diptyque_rose_roche',
   ])
     id: PerfumeGender.unisex,

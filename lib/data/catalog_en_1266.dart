@@ -98,7 +98,6 @@ const Map<String, String> kDescriptionEn1266 = {
       'Green geranium with sweet resin flowing over it — the masculine formula turned upside down.',
   'prada_infusion_de_figue':
       'Lying under a fig tree, milky flesh and green leaves in one Mediterranean breath.',
-  'prada_infusion_de_mandarine': 'Mandarin pressed peel and all, steeped with white orange blossom — bitter, sheer and bright.',
   'miumiu_miutine':
       'Sneaking wild strawberries rolled in brown sugar — a gardenia with a mischievous streak.',
   'miumiu_fleur_de_lait':

@@ -25,6 +25,12 @@ const _removed = [
   'tamburins_wood_salt_beach',
   'tamburins_holy_metal',
   'tamburins_unknown_oud',
+  'smn_iris',
+  'smn_bizzarria',
+  'smn_acqua_della_regina',
+  'smn_rosa_novella',
+  'smn_pot_pourri',
+  'prada_infusion_de_mandarine',
 ];
 
 void main() {
