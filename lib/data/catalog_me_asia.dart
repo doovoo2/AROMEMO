@@ -725,7 +725,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '머스크', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_yara_pink',
+    bottleKey: 'b17_lattafa_yara',
   ),
   Perfume(
     id: 'lattafa_khamrah',
@@ -782,7 +782,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['파인애플', '앰버', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_asad',
+    bottleKey: 'b17_lattafa_asad',
   ),
   Perfume(
     id: 'lattafa_yara_tous',
@@ -801,7 +801,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['복숭아', '자스민', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_yara_mango',
+    bottleKey: 'b17_lattafa_tous',
   ),
   Perfume(
     id: 'lattafa_yara_candy',
@@ -820,7 +820,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['블랙커런트', '바닐라', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_lattafa_yara_candy',
+    bottleKey: 'b17_lattafa_candy',
   ),
   Perfume(
     id: 'lattafa_nebras',

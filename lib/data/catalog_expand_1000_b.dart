@@ -79,7 +79,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '로즈마리', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b17_azzaro_chrome',
   ),
   Perfume(
     id: 'azzaro_pour_homme',
@@ -246,7 +246,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF28589C),
     signature: ['멜론', '오이', '스웨이드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_ralph_blue',
+    bottleKey: 'b17_rl_polo_blue',
   ),
   Perfume(
     id: 'rl_polo_green',
@@ -264,7 +264,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF1F4E32),
     signature: ['소나무', '레더', '토바코'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_ralph_green',
+    bottleKey: 'b17_rl_polo',
   ),
   Perfume(
     id: 'rl_polo_red',
@@ -282,7 +282,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFB8282E),
     signature: ['자몽', '커피', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b17_rl_polo_red',
   ),
   Perfume(
     id: 'rl_polo_67',
@@ -300,7 +300,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF1E3A68),
     signature: ['파인애플', '베르가못', '베티버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_ralph_blue',
+    bottleKey: 'b17_rl_polo_navy',
   ),
   Perfume(
     id: 'rl_romance',
@@ -468,7 +468,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '머스크', '스웨이드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b17_nar_bleunoir',
   ),
   Perfume(
     id: 'narciso_musc_noir',
@@ -525,7 +525,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '로즈마리', '제라늄'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_allure_slate',
+    bottleKey: 'b17_chanel_egoiste',
   ),
   Perfume(
     id: 'chanel_coco_noir',
@@ -733,7 +733,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFE4D878),
     signature: ['레몬', '바질', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_dior_sauvage',
+    bottleKey: 'b17_dior_eau_sauvage',
   ),
   // ── 겔랑 (Guerlain) ──
   Perfume(
@@ -809,7 +809,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD4A858),
     signature: ['복숭아', '오크모스', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b17_guer_mitsouko',
   ),
   Perfume(
     id: 'guerlain_lheure_bleue',
@@ -827,7 +827,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7B8BB8),
     signature: ['아이리스', '헬리오트로프', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b17_guer_bleue',
   ),
   // ── 입생로랑 (Yves Saint Laurent) ──
   Perfume(
@@ -997,7 +997,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['오렌지', '민트', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b17_hermes_cologne',
   ),
   Perfume(
     id: 'hermes_voyage',
@@ -1035,7 +1035,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레더', '카다멈', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_hermes_deep',
+    bottleKey: 'b17_hermes_belami',
   ),
   // ── 톰 포드 (Tom Ford) ──
   Perfume(
@@ -1070,7 +1070,7 @@ const catalogExpand1000B = <Perfume>[
     description: '인도식 피스타치오 밀크 디저트 쿨피와 카다멈·바닐라·앰버가 관능적으로 어우러진 인기작.',
     color: Color(0xFF8C6B42),
     signature: ['바닐라', '카다멈', '앰버'],
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b17_tf_noir_ext',
   ),
   Perfume(
     id: 'tf_noir_extreme_parfum',
@@ -1087,7 +1087,7 @@ const catalogExpand1000B = <Perfume>[
     description: '느와르 익스트림의 달콤한 스파이스에 깊은 가죽·스웨이드·과이악 우드를 더해 한층 강렬해진 퍼퓸.',
     color: Color(0xFFC8A042),
     signature: ['카다멈', '레더', '바닐라'],
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b17_tf_noir_parfum',
   ),
   Perfume(
     id: 'tf_costa_azzurra',
@@ -1178,7 +1178,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['그린 만다린', '라벤더', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_deep',
+    bottleKey: 'b17_armani_code',
   ),
   Perfume(
     id: 'armani_because_its_you',
@@ -1250,7 +1250,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF9AD4C8),
     signature: ['레몬', '민트', '자스민'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_yulong',
+    bottleKey: 'b17_armani_gioia',
   ),
   // ── 프라다 (Prada) ──
   Perfume(
@@ -1477,7 +1477,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지 블로썸', '바닐라', '만다린'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b17_val_voce',
   ),
   Perfume(
     id: 'valentino_donna_bir_coral',
@@ -1551,7 +1551,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['다즐링 티', '파피루스', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b17_bvl_pour_homme',
   ),
   Perfume(
     id: 'bvlgari_aqva_pour_homme',
@@ -1570,7 +1570,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['만다린', '페티그레인', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_omnia',
+    bottleKey: 'b17_bvl_aqva',
   ),
   Perfume(
     id: 'bvlgari_goldea_roman_night',
@@ -1589,7 +1589,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['자스민', '머스크', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_omnia',
+    bottleKey: 'b17_bvl_goldea',
   ),
   Perfume(
     id: 'bvlgari_splendida_iris_dor',
@@ -1682,7 +1682,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD496C8),
     signature: ['피오니', '배', '프리지아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dg_pink',
+    bottleKey: 'b17_dg_dolce',
   ),
   Perfume(
     id: 'dg_pour_homme',
@@ -1852,7 +1852,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라즈베리', '장미', '카시스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_violet',
+    bottleKey: 'b17_lancome_midnight',
   ),
   Perfume(
     id: 'lancome_la_nuit_tresor_folie',
@@ -1871,7 +1871,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '레드커런트', '다마스크 로즈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_violet',
+    bottleKey: 'b17_lancome_folie',
   ),
   // ── 끌로에 (Chloé) ──
   Perfume(
@@ -1948,7 +1948,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['샌달우드', '밀크', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chloe_edp',
+    bottleKey: 'b17_chloe_atelier_amber',
   ),
   // ── 스위스 아라비안 (Swiss Arabian) ──
   Perfume(
@@ -2246,7 +2246,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFEAD4C8),
     signature: ['무화과', '피오니', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_youssoful_soft',
+    bottleKey: 'b17_youssoful',
   ),
   Perfume(
     id: 'youssoful_berry_sexy',
@@ -2264,7 +2264,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF7B4A6E),
     signature: ['딸기', '바닐라', '휘핑크림'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_youssoful_soft',
+    bottleKey: 'b17_youssoful_pink',
   ),
   Perfume(
     id: 'youssoful_coco_hawaii',
@@ -2282,7 +2282,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF2DFB2),
     signature: ['코코넛', '프랄린', '럼'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_youssoful_soft',
+    bottleKey: 'b17_youssoful',
   ),
   Perfume(
     id: 'youssoful_je_taime',
@@ -2300,7 +2300,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0B8C4),
     signature: ['피오니', '복숭아', '장미'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_youssoful_soft',
+    bottleKey: 'b17_youssoful',
   ),
   // ── 아라비얏 프레스티지 (Arabiyat Prestige) ──
   Perfume(

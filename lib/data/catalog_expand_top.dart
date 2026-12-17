@@ -882,7 +882,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFEADBC4),
     shape: BottleShape.classic,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_coco_mademoiselle',
+    bottleKey: 'b17_chanel_les_eaux_pale',
   ),
   Perfume(
     id: 'chanel_no5_leau',
@@ -900,7 +900,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF3EFE4),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_no5_edp',
+    bottleKey: 'b17_chanel_classic_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1034,7 +1034,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFC43A4B),
     shape: BottleShape.classic,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b17_hermes_rhubarbe',
   ),
   Perfume(
     id: 'hermes_kelly_caleche',
@@ -1088,7 +1088,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF0C68C),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b17_hermes_osmante',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

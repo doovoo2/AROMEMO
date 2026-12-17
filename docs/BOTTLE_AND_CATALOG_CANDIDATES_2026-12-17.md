@@ -623,3 +623,12 @@
 - `D:\ComfyUI_dl\bottles_b16` — `raw\`(원본 시트), `tune.py`(색, `variants.py`를 불러 씀), `map16.txt`(기존 향수 연결), `rows.txt`·`catalog.py`(새 제품 데이터),
   `apply.py`(앱에 등록. 뺀 향수가 들어 있던 때의 도구이므로 다시 돌리지 말 것), `remove7.py`·`remove6.py`(향수 빼기), `ba16.py`(비교표 `pick.png`, `ba1~5.png`), `new60.png`(새 60종)
 - 앱: `lib/data/catalog_expand_1266.dart`, `lib/data/catalog_en_1266.dart`, `assets/bottles/b16_*.webp`
+
+## 13. 4단계 결과 (12-17, 2순위 병 그림 194종 개선)
+
+- **A 2순위 64개 모양(재질·모양 분리 포함 72칸)**을 내장 이미지 도구로 생성(시트 9장 × 8병, 다시 그린 것 0장, 유료 API 미사용).
+  실제 제품 사진은 글로 옮기는 데만 썼고 로고·글자·문장·입체상표 모양(불가리 옴니아 고리 등)은 그리지 않음
+- 제품별 색·라벨 변형을 적용해 **새 병 그림 157개(`b17_*`)**를 등록하고, **기존 향수 194종**의 병을 교체함
+- 교체 뒤 아무 향수도 쓰지 않게 된 옛 병 그림 34개(약 1.0MB)를 정리해 병 그림 파일은 모두 790개(13.2MB)
+- 작업 파일: `D:\ComfyUI_dl\bottles_b17` — `raw\`, `cut\`, `final\`, `map17.txt`, `contact.png`, `var_grid.png`, `ba1~3.png`
+- 앱: `lib/data/*catalog*.dart`, `lib/widgets/perfume_image.dart`, `assets/bottles/b17_*.webp`

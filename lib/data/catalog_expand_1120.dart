@@ -41,7 +41,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '클로브', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_no5_edp',
+    bottleKey: 'b17_chanel_classic_deep',
   ),
   Perfume(
     id: 'chanel_bleu_edt',
@@ -98,7 +98,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['만다린', '시더우드', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_allure_slate',
+    bottleKey: 'b17_chanel_allure_clear',
   ),
   // ── 디올 (Dior) ──
   Perfume(
@@ -427,7 +427,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['블러드 오렌지', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dg_navy',
+    bottleKey: 'b17_dg_k_edt',
   ),
   Perfume(
     id: 'dg_the_one_men_edt',
@@ -772,7 +772,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['시더우드', '주니퍼', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_hero',
+    bottleKey: 'b17_burberry_hero_edt',
   ),
   Perfume(
     id: 'burberry_goddess_intense',
@@ -869,7 +869,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라임', '보드카', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ch_steel',
+    bottleKey: 'b17_ch212_vip',
   ),
   Perfume(
     id: 'ch_212_vip_black',
@@ -888,7 +888,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['압생트', '라벤더', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ch_steel',
+    bottleKey: 'b17_ch212_vip_black',
   ),
   // ── 라반 (Rabanne) ──
   Perfume(
@@ -985,7 +985,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.round,
     signature: ['망고', '오렌지 블로썸', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_mj_rose',
+    bottleKey: 'b17_mj_daisy_peach',
   ),
   // ── 딥티크 (Diptyque) ──
   Perfume(

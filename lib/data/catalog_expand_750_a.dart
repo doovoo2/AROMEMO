@@ -25,7 +25,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD9C27B),
     shape: BottleShape.tall,
     signature: ['레몬', '시더우드', '레더'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera',
   ),
   Perfume(
     id: 'mancera_instant_crush',
@@ -43,7 +43,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD1944E),
     shape: BottleShape.tall,
     signature: ['사프란', '바닐라', '앰버우드'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_gold',
   ),
   Perfume(
     id: 'mancera_red_tobacco',
@@ -61,7 +61,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8B2E2B),
     shape: BottleShape.tall,
     signature: ['토바코', '시나몬', '바닐라'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_red',
   ),
   Perfume(
     id: 'mancera_roses_vanille',
@@ -79,7 +79,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD68FA0),
     shape: BottleShape.tall,
     signature: ['장미', '바닐라', '화이트 머스크'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_gold',
   ),
   Perfume(
     id: 'mancera_aoud_lemon_mint',
@@ -97,7 +97,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFA9C5A0),
     shape: BottleShape.tall,
     signature: ['레몬', '아몬드', '오드'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_mint',
   ),
   Perfume(
     id: 'mancera_tonka_cola',
@@ -115,7 +115,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9C4B3B),
     shape: BottleShape.tall,
     signature: ['체리', '시나몬', '통카빈'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_amber',
   ),
   Perfume(
     id: 'mancera_amore_caffe',
@@ -133,7 +133,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7D553D),
     shape: BottleShape.tall,
     signature: ['커피', '바닐라', '아몬드'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_amber',
   ),
   Perfume(
     id: 'mancera_hindu_kush',
@@ -151,7 +151,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6B7358),
     shape: BottleShape.tall,
     signature: ['인센스', '가이악우드', '앰버'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera',
   ),
   Perfume(
     id: 'mancera_french_riviera',
@@ -169,7 +169,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6BAED6),
     shape: BottleShape.tall,
     signature: ['마린 노트', '레몬', '바다 소금'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_blue',
   ),
   Perfume(
     id: 'mancera_intense_cedrat',
@@ -187,7 +187,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9E7B44),
     shape: BottleShape.tall,
     signature: ['레몬', '레더', '오드'],
-    bottleKey: 'b10_mancera_cedrat',
+    bottleKey: 'b17_mancera_intense',
   ),
 
   // ── 2. 몽탈 (Montale) — 8종 ──
@@ -645,7 +645,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE0A82E),
     shape: BottleShape.round,
     signature: ['블랙 티', '사과', '베르가못'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_mango_skin',
@@ -663,7 +663,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE89E36),
     shape: BottleShape.round,
     signature: ['망고', '블랙베리', '바닐라'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_poets_of_berlin',
@@ -681,7 +681,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8B73B8),
     shape: BottleShape.round,
     signature: ['블루베리', '바닐라', '오리스'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_room_service',
@@ -699,7 +699,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD6C2D9),
     shape: BottleShape.round,
     signature: ['머스크', '바이올렛', '블랙베리'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_morning_chess',
@@ -717,7 +717,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7B945E),
     shape: BottleShape.round,
     signature: ['베르가못', '레더', '갈바넘'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_basilico_fellini',
@@ -735,7 +735,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6B9E62),
     shape: BottleShape.round,
     signature: ['바질', '무화과', '베티버'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_do_not_disturb',
@@ -753,7 +753,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9C5462),
     shape: BottleShape.round,
     signature: ['카네이션', '핑크 페퍼', '베티버'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
   Perfume(
     id: 'vilhelm_moon_carnival',
@@ -771,7 +771,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE5C8A8),
     shape: BottleShape.round,
     signature: ['튜베로즈', '마시멜로', '바닐라'],
-    bottleKey: 'b10_vilhelm_polly',
+    bottleKey: 'b17_vilhelm',
   ),
 
   // ── 6. 밀러 해리스 (Miller Harris) — 8종 ──
@@ -791,7 +791,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9EB596),
     shape: BottleShape.square,
     signature: ['그린티', '베르가못', '마테'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_harris',
   ),
   Perfume(
     id: 'miller_scherzo',
@@ -809,7 +809,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFB8546E),
     shape: BottleShape.square,
     signature: ['장미', '오드', '바닐라'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_rose',
   ),
   Perfume(
     id: 'miller_lumiere_doree',
@@ -827,7 +827,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE8CC78),
     shape: BottleShape.square,
     signature: ['네롤리', '오렌지 블라썸', '베르가못'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_gold',
   ),
   Perfume(
     id: 'miller_rose_silence',
@@ -845,7 +845,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE09BAE),
     shape: BottleShape.square,
     signature: ['장미', '블랙커런트', '패출리'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_blush',
   ),
   Perfume(
     id: 'miller_peau_santal',
@@ -863,7 +863,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC29E7C),
     shape: BottleShape.square,
     signature: ['샌달우드', '핑크 페퍼', '바닐라'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_amber',
   ),
   Perfume(
     id: 'miller_etui_noir',
@@ -881,7 +881,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF4A424C),
     shape: BottleShape.square,
     signature: ['레더', '아이리스', '인센스'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_amber',
   ),
   Perfume(
     id: 'miller_secret_gardenia',
@@ -899,7 +899,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE6DFC8),
     shape: BottleShape.square,
     signature: ['가데니아', '서양배', '자스민'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_blush',
   ),
   Perfume(
     id: 'miller_soufflot',
@@ -917,7 +917,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFB57C4E),
     shape: BottleShape.square,
     signature: ['밤', '시나몬', '토바코'],
-    bottleKey: 'b10_miller_tea',
+    bottleKey: 'b17_miller_gold',
   ),
 
   // ── 7. 기존 상위 니치 하우스 명작 보강 — 20종 ──
@@ -1454,7 +1454,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '파인애플', '자작나무'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_black',
   ),
   Perfume(
     id: 'armaf_cdn_sillage',
@@ -1473,7 +1473,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['베르가못', '블랙커런트', '암브록산'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_silver',
   ),
   Perfume(
     id: 'armaf_cdn_milestone',
@@ -1492,7 +1492,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['바다 소금', '프루티 노트', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_solid',
   ),
   Perfume(
     id: 'armaf_cdn_untold',
@@ -1511,7 +1511,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['사프란', '앰버우드', '자스민'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_untold',
   ),
   Perfume(
     id: 'armaf_urban_elixir',
@@ -1530,7 +1530,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['암브록산', '베르가못', '라벤더'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_black',
   ),
   Perfume(
     id: 'armaf_cdn_woman',
@@ -1549,7 +1549,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '패출리', '오렌지'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_armaf_cdnim',
+    bottleKey: 'b17_armaf_clear',
   ),
   Perfume(
     id: 'armaf_tres_nuit',
@@ -1608,7 +1608,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['자두', '워터리 노트', '앰버그리스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_rasasi_navy',
+    bottleKey: 'b17_rasasi_hawas',
   ),
   Perfume(
     id: 'rasasi_hawas_ice',
@@ -1627,7 +1627,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '사과', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_rasasi_navy',
+    bottleKey: 'b17_rasasi_ice',
   ),
   Perfume(
     id: 'rasasi_la_yuqawam',
@@ -2224,7 +2224,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '레더', '패출리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_kenzo_wave',
+    bottleKey: 'b17_kenzo_homme',
   ),
   Perfume(
     id: 'kenzo_homme_intense',
@@ -2243,7 +2243,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '무화과', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_kenzo_wave',
+    bottleKey: 'b17_kenzo_intense',
   ),
   Perfume(
     id: 'kenzo_amour',

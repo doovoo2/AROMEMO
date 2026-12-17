@@ -196,7 +196,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['파출리', '장미', '스웨이드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_vca_night',
+    bottleKey: 'b17_vca_black',
   ),
   Perfume(
     id: 'vca_santal_blanc',
@@ -215,7 +215,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['샌달우드', '무화과', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_vca_ivory',
+    bottleKey: 'b17_vca_white',
   ),
   // ── 페라가모 (Salvatore Ferragamo) ──
   Perfume(
@@ -370,7 +370,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.square,
     signature: ['복숭아', '자스민', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_jimmychoo_mauve',
+    bottleKey: 'b17_jimmychoo_iwc',
   ),
   Perfume(
     id: 'jimmychoo_man',
@@ -734,7 +734,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFF5A4030),
     shape: BottleShape.round,
     signature: ['시더우드', '샌달우드', '블랙 페퍼'],
-    bottleKey: 'b13_cdg_pebble',
+    bottleKey: 'b17_cdg_pebble',
   ),
   Perfume(
     id: 'cdg_avignon',
@@ -992,7 +992,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFFF6E3CF),
     shape: BottleShape.tall,
     signature: ['코튼 플라워', '버베나', '머스크'],
-    bottleKey: 'b13_clean_white',
+    bottleKey: 'b17_clean_warm',
   ),
   Perfume(
     id: 'clean_cool_cotton',
@@ -1010,6 +1010,6 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFFD5E6F0),
     shape: BottleShape.tall,
     signature: ['코튼 플라워', '민트', '그린 애플'],
-    bottleKey: 'b13_clean_blue',
+    bottleKey: 'b17_clean_bottle',
   ),
 ];

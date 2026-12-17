@@ -523,7 +523,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['그린 노트', '자몽', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ch_steel',
+    bottleKey: 'b17_ch212_silver',
   ),
   Perfume(
     id: 'ch_212_vip_rose',
@@ -542,7 +542,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['피치 블라썸', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ch_rose',
+    bottleKey: 'b17_ch212_capsule',
   ),
   Perfume(
     id: 'ch_212_sexy',
@@ -561,7 +561,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['솜사탕', '바닐라', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ch_rose',
+    bottleKey: 'b17_ch212_mauve',
   ),
   Perfume(
     id: 'ch_men_prive',
@@ -1291,7 +1291,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['무화과', '블러드 오렌지', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dg_navy',
+    bottleKey: 'b17_dg_k',
   ),
   Perfume(
     id: 'dg_limperatrice_3',
@@ -1407,7 +1407,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['복숭아', '장미', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_peach',
+    bottleKey: 'b17_lancome_tresor',
   ),
   Perfume(
     id: 'lancome_la_nuit_tresor',
@@ -1426,7 +1426,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['프랄린', '딸기', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_violet',
+    bottleKey: 'b17_lancome_lanuit',
   ),
   Perfume(
     id: 'lancome_hypnose',
@@ -1542,7 +1542,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라즈베리', '서양배', '자몽'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_mj_rose',
+    bottleKey: 'b17_mj_daisy',
   ),
   Perfume(
     id: 'mj_daisy_love',
@@ -1561,7 +1561,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['캐시미어 머스크', '드리프트우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_mj_rose',
+    bottleKey: 'b17_mj_daisy_love',
   ),
   Perfume(
     id: 'mj_daisy_wild',
@@ -1580,7 +1580,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['자스민', '베티버', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_mj_green',
+    bottleKey: 'b17_mj_daisy_wild',
   ),
   Perfume(
     id: 'mj_perfect',
@@ -1753,7 +1753,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['자스민', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_mugler_alien',
+    bottleKey: 'b17_vr_goodfortune',
   ),
   Perfume(
     id: 'vr_bonbon',
@@ -1831,7 +1831,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['베르가못', '암브록산', '베티버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_montblanc_black',
+    bottleKey: 'b17_mb_explorer',
   ),
   Perfume(
     id: 'montblanc_legend',
@@ -1850,7 +1850,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['라벤더', '파인애플', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_montblanc_black',
+    bottleKey: 'b17_mb_legend',
   ),
   Perfume(
     id: 'montblanc_legend_spirit',
@@ -1869,7 +1869,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['자몽', '워터리 노트', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b17_mb_legend_white',
   ),
   Perfume(
     id: 'montblanc_individuel',
@@ -1926,7 +1926,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['시더우드', '클라리 세이지', '바이올렛 리프'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b17_mb_explorer_silver',
   ),
 
   // ── 12. 캘빈 클라인 (Calvin Klein) — 6종 ──
@@ -1985,7 +1985,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라벤더', '세이지', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_ck_frost',
+    bottleKey: 'b17_ck_eternity',
   ),
   Perfume(
     id: 'ck_euphoria',
@@ -2004,7 +2004,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['석류', '오키드', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_ck_violet',
+    bottleKey: 'b17_ck_euphoria',
   ),
   Perfume(
     id: 'ck_obsession',
@@ -2101,7 +2101,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['통카빈', '민트', '만다린'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_allure_slate',
+    bottleKey: 'b17_chanel_allure_ee',
   ),
   Perfume(
     id: 'dior_sauvage_edp',
@@ -2158,7 +2158,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바이올렛 리프', '레더', '만다린'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dior_ruby',
+    bottleKey: 'b17_dior_fahrenheit',
   ),
   Perfume(
     id: 'ysl_libre_flowers_flames',
@@ -2234,7 +2234,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['아이리스', '통카빈', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_deep',
+    bottleKey: 'b17_armani_code_parfum',
   ),
   Perfume(
     id: 'armani_swy_absolutely',
@@ -2386,6 +2386,6 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['장미', '머스크', '매그놀리아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b17_nar_allofme',
   ),
 ];
