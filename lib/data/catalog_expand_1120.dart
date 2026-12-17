@@ -22,7 +22,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.round,
     signature: ['핑크 페퍼', '자스민', '파출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_chance_tendre',
+    bottleKey: 'b15_chance_gold',
   ),
   Perfume(
     id: 'chanel_coco_edp',
@@ -79,7 +79,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.round,
     signature: ['라즈베리', '제라늄', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_chance_tendre',
+    bottleKey: 'b15_chance_violet',
   ),
   Perfume(
     id: 'chanel_allure_homme',
@@ -214,7 +214,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라벤더', '오렌지 블로썸', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_ysl_libre',
+    bottleKey: 'b15_libre_platine',
   ),
   Perfume(
     id: 'ysl_black_opium_le_parfum',
@@ -233,7 +233,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '커피', '화이트 플라워'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_ysl_black_opium',
+    bottleKey: 'b15_opium_parfum',
   ),
   // ── 조르지오 아르마니 (Giorgio Armani) ──
   Perfume(
@@ -466,7 +466,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['라즈베리', '바이올렛 잎', '가죽'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b15_lveb_elixir',
   ),
   Perfume(
     id: 'lancome_idole_now',
@@ -543,7 +543,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['피스타치오', '네롤리', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b15_paradoxe_wine',
   ),
   // ── 에르메스 (Hermès) ──
   Perfume(
@@ -1042,6 +1042,6 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙커런트', '럼', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_magenta',
   ),
 ];

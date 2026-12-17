@@ -1715,7 +1715,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['시나몬', '토바코', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_viktor_smoke',
+    bottleKey: 'b15_spice_grey',
   ),
   Perfume(
     id: 'vr_spicebomb_extreme',
@@ -1734,7 +1734,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '토바코', '블랙 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_viktor_smoke',
+    bottleKey: 'b15_spice_amber',
   ),
   Perfume(
     id: 'vr_spicebomb_infrared',
@@ -1753,7 +1753,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['시나몬', '토바코', '벤조인'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_spice_red',
   ),
   Perfume(
     id: 'vr_good_fortune',
@@ -1829,7 +1829,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['그린 애플', '카다멈', '클라리 세이지'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_spice_green',
   ),
 
   // ── 11. 몽블랑 (Montblanc) — 6종 ──
@@ -2158,7 +2158,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['시더우드', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_dior_homme_intense',
+    bottleKey: 'b15_homme_amber',
   ),
   Perfume(
     id: 'dior_fahrenheit',
@@ -2196,7 +2196,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['백합', '라벤더', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_ysl_libre',
+    bottleKey: 'b15_libre_flame',
   ),
   Perfume(
     id: 'ysl_black_opium_over_red',
@@ -2215,7 +2215,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['체리', '커피', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_ysl_black_opium',
+    bottleKey: 'b15_opium_red',
   ),
   Perfume(
     id: 'ysl_myslf_le_parfum',
@@ -2310,7 +2310,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '베티버', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_violet',
   ),
   Perfume(
     id: 'bvlgari_man_in_black',

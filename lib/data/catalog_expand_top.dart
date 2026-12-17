@@ -115,7 +115,7 @@ const catalogExpandTop = <Perfume>[
     description: '모하비 고스트의 몽환적인 우디 플로럴을 한층 깊고 짙은 지속력으로 끌어올린 엑스트레.',
     color: Color(0xFFDCC3A3),
     shape: BottleShape.round,
-    bottleKey: 'byredo_mojave_ghost',
+    bottleKey: 'b15_byredo_peach',
   ),
   Perfume(
     id: 'byredo_blanche_absolu',
@@ -149,7 +149,7 @@ const catalogExpandTop = <Perfume>[
     description: '일요일 아침 정돈된 셔츠처럼 깨끗하고 단정한 시트러스·베티버 코롱.',
     color: Color(0xFFD5DFC8),
     shape: BottleShape.round,
-    bottleKey: 'byredo_bal_dafrique',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_mixed_emotions',
@@ -183,7 +183,7 @@ const catalogExpandTop = <Perfume>[
     description: '따뜻한 시나몬과 포근한 아이리스 파우더가 어우러져 겨울 니트에 어울리는 향.',
     color: Color(0xFFD8B094),
     shape: BottleShape.round,
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b12_byredo_blanche',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -204,7 +204,7 @@ const catalogExpandTop = <Perfume>[
     description: '고소한 그린 헤이즐넛과 그을린 오크 우드가 어우러진 가을 숲길 느낌의 우디 코롱.',
     color: Color(0xFFB59B76),
     shape: BottleShape.tall,
-    bottleKey: 'jm_blackberry_bay',
+    bottleKey: 'b15_jm_lemon',
   ),
   Perfume(
     id: 'jm_earl_grey_cucumber',
@@ -221,7 +221,7 @@ const catalogExpandTop = <Perfume>[
     description: '향긋한 베르가못 얼그레이 티에 시원한 오이가 더해진 산뜻한 애프터눈 티 향.',
     color: Color(0xFFE7DFBA),
     shape: BottleShape.tall,
-    bottleKey: 'jm_peony_blush',
+    bottleKey: 'b15_jm_clear',
   ),
   Perfume(
     id: 'jm_velvet_rose_oud',
@@ -238,7 +238,7 @@ const catalogExpandTop = <Perfume>[
     description: '짙은 다마스크 장미를 스모키한 우드와 달콤한 프랄린으로 감싼 인텐스 베스트셀러.',
     color: Color(0xFF7B3146),
     shape: BottleShape.tall,
-    bottleKey: 'b1_jm_intense',
+    bottleKey: 'b15_jm_black',
   ),
   Perfume(
     id: 'jm_mimosa_cardamom',
@@ -255,7 +255,7 @@ const catalogExpandTop = <Perfume>[
     description: '포근한 황금빛 미모사 꽃가루와 크리미한 통카빈이 부드럽게 퍼지는 보헤미안 향.',
     color: Color(0xFFF0D27B),
     shape: BottleShape.tall,
-    bottleKey: 'jm_peony_blush',
+    bottleKey: 'b15_jm_clear',
   ),
   Perfume(
     id: 'jm_orange_blossom',
@@ -272,7 +272,7 @@ const catalogExpandTop = <Perfume>[
     description: '햇살 가득한 정원에서 막 피어난 순수하고 맑은 오렌지 꽃향기.',
     color: Color(0xFFFBE5B8),
     shape: BottleShape.tall,
-    bottleKey: 'jm_blackberry_bay',
+    bottleKey: 'b15_jm_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -293,7 +293,7 @@ const catalogExpandTop = <Perfume>[
     description: '드라이하고 스모키한 베티버와 인센스가 깊이감 있게 내려앉는 우디 명작.',
     color: Color(0xFF8C7A63),
     shape: BottleShape.classic,
-    bottleKey: 'lelabo_the_noir29',
+    bottleKey: 'b15_lelabo_pale',
   ),
   Perfume(
     id: 'lelabo_neroli36',
@@ -310,7 +310,7 @@ const catalogExpandTop = <Perfume>[
     description: '햇볕에 말린 하얀 꽃과 따뜻한 머스크가 살결처럼 부드럽게 스며드는 네롤리.',
     color: Color(0xFFF3E4C6),
     shape: BottleShape.classic,
-    bottleKey: 'b1_lelabo_clear',
+    bottleKey: 'b15_lelabo_pale',
   ),
   Perfume(
     id: 'lelabo_baie19',
@@ -327,7 +327,7 @@ const catalogExpandTop = <Perfume>[
     description: '긴 가뭄 끝에 내린 소나기 직후 대지에서 올라오는 촉촉한 흙내음(페트리코).',
     color: Color(0xFF9BAFA8),
     shape: BottleShape.classic,
-    bottleKey: 'lelabo_another13',
+    bottleKey: 'b15_lelabo_clear',
   ),
   Perfume(
     id: 'lelabo_fleur_doranger27',
@@ -344,7 +344,7 @@ const catalogExpandTop = <Perfume>[
     description: '상큼한 시트러스 껍질과 풍성한 오렌지 꽃잎이 화사하게 피어오르는 봄 향수.',
     color: Color(0xFFF4D9A0),
     shape: BottleShape.classic,
-    bottleKey: 'b1_lelabo_clear',
+    bottleKey: 'b15_lelabo_pale',
   ),
   Perfume(
     id: 'lelabo_cedrat37',
@@ -361,7 +361,7 @@ const catalogExpandTop = <Perfume>[
     description: '베를린 시티 익스클루시브의 대표작. 청량한 세드라와 알싸한 생강, 머스크의 여운.',
     color: Color(0xFFE7E2B6),
     shape: BottleShape.classic,
-    bottleKey: 'lelabo_another13',
+    bottleKey: 'b15_lelabo_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -471,7 +471,7 @@ const catalogExpandTop = <Perfume>[
     description: '엑스트레보다 가볍고 투명하게 공기 중에 떠도는 전설적인 솜사탕 앰버 우디 오리지널.',
     color: Color(0xFFD88868),
     shape: BottleShape.square,
-    bottleKey: 'b1_mfk_amber',
+    bottleKey: 'b15_mfk_rouge',
   ),
   Perfume(
     id: 'mfk_amyris_femme',
@@ -505,7 +505,7 @@ const catalogExpandTop = <Perfume>[
     description: '산뜻한 만다린과 따뜻한 통카빈이 깔끔하고 부드러운 남성의 매력을 전하는 향.',
     color: Color(0xFFC4B6A4),
     shape: BottleShape.square,
-    bottleKey: 'b1_mfk_clear',
+    bottleKey: 'b15_mfk_silver_pale',
   ),
   Perfume(
     id: 'mfk_aqua_vitae',
@@ -522,7 +522,7 @@ const catalogExpandTop = <Perfume>[
     description: '햇볕에 데워진 피부 위 시트러스와 통카빈이 관능적으로 빛나는 여름 아쿠아 라인.',
     color: Color(0xFFF2E2A8),
     shape: BottleShape.square,
-    bottleKey: 'mfk_aqua_universalis',
+    bottleKey: 'b1_mfk_clear',
   ),
   Perfume(
     id: 'mfk_apom',
@@ -594,7 +594,7 @@ const catalogExpandTop = <Perfume>[
     description: '톡 쏘는 모렐로 체리와 생강, 화사한 자스민이 발랄하게 반짝이는 스파클링 체리.',
     color: Color(0xFFD93B52),
     shape: BottleShape.square,
-    bottleKey: 'b2_tf_rose',
+    bottleKey: 'b15_tf_electric',
   ),
   Perfume(
     id: 'tf_vanilla_sex',
@@ -611,7 +611,7 @@ const catalogExpandTop = <Perfume>[
     description: '고소한 비터 아몬드와 크리미한 바닐라 팅크처가 농밀하게 감싸는 관능적 구르망.',
     color: Color(0xFFF3E2C1),
     shape: BottleShape.square,
-    bottleKey: 'b2_tf_ivory',
+    bottleKey: 'b15_tf_vanilla',
   ),
   Perfume(
     id: 'tf_cafe_rose',
@@ -628,7 +628,7 @@ const catalogExpandTop = <Perfume>[
     description: '짙은 장미 꽃잎에 갓 내린 다크 에스프레소 한 방울을 떨어뜨린 고혹적인 향.',
     color: Color(0xFFB56978),
     shape: BottleShape.classic,
-    bottleKey: 'b2_tf_rose',
+    bottleKey: 'b15_tf_cafe_rose',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -738,7 +738,7 @@ const catalogExpandTop = <Perfume>[
     description: '시칠리아 레몬 나무 그늘 아래서 마시는 상큼한 라임 그린티 같은 여름 베스트셀러.',
     color: Color(0xFFE7EEB3),
     shape: BottleShape.classic,
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_lemon',
   ),
   Perfume(
     id: 'mm_sailing_day',
@@ -755,7 +755,7 @@ const catalogExpandTop = <Perfume>[
     description: '푸른 지중해 바다로 요트를 띄운 듯 청량하고 시원한 바닷바람 아쿠아틱 향.',
     color: Color(0xFFA2D2E8),
     shape: BottleShape.classic,
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_sailing',
   ),
   Perfume(
     id: 'mm_afternoon_delight',
@@ -772,7 +772,7 @@ const catalogExpandTop = <Perfume>[
     description: '파리 카페에서 갓 구운 따뜻한 바닐라 마들렌의 달콤포근한 오후를 담은 신작.',
     color: Color(0xFFE6C596),
     shape: BottleShape.classic,
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_mauve',
   ),
   Perfume(
     id: 'mm_from_the_garden',
@@ -789,7 +789,7 @@ const catalogExpandTop = <Perfume>[
     description: '햇살 받은 텃밭에서 막 딴 토마토 잎과 상큼한 그린 만다린이 싱그럽게 퍼지는 향.',
     color: Color(0xFF9AC274),
     shape: BottleShape.classic,
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_garden',
   ),
   Perfume(
     id: 'mm_whispers_library',
@@ -806,7 +806,7 @@ const catalogExpandTop = <Perfume>[
     description: '오래된 옥스퍼드 도서관의 고목 책장과 종이 향, 은은한 바닐라가 어우러진 명작.',
     color: Color(0xFFC9A67B),
     shape: BottleShape.classic,
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_nude',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -828,7 +828,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF3B89C),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_chance_tendre',
+    bottleKey: 'b15_chance_coral',
   ),
   Perfume(
     id: 'chanel_sycomore',
@@ -940,7 +940,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFE7DFD0),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b15_prive_clear',
   ),
   Perfume(
     id: 'dior_ambre_nuit',
@@ -958,7 +958,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFD6A570),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b15_prive_amber',
   ),
   Perfume(
     id: 'dior_jasmin_des_anges',
@@ -976,7 +976,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF6D9A6),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b15_prive_honey',
   ),
   Perfume(
     id: 'dior_jador_lor',
@@ -1016,7 +1016,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFF7CB4A6),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b15_jardin_med',
   ),
   Perfume(
     id: 'hermes_eau_rhubarbe',

@@ -208,7 +208,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF3BCC8),
     shape: BottleShape.classic,
     signature: ['장미', '작약', '바닐라'],
-    bottleKey: 'pdm_delina',
+    bottleKey: 'b15_pdm_delina',
   ),
   Perfume(
     id: 'pdm_delina_exclusif',
@@ -226,7 +226,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEBA0B6),
     shape: BottleShape.classic,
     signature: ['장미', '바닐라', '인센스'],
-    bottleKey: 'pdm_delina',
+    bottleKey: 'b15_pdm_exclusif',
   ),
   Perfume(
     id: 'pdm_delina_la_rosee',
@@ -244,7 +244,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF5D0DC),
     shape: BottleShape.classic,
     signature: ['서양배', '장미', '화이트 머스크'],
-    bottleKey: 'pdm_delina',
+    bottleKey: 'b15_pdm_rosee',
   ),
   Perfume(
     id: 'pdm_valaya',
@@ -262,7 +262,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF2F0EC),
     shape: BottleShape.classic,
     signature: ['복숭아', '오렌지 블로썸', '화이트 머스크'],
-    bottleKey: 'b2_pdm_white',
+    bottleKey: 'b15_pdm_white',
   ),
   Perfume(
     id: 'pdm_layton',
@@ -316,7 +316,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFDF5E94),
     shape: BottleShape.classic,
     signature: ['오렌지 블로썸', '블랙커런트', '머스크'],
-    bottleKey: 'pdm_delina',
+    bottleKey: 'b15_pdm_oriana',
   ),
   Perfume(
     id: 'pdm_herod',
@@ -352,7 +352,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC8CDD4),
     shape: BottleShape.classic,
     signature: ['아몬드', '바닐라', '라벤더'],
-    bottleKey: 'b2_pdm_white',
+    bottleKey: 'b15_pdm_white',
   ),
   Perfume(
     id: 'pdm_sedley',
@@ -428,7 +428,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEAE3D8),
     shape: BottleShape.square,
     signature: ['스웨이드', '머스크', '장미'],
-    bottleKey: 'b2_tf_ivory',
+    bottleKey: 'b2_tf_black',
   ),
   Perfume(
     id: 'tf_soleil_blanc',
@@ -536,7 +536,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFD8A0A6),
     shape: BottleShape.square,
     signature: ['장미', '패출리', '통카빈'],
-    bottleKey: 'b2_tf_rose',
+    bottleKey: 'b15_tf_rose_prick',
   ),
   Perfume(
     id: 'tf_black_orchid',
@@ -760,7 +760,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE8E2DC),
     shape: BottleShape.round,
     signature: ['화이트 머스크', '은방울꽃', '아이리스'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_sunday',
   ),
   Perfume(
     id: 'mm_by_the_fireplace',
@@ -814,7 +814,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFDFEAEE),
     shape: BottleShape.round,
     signature: ['라벤더', '화이트 머스크', '장미'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_bubble',
   ),
   Perfume(
     id: 'mm_beach_walk',
@@ -832,7 +832,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0D498),
     shape: BottleShape.round,
     signature: ['베르가못', '레몬', '머스크'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_beach',
   ),
   Perfume(
     id: 'mm_springtime_park',
@@ -886,7 +886,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFBFA698),
     shape: BottleShape.round,
     signature: ['라벤더', '바닐라', '통카빈'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_coffee',
   ),
   Perfume(
     id: 'mm_matcha_meditation',
@@ -904,7 +904,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFAEC794),
     shape: BottleShape.round,
     signature: ['베르가못', '자스민', '오렌지 블로썸'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_matcha',
   ),
   Perfume(
     id: 'mm_when_the_rain_stops',
@@ -922,7 +922,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9AC5D8),
     shape: BottleShape.round,
     signature: ['베르가못', '장미', '패출리'],
-    bottleKey: 'b2_mm_rose',
+    bottleKey: 'b15_mm_rain',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

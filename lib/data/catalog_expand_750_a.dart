@@ -207,7 +207,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6B3278),
     shape: BottleShape.tall,
     signature: ['커피', '장미', '바닐라'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_plum',
   ),
   Perfume(
     id: 'montale_arabians_tonka',
@@ -225,7 +225,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF5A2A48),
     shape: BottleShape.tall,
     signature: ['통카빈', '오드', '사프란'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_black',
   ),
   Perfume(
     id: 'montale_chocolate_greedy',
@@ -243,7 +243,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6E4735),
     shape: BottleShape.tall,
     signature: ['코코아', '바닐라', '통카빈'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_silver',
   ),
   Perfume(
     id: 'montale_roses_musk',
@@ -261,7 +261,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD16D93),
     shape: BottleShape.tall,
     signature: ['장미', '머스크', '자스민'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_magenta',
   ),
   Perfume(
     id: 'montale_starry_nights',
@@ -279,7 +279,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF494D7A),
     shape: BottleShape.tall,
     signature: ['장미', '패출리', '화이트 머스크'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_night',
   ),
   Perfume(
     id: 'montale_sweet_vanilla',
@@ -297,7 +297,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE5C487),
     shape: BottleShape.tall,
     signature: ['바닐라', '살구', '화이트 머스크'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_gold',
   ),
   Perfume(
     id: 'montale_sensual_instinct',
@@ -315,7 +315,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7D3C5C),
     shape: BottleShape.tall,
     signature: ['커피', '프랄린', '앰버'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_instinct',
   ),
   Perfume(
     id: 'montale_honey_aoud',
@@ -333,7 +333,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC98B3A),
     shape: BottleShape.tall,
     signature: ['꿀', '오드', '시나몬'],
-    bottleKey: 'b10_montale_cafe',
+    bottleKey: 'b15_montale_copper',
   ),
 
   // ── 3. 로자 퍼퓸 (Roja Parfums) — 8종 ──
@@ -1261,7 +1261,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF476B94),
     shape: BottleShape.classic,
     signature: ['카다멈', '시나몬', '아몬드'],
-    bottleKey: 'b7_xerjoff_teal',
+    bottleKey: 'b15_xer_starlight',
   ),
   Perfume(
     id: 'bdk_velvet_tonka',

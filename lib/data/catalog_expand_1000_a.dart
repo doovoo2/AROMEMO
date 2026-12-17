@@ -130,7 +130,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF3A3533),
     shape: BottleShape.square,
     signature: ['인센스', '오드', '커피'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_afgano',
   ),
   Perfume(
     id: 'nasomatto_pardon',
@@ -148,7 +148,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF6B4837),
     shape: BottleShape.square,
     signature: ['다크 초콜릿', '오드', '샌달우드'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_pardon',
   ),
   Perfume(
     id: 'nasomatto_baraonda',
@@ -166,7 +166,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFC88A3C),
     shape: BottleShape.square,
     signature: ['위스키', '장미', '우디 노트'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_baraonda',
   ),
   Perfume(
     id: 'nasomatto_duro',
@@ -184,7 +184,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF5B4333),
     shape: BottleShape.square,
     signature: ['레더', '우디 노트', '스파이스'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_duro',
   ),
   Perfume(
     id: 'nasomatto_silver_musk',
@@ -202,7 +202,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFD5DCE4),
     shape: BottleShape.square,
     signature: ['화이트 머스크', '머스크', '앰버'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_silver',
   ),
   Perfume(
     id: 'nasomatto_narcotic_v',
@@ -220,7 +220,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFE6C8D2),
     shape: BottleShape.square,
     signature: ['튜베로즈', '자스민', '백합'],
-    bottleKey: 'b13_nasomatto_wood',
+    bottleKey: 'b15_naso_narcotic',
   ),
   // ── 에센셜 퍼퓸 (Essential Parfums) ──
   Perfume(
@@ -1562,7 +1562,7 @@ const catalogExpand1000A = <Perfume>[
     description: '지중해 요트 클럽의 호화로움을 짭조름한 바다 공기와 따뜻한 시더우드·앰버로 담아낸 향.',
     color: Color(0xFF2B5B84),
     signature: ['씨 노트', '시더우드', '앰버'],
-    bottleKey: 'b7_xerjoff_teal',
+    bottleKey: 'b15_xer_knots',
   ),
   Perfume(
     id: 'xerjoff_tony_iommi',
@@ -1579,7 +1579,7 @@ const catalogExpand1000A = <Perfume>[
     description: '블랙 사바스의 전설 토니 아이오미와 협업한 럼·패션프루트·카라멜·패출리의 강렬한 록 스피릿.',
     color: Color(0xFF5A3B31),
     signature: ['럼', '패션프루트', '카라멜'],
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_iommi',
   ),
   Perfume(
     id: 'xerjoff_italica',
@@ -1613,7 +1613,7 @@ const catalogExpand1000A = <Perfume>[
     description: '싱그러운 파인애플·히아신스 위로 우아한 아이리스와 머스크가 고급스럽게 퍼지는 베스트셀러.',
     color: Color(0xFF6B4C8C),
     signature: ['파인애플', '아이리스', '머스크'],
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_violet',
   ),
   Perfume(
     id: 'xerjoff_uden',
@@ -1630,7 +1630,7 @@ const catalogExpand1000A = <Perfume>[
     description: '시원한 레몬·자몽 시트러스가 따뜻한 럼·바닐라·커피 잔향으로 이어지는 럭셔리 시트러스.',
     color: Color(0xFFE6D48A),
     signature: ['레몬', '럼', '바닐라'],
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_uden',
   ),
   Perfume(
     id: 'xerjoff_la_capitale',
@@ -1790,7 +1790,7 @@ const catalogExpand1000A = <Perfume>[
     description: '청량한 시트러스와 페퍼·오렌지 블로썸이 깨끗한 머스크로 정돈되는 사계절 럭셔리 프레시.',
     color: Color(0xFFEAE8E4),
     signature: ['시트러스', '페퍼', '머스크'],
-    bottleKey: 'b2_pdm_white',
+    bottleKey: 'b15_pdm_white',
   ),
   Perfume(
     id: 'pdm_kalan',
@@ -1824,7 +1824,7 @@ const catalogExpand1000A = <Perfume>[
     description: '시원한 민트·라벤더와 부드러운 통카빈·샌달우드가 우아한 신사의 품격을 완성하는 푸제르.',
     color: Color(0xFFD4BA72),
     signature: ['라벤더', '민트', '통카빈'],
-    bottleKey: 'b2_pdm_white',
+    bottleKey: 'b15_pdm_white',
   ),
   // ── 이니시오 (Initio Parfums Privés) ──
   Perfume(
@@ -1915,7 +1915,7 @@ const catalogExpand1000A = <Perfume>[
     description: '잘 익은 무화과와 레드 애플·블랙커런트의 생생한 과즙이 폭발하는 바이레도의 개성파 프루티.',
     color: Color(0xFFC86452),
     signature: ['무화과', '레드 애플', '블랙커런트'],
-    bottleKey: 'b1_byredo_rose',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_oud_immortel',
@@ -1932,7 +1932,7 @@ const catalogExpand1000A = <Perfume>[
     description: '상큼한 리몬첼로와 인센스가 스모키한 오드·파피루스·토바코 잎으로 깊어지는 모던 오드.',
     color: Color(0xFF5A483A),
     signature: ['오드', '인센스', '파피루스'],
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_black_saffron',
@@ -1949,7 +1949,7 @@ const catalogExpand1000A = <Perfume>[
     description: '스파이시한 사프란과 상큼한 라즈베리·부드러운 블랙 레더가 세련된 조화를 이루는 바이레도 인기작.',
     color: Color(0xFF8C3A42),
     signature: ['사프란', '레더', '라즈베리'],
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_eleventh_hour',
@@ -1966,7 +1966,7 @@ const catalogExpand1000A = <Perfume>[
     description: '네팔 고산의 페퍼와 달콤한 자두·럼·캐시메란이 세상의 마지막 순간을 따뜻하게 감싸는 향.',
     color: Color(0xFFB87852),
     signature: ['자두', '럼', '캐시메란'],
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b12_byredo_blanche',
   ),
   Perfume(
     id: 'byredo_sellier',
@@ -1983,7 +1983,7 @@ const catalogExpand1000A = <Perfume>[
     description: '마구 장인의 빈티지 안장 가죽과 스모키한 자작나무·블랙 티가 묵직하게 깔리는 엑스트레.',
     color: Color(0xFF4D382B),
     signature: ['레더', '자작나무', '블랙 티'],
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b15_byredo_sellier',
   ),
   // ── 딥티크 (Diptyque) ──
   Perfume(
@@ -2087,7 +2087,7 @@ const catalogExpand1000A = <Perfume>[
     description: '전통적인 자스민에 비터 오렌지·네롤리와 부드러운 머스크·바닐라를 더해 산뜻하게 재해석한 향.',
     color: Color(0xFFF0E4C8),
     signature: ['자스민', '네롤리', '머스크'],
-    bottleKey: 'b1_lelabo_clear',
+    bottleKey: 'b15_lelabo_clear',
   ),
   Perfume(
     id: 'lelabo_ambrette_9',
@@ -2104,7 +2104,7 @@ const catalogExpand1000A = <Perfume>[
     description: '자연 유래 암브레트 시드와 풋풋한 배·사과가 아기 살결처럼 부드럽고 순수하게 퍼지는 향.',
     color: Color(0xFFEAE6DF),
     signature: ['암브레트', '배', '머스크'],
-    bottleKey: 'b1_lelabo_clear',
+    bottleKey: 'b15_lelabo_clear',
   ),
   Perfume(
     id: 'lelabo_labdanum_18',
@@ -2121,7 +2121,7 @@ const catalogExpand1000A = <Perfume>[
     description: '따뜻한 라브다넘 레진과 포근한 바닐라·파우더리 머스크가 관능적인 온기를 전하는 오리엔탈.',
     color: Color(0xFFC8A072),
     signature: ['라브다넘', '바닐라', '머스크'],
-    bottleKey: 'b1_lelabo_clear',
+    bottleKey: 'b15_lelabo_pale',
   ),
   // ── 킬리안 (Kilian Paris) ──
   Perfume(

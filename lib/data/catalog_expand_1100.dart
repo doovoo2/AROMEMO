@@ -41,7 +41,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자몽', '생강', '암브록산'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_lv_sea',
+    bottleKey: 'b15_lv_amber',
   ),
   Perfume(
     id: 'lv_ombre_nomade',

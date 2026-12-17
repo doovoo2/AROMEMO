@@ -505,7 +505,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['프리지아', '머스크', '캐시메란'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b15_narciso_cristal',
   ),
   // ── 샤넬 (Chanel) ──
   Perfume(
@@ -640,7 +640,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '엘레미', '올리바넘'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_dior_homme_intense',
+    bottleKey: 'b15_homme_pale',
   ),
   Perfume(
     id: 'dior_homme_parfum',
@@ -659,7 +659,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '레더', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_dior_homme_intense',
+    bottleKey: 'b15_homme_deep',
   ),
   Perfume(
     id: 'dior_poison_girl',
@@ -902,7 +902,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['미르', '앰버', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b15_opium_classic',
   ),
   Perfume(
     id: 'ysl_cinema',
@@ -1104,7 +1104,7 @@ const catalogExpand1000B = <Perfume>[
     description: '지중해 해안의 소나무·사이프러스 숲과 짭조름한 바닷바람·레몬이 시원하게 펼쳐지는 향.',
     color: Color(0xFF4C889C),
     signature: ['사이프러스', '레몬', '바다 소금'],
-    bottleKey: 'b2_tf_blue',
+    bottleKey: 'b15_tf_costa',
   ),
   Perfume(
     id: 'tf_metallique',
@@ -1140,7 +1140,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF42362E),
     shape: BottleShape.square,
     signature: ['팔로 산토', '인센스', '레더'],
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b15_tf_ebene',
   ),
   // ── 조르지오 아르마니 (Giorgio Armani) ──
   Perfume(
@@ -1458,7 +1458,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF2D2C34),
     signature: ['아이리스', '바닐라', '레더'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_silver',
   ),
   Perfume(
     id: 'valentino_voce_viva',
@@ -1495,7 +1495,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0887E),
     signature: ['키위', '오렌지', '자스민'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_coral',
   ),
   Perfume(
     id: 'valentino_donna_bir_yellow',
@@ -1513,7 +1513,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFF0DC78),
     signature: ['레몬', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_yellow',
   ),
   Perfume(
     id: 'valentino_uomo_bir_yellow',
@@ -1531,7 +1531,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFE8CA58),
     signature: ['파인애플', '바닐라', '진저'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_yellow',
   ),
   // ── 불가리 (Bvlgari) ──
   Perfume(

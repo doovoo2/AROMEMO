@@ -18,7 +18,10 @@ void main() {
       expect(p.matches('${p.nameKo} ${p.brandKo}'), isTrue, reason: p.id);
     }
     expect(find('루이비통'), find('루이 비통'));
-    expect(find('루이비통'), hasLength(3));
+    expect(find('루이비통').toSet(), {
+      for (final p in sampleCatalog)
+        if (p.brand == 'Louis Vuitton') p.id,
+    });
     expect(find('미우미우'), hasLength(3));
     expect(find('미 우미우'), hasLength(3));
   });

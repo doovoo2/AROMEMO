@@ -166,7 +166,7 @@ const catalogExpandNew = <Perfume>[
     description: '시칠리아의 황금빛 꿀과 라벤더, 부드러운 타바코 잎이 어우러진 제르조프 부동의 1위.',
     color: Color(0xFFE0B45A),
     shape: BottleShape.classic,
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_white',
   ),
   Perfume(
     id: 'xerjoff_erba_pura',
@@ -200,7 +200,7 @@ const catalogExpandNew = <Perfume>[
     description: '얼음 잔 속 레몬 민트 모히토처럼 짜릿하고 세련된 최상급 여름 프레시 니치.',
     color: Color(0xFF7BC8A4),
     shape: BottleShape.classic,
-    bottleKey: 'b7_xerjoff_teal',
+    bottleKey: 'b15_xer_torino',
   ),
   Perfume(
     id: 'xerjoff_lira',
@@ -234,7 +234,7 @@ const catalogExpandNew = <Perfume>[
     description: '크리미한 로즈우드·라벤더와 귀한 라오스 우드가 웅장하게 펼쳐지는 하이엔드 오리엔탈.',
     color: Color(0xFF9E6B42),
     shape: BottleShape.classic,
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_alexandria',
   ),
   Perfume(
     id: 'xerjoff_dama_bianca',
@@ -268,7 +268,7 @@ const catalogExpandNew = <Perfume>[
     description: '이탈리아 과수원의 찬란한 햇살과 상쾌한 시트러스·민트가 기분을 단숨에 밝혀주는 향.',
     color: Color(0xFFE7DA84),
     shape: BottleShape.classic,
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_white',
   ),
   Perfume(
     id: 'xerjoff_nio',
@@ -285,7 +285,7 @@ const catalogExpandNew = <Perfume>[
     description: '생 베르가못 껍질을 막 벗긴 듯 선명한 그린 시트러스와 고급 우디의 완벽한 조화.',
     color: Color(0xFF9AC078),
     shape: BottleShape.classic,
-    bottleKey: 'b7_xerjoff_gold',
+    bottleKey: 'b15_xer_nio',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -968,7 +968,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF9C2C4E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_intense',
   ),
   Perfume(
     id: 'valentino_donna_green',
@@ -986,7 +986,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF68A86E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_green',
   ),
   Perfume(
     id: 'valentino_uomo_bir',
@@ -1004,7 +1004,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF3E3A42),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_black',
   ),
   Perfume(
     id: 'valentino_uomo_bir_intense',
@@ -1022,7 +1022,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF42222C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_red',
   ),
   Perfume(
     id: 'valentino_uomo_coral',
@@ -1040,7 +1040,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFD9584C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_uomo',
+    bottleKey: 'b15_uomo_coral',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1246,7 +1246,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE8C8BE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_narciso_pink',
+    bottleKey: 'b15_narciso_poudree',
   ),
   Perfume(
     id: 'narciso_bleu_noir',
