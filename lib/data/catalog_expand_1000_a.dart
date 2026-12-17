@@ -238,7 +238,7 @@ const catalogExpand1000A = <Perfume>[
     description: '쿠엔틴 비쉬가 조향한 타이 바질·페퍼·아키갈라우드의 모던하고 청량한 우디 베스트셀러.',
     color: Color(0xFF8C9B84),
     signature: ['바질', '베티버', '시더우드'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   Perfume(
     id: 'essential_fig_infusion',
@@ -255,7 +255,7 @@ const catalogExpand1000A = <Perfume>[
     description: '햇살을 머금은 달콤한 무화과와 홍차·크리미한 샌달우드가 편안하게 어우러지는 데일리 향.',
     color: Color(0xFFA89C7E),
     signature: ['무화과', '블랙 티', '샌달우드'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   Perfume(
     id: 'essential_nice_bergamote',
@@ -272,7 +272,7 @@ const catalogExpand1000A = <Perfume>[
     description: '남프랑스 니스의 햇살처럼 싱그러운 칼라브리아 베르가못과 자스민·시더우드의 맑은 시트러스.',
     color: Color(0xFFE3CE76),
     signature: ['베르가못', '자스민', '시더우드'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   Perfume(
     id: 'essential_divine_vanille',
@@ -289,7 +289,7 @@ const catalogExpand1000A = <Perfume>[
     description: '마다가스카르 바닐라에 스모키한 인센스와 시나몬·벤조인을 더해 깊이감을 살린 포근한 바닐라.',
     color: Color(0xFFC99B63),
     signature: ['바닐라', '시나몬', '벤조인'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   Perfume(
     id: 'essential_orange_x_santal',
@@ -306,7 +306,7 @@ const catalogExpand1000A = <Perfume>[
     description: '쌉싸름한 비터 오렌지 껍질과 호주산 크리미 샌달우드가 세련된 대비를 이루는 시트러스 우디.',
     color: Color(0xFFE09A58),
     signature: ['비터 오렌지', '샌달우드', '바질'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   Perfume(
     id: 'essential_rose_magnetic',
@@ -323,7 +323,7 @@ const catalogExpand1000A = <Perfume>[
     description: '상큼한 자몽·리치와 생기 넘치는 터키쉬 로즈가 부드러운 바닐라 머스크로 마무리되는 로즈.',
     color: Color(0xFFE09BAE),
     signature: ['장미', '리치', '자몽'],
-    bottleKey: 'b13_essential_clear',
+    bottleKey: 'b16_essential',
   ),
   // ── 마티에르 프리미에르 (Matiere Premiere) ──
   Perfume(
@@ -1476,7 +1476,7 @@ const catalogExpand1000A = <Perfume>[
     description: '인터루드 맨의 강렬한 스모키 인센스에 고급스러운 블랙 오리스 버터를 더해 한층 부드럽고 매혹적인 걸작.',
     color: Color(0xFF2D3A59),
     signature: ['오리스', '올리바넘', '레더'],
-    bottleKey: 'b6_amouage_blue',
+    bottleKey: 'b16_amouage_m_iris',
   ),
   Perfume(
     id: 'amouage_beach_hut_man',
@@ -1493,7 +1493,7 @@ const catalogExpand1000A = <Perfume>[
     description: '시원한 민트와 야생 아이비·갈바넘이 짙은 그린 숲과 해변 오두막의 청량함을 담아낸 명작.',
     color: Color(0xFF5D8A6B),
     signature: ['민트', '갈바넘', '베티버'],
-    bottleKey: 'b6_amouage_white',
+    bottleKey: 'b16_amouage_m_yellow',
   ),
   Perfume(
     id: 'amouage_memoir_man',
@@ -1510,7 +1510,7 @@ const catalogExpand1000A = <Perfume>[
     description: '차가운 압생트·민트와 짙은 인센스·토바코·가죽이 어두운 서사시를 써 내려가는 걸작.',
     color: Color(0xFF3A3538),
     signature: ['인센스', '압생트', '토바코'],
-    bottleKey: 'b6_amouage_blue',
+    bottleKey: 'b16_amouage_m_brown',
   ),
   Perfume(
     id: 'amouage_dia_woman',
@@ -1527,7 +1527,7 @@ const catalogExpand1000A = <Perfume>[
     description: '장클로드 엘레나가 조향한 우아하고 눈부신 알데하이드·피오니·화이트 머스크의 고전미.',
     color: Color(0xFFEADAB8),
     signature: ['알데하이드', '피오니', '화이트 머스크'],
-    bottleKey: 'b6_amouage_white',
+    bottleKey: 'b16_amouage_w_amber',
   ),
   Perfume(
     id: 'amouage_epic_man',
@@ -1544,7 +1544,7 @@ const catalogExpand1000A = <Perfume>[
     description: '실크로드의 대서사시를 핑크 페퍼·사프란·올리바넘·오드로 장대하게 그려낸 오리엔탈 우디.',
     color: Color(0xFF3E5948),
     signature: ['올리바넘', '오드', '핑크 페퍼'],
-    bottleKey: 'b6_amouage_crimson',
+    bottleKey: 'b16_amouage_m_green',
   ),
   // ── 제르조프 (Xerjoff) ──
   Perfume(
@@ -1666,7 +1666,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF6B7B4A),
     shape: BottleShape.square,
     signature: ['베티버', '베르가못', '레더'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane',
   ),
   Perfume(
     id: 'nishane_karagoz',
@@ -1684,7 +1684,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF6D4C7D),
     shape: BottleShape.square,
     signature: ['포도', '파인애플', '베티버'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_black',
   ),
   Perfume(
     id: 'nishane_zenne',
@@ -1702,7 +1702,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFD67892),
     shape: BottleShape.square,
     signature: ['루바브', '블랙커런트', '바닐라'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_solid',
   ),
   Perfume(
     id: 'nishane_papilefiko',
@@ -1720,7 +1720,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF567363),
     shape: BottleShape.square,
     signature: ['카다멈', '라벤더', '전나무'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_pastel',
   ),
   Perfume(
     id: 'nishane_nefs',
@@ -1738,7 +1738,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFC8963A),
     shape: BottleShape.square,
     signature: ['꿀', '오드', '장미'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_nefs',
   ),
   // ── 퍼퓸 드 말리 (Parfums de Marly) ──
   Perfume(
@@ -1756,7 +1756,7 @@ const catalogExpand1000A = <Perfume>[
     description: '레이튼의 달콤한 매력을 스모키한 과이악 우드·오드·커피로 한층 짙고 관능적으로 끌어올린 퍼퓸.',
     color: Color(0xFF28344A),
     signature: ['오드', '과이악 우드', '바닐라'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_navy',
   ),
   Perfume(
     id: 'pdm_oajan',
@@ -1773,7 +1773,7 @@ const catalogExpand1000A = <Perfume>[
     description: '따뜻한 시나몬 애플파이처럼 달콤한 꿀·시나몬·벤조인·바닐라가 겨울밤을 녹이는 명작.',
     color: Color(0xFF8C4C2B),
     signature: ['시나몬', '꿀', '바닐라'],
-    bottleKey: 'b2_pdm_brown',
+    bottleKey: 'b16_marly_black',
   ),
   Perfume(
     id: 'pdm_galloway',
@@ -1790,7 +1790,7 @@ const catalogExpand1000A = <Perfume>[
     description: '청량한 시트러스와 페퍼·오렌지 블로썸이 깨끗한 머스크로 정돈되는 사계절 럭셔리 프레시.',
     color: Color(0xFFEAE8E4),
     signature: ['시트러스', '페퍼', '머스크'],
-    bottleKey: 'b15_pdm_white',
+    bottleKey: 'b16_marly_white',
   ),
   Perfume(
     id: 'pdm_kalan',
@@ -1807,7 +1807,7 @@ const catalogExpand1000A = <Perfume>[
     description: '강렬한 블러드 오렌지와 스파이스가 라벤더·이끼·샌달우드로 이어지는 독창적인 레드 보틀 향.',
     color: Color(0xFFB82C34),
     signature: ['블러드 오렌지', '블랙 페퍼', '샌달우드'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_marly_red',
   ),
   Perfume(
     id: 'pdm_darley',
@@ -1824,7 +1824,7 @@ const catalogExpand1000A = <Perfume>[
     description: '시원한 민트·라벤더와 부드러운 통카빈·샌달우드가 우아한 신사의 품격을 완성하는 푸제르.',
     color: Color(0xFFD4BA72),
     signature: ['라벤더', '민트', '통카빈'],
-    bottleKey: 'b15_pdm_white',
+    bottleKey: 'b16_marly_darley',
   ),
   // ── 이니시오 (Initio Parfums Privés) ──
   Perfume(
@@ -2035,7 +2035,7 @@ const catalogExpand1000A = <Perfume>[
     description: '파리 생제르맹 34번가 부티크의 모든 향을 한 병에 응축한 스파이시 우디·그린 레진의 걸작.',
     color: Color(0xFFB88858),
     signature: ['시나몬', '무화과 잎', '샌달우드'],
-    bottleKey: 'b15_diptyque_honey',
+    bottleKey: 'b16_dip_tall',
   ),
   Perfume(
     id: 'diptyque_volutes',
@@ -2140,7 +2140,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF4A3428),
     shape: BottleShape.square,
     signature: ['커피', '카다멈', '시나몬'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_silver',
   ),
   Perfume(
     id: 'kilian_back_to_black',
@@ -2158,7 +2158,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF3E2D29),
     shape: BottleShape.square,
     signature: ['꿀', '토바코', '체리'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_silver',
   ),
   Perfume(
     id: 'kilian_bamboo_harmony',
@@ -2176,7 +2176,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFF9AC2A8),
     shape: BottleShape.square,
     signature: ['화이트 티', '대나무', '베르가못'],
-    bottleKey: 'b2_kilian_blue',
+    bottleKey: 'b16_kilian_blue',
   ),
   Perfume(
     id: 'kilian_flower_immortality',
@@ -2194,7 +2194,7 @@ const catalogExpand1000A = <Perfume>[
     color: Color(0xFFF0C6C8),
     shape: BottleShape.square,
     signature: ['화이트 피치', '아이리스', '장미'],
-    bottleKey: 'b2_kilian_white',
+    bottleKey: 'b16_kilian_blue',
   ),
   // ── BDK 퍼퓸 (BDK Parfums) ──
   Perfume(
@@ -2212,7 +2212,7 @@ const catalogExpand1000A = <Perfume>[
     description: '상큼한 파인애플과 부드러운 화이트 스웨이드·바닐라 머스크가 크림처럼 감싸는 모던 레더.',
     color: Color(0xFFE6D6C2),
     signature: ['화이트 스웨이드', '파인애플', '화이트 머스크'],
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_cream',
   ),
   Perfume(
     id: 'bdk_tabac_rose',
@@ -2229,7 +2229,7 @@ const catalogExpand1000A = <Perfume>[
     description: '벨벳 같은 터키쉬 로즈와 달콤한 자두·다크 초콜릿·토바코가 관능적으로 어우러진 향.',
     color: Color(0xFF8C3A48),
     signature: ['터키쉬 로즈', '토바코', '자두'],
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_tabac',
   ),
   Perfume(
     id: 'bdk_citrus_riviera',
@@ -2246,7 +2246,7 @@ const catalogExpand1000A = <Perfume>[
     description: '코트다쥐르 해변의 햇살처럼 청량한 레몬·네롤리·무화과와 유칼립투스의 경쾌한 조화.',
     color: Color(0xFF6BA8C4),
     signature: ['레몬', '네롤리', '무화과'],
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_aqua',
   ),
   Perfume(
     id: 'bdk_wood_jasmin',
@@ -2263,6 +2263,6 @@ const catalogExpand1000A = <Perfume>[
     description: '달콤한 자두와 풍성한 자스민·스모키한 인센스·바닐라가 신비로운 밤의 숲을 그려내는 향.',
     color: Color(0xFF8C5A48),
     signature: ['자스민', '인센스', '바닐라'],
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk',
   ),
 ];

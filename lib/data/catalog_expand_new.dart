@@ -26,7 +26,7 @@ const catalogExpandNew = <Perfume>[
     description: '청량한 파인애플과 짙은 오크모스가 압도적인 확산력과 지속력을 보여주는 니샤네 대표작.',
     color: Color(0xFFD8B86A),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_white',
   ),
   Perfume(
     id: 'nishane_ani',
@@ -43,7 +43,7 @@ const catalogExpandNew = <Perfume>[
     description: '알싸한 진저 시트러스로 시작해 크리미하고 황홀한 바닐라로 녹아드는 바닐라 명작.',
     color: Color(0xFFD4A25A),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_ani',
   ),
   Perfume(
     id: 'nishane_wulong_cha',
@@ -60,7 +60,7 @@ const catalogExpandNew = <Perfume>[
     description: '국내 티 향수 팬덤의 성지. 상큼한 시트러스와 고급 우롱차가 끝없이 맑게 이어지는 엑스트레.',
     color: Color(0xFF9AC294),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_wulong',
   ),
   Perfume(
     id: 'nishane_hundred_silent',
@@ -77,7 +77,7 @@ const catalogExpandNew = <Perfume>[
     description: '달콤한 복숭아와 화이트 플로럴, 부드러운 바닐라가 사랑스럽게 감싸는 호불호 없는 인기작.',
     color: Color(0xFFE7C2A8),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_wine',
   ),
   Perfume(
     id: 'nishane_wulong_cha_x',
@@ -94,7 +94,7 @@ const catalogExpandNew = <Perfume>[
     description: '오리지널 우롱차에 우아한 목련 꽃향기를 더해 한결 부드럽고 화사해진 리뉴얼 에디션.',
     color: Color(0xFFAAD2B4),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_gold',
   ),
   Perfume(
     id: 'nishane_fan_your_flames',
@@ -111,7 +111,7 @@ const catalogExpandNew = <Perfume>[
     description: '달콤한 코코넛 럼과 그윽한 타바코가 겨울밤 바의 온기를 전하는 중독적인 부지 향.',
     color: Color(0xFF9C6640),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_navy',
   ),
   Perfume(
     id: 'nishane_ani_x',
@@ -128,7 +128,7 @@ const catalogExpandNew = <Perfume>[
     description: '아니의 진한 바닐라에 레몬 머랭 파이처럼 산뜻한 시트러스 광채를 더한 사계절 버전.',
     color: Color(0xFFE7CA7A),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_gold',
   ),
   Perfume(
     id: 'nishane_ege',
@@ -145,7 +145,7 @@ const catalogExpandNew = <Perfume>[
     description: '에게해의 푸른 파도와 신선한 바질·민트·유자가 어우러진 청량한 여름 리조트 향.',
     color: Color(0xFF5FAAC4),
     shape: BottleShape.square,
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_blue',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -306,7 +306,7 @@ const catalogExpandNew = <Perfume>[
     description: '국내 니치 1티어 인기작. 크리미한 무화과·홍차·샌달우드가 회색빛 파리의 오후를 그립니다.',
     color: Color(0xFFB5AEB8),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_gris',
   ),
   Perfume(
     id: 'bdk_gris_charnel_extrait',
@@ -323,7 +323,7 @@ const catalogExpandNew = <Perfume>[
     description: '그리 샤르넬에 깊은 바닐라와 우디 파출리를 더해 밤의 매혹을 극대화한 엑스트레.',
     color: Color(0xFF6B6572),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_gris_x',
   ),
   Perfume(
     id: 'bdk_rouge_smoking',
@@ -340,7 +340,7 @@ const catalogExpandNew = <Perfume>[
     description: '체리 콜라처럼 매혹적인 다크 체리와 파우더리한 바닐라가 어우러진 파리 이브닝 향.',
     color: Color(0xFFB64054),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_rouge',
   ),
   Perfume(
     id: 'bdk_pas_ce_soir',
@@ -357,7 +357,7 @@ const catalogExpandNew = <Perfume>[
     description: '달콤한 배·모과 과즙과 관능적인 자스민·파출리가 어우러진 세련된 데이트 향수.',
     color: Color(0xFFE6B48C),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_soir',
   ),
   Perfume(
     id: 'bdk_bouquet_hongrie',
@@ -374,7 +374,7 @@ const catalogExpandNew = <Perfume>[
     description: '싱그러운 배와 장미 부케가 투명한 머스크와 어우러져 청순하게 빛나는 데일리 플로럴.',
     color: Color(0xFFF2C8D4),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_pink',
   ),
   Perfume(
     id: 'bdk_sel_dargent',
@@ -391,7 +391,7 @@ const catalogExpandNew = <Perfume>[
     description: '코르시카 바다의 소금기와 햇볕에 데워진 살결 머스크가 투명하게 어우러지는 여름 향.',
     color: Color(0xFFDCE6EC),
     shape: BottleShape.tall,
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_blue',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -624,7 +624,7 @@ const catalogExpandNew = <Perfume>[
     description: '단일 분자 세탈록스로만 이루어져 뿌리는 사람마다 고유한 살냄새로 발향되는 시그니처.',
     color: Color(0xFFF2F0EC),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag_white',
   ),
   Perfume(
     id: 'jhag_musc_invisible',
@@ -641,7 +641,7 @@ const catalogExpandNew = <Perfume>[
     description: '보송보송한 목화솜과 깨끗한 화이트 머스크가 포근한 이불처럼 감싸주는 데일리 향.',
     color: Color(0xFFEDF0F5),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag',
   ),
   Perfume(
     id: 'jhag_pear_inc',
@@ -658,7 +658,7 @@ const catalogExpandNew = <Perfume>[
     description: '한 입 베어 문 아삭한 배 과즙과 깨끗한 샴푸 같은 머스크가 기분 좋게 남는 향.',
     color: Color(0xFFCDE2B2),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag_teal',
   ),
   Perfume(
     id: 'jhag_vanilla_vibes',
@@ -675,7 +675,7 @@ const catalogExpandNew = <Perfume>[
     description: '바닷소금의 짭조름함과 달콤한 바닐라가 만나 여름에도 가볍게 즐기는 솔티 바닐라.',
     color: Color(0xFFE8C8A4),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag_vanilla',
   ),
   Perfume(
     id: 'jhag_superdose',
@@ -692,7 +692,7 @@ const catalogExpandNew = <Perfume>[
     description: '오리지널 낫 어 퍼퓸의 깨끗한 살냄새 우디 머스크를 훨씬 강렬하고 선명하게 증폭한 버전.',
     color: Color(0xFFE5E6E8),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag_clear',
   ),
   Perfume(
     id: 'jhag_juliette',
@@ -709,7 +709,7 @@ const catalogExpandNew = <Perfume>[
     description: '매혹적인 다크 체리와 핑크 페퍼, 부드러운 캐시메란이 당당한 매력을 전하는 신작.',
     color: Color(0xFFB4304A),
     shape: BottleShape.tall,
-    bottleKey: 'b7_jhag_white',
+    bottleKey: 'b16_jhag_wine',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -856,7 +856,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFDCE8EE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_light',
+    bottleKey: 'b16_gio_frost',
   ),
   Perfume(
     id: 'armani_acqua_di_gio_parfum',
@@ -874,7 +874,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2E3A46),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_deep',
+    bottleKey: 'b16_gio_black',
   ),
   Perfume(
     id: 'armani_my_way',
@@ -910,7 +910,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE7B8A8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b16_si',
   ),
   Perfume(
     id: 'armani_stronger_with_you',
@@ -928,7 +928,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFC86C3C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_amber',
+    bottleKey: 'b16_swy',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1116,7 +1116,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF0EFEA),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b16_bvl_eau_white',
   ),
   Perfume(
     id: 'bvlgari_au_the_vert',
@@ -1134,7 +1134,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFB4D6A8),
     shape: BottleShape.tall,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b16_bvl_eau',
   ),
   Perfume(
     id: 'bvlgari_rose_goldea',
@@ -1174,7 +1174,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2B282C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b16_nar_edt',
   ),
   Perfume(
     id: 'narciso_for_her_edp',
@@ -1286,7 +1286,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFF3EFE8),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b16_btso',
   ),
   Perfume(
     id: 'btso_not_vanilla',
@@ -1304,7 +1304,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE6D4B8),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b16_btso',
   ),
   Perfume(
     id: 'btso_hinoki_shower',
@@ -1322,7 +1322,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF7CA482),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b16_btso',
   ),
   Perfume(
     id: 'btso_mud',
@@ -1340,7 +1340,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF8C624A),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b16_btso',
   ),
   Perfume(
     id: 'btso_drunk_saffron',
@@ -1358,7 +1358,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFB43C36),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b8_btso_moonjar',
+    bottleKey: 'b16_btso',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

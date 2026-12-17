@@ -2,6 +2,7 @@ import 'catalog_en_1000.dart';
 import 'catalog_en_1100.dart';
 import 'catalog_en_1120.dart';
 import 'catalog_en_1206.dart';
+import 'catalog_en_1266.dart';
 import 'catalog_en_750.dart';
 
 /// 카탈로그 향수 소개 글의 영어 번역(향수 id → 영어). 없는 향수는 계열·대표 노트로
@@ -387,8 +388,6 @@ const Map<String, String> kDescriptionEn = {
   'tamburins_evening_glow':
       'Roses tinted by the sunset glow and bright raspberry melt into soft musk — a romantic rose.',
   'tamburins_pumkini': 'The sweetness of white pumpkin, the spicy green of perilla leaf and creamy coconut milk in a unique scent.',
-  'tamburins_wood_salt_beach': 'Salty sea salt on an emerald sea breeze with cozy rosewood and cedarwood recalls a summer getaway.',
-  'tamburins_holy_metal': 'The cool metallic air inside a quiet temple with sacred incense and thuja wood — a mysterious woody scent.',
   'tamburins_bottari': 'The damp forest air of mushroom spores bursting, deep moss and ambergris build in layers — a dreamy woody.',
   'tamburins_blue_hinoki': 'Fresh hinoki wood carried across the blue sea and pine oil spread crisply in a modern woody.',
   'nonfiction_santal': 'Soft sandalwood and vetiver with sweet fig and cardamom melting in — a calm, cozy skin woody.',
@@ -535,8 +534,6 @@ const Map<String, String> kDescriptionEn = {
       'Fresh wild herbs covered in morning dew and fluffy white musk blend clearly.',
   'tamburins_white_darjeeling':
       'Elegant white champagne bubbles and soft Darjeeling tea with a creamy musk trail.',
-  'tamburins_haystacks':
-      'Sun-dried haystacks with mellow rum and oak wood fill the air with autumn.',
   'tamburins_late_autumn':
       'A cool late-autumn wind through sugarcane fields, with soft musk lingering.',
   // catalog_expand_new.dart
@@ -664,4 +661,5 @@ const Map<String, String> kDescriptionEn = {
   ...kDescriptionEn1100,
   ...kDescriptionEn1120,
   ...kDescriptionEn1206,
+  ...kDescriptionEn1266,
 };

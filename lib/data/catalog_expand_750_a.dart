@@ -499,7 +499,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFA82C4C),
     shape: BottleShape.classic,
     signature: ['장미', '바닐라', '블랙커런트'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli',
   ),
   Perfume(
     id: 'crivelli_oud_maracuja',
@@ -517,7 +517,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8C4630),
     shape: BottleShape.classic,
     signature: ['오드', '레더', '사프란'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli_navy',
   ),
   Perfume(
     id: 'crivelli_iris_malikhan',
@@ -535,7 +535,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9C7B96),
     shape: BottleShape.classic,
     signature: ['아이리스', '바닐라', '레더'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli_pale',
   ),
   Perfume(
     id: 'crivelli_tubereuse_astrale',
@@ -553,7 +553,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6B3D5A),
     shape: BottleShape.classic,
     signature: ['튜베로즈', '오스만투스', '레더'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli',
   ),
   Perfume(
     id: 'crivelli_bois_datchai',
@@ -571,7 +571,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7B4742),
     shape: BottleShape.classic,
     signature: ['블랙 티', '블랙커런트', '시더우드'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli_pale',
   ),
   Perfume(
     id: 'crivelli_patchouli_magnetik',
@@ -589,7 +589,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF5D6B54),
     shape: BottleShape.classic,
     signature: ['패출리', '복숭아', '샌달우드'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli',
   ),
   Perfume(
     id: 'crivelli_absinthe_boreale',
@@ -607,7 +607,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7CA392),
     shape: BottleShape.classic,
     signature: ['라벤더', '주니퍼베리', '머스크'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli_pale',
   ),
   Perfume(
     id: 'crivelli_osmanthe_kodoshan',
@@ -625,7 +625,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC29B58),
     shape: BottleShape.classic,
     signature: ['오스만투스', '블랙 티', '패출리'],
-    bottleKey: 'b10_crivelli_hibiscus',
+    bottleKey: 'b16_crivelli_yellow',
   ),
 
   // ── 5. 빌헬름 퍼퓨머리 (Vilhelm Parfumerie) — 8종 ──
@@ -937,7 +937,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF4F9E68),
     shape: BottleShape.classic,
     signature: ['그린 애플', '시더우드', '오크모스'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_glass',
   ),
   Perfume(
     id: 'pdm_carlisle',
@@ -955,7 +955,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF3E3538),
     shape: BottleShape.classic,
     signature: ['바닐라', '패출리', '넛맥'],
-    bottleKey: 'b2_pdm_brown',
+    bottleKey: 'b16_marly_black',
   ),
   Perfume(
     id: 'pdm_percival',
@@ -973,7 +973,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF3B5978),
     shape: BottleShape.classic,
     signature: ['라벤더', '베르가못', '암브록산'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_cobalt',
   ),
   Perfume(
     id: 'pdm_haltane',
@@ -991,7 +991,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF2F5E48),
     shape: BottleShape.classic,
     signature: ['오드', '프랄린', '사프란'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_haltane',
   ),
   Perfume(
     id: 'kilian_sacred_wood',
@@ -1009,7 +1009,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC49E72),
     shape: BottleShape.square,
     signature: ['샌달우드', '시더우드', '밀크'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_gold',
   ),
   Perfume(
     id: 'kilian_princess',
@@ -1027,7 +1027,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF3E353C),
     shape: BottleShape.square,
     signature: ['마시멜로', '그린티', '진저'],
-    bottleKey: 'b2_kilian_white',
+    bottleKey: 'b16_kilian_matte',
   ),
   Perfume(
     id: 'kilian_smoking_hot',
@@ -1045,7 +1045,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9C3E32),
     shape: BottleShape.square,
     signature: ['사과', '토바코', '바닐라'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_silver',
   ),
   Perfume(
     id: 'kilian_blue_moon',
@@ -1063,7 +1063,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF3A6FA8),
     shape: BottleShape.square,
     signature: ['레몬', '진저', '암브록산'],
-    bottleKey: 'b2_kilian_blue',
+    bottleKey: 'b16_kilian_blueliquor',
   ),
   Perfume(
     id: 'fm_vetiver_extraordinaire',
@@ -1081,7 +1081,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF6B7852),
     shape: BottleShape.tall,
     signature: ['베티버', '시더우드', '베르가못'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_monsieur',
@@ -1099,7 +1099,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF5A4035),
     shape: BottleShape.tall,
     signature: ['패출리', '럼', '인센스'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_promise',
@@ -1117,7 +1117,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8C3644),
     shape: BottleShape.tall,
     signature: ['장미', '사과', '패출리'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle_orange',
   ),
   Perfume(
     id: 'penhaligons_sartorial',
@@ -1135,7 +1135,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7B8FA3),
     shape: BottleShape.round,
     signature: ['라벤더', '꿀', '오크모스'],
-    bottleKey: 'b1_penhaligons_bow',
+    bottleKey: 'b16_penhal_grey',
   ),
   Perfume(
     id: 'penhaligons_halfeti_leather',
@@ -1153,7 +1153,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF5A3B32),
     shape: BottleShape.round,
     signature: ['레더', '자두', '카다멈'],
-    bottleKey: 'b1_penhaligons_bow',
+    bottleKey: 'b16_penhal_leather',
   ),
   Perfume(
     id: 'penhaligons_solaris',
@@ -1171,7 +1171,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFE6C26E),
     shape: BottleShape.round,
     signature: ['네롤리', '티아레', '바닐라'],
-    bottleKey: 'b1_penhaligons_bow',
+    bottleKey: 'b16_penhal_gold',
   ),
   Perfume(
     id: 'aesop_virere',
@@ -1225,7 +1225,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD1A46B),
     shape: BottleShape.square,
     signature: ['복숭아', '바닐라', '레더'],
-    bottleKey: 'b7_nishane_gold',
+    bottleKey: 'b16_nishane_gold',
   ),
   Perfume(
     id: 'xerjoff_cruz_del_sur_2',
@@ -1279,7 +1279,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFC49E7B),
     shape: BottleShape.square,
     signature: ['아몬드', '통카빈', '오렌지 블라썸'],
-    bottleKey: 'b7_bdk_gris',
+    bottleKey: 'b16_bdk_tonka',
   ),
 
   // ── 8. 카얄리 (Kayali) — 8종 (중동·글로벌 메가히트) ──
@@ -1300,7 +1300,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바닐라', '브라운 슈거', '통카빈'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali',
   ),
   Perfume(
     id: 'kayali_yum_pistachio',
@@ -1319,7 +1319,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['피스타치오', '마시멜로', '헤이즐넛'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_mint',
   ),
   Perfume(
     id: 'kayali_eden_apple',
@@ -1338,7 +1338,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['레드 애플', '블랙커런트', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_red',
   ),
   Perfume(
     id: 'kayali_vanilla_candy',
@@ -1357,7 +1357,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바닐라', '서양배', '카라멜'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_pink',
   ),
   Perfume(
     id: 'kayali_burning_cherry',
@@ -1376,7 +1376,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['체리', '팔로 산토', '프랄린'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_cherry',
   ),
   Perfume(
     id: 'kayali_deja_vu',
@@ -1395,7 +1395,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['가데니아', '튜베로즈', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_peach',
   ),
   Perfume(
     id: 'kayali_musk_12',
@@ -1414,7 +1414,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['머스크', '연꽃', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_beige',
   ),
   Perfume(
     id: 'kayali_utopia_coco',
@@ -1433,7 +1433,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.classic,
     signature: ['코코넛', '바닐라', '가데니아'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_kayali_vanilla',
+    bottleKey: 'b16_kayali_utopia',
   ),
 
   // ── 9. 아르마프 (Armaf) — 8종 (중동 대표 글로벌 히트) ──
@@ -1743,7 +1743,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['복숭아', '은방울꽃', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_marine_orchid',
@@ -1762,7 +1762,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['서양배', '은방울꽃', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_kyujang',
@@ -1781,7 +1781,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['무화과 잎', '우디 노트', '핑크 페퍼'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_lucien_carr',
@@ -1800,7 +1800,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['소나무', '주니퍼베리', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_roland',
@@ -1819,7 +1819,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자몽', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_violette',
@@ -1838,7 +1838,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라일락', '머스크', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_wegener',
@@ -1857,7 +1857,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['헬리오트로프', '아몬드', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_soie',
@@ -1876,7 +1876,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '자스민', '아니스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_toit_vert',
@@ -1895,7 +1895,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바질', '블랙커런트', '베티버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
   Perfume(
     id: 'granhand_munak',
@@ -1914,7 +1914,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['소나무', '은방울꽃', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b10_granhand_susie',
+    bottleKey: 'b16_granhand',
   ),
 
   // ── 12. 페사드 (Pesade) — 5종 (국내 K-니치 급부상 브랜드) ──
@@ -1935,7 +1935,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '시더우드', '패출리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_pesade_stone',
+    bottleKey: 'b16_pesade',
   ),
   Perfume(
     id: 'pesade_in_hindsight',
@@ -1954,7 +1954,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '라즈베리', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_pesade_stone',
+    bottleKey: 'b16_pesade_white',
   ),
   Perfume(
     id: 'pesade_the_new_error',
@@ -1973,7 +1973,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙 티', '럼', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_pesade_stone',
+    bottleKey: 'b16_pesade',
   ),
   Perfume(
     id: 'pesade_de_nude',
@@ -1992,7 +1992,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '레더', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_pesade_stone',
+    bottleKey: 'b16_pesade',
   ),
   Perfume(
     id: 'pesade_an_unseen',
@@ -2011,7 +2011,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.square,
     signature: ['네롤리', '풀잎', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_pesade_stone',
+    bottleKey: 'b16_pesade',
   ),
 
   // ── 13. 이세이 미야케 (Issey Miyake) — 7종 (아시아 클래식) ──
@@ -2032,7 +2032,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['연꽃', '백합', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_issey_frost',
+    bottleKey: 'b16_issey',
   ),
   Perfume(
     id: 'issey_leau_dissey_homme',
@@ -2070,7 +2070,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '백합', '캐시미어 우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_issey_frost',
+    bottleKey: 'b16_issey',
   ),
   Perfume(
     id: 'issey_a_drop_dissey',
@@ -2127,7 +2127,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['피오니', '서양배', '라즈베리'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_issey_frost',
+    bottleKey: 'b16_issey_pink',
   ),
   Perfume(
     id: 'issey_nuit_dissey',

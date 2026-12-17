@@ -22,8 +22,12 @@ void main() {
       for (final p in sampleCatalog)
         if (p.brand == 'Louis Vuitton') p.id,
     });
-    expect(find('미우미우'), hasLength(3));
-    expect(find('미 우미우'), hasLength(3));
+    final miuMiu = {
+      for (final p in sampleCatalog)
+        if (p.brand == 'Miu Miu') p.id,
+    };
+    expect(find('미우미우').toSet(), miuMiu);
+    expect(find('미 우미우').toSet(), miuMiu);
   });
 
   test('작은따옴표·하이픈·악센트 없이도 검색된다', () {

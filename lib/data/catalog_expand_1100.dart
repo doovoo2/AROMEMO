@@ -583,7 +583,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.square,
     signature: ['은방울꽃', '자스민', '아키갈라우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_miumiu_blue',
+    bottleKey: 'b16_miu_solid',
   ),
   Perfume(
     id: 'miumiu_leau_bleue',
@@ -602,26 +602,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.square,
     signature: ['은방울꽃', '바이올렛 잎', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_miumiu_blue',
-  ),
-  Perfume(
-    id: 'miumiu_twist',
-    brand: 'Miu Miu',
-    brandKo: '미우 미우',
-    name: 'Miu Miu Twist',
-    nameKo: '미우 미우 트위스트',
-    concentration: Concentration.edp,
-    year: 2019,
-    family: '프루티 우디',
-    top: ['베르가못', '애플 블라썸'],
-    middle: ['앰버'],
-    base: ['시더우드'],
-    description: '새콤한 사과꽃에 분홍빛 앰버와 시더우드를 비틀어 섞은, 장난기 있는 향.',
-    color: Color(0xFFF2B9C6),
-    shape: BottleShape.square,
-    signature: ['애플 블라썸', '앰버', '시더우드'],
-    brandTier: BrandTier.designer,
-    bottleKey: 'b13_miumiu_rose',
+    bottleKey: 'b16_miu_glass',
   ),
   // ── 모스키노 (Moschino) ──
   Perfume(
@@ -808,7 +789,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFFD9A66A),
     shape: BottleShape.tall,
     signature: ['만다린', '사프란', '아키갈라우드'],
-    bottleKey: 'b13_mab_red',
+    bottleKey: 'b16_mab',
   ),
   Perfume(
     id: 'mab_b683',
@@ -826,7 +807,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFF7A4B35),
     shape: BottleShape.tall,
     signature: ['사프란', '샌달우드', '블랙 페퍼'],
-    bottleKey: 'b13_mab_red',
+    bottleKey: 'b16_mab_amber',
   ),
   Perfume(
     id: 'mab_encelade',
@@ -844,7 +825,7 @@ const catalogExpand1100 = <Perfume>[
     color: Color(0xFF9DA36B),
     shape: BottleShape.tall,
     signature: ['루바브', '베티버', '통카빈'],
-    bottleKey: 'b13_mab_red',
+    bottleKey: 'b16_mab_dark',
   ),
   // ── 에따 리브르 도랑쥬 (Etat Libre d'Orange) ──
   Perfume(

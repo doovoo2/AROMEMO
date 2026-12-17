@@ -82,7 +82,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['암브록산', '베르가못', '인센스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_navy',
+    bottleKey: 'b16_dylan_m',
   ),
   Perfume(
     id: 'versace_pour_homme',
@@ -120,7 +120,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['유자', '피오니', '석류'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_pink',
+    bottleKey: 'b16_crystal',
   ),
   Perfume(
     id: 'versace_bright_crystal_absolu',
@@ -139,7 +139,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['라즈베리', '피오니', '석류'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_pink',
+    bottleKey: 'b16_crystal_hot',
   ),
   Perfume(
     id: 'versace_crystal_noir',
@@ -158,7 +158,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['코코넛', '가데니아', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_noir',
+    bottleKey: 'b16_crystal_noir',
   ),
   Perfume(
     id: 'versace_dylan_turquoise',
@@ -177,7 +177,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['레몬', '구아바', '프리지아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_turq',
+    bottleKey: 'b16_dylan_w_turquoise',
   ),
   Perfume(
     id: 'versace_eros_energy',
@@ -966,7 +966,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['튜베로즈', '오렌지 블라썸', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_blush',
+    bottleKey: 'b16_linterdit',
   ),
   Perfume(
     id: 'givenchy_linterdit_rouge',
@@ -985,7 +985,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['튜베로즈', '진저', '블러드 오렌지'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_rouge',
+    bottleKey: 'b16_linterdit_red',
   ),
   Perfume(
     id: 'givenchy_gentleman_edp',
@@ -1004,7 +1004,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오리스', '바닐라', '블랙 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_black',
+    bottleKey: 'b16_gentleman_black',
   ),
   Perfume(
     id: 'givenchy_gentleman_reserve',
@@ -1023,7 +1023,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['위스키', '아이리스', '밤'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_black',
+    bottleKey: 'b16_gentleman_amber',
   ),
   Perfume(
     id: 'givenchy_gentleman_society',
@@ -1042,7 +1042,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '베티버', '카다멈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_black',
+    bottleKey: 'b16_gentleman_black',
   ),
   Perfume(
     id: 'givenchy_irresistible',
@@ -1196,7 +1196,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['자몽', '베르가못', '로즈마리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b16_dg_men',
   ),
   Perfume(
     id: 'dg_the_one_men_edp',
@@ -1369,26 +1369,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '서양배', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_rose',
-  ),
-  Perfume(
-    id: 'lancome_idole_nectar',
-    brand: 'Lancôme',
-    brandKo: '랑콤',
-    name: 'Idôle Nectar',
-    nameKo: '이돌 넥타',
-    concentration: Concentration.edp,
-    year: 2022,
-    family: '앰버 바닐라 로즈',
-    top: ['장미'],
-    middle: ['카라멜', '팝콘'],
-    base: ['바닐라'],
-    description: '수플레 로즈에 달콤한 카라멜 팝콘과 버번 바닐라를 더한 중독적인 네오 구르망.',
-    color: Color(0xFFE09888),
-    shape: BottleShape.tall,
-    signature: ['장미', '카라멜', '바닐라'],
-    brandTier: BrandTier.designer,
-    bottleKey: 'b14_lancome_peach',
+    bottleKey: 'b16_idole',
   ),
   Perfume(
     id: 'lancome_miracle',
@@ -2082,7 +2063,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['샌달우드', '레몬 제스트', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_allure_slate',
+    bottleKey: 'b16_chanel_bleu_dark',
   ),
   Perfume(
     id: 'chanel_coco_mad_intense',
@@ -2234,7 +2215,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['오렌지 블라썸', '바닐라', '블랙 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_ysl_y_deep',
+    bottleKey: 'b16_myslf',
   ),
   Perfume(
     id: 'armani_code_parfum',
@@ -2272,7 +2253,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['밤', '럼', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_armani_amber',
+    bottleKey: 'b16_swy_dark',
   ),
   Perfume(
     id: 'armani_si_passione',
@@ -2291,7 +2272,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙커런트', '서양배', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b16_si_red',
   ),
   Perfume(
     id: 'valentino_uomo_bir_extradose',
@@ -2329,7 +2310,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['럼', '스파이스', '레더'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b16_bvl_man_black',
   ),
   Perfume(
     id: 'bvlgari_tygar',
@@ -2367,7 +2348,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바닐라', '인센스', '자몽'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_prada_steel',
+    bottleKey: 'b16_luna_ocean',
   ),
   Perfume(
     id: 'narciso_musc_noir_rose',

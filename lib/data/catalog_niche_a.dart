@@ -759,7 +759,7 @@ const catalogNicheA = <Perfume>[
     description: '파인애플의 산뜻함과 스모키한 자작나무가 어우러진, 자신감 있는 프루티 시프레.',
     color: Color(0xFF7E8F5C),
     signature: ['파인애플', '자작나무', '블랙커런트'],
-    bottleKey: 'b11_creed_aventus',
+    bottleKey: 'b16_creed_clear',
   ),
   Perfume(
     id: 'creed_silver_mountain',
@@ -776,7 +776,7 @@ const catalogNicheA = <Perfume>[
     description: '알프스 설산의 차가운 시냇물처럼 청량한 그린 티와 블랙커런트, 맑은 머스크의 시그니처 향.',
     color: Color(0xFFDCE6EE),
     signature: ['베르가못', '블랙커런트', '머스크'],
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b16_creed_white',
   ),
   Perfume(
     id: 'creed_millesime_imperial',
@@ -793,7 +793,7 @@ const catalogNicheA = <Perfume>[
     description: '황금빛 보틀에 담긴 짭조름한 수박·씨 솔트와 햇살 시트러스의 럭셔리 리조트 향.',
     color: Color(0xFFE3C26B),
     signature: ['씨 솔트', '레몬', '머스크'],
-    bottleKey: 'b1_creed_gold',
+    bottleKey: 'b16_creed_millesime',
   ),
   Perfume(
     id: 'creed_green_irish_tweed',
@@ -810,7 +810,7 @@ const catalogNicheA = <Perfume>[
     description: '푸른 아일랜드 초원을 거니는 듯한 레몬 버베나와 바이올렛 잎·앰버그리스의 신사적 품격.',
     color: Color(0xFF4D6A54),
     signature: ['아이리스', '앰버그리스', '샌달우드'],
-    bottleKey: 'b1_creed_black',
+    bottleKey: 'b16_creed_black',
   ),
   Perfume(
     id: 'creed_aventus_for_her',
@@ -827,7 +827,7 @@ const catalogNicheA = <Perfume>[
     description: '청사과와 복숭아·장미 위로 크리드 특유의 당당한 시프레 우디가 펼쳐지는 여성 어벤투스.',
     color: Color(0xFFEBD0A8),
     signature: ['복숭아', '장미', '베르가못'],
-    bottleKey: 'b1_creed_gold',
+    bottleKey: 'b16_creed_her',
   ),
   Perfume(
     id: 'creed_love_in_white',
@@ -862,7 +862,7 @@ const catalogNicheA = <Perfume>[
     description: '카리브해의 에메랄드빛 파도와 시원한 라임·코코넛 칵테일을 그대로 담은 여름 천국 향.',
     color: Color(0xFF83C5D6),
     signature: ['라임', '베르가못', '머스크'],
-    bottleKey: 'b1_creed_blue',
+    bottleKey: 'b16_creed_white',
   ),
   Perfume(
     id: 'creed_spring_flower',
@@ -896,7 +896,7 @@ const catalogNicheA = <Perfume>[
     description: '화려한 페르시아 궁전의 목재처럼 기품 있는 시더우드와 핑크 페퍼·오드의 럭셔리 우디.',
     color: Color(0xFFA88356),
     signature: ['시더우드', '오드', '핑크 페퍼'],
-    bottleKey: 'b1_creed_gold',
+    bottleKey: 'b16_creed_clear',
   ),
   Perfume(
     id: 'creed_absolu_aventus',
@@ -913,7 +913,7 @@ const catalogNicheA = <Perfume>[
     description: '오리지널 어벤투스에 상큼한 자몽과 시나몬·카다멈 스파이스를 더한 진한 리미티드 걸작.',
     color: Color(0xFF28282C),
     signature: ['자몽', '카다멈', '베티버'],
-    bottleKey: 'b1_creed_black',
+    bottleKey: 'b16_creed_black',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1119,7 +1119,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFEBE4D0),
     shape: BottleShape.square,
     signature: ['프리지아', '아이리스', '화이트 머스크'],
-    bottleKey: 'smn_freesia',
+    bottleKey: 'b16_smn_clear',
   ),
   Perfume(
     id: 'smn_melograno',
@@ -1137,7 +1137,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFD6A8A0),
     shape: BottleShape.square,
     signature: ['장미', '베르가못', '패출리'],
-    bottleKey: 'smn_melograno',
+    bottleKey: 'b16_smn_yellow',
   ),
   Perfume(
     id: 'smn_angeli_di_firenze',
@@ -1155,7 +1155,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFF2C8B8),
     shape: BottleShape.square,
     signature: ['복숭아', '자스민', '바닐라'],
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_clear',
   ),
   Perfume(
     id: 'smn_acqua_della_regina',
@@ -1173,7 +1173,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE7DA9C),
     shape: BottleShape.square,
     signature: ['레몬', '네롤리', '라벤더'],
-    bottleKey: 'smn_freesia',
+    bottleKey: 'b16_smn_yellow',
   ),
   Perfume(
     id: 'smn_rosa_novella',
@@ -1191,7 +1191,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFEBB6C0),
     shape: BottleShape.square,
     signature: ['장미', '레몬', '패출리'],
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_clear',
   ),
   Perfume(
     id: 'smn_tabacco_toscano',
@@ -1209,7 +1209,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF9C724A),
     shape: BottleShape.square,
     signature: ['자작나무', '바닐라', '앰버'],
-    bottleKey: 'smn_melograno',
+    bottleKey: 'b16_smn_yellow',
   ),
   Perfume(
     id: 'smn_pot_pourri',
@@ -1227,7 +1227,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF8C9470),
     shape: BottleShape.square,
     signature: ['라벤더', '베르가못', '패출리'],
-    bottleKey: 'smn_melograno',
+    bottleKey: 'b16_smn_gold',
   ),
   Perfume(
     id: 'smn_iris',
@@ -1245,7 +1245,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFCBBAD6),
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '머스크'],
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_violet',
   ),
   Perfume(
     id: 'smn_rosa_gardenia',
@@ -1263,7 +1263,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFF0D4D8),
     shape: BottleShape.square,
     signature: ['장미', '아몬드', '바닐라'],
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_clear',
   ),
   Perfume(
     id: 'smn_bizzarria',
@@ -1281,7 +1281,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE7CA6E),
     shape: BottleShape.square,
     signature: ['레몬', '오렌지 블로썸', '시더우드'],
-    bottleKey: 'smn_freesia',
+    bottleKey: 'b16_smn_yellow',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1487,7 +1487,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFD6E0EA),
     shape: BottleShape.round,
     signature: ['레몬', '장미', '머스크'],
-    bottleKey: 'penhaligons_luna',
+    bottleKey: 'b16_penhal_white',
   ),
   Perfume(
     id: 'penhaligons_halfeti',
@@ -1505,7 +1505,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF423029),
     shape: BottleShape.round,
     signature: ['사프란', '장미', '오드'],
-    bottleKey: 'b1_penhaligons_stag',
+    bottleKey: 'b16_penhal_mint',
   ),
   Perfume(
     id: 'penhaligons_lord_george',
@@ -1559,7 +1559,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF4A4E6E),
     shape: BottleShape.round,
     signature: ['라벤더', '카다멈', '샌달우드'],
-    bottleKey: 'penhaligons_luna',
+    bottleKey: 'b16_penhal_purple',
   ),
   Perfume(
     id: 'penhaligons_juniper_sling',
@@ -1577,7 +1577,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFD5E3E8),
     shape: BottleShape.round,
     signature: ['카다멈', '오렌지', '베티버'],
-    bottleKey: 'penhaligons_luna',
+    bottleKey: 'b16_penhal_teal',
   ),
   Perfume(
     id: 'penhaligons_artemisia',
@@ -1595,7 +1595,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFF0D8C8),
     shape: BottleShape.round,
     signature: ['복숭아', '바닐라', '머스크'],
-    bottleKey: 'b1_penhaligons_bow',
+    bottleKey: 'b16_penhal_cream',
   ),
   Perfume(
     id: 'penhaligons_empressa',
@@ -1613,7 +1613,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE5B4A8),
     shape: BottleShape.round,
     signature: ['복숭아', '장미', '패출리'],
-    bottleKey: 'b1_penhaligons_bow',
+    bottleKey: 'b16_penhal_green',
   ),
   Perfume(
     id: 'penhaligons_blenheim_bouquet',
@@ -1631,7 +1631,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFCAD4B8),
     shape: BottleShape.round,
     signature: ['레몬', '라임', '라벤더'],
-    bottleKey: 'penhaligons_luna',
+    bottleKey: 'b16_penhal_red',
   ),
   Perfume(
     id: 'penhaligons_constance',
@@ -1671,7 +1671,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF9C2C3C),
     shape: BottleShape.tall,
     signature: ['장미', '패출리', '인센스'],
-    bottleKey: 'frederic_malle_portrait',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_musc_ravageur',
@@ -1689,7 +1689,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFC28E58),
     shape: BottleShape.tall,
     signature: ['머스크', '바닐라', '통카빈'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_carnal_flower',
@@ -1707,7 +1707,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE6DCBA),
     shape: BottleShape.tall,
     signature: ['오렌지 블로썸', '자스민', '화이트 머스크'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle_yellow',
   ),
   Perfume(
     id: 'fm_leau_dhiver',
@@ -1725,7 +1725,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE3E7EE),
     shape: BottleShape.tall,
     signature: ['아이리스', '화이트 머스크', '베르가못'],
-    bottleKey: 'frederic_malle_portrait',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_en_passant',
@@ -1743,7 +1743,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFDCD2E6),
     shape: BottleShape.tall,
     signature: ['은방울꽃', '화이트 머스크', '시더우드'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_iris_poudre',
@@ -1761,7 +1761,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFD6C9DF),
     shape: BottleShape.tall,
     signature: ['아이리스', '머스크', '바닐라'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_bigarade_concentree',
@@ -1779,7 +1779,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE7A95B),
     shape: BottleShape.tall,
     signature: ['오렌지', '카다멈', '시더우드'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_rose_tonnerre',
@@ -1797,7 +1797,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF8C2A3B),
     shape: BottleShape.tall,
     signature: ['장미', '베티버', '패출리'],
-    bottleKey: 'frederic_malle_portrait',
+    bottleKey: 'b16_malle_yellow',
   ),
   Perfume(
     id: 'fm_lipstick_rose',
@@ -1815,7 +1815,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE07D9A),
     shape: BottleShape.tall,
     signature: ['장미', '아이리스', '바닐라'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
   Perfume(
     id: 'fm_french_lover',
@@ -1833,6 +1833,6 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF5D7254),
     shape: BottleShape.tall,
     signature: ['시더우드', '인센스', '베티버'],
-    bottleKey: 'b2_fm_red',
+    bottleKey: 'b16_malle',
   ),
 ];

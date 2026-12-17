@@ -24,7 +24,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC98038),
     shape: BottleShape.square,
     signature: ['바닐라', '통카빈', '샌달우드'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_cognac',
   ),
   Perfume(
     id: 'kilian_love_dont_be_shy',
@@ -42,7 +42,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0C6B8),
     shape: BottleShape.square,
     signature: ['오렌지 블로썸', '바닐라', '네롤리'],
-    bottleKey: 'b2_kilian_white',
+    bottleKey: 'b16_kilian_pink',
   ),
   Perfume(
     id: 'kilian_good_girl_gone_bad',
@@ -60,7 +60,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF3E2C4),
     shape: BottleShape.square,
     signature: ['자스민', '장미', '복숭아'],
-    bottleKey: 'b2_kilian_white',
+    bottleKey: 'b16_kilian_white',
   ),
   Perfume(
     id: 'kilian_moonlight_in_heaven',
@@ -78,7 +78,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF28529E),
     shape: BottleShape.square,
     signature: ['자몽', '복숭아', '통카빈'],
-    bottleKey: 'b2_kilian_blue',
+    bottleKey: 'b16_kilian_blue',
   ),
   Perfume(
     id: 'kilian_rolling_in_love',
@@ -96,7 +96,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC42D3E),
     shape: BottleShape.square,
     signature: ['아몬드', '아이리스', '바닐라'],
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b16_kilian_red',
   ),
   Perfume(
     id: 'kilian_straight_to_heaven',
@@ -114,7 +114,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF6B4834),
     shape: BottleShape.square,
     signature: ['시더우드', '패출리', '앰버'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_gold',
   ),
   Perfume(
     id: 'kilian_black_phantom',
@@ -132,7 +132,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF2B2220),
     shape: BottleShape.square,
     signature: ['아몬드', '바닐라', '샌달우드'],
-    bottleKey: 'b1_jm_intense',
+    bottleKey: 'b16_kilian_silver',
   ),
   Perfume(
     id: 'kilian_vodka_on_the_rocks',
@@ -150,7 +150,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9AC0D9),
     shape: BottleShape.square,
     signature: ['카다멈', '은방울꽃', '오크모스'],
-    bottleKey: 'b2_kilian_blue',
+    bottleKey: 'b16_kilian_blue',
   ),
   Perfume(
     id: 'kilian_roses_on_ice',
@@ -168,7 +168,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC2DDE0),
     shape: BottleShape.square,
     signature: ['라임', '장미', '머스크'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_clear',
   ),
   Perfume(
     id: 'kilian_apple_brandy',
@@ -186,7 +186,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFD6A060),
     shape: BottleShape.square,
     signature: ['파인애플', '카다멈', '시더우드'],
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b16_kilian_pale',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -280,7 +280,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF1F2D4A),
     shape: BottleShape.classic,
     signature: ['바닐라', '카다멈', '라벤더'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_navy',
   ),
   Perfume(
     id: 'pdm_althair',
@@ -298,7 +298,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF6B422E),
     shape: BottleShape.classic,
     signature: ['바닐라', '카다멈', '오렌지 블로썸'],
-    bottleKey: 'b2_pdm_brown',
+    bottleKey: 'b16_marly_althair',
   ),
   Perfume(
     id: 'pdm_oriana',
@@ -334,7 +334,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF3E3538),
     shape: BottleShape.classic,
     signature: ['바닐라', '인센스', '시더우드'],
-    bottleKey: 'b2_pdm_brown',
+    bottleKey: 'b16_marly_herod',
   ),
   Perfume(
     id: 'pdm_pegasus',
@@ -352,7 +352,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC8CDD4),
     shape: BottleShape.classic,
     signature: ['아몬드', '바닐라', '라벤더'],
-    bottleKey: 'b15_pdm_white',
+    bottleKey: 'b16_marly_silver',
   ),
   Perfume(
     id: 'pdm_sedley',
@@ -370,7 +370,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9AC5DC),
     shape: BottleShape.classic,
     signature: ['레몬', '자몽', '라벤더'],
-    bottleKey: 'b2_pdm_navy',
+    bottleKey: 'b16_marly_sedley',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -554,7 +554,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF231F24),
     shape: BottleShape.classic,
     signature: ['패출리', '바닐라', '인센스'],
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b16_orchid',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1128,7 +1128,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0C6D0),
     shape: BottleShape.square,
     signature: ['작약', '복숭아', '머스크'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo',
   ),
   Perfume(
     id: 'exnihilo_blue_talisman',
@@ -1146,7 +1146,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF3E76D0),
     shape: BottleShape.square,
     signature: ['서양배', '오렌지 블로썸', '머스크'],
-    bottleKey: 'b3_exnihilo_blue',
+    bottleKey: 'b16_exnihilo_blue',
   ),
   Perfume(
     id: 'exnihilo_lust_in_paradise',
@@ -1164,7 +1164,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF3C8D4),
     shape: BottleShape.square,
     signature: ['작약', '핑크 페퍼', '머스크'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo_peach',
   ),
   Perfume(
     id: 'exnihilo_speed_legends',
@@ -1182,7 +1182,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF426CB8),
     shape: BottleShape.square,
     signature: ['베르가못', '블랙커런트', '베티버'],
-    bottleKey: 'b3_exnihilo_blue',
+    bottleKey: 'b16_exnihilo_silver',
   ),
   Perfume(
     id: 'exnihilo_santal_calling',
@@ -1200,7 +1200,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE5D2BE),
     shape: BottleShape.square,
     signature: ['샌달우드', '아이리스', '바닐라'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo',
   ),
   Perfume(
     id: 'exnihilo_vesper_glitz',
@@ -1218,7 +1218,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE8C496),
     shape: BottleShape.square,
     signature: ['자스민', '바닐라', '통카빈'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo_yellow',
   ),
   Perfume(
     id: 'exnihilo_outcast_blue',
@@ -1236,7 +1236,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF28488E),
     shape: BottleShape.square,
     signature: ['사프란', '시더우드', '베티버'],
-    bottleKey: 'b3_exnihilo_blue',
+    bottleKey: 'b16_exnihilo',
   ),
   Perfume(
     id: 'exnihilo_iris_porcelana',
@@ -1254,7 +1254,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE2D8E6),
     shape: BottleShape.square,
     signature: ['아이리스', '장미', '샌달우드'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo',
   ),
   Perfume(
     id: 'exnihilo_the_hedonist',
@@ -1272,7 +1272,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF7B9CC2),
     shape: BottleShape.square,
     signature: ['베르가못', '시더우드', '베티버'],
-    bottleKey: 'b3_exnihilo_blue',
+    bottleKey: 'b16_exnihilo_navy',
   ),
   Perfume(
     id: 'exnihilo_cologne_352',
@@ -1290,7 +1290,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFECE8D8),
     shape: BottleShape.square,
     signature: ['레몬', '오렌지 블로썸', '화이트 머스크'],
-    bottleKey: 'b3_exnihilo_pink',
+    bottleKey: 'b16_exnihilo',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1496,7 +1496,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFA61B2E),
     shape: BottleShape.tall,
     signature: ['장미', '패출리', '오크모스'],
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b16_lutens',
   ),
   Perfume(
     id: 'sl_lorpheline',
@@ -1514,7 +1514,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9EA2AA),
     shape: BottleShape.tall,
     signature: ['인센스', '머스크', '시더우드'],
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b16_lutens_clear',
   ),
   Perfume(
     id: 'sl_nuit_de_cellophane',
@@ -1532,7 +1532,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE7CC88),
     shape: BottleShape.tall,
     signature: ['자스민', '아몬드', '머스크'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_amber',
   ),
   Perfume(
     id: 'sl_santal_majuscule',
@@ -1550,7 +1550,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF8C5A3C),
     shape: BottleShape.tall,
     signature: ['샌달우드', '장미', '앰버'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_beige',
   ),
   Perfume(
     id: 'sl_ambre_sultan',
@@ -1568,7 +1568,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFB56E22),
     shape: BottleShape.tall,
     signature: ['앰버', '바닐라', '패출리'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_orange',
   ),
   Perfume(
     id: 'sl_chergui',
@@ -1586,7 +1586,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC27B36),
     shape: BottleShape.tall,
     signature: ['앰버', '인센스', '아이리스'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_brown',
   ),
   Perfume(
     id: 'sl_feminite_du_bois',
@@ -1604,7 +1604,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9C5462),
     shape: BottleShape.tall,
     signature: ['시더우드', '복숭아', '샌달우드'],
-    bottleKey: 'b3_sl_crimson',
+    bottleKey: 'b16_lutens_brown',
   ),
   Perfume(
     id: 'sl_five_oclock_gingembre',
@@ -1622,7 +1622,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC48B4A),
     shape: BottleShape.tall,
     signature: ['베르가못', '앰버', '패출리'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_brown',
   ),
   Perfume(
     id: 'sl_la_vierge_de_fer',
@@ -1640,7 +1640,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFD5DCE6),
     shape: BottleShape.tall,
     signature: ['서양배', '인센스', '샌달우드'],
-    bottleKey: 'b3_gris_dior',
+    bottleKey: 'b16_lutens_clear',
   ),
   Perfume(
     id: 'sl_fleurs_doranger',
@@ -1658,7 +1658,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEBA864),
     shape: BottleShape.tall,
     signature: ['오렌지 블로썸', '자스민', '장미'],
-    bottleKey: 'b3_sl_amber',
+    bottleKey: 'b16_lutens_gold',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1680,7 +1680,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF6B8A68),
     shape: BottleShape.round,
     signature: ['오크모스', '패출리', '시더우드'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_heliotrope',
@@ -1698,7 +1698,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE6DCF0),
     shape: BottleShape.round,
     signature: ['아몬드', '통카빈', '샌달우드'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_berkeley',
@@ -1716,7 +1716,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF2D6A8),
     shape: BottleShape.round,
     signature: ['오렌지 블로썸', '네롤리', '화이트 머스크'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_tubereuse',
@@ -1734,7 +1734,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFF0E6D8),
     shape: BottleShape.round,
     signature: ['자스민', '바닐라', '머스크'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_rose_de_damas',
@@ -1752,7 +1752,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEBB6C2),
     shape: BottleShape.round,
     signature: ['장미', '베티버', '머스크'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_st_joseph',
@@ -1770,7 +1770,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFB59268),
     shape: BottleShape.round,
     signature: ['시더우드', '핑크 페퍼', '베티버'],
-    bottleKey: 'b3_buly_green',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_miel_dangleterre',
@@ -1788,7 +1788,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE7C26E),
     shape: BottleShape.round,
     signature: ['앰버', '시더우드', '머스크'],
-    bottleKey: 'b3_buly_white',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_myrrhe_derythree',
@@ -1806,7 +1806,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFB88868),
     shape: BottleShape.round,
     signature: ['인센스', '자스민', '장미'],
-    bottleKey: 'b3_buly_green',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_iris_de_malte',
@@ -1824,7 +1824,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFD6CBE6),
     shape: BottleShape.round,
     signature: ['아이리스', '오렌지 블로썸', '패출리'],
-    bottleKey: 'b3_buly_green',
+    bottleKey: 'b16_buly',
   ),
   Perfume(
     id: 'buly_verveine',
@@ -1842,6 +1842,6 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9AC284),
     shape: BottleShape.round,
     signature: ['베르가못', '바질', '시더우드'],
-    bottleKey: 'b3_buly_green',
+    bottleKey: 'b16_buly_green',
   ),
 ];

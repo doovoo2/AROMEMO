@@ -382,7 +382,7 @@ const catalogExpandTop = <Perfume>[
     description: '어벤투스의 카리스마에 청량한 만다린과 진저를 더해 사계절 데일리로 완벽한 향.',
     color: Color(0xFFDCE3E8),
     shape: BottleShape.classic,
-    bottleKey: 'b11_creed_aventus',
+    bottleKey: 'b16_creed_clear',
   ),
   Perfume(
     id: 'creed_himalaya',
@@ -399,7 +399,7 @@ const catalogExpandTop = <Perfume>[
     description: '눈 덮인 히말라야의 맑고 차가운 공기를 연상시키는 깨끗한 메탈릭 시트러스 우디.',
     color: Color(0xFFC5CCD3),
     shape: BottleShape.classic,
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b16_creed_silver',
   ),
   Perfume(
     id: 'creed_carmina',
@@ -416,7 +416,7 @@ const catalogExpandTop = <Perfume>[
     description: '관능적인 블랙 체리와 벨벳 메이 로즈가 화려하게 펼쳐지는 크리드 여성 신작.',
     color: Color(0xFFA82C4C),
     shape: BottleShape.classic,
-    bottleKey: 'b1_creed_gold',
+    bottleKey: 'b16_creed_carmina',
   ),
   Perfume(
     id: 'creed_queen_of_silk',
@@ -433,7 +433,7 @@ const catalogExpandTop = <Perfume>[
     description: '실크처럼 매끄러운 오스만투스와 바닐라·앰버가 우아하게 휘감기는 럭셔리 플로럴.',
     color: Color(0xFF7B4C84),
     shape: BottleShape.classic,
-    bottleKey: 'b1_creed_blue',
+    bottleKey: 'b16_creed_silk',
   ),
   Perfume(
     id: 'creed_original_vetiver',
@@ -450,7 +450,7 @@ const catalogExpandTop = <Perfume>[
     description: '베티버의 뿌리뿐 아니라 푸른 잎까지 담아 비누처럼 상쾌하고 고급스러운 그린 향.',
     color: Color(0xFF8AB578),
     shape: BottleShape.classic,
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b16_creed_vetiver',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -560,7 +560,7 @@ const catalogExpandTop = <Perfume>[
     description: '부드러운 블랙 레더 재킷에 자스민 삼박의 은은한 꽃내음을 입힌 세련된 가죽 향.',
     color: Color(0xFF2B282A),
     shape: BottleShape.classic,
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b16_ombre',
   ),
   Perfume(
     id: 'tf_cherry_smoke',
@@ -649,7 +649,7 @@ const catalogExpandTop = <Perfume>[
     description: '포근하고 우아한 골든 머스크가 살결 위에 부드럽게 내려앉는 피렌체 클래식 머스크.',
     color: Color(0xFFE9D8A8),
     shape: BottleShape.classic,
-    bottleKey: 'smn_freesia',
+    bottleKey: 'b16_smn',
   ),
   Perfume(
     id: 'smn_patchouli',
@@ -666,7 +666,7 @@ const catalogExpandTop = <Perfume>[
     description: '군더더기 없이 정제된 고목과 흙내음의 파출리가 차분한 여운을 남기는 향.',
     color: Color(0xFFA07C5B),
     shape: BottleShape.classic,
-    bottleKey: 'smn_melograno',
+    bottleKey: 'b16_smn_gold',
   ),
   Perfume(
     id: 'smn_gelsomino',
@@ -683,7 +683,7 @@ const catalogExpandTop = <Perfume>[
     description: '메디치 가문 정원의 신비로운 자스민을 현대적으로 재해석한 화사한 EDP.',
     color: Color(0xFFF6E9D2),
     shape: BottleShape.classic,
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_green',
   ),
   Perfume(
     id: 'smn_magnolia',
@@ -700,7 +700,7 @@ const catalogExpandTop = <Perfume>[
     description: '봄날 만개한 백목련의 크리미하고 우아한 꽃향기를 풍성하게 담은 보태니컬 EDP.',
     color: Color(0xFFF2DCE3),
     shape: BottleShape.classic,
-    bottleKey: 'b1_smn_blush',
+    bottleKey: 'b16_smn_lilac',
   ),
   Perfume(
     id: 'smn_lavanda_imperiale',
@@ -717,7 +717,7 @@ const catalogExpandTop = <Perfume>[
     description: '알프스 고산 지대 라벤더와 허브가 마음을 맑게 정돈해 주는 전통 아로마 코롱.',
     color: Color(0xFFB5A4D6),
     shape: BottleShape.classic,
-    bottleKey: 'smn_freesia',
+    bottleKey: 'b16_smn_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -846,7 +846,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFD6C296),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_no5_edp',
+    bottleKey: 'b16_chanel_ex',
   ),
   Perfume(
     id: 'chanel_coromandel',
@@ -864,7 +864,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFCFA26E),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_no5_edp',
+    bottleKey: 'b16_chanel_ex_amber',
   ),
   Perfume(
     id: 'chanel_paris_venise',
@@ -1070,7 +1070,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFD5E5EC),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_hermes_amber',
+    bottleKey: 'b16_terre_clear',
   ),
   Perfume(
     id: 'hermes_osmante_yunnan',
@@ -1146,7 +1146,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFEEDDC2),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b16_guer_art',
   ),
   Perfume(
     id: 'guerlain_musc_outreblanc',
@@ -1164,7 +1164,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF2EFF0),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b16_guer_art',
   ),
   Perfume(
     id: 'guerlain_herbes_troublantes',
@@ -1182,7 +1182,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFCCE0B8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b16_guer_art',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1204,25 +1204,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFEADFC9),
     shape: BottleShape.square,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'tamburins_chamo',
-  ),
-  Perfume(
-    id: 'tamburins_haystacks',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Haystacks',
-    nameKo: '헤이스택스',
-    concentration: Concentration.edp,
-    year: 2022,
-    family: '우디 스파이시 럼',
-    top: ['주니퍼', '핑크 페퍼'],
-    middle: ['건초', '럼', '파출리'],
-    base: ['시더우드', '앰버', '통카빈'],
-    description: '햇볕에 잘 마른 건초 더미와 그윽한 럼·오크 우드가 가을 분위기를 채우는 향.',
-    color: Color(0xFFC49E6E),
-    shape: BottleShape.square,
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_black',
+    bottleKey: 'b16_tamb_clear',
   ),
   Perfume(
     id: 'tamburins_late_autumn',
@@ -1240,6 +1222,6 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFC5B096),
     shape: BottleShape.round,
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_pink',
+    bottleKey: 'b16_tamb_silver',
   ),
 ];

@@ -355,7 +355,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('아바타 v2 64종 의상(여성 6카테고리 122룩·남성 28룩)·헤어 여 20/남 14·얼굴 여 7/남 5·추천 룩 12·수채화 배경 14종·118개 브랜드 1,206종 향수 에셋이 모두 존재한다', () {
+    test('아바타 v2 64종 의상(여성 6카테고리 122룩·남성 28룩)·헤어 여 20/남 14·얼굴 여 7/남 5·추천 룩 12·수채화 배경 14종·118개 브랜드 1,259종 향수 에셋이 모두 존재한다', () {
       expect(SignatureWatercolorLayerSet.all.length, 64);
       expect(WcStylePreset.all.length, 150);
       expect(WcHairstyle.all.length, 20);
@@ -372,12 +372,12 @@ void main() {
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
       }
       expect(WcStyleCategory.femaleCategories.length, 6);
-      expect(sampleCatalog.length, 1206);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 1206);
+      expect(sampleCatalog.length, 1259);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 1259);
       expect(sampleCatalog.map((p) => p.brand).toSet().length, 118);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 567);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 486);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 153);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 589);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 502);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 168);
       for (final cat in WcStyleCategory.femaleCategories) {
         // 보이쉬는 v2에서 화이트 티 데님 2룩이 늘었습니다.
         expect(

@@ -278,8 +278,6 @@ const Map<String, String> kDescriptionEn1000 = {
       'Crisp lemon, starfruit, and cool tarragon over clean cedarwood and refreshing summer musk.',
   'lancome_lveb_iris_absolu': 'Tenfold concentrated powdery iris enriched with juicy fig, blackcurrant, and signature gourmand warmth.',
   'lancome_tresor_midnight_rose': 'Playful Parisian midnight of candied raspberry, cassis, blooming rose, and sensual vanilla musk.',
-  'lancome_idole_aura':
-      'Sun-kissed salted rose petals and luminous jasmine resting on warm salty vanilla and musk.',
   'lancome_la_nuit_tresor_folie': 'Ruby-rich redcurrant, Damask rose, and warm nutmeg melting into luscious bourbon vanilla and tonka.',
   'chloe_nomade_absolu': 'Lush mirabelle plum, aromatic davana, rich oakmoss, and creamy sandalwood in bohemian elegance.',
   'chloe_love_chloe': 'Iconic luxury cosmetic powder woven from powdery iris, lilac, heliotrope, rice powder, and musk.',

@@ -25,6 +25,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.square,
     signature: ['카모마일', '클라리 세이지', '화이트 머스크'],
     brandTier: BrandTier.middleEastAsia,
+    bottleKey: 'b16_tamb_black',
   ),
   Perfume(
     id: 'tamburins_lale',
@@ -43,6 +44,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.square,
     signature: ['청사과', '화이트 튤립', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
+    bottleKey: 'b16_tamb_black',
   ),
   Perfume(
     id: 'tamburins_berga_sandal',
@@ -61,7 +63,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.square,
     signature: ['베르가못', '라임', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_egg',
+    bottleKey: 'b16_tamb_black',
   ),
   Perfume(
     id: 'tamburins_evening_glow',
@@ -80,7 +82,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['장미', '라즈베리', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_pink',
+    bottleKey: 'b16_tamb_glow',
   ),
   Perfume(
     id: 'tamburins_pumkini',
@@ -99,45 +101,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['코코넛', '생강', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_egg',
-  ),
-  Perfume(
-    id: 'tamburins_wood_salt_beach',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Wood Salt Beach',
-    nameKo: '우드 솔트 비치',
-    concentration: Concentration.edp,
-    year: 2023,
-    family: '우디 아로마틱',
-    top: ['로즈우드', '베르가못'],
-    middle: ['씨 솔트', '앰브레트'],
-    base: ['시더우드', '머스크'],
-    description: '에메랄드빛 바닷바람의 짭조름한 씨 솔트와 포근한 로즈우드·시더우드가 여름 휴양지를 떠올리게 합니다.',
-    color: Color(0xFFA9C3C9),
-    shape: BottleShape.square,
-    signature: ['씨 솔트', '로즈우드', '시더우드'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'tamburins_chamo',
-  ),
-  Perfume(
-    id: 'tamburins_holy_metal',
-    brand: 'Tamburins',
-    brandKo: '탬버린즈',
-    name: 'Holy Metal',
-    nameKo: '홀리 메탈',
-    concentration: Concentration.edp,
-    year: 2023,
-    family: '우디 인센스',
-    top: ['측백나무 잎', '세이지'],
-    middle: ['인센스', '메탈릭 노트'],
-    base: ['화이트 머스크', '앰버', '시더우드'],
-    description: '고요한 성전 안 차가운 금속의 공기감과 성스러운 인센스·측백나무가 어우러진 신비로운 우디 향.',
-    color: Color(0xFF7D858E),
-    shape: BottleShape.square,
-    signature: ['인센스', '세이지', '시더우드'],
-    brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_black',
+    bottleKey: 'b16_tamb_silver',
   ),
   Perfume(
     id: 'tamburins_bottari',
@@ -156,7 +120,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['오크모스', '앰버그리스', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b5_tamburins_black',
+    bottleKey: 'b16_tamb_bottari',
   ),
   Perfume(
     id: 'tamburins_blue_hinoki',
@@ -175,7 +139,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.square,
     signature: ['히노끼', '씨 솔트', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'tamburins_chamo',
+    bottleKey: 'b16_tamb_hinoki',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -198,6 +162,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['샌달우드', '무화과', '카다멈'],
     brandTier: BrandTier.middleEastAsia,
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_gentle_night',
@@ -216,6 +181,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['스웨이드', '바닐라', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_gaiac_flower',
@@ -234,7 +200,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['가이악우드', '바닐라', '앰버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_gentle_night',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_forget_me_not',
@@ -253,7 +219,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['바질', '핑크 페퍼', '앰버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_in_the_shower',
@@ -272,7 +238,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['오렌지', '패출리', '시더우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_gentle_night',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_for_rest',
@@ -291,7 +257,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['히노끼', '유자', '인센스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_simple_garden',
@@ -310,7 +276,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['라임', '베르가못', '세이지'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_open_arms',
@@ -329,7 +295,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['네롤리', '오렌지 블로썸', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_neroli_dream',
@@ -348,7 +314,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['네롤리', '은방울꽃', '머스크'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
   Perfume(
     id: 'nonfiction_the_beige',
@@ -367,7 +333,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.round,
     signature: ['머스크', '아이리스', '통카빈'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'nonfiction_santal',
+    bottleKey: 'b16_nonfic',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -565,7 +531,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['네롤리', '자스민', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_white',
+    bottleKey: 'b16_amouage_m_clear',
   ),
   Perfume(
     id: 'amouage_guidance',
@@ -584,7 +550,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['서양배', '사프란', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_pink',
+    bottleKey: 'b16_amouage_w',
   ),
   Perfume(
     id: 'amouage_interlude_man',
@@ -603,7 +569,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['인센스', '오드', '앰버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_blue',
+    bottleKey: 'b16_amouage_m',
   ),
   Perfume(
     id: 'amouage_jubilation_25',
@@ -622,7 +588,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['블랙베리', '인센스', '앰버그리스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_amber',
+    bottleKey: 'b16_amouage_m_gold',
   ),
   Perfume(
     id: 'amouage_honour_woman',
@@ -641,7 +607,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['자스민', '은방울꽃', '인센스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_white',
+    bottleKey: 'b16_amouage_w_white',
   ),
   Perfume(
     id: 'amouage_lyric_woman',
@@ -660,7 +626,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['장미', '카다멈', '인센스'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_crimson',
+    bottleKey: 'b16_amouage_w_red',
   ),
   Perfume(
     id: 'amouage_sunshine_woman',
@@ -679,7 +645,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['아몬드', '바닐라', '블랙커런트'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_yellow',
+    bottleKey: 'b16_amouage_w_yellow',
   ),
   Perfume(
     id: 'amouage_love_tuberose',
@@ -698,7 +664,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['자스민', '바닐라', '샌달우드'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_pink',
+    bottleKey: 'b16_amouage_w_white',
   ),
   Perfume(
     id: 'amouage_enclave',
@@ -717,7 +683,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['카다멈', '인센스', '앰버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_blue',
+    bottleKey: 'b16_amouage_m_teal',
   ),
   Perfume(
     id: 'amouage_royal_tobacco',
@@ -736,7 +702,7 @@ const catalogMeAsia = <Perfume>[
     shape: BottleShape.classic,
     signature: ['인센스', '통카빈', '바닐라'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b6_amouage_amber',
+    bottleKey: 'b16_amouage_m_beige',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

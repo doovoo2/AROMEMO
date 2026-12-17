@@ -333,7 +333,6 @@ const Map<String, String> kDescriptionEn750 = {
   // Lancôme (10)
   'lancome_lveb': 'Celebrating life’s sweetness: luscious praline, warm vanilla, and elegant iris — a global bestseller.',
   'lancome_idole': 'Ultra-slim modern elegance: crisp pear, luminous rose, and clean white musk.',
-  'lancome_idole_nectar': 'Whipped soufflé rose laced with sweet caramel popcorn and Bourbon vanilla in a neo-gourmand.',
   'lancome_miracle':
       'Fresh as dawn light: bright lychee, freesia, zingy ginger, and luminous magnolia.',
   'lancome_tresor':

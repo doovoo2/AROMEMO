@@ -949,7 +949,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     if (picked != null && mounted && !_layeredIds.contains(picked.id)) _addLayered(picked.id);
   }
 
-  // 카탈로그 필터·정렬 결과 캐시(부위 탭·키보드 프레임마다 1,206종 재스캔 방지).
+  // 카탈로그 필터·정렬 결과 캐시(부위 탭·키보드 프레임마다 1,259종 재스캔 방지).
   List<Perfume>? _mCatalog;
   Set<String>? _mCollection;
   String? _mPinnedId;

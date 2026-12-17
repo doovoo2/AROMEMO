@@ -25,7 +25,7 @@ void main() {
 
   test('킬리안은 리뷰·평점 사이트 세 곳 모두 "Kilian"으로 검색한다', () {
     final kilian = sampleCatalog.where((p) => p.brandKo == '킬리안').toList();
-    expect(kilian, hasLength(18));
+    expect(kilian, hasLength(26));
     for (final p in kilian) {
       final links = ratingLinksFor(p);
       expect(links, hasLength(3));
@@ -56,9 +56,9 @@ void main() {
 
   test('12-17에 넣은 새 향수는 성별이 하나하나 정해져 있다', () {
     final added = {for (final p in catalogExpand1100) p.id: genderOfPerfume(p)};
-    expect(added, hasLength(54));
+    expect(added, hasLength(53));
     expect(added.values.where((g) => g == PerfumeGender.man), hasLength(6));
-    expect(added.values.where((g) => g == PerfumeGender.women), hasLength(28));
+    expect(added.values.where((g) => g == PerfumeGender.women), hasLength(27));
     expect(added['eldo_ghost_shell'], PerfumeGender.unisex);
   });
 }

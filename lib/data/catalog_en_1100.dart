@@ -48,8 +48,6 @@ const Map<String, String> kDescriptionEn1100 = {
       'Red rose and orange blossom dripping with honey — glamorous the moment you walk in.',
   'miumiu_edp': 'Dewy lily of the valley with a peppery kick of akigalawood — quirky and lovable.',
   'miumiu_leau_bleue': 'Damp and green as lily of the valley at dawn — the first breath of spring.',
-  'miumiu_twist':
-      'Tangy apple blossom twisted with pink amber and cedarwood — playful with an edge.',
   'moschino_toy2':
       'Crisp green apple and magnolia drying down to cosy musk — a cheerful everyday scent.',
   'moschino_toy_boy': "Rose spiked with clove over plush cashmeran — a men's rose with a twist.",
