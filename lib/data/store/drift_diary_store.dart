@@ -105,6 +105,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     await photoDir.create(recursive: true);
     final store = DriftDiaryStore._(db, photoDir);
     if (legacyPrefs != null) await store._migrateFromPrefs(legacyPrefs);
+    await store._mergeReplacedPerfumes();
     await store._load();
     return store;
   }
@@ -201,6 +202,24 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     }
     return names;
   }
+
+  /// 두 번 등록됐던 향수의 컬렉션·병 설정·병 사진을 남긴 향수로 옮깁니다([replacedPerfumeIds]).
+  /// 양쪽에 다 있으면 남긴 향수의 값을 씁니다. 기록과 조합의 본문은 읽을 때 바꿉니다.
+  Future<void> _mergeReplacedPerfumes() => _db.transaction(() async {
+    for (final MapEntry(key: from, value: to) in replacedPerfumeIds.entries) {
+      for (final table in const ['collection_rows', 'bottle_rows', 'perfume_photo_rows']) {
+        await _db.customStatement(
+          'UPDATE OR IGNORE $table SET perfume_id = ? WHERE perfume_id = ?',
+          [to, from],
+        );
+        await _db.customStatement('DELETE FROM $table WHERE perfume_id = ?', [from]);
+      }
+      await _db.customStatement('UPDATE log_rows SET perfume_id = ? WHERE perfume_id = ?', [
+        to,
+        from,
+      ]);
+    }
+  });
 
   Future<void> _migrateFromPrefs(SharedPreferences prefs) async {
     final legacy = PrefsDiaryStore(prefs);

@@ -4,23 +4,29 @@ const Map<String, String> kDescriptionEn1000 = {
   'ortoparisi_terroni': 'Volcanic warmth captured through smoky birch tar, guaiac wood, earthy vetiver, and glowing amber.',
   'ortoparisi_bergamask': 'Zesty Calabrian bergamot collides with a tenacious, skin-clinging musk trail of legendary longevity.',
   'ortoparisi_brutus': 'Bright mandarin and bergamot anchored by earthy patchouli and oakmoss in a bold aromatic statement.',
-  'ortoparisi_viride': 'Wild aromatic herbs and dark pine needles layered over dry cedarwood and earthy tobacco.',
+  'ortoparisi_viride':
+      'Wild aromatic herbs and dark pine needles layered over dry cedarwood and earthy tobacco.',
   'ortoparisi_cuoium': 'Raw artisanal leather smoked with incense, labdanum, and dark cedarwood in a fearless composition.',
   'nasomatto_black_afgano': 'Hypnotic dark resins, roasted coffee, smoky incense, and oud — Nasomatto’s cult-classic extrait.',
   'nasomatto_pardon': 'Refined magnolia petals folded into dark chocolate, warm cinnamon, sandalwood, and polished oud.',
-  'nasomatto_baraonda': 'Single-malt whiskey warmth swirled with velvety rose, ambrette seed, and golden woods.',
+  'nasomatto_baraonda':
+      'Single-malt whiskey warmth swirled with velvety rose, ambrette seed, and golden woods.',
   'nasomatto_duro': 'Uncompromising dark woods, supple leather, and warm spices forged into an intense masculine extrait.',
   'nasomatto_silver_musk': 'A gleaming, weightless veil of pure silver musk that radiates effortless magnetic cleanliness.',
   'nasomatto_narcotic_v': 'Opulent, intoxicating tuberose, lush jasmine, and creamy lily blooming in full floral splendor.',
   'essential_bois_imperial': 'Quentin Bisch’s modern icon pairing Thai basil and pepper with crisp Akigalawood and Haitian vetiver.',
-  'essential_fig_infusion': 'Sun-warmed ripe fig steeped with black tea, bright clementine, and creamy sandalwood.',
-  'essential_nice_bergamote': 'Radiant Calabrian bergamot brightened by jasmine petals, ylang-ylang, and smooth cedarwood.',
+  'essential_fig_infusion':
+      'Sun-warmed ripe fig steeped with black tea, bright clementine, and creamy sandalwood.',
+  'essential_nice_bergamote':
+      'Radiant Calabrian bergamot brightened by jasmine petals, ylang-ylang, and smooth cedarwood.',
   'essential_divine_vanille': 'Madagascar vanilla elevated with warm cinnamon, smoky incense, tonka bean, and golden benzoin.',
   'essential_orange_x_santal': 'Sparkling bitter orange peel and fresh basil resting on creamy Australian sandalwood and oakmoss.',
-  'essential_rose_magnetic': 'Crisp grapefruit and juicy lychee illuminate vibrant Turkish rose over soft vanilla musk.',
+  'essential_rose_magnetic':
+      'Crisp grapefruit and juicy lychee illuminate vibrant Turkish rose over soft vanilla musk.',
   'matiere_radical_rose': 'An overdose of organic Grasse Centifolia rose spiced with saffron and deepened by patchouli and labdanum.',
   'matiere_encens_suave': 'Velvety Somalian incense sweetened with Madagascar vanilla, roasted coffee, and golden benzoin.',
-  'matiere_santal_austral': 'Creamy Australian sandalwood softened with powdery iris, almond milk, and warm benzoin.',
+  'matiere_santal_austral':
+      'Creamy Australian sandalwood softened with powdery iris, almond milk, and warm benzoin.',
   'matiere_parisian_musc': 'Peruvian ambrette seed paired with green fig leaf and Virginia cedar for chic Parisian skin-scent elegance.',
   'matiere_bois_debene': 'Smoky guaiac wood brightened by crisp juniper berry and grounded in rich patchouli and cypriol.',
   'matiere_vanilla_powder': 'Dark Madagascar vanilla absolute dusted with powdery coconut, palo santo wood, and airy white musk.',
@@ -39,14 +45,17 @@ const Map<String, String> kDescriptionEn1000 = {
   'oj_ormonde_woman': 'Mysterious black hemlock, cardamom, and violet over smooth cedarwood and vetiver — a modern classic.',
   'oj_ormonde_man': 'Crisp juniper berry and cardamom meet black hemlock and refined oud for understated British elegance.',
   'oj_taif': 'Arabian Taif rose kissed with sweet dates, saffron, and pink pepper over glowing golden amber.',
-  'oj_champaca': 'Luminous champaca blossom paired with bamboo, steamed basmati rice, and tranquil green tea.',
+  'oj_champaca':
+      'Luminous champaca blossom paired with bamboo, steamed basmati rice, and tranquil green tea.',
   'oj_montabaco_intensivo': 'Crisp mountain air, tea leaf, and cardamom meet supple suede and rich tobacco leaf in parfum strength.',
   'oj_levant': 'Joyful peony, orange blossom, and lily-of-the-valley lifted by bright mandarin and airy white musk.',
-  'artisan_passage_denfer': 'Serene temple incense softened by pure white lily, cedarwood, and translucent white musk.',
+  'artisan_passage_denfer':
+      'Serene temple incense softened by pure white lily, cedarwood, and translucent white musk.',
   'artisan_mure_et_musc': 'Juicy wild blackberries woven into crisp clean musk — the pioneering 1978 niche fragrance classic.',
   'artisan_premier_figuier': 'Olivia Giacobetti’s landmark green fig capturing crisp fig leaves, milky sap, and warm sun-baked wood.',
   'artisan_timbuktu': 'Tart green mango, dry papyrus, earthy vetiver, and sacred incense — a masterpiece of luminous woods.',
-  'artisan_chasse_papillons': 'A sunlit meadow of airy tuberose, jasmine, orange blossom, and golden linden flowers.',
+  'artisan_chasse_papillons':
+      'A sunlit meadow of airy tuberose, jasmine, orange blossom, and golden linden flowers.',
   'artisan_fou_dabsinthe': 'Crisp green absinthe and star anise meet spicy clove, cool pine needles, and resinous fir balsam.',
   'artisan_histoire_dorangers': 'Delicate Moroccan orange blossom and serene white tea wrapped in soft sunlit musk and tonka.',
   'cc_no1_masculine': 'Rare Mysore sandalwood, cardamom, powdery iris, and rich vanilla crafted in royal parfum concentration.',
@@ -68,23 +77,31 @@ const Map<String, String> kDescriptionEn1000 = {
   'zoo_squid': 'Deep-sea black ink, sea salt, glowing incense, and resinous ambergris in a hauntingly beautiful aquatic.',
   'zoo_cow': 'Crisp orchard apple and fresh meadow sage flowing into creamy milk, lily-of-the-valley, and soft musk.',
   'zoo_snowy_owl': 'Crisp snow accord, cool mint, powdery iris, and soft coconut resting on mossy woods and ambrette.',
-  'zoo_hummingbird': 'A kaleidoscopic nectar of lilac, honeysuckle, peony, juicy plum, and whipped honeyed cream.',
+  'zoo_hummingbird':
+      'A kaleidoscopic nectar of lilac, honeysuckle, peony, juicy plum, and whipped honeyed cream.',
   'sospiro_vibrato': 'Sparkling grapefruit and zesty ginger vibrating over powdery orris, clean musk, and warm cedarwood.',
   'sospiro_erba_pura_magica': 'Vibrant Mediterranean fruits enriched with balsam fir, powdery orris, caramel, and velvety musk.',
-  'sospiro_basso': 'Crisp grapefruit over spicy black pepper, smoky guaiac wood, earthy vetiver, and oakmoss.',
+  'sospiro_basso':
+      'Crisp grapefruit over spicy black pepper, smoky guaiac wood, earthy vetiver, and oakmoss.',
   'sospiro_dolce_melodia': 'Sweet mandarin, ripe pear, and luminous white florals gliding into creamy vanilla and white musk.',
   'floris_no89': 'Ian Fleming’s iconic 1951 British gentleman’s scent of bergamot, neroli, lavender, and smooth sandalwood.',
   'floris_jf': 'Crisp bergamot, lime, and cypress balanced with aromatic clary sage, oakmoss, and cedarwood.',
-  'floris_elite': 'Refined cedar leaf, bay, fir, and mossy woods crafted in timeless Savile Row elegance.',
-  'floris_honey_oud': 'Velvety English honey drizzled over smooth oud, lush rose, patchouli, and golden vanilla.',
+  'floris_elite':
+      'Refined cedar leaf, bay, fir, and mossy woods crafted in timeless Savile Row elegance.',
+  'floris_honey_oud':
+      'Velvety English honey drizzled over smooth oud, lush rose, patchouli, and golden vanilla.',
   'floris_bergamotto_positano': 'Sun-drenched Amalfi bergamot and sea breeze mellowed with green tea, orange blossom, and warm vanilla.',
   'atkinsons_24_old_bond': 'Crisp juniper and cardamom infused with smoky black tea and oak-casked whiskey in classic London style.',
-  'atkinsons_oud_save_king': 'Fragrant Earl Grey tea and buttery orris meet supple suede, sandalwood, and regal oud.',
+  'atkinsons_oud_save_king':
+      'Fragrant Earl Grey tea and buttery orris meet supple suede, sandalwood, and regal oud.',
   'atkinsons_pirates_grand': 'Aged dark rum and rich cacao swirled with vanilla, heliotrope, Virginia cedar, and earthy patchouli.',
-  'atkinsons_41_burlington': 'Sparkling citrus and white pepper evolve into spiced licorice, pimento, and smoky vetiver.',
-  'atkinsons_gold_fair': 'Luminous absinthe and nutmeg paired with velvety cacao, powdery iris, and warm ambroxan.',
+  'atkinsons_41_burlington':
+      'Sparkling citrus and white pepper evolve into spiced licorice, pimento, and smoky vetiver.',
+  'atkinsons_gold_fair':
+      'Luminous absinthe and nutmeg paired with velvety cacao, powdery iris, and warm ambroxan.',
   'amouage_interlude_black_iris': 'Interlude Man’s smoky frankincense and myrrh smoothed with velvety orris butter and dark leather.',
-  'amouage_beach_hut_man': 'Bracing garden mint, wild ivy, and crisp galbanum over earthy vetiver, moss, and dry woods.',
+  'amouage_beach_hut_man':
+      'Bracing garden mint, wild ivy, and crisp galbanum over earthy vetiver, moss, and dry woods.',
   'amouage_memoir_man': 'Cool absinthe and mint descending into dark incense, rich tobacco, leather, and smoky guaiac wood.',
   'amouage_dia_woman': 'Jean-Claude Ellena’s luminous daytime luxury of aldehydes, peony, orris, and silken white musk.',
   'amouage_epic_man': 'Silk Road spices, frankincense, myrrh, leather, and dark oud woven into a grand aromatic epic.',
@@ -95,7 +112,8 @@ const Map<String, String> kDescriptionEn1000 = {
   'xerjoff_uden': 'Crisp Mediterranean lemon and grapefruit melting into smooth rum, vanilla, roasted coffee, and woods.',
   'xerjoff_la_capitale': 'Sweet strawberry, juicy peach, and caramel balanced by supple leather, saffron, and bourbon vanilla.',
   'nishane_sultan_vetiver': 'Four distinct global vetivers harmonized with crisp anise, bergamot, neroli, and supple leather.',
-  'nishane_karagoz': 'Juicy black grape and pineapple anchored by earthy vetiver, patchouli, and smoky oud.',
+  'nishane_karagoz':
+      'Juicy black grape and pineapple anchored by earthy vetiver, patchouli, and smoky oud.',
   'nishane_zenne': 'Tart rhubarb and blackcurrant blooming into Turkish rose, creamy gardenia, and warm vanilla.',
   'nishane_papilefiko': 'Energetic cardamom and coriander flowing into aromatic lavender, fir balsam, and mossy woods.',
   'nishane_nefs': 'Opulent honey, saffron, Turkish rose, aged whiskey, and precious oud in pure Arabian-Nights splendor.',
@@ -103,15 +121,18 @@ const Map<String, String> kDescriptionEn1000 = {
   'pdm_oajan': 'Spiced cinnamon, golden honey, warm benzoin, and rich vanilla bean in an unforgettable winter embrace.',
   'pdm_galloway': 'Crisp citrus and peppercorn over luminous orange blossom, powdery iris, and clean white musk.',
   'pdm_kalan': 'Fiery blood orange and black pepper juxtaposed with aromatic lavender, moss, and creamy sandalwood.',
-  'pdm_darley': 'Fresh mint and lavender softened by warm cinnamon, creamy sandalwood, and sweet tonka bean.',
+  'pdm_darley':
+      'Fresh mint and lavender softened by warm cinnamon, creamy sandalwood, and sweet tonka bean.',
   'initio_absolute_aphrodisiac': 'Lush, intoxicating vanilla bean deepened by glowing amber, supple leather, and sensual musk.',
   'initio_blessed_baraka': 'Radiant white flowers, creamy sandalwood, rich amber, and warm vanilla with magnetic allure.',
   'initio_psychedelic_love': 'Hypnotic heliotrope, ylang-ylang, and Bulgarian rose resting on velvety myrrh and sandalwood.',
   'initio_oud_for_happiness': 'Uplifting bergamot and ginger brighten smooth Indian oud, sweet licorice, and comforting vanilla.',
-  'byredo_pulp': 'Overripe fig, crisp red apple, and tart blackcurrant bursting with vivid juicy exuberance.',
+  'byredo_pulp':
+      'Overripe fig, crisp red apple, and tart blackcurrant bursting with vivid juicy exuberance.',
   'byredo_oud_immortel': 'Crisp limoncello and cardamom lead into smoky oud, dry papyrus, patchouli, and tobacco leaf.',
   'byredo_black_saffron': 'Warm saffron and juicy raspberry balanced by smooth black leather, violet, and cashmere woods.',
-  'byredo_eleventh_hour': 'Nepalese pepper and wild plum steeped in warm rum, cashmere woods, and tonka bean.',
+  'byredo_eleventh_hour':
+      'Nepalese pepper and wild plum steeped in warm rum, cashmere woods, and tonka bean.',
   'byredo_sellier': 'Vintage saddle leather, smoky birch tar, black tea, and cashmere woods in extrait intensity.',
   'diptyque_eau_moheli': 'Sun-dappled ylang-ylang kept crisp and green with pink pepper, violet leaf, and earthy vetiver.',
   'diptyque_eau_nabati': 'An oasis of cool bergamot and petitgrain balanced against warm immortelle, cedar, and Peru balsam.',
@@ -120,8 +141,8 @@ const Map<String, String> kDescriptionEn1000 = {
   'diptyque_vetyverio': 'Sparkling grapefruit and Turkish rose soften smoky Haitian vetiver into an effortless unisex signature.',
   'lelabo_jasmin_17': 'A modern luminous jasmine brightened with bitter orange and neroli over creamy sandalwood and musk.',
   'lelabo_ambrette_9': 'Delicate natural ambrette seed with fresh pear and apple for a whisper-soft, intimate skin scent.',
-  'lelabo_fleur_doranger_27': 'Sunlit orange blossom, crisp petitgrain, and bright bergamot resting on clean radiant musk.',
-  'lelabo_labdanum_18': 'Warm resinous labdanum wrapped in powdery vanilla, tonka bean, and cozy skin-like musk.',
+  'lelabo_labdanum_18':
+      'Warm resinous labdanum wrapped in powdery vanilla, tonka bean, and cozy skin-like musk.',
   'kilian_intoxicated': 'Steaming Turkish coffee laced with green cardamom, warm nutmeg, cinnamon, and caramelized sugar.',
   'kilian_back_to_black': 'Luscious white honey, sweet tobacco, ripe cherry, and almond in an opulent aphrodisiac trail.',
   'kilian_bamboo_harmony': 'A serene cup of white tea amidst fresh bamboo stalks, sparkling bergamot, neroli, and fig leaf.',
@@ -131,45 +152,58 @@ const Map<String, String> kDescriptionEn1000 = {
   'bdk_citrus_riviera': 'French Riviera sunshine captured in zesty lemon, neroli, fresh fig, eucalyptus, and airy musk.',
   'bdk_wood_jasmin': 'Luscious plum and opulent jasmine draped in smoky incense, Peru balsam, and Madagascar vanilla.',
   'azzaro_most_wanted_parfum': 'Fiery red ginger and incandescent woods melting into deep bourbon vanilla for bold evening allure.',
-  'azzaro_most_wanted_edp': 'Spicy green cardamom layered over decadent melting toffee caramel and radiant amberwood.',
-  'azzaro_wanted_by_night': 'Warm cinnamon and zesty mandarin deepened with smoky incense, red cedar, and sweet tobacco.',
+  'azzaro_most_wanted_edp':
+      'Spicy green cardamom layered over decadent melting toffee caramel and radiant amberwood.',
+  'azzaro_wanted_by_night':
+      'Warm cinnamon and zesty mandarin deepened with smoky incense, red cedar, and sweet tobacco.',
   'azzaro_chrome': 'Crisp Mediterranean lemon, rosemary, neroli, and clean musk — an enduring 1996 fresh classic.',
   'azzaro_pour_homme': 'Iconic 1978 aromatic fougère uniting crisp star anise, lavender, oakmoss, vetiver, and leather.',
   'azzaro_forever_wanted': 'Juicy red raspberry and spiced cardamom resting over smooth dark leather and earthy vetiver.',
-  'boss_bottled': 'Crisp orchard apple spiced with warm cinnamon over creamy vanilla and smooth sandalwood.',
+  'boss_bottled':
+      'Crisp orchard apple spiced with warm cinnamon over creamy vanilla and smooth sandalwood.',
   'boss_bottled_elixir': 'Rich frankincense, warm cardamom, dark patchouli, and resinous labdanum in niche-caliber depth.',
   'boss_bottled_absolu': 'Roasted leather and smoky incense enriched with precious myrrh, patchouli, and warm cedarwood.',
   'boss_the_scent': 'Zesty ginger and exotic sweet maninka fruit melting into supple, seductive burnished leather.',
-  'boss_alive': 'Crisp apple, plum, and cinnamon wrapped in Madagascar vanilla and warm creamy sandalwood.',
-  'boss_hugo_man': 'Crisp green apple, cool mint, lavender, and pine needles — an unmistakable 90s fresh icon.',
-  'rl_polo_blue': 'Cool cucumber, juicy melon, and fresh basil resting on clean suede and airy musk.',
+  'boss_alive':
+      'Crisp apple, plum, and cinnamon wrapped in Madagascar vanilla and warm creamy sandalwood.',
+  'boss_hugo_man':
+      'Crisp green apple, cool mint, lavender, and pine needles — an unmistakable 90s fresh icon.',
+  'rl_polo_blue':
+      'Cool cucumber, juicy melon, and fresh basil resting on clean suede and airy musk.',
   'rl_polo_green': 'Iconic 1978 American heritage of dark pine needles, burnished leather, tobacco, and oakmoss.',
   'rl_polo_red': 'Sparkling red grapefruit and tart cranberry energized by red saffron, warm amber, and coffee.',
   'rl_polo_67': 'Bright pineapple and Calabrian bergamot anchored by aromatic sage and clean Haitian vetiver.',
   'rl_romance': 'Luminous rose, fresh chamomile, water lily, and soft white musk celebrating timeless romance.',
-  'rl_ralphs_club': 'Crisp lavandin and clary sage balanced by sleek Virginia cedarwood and earthy vetiver.',
+  'rl_ralphs_club':
+      'Crisp lavandin and clary sage balanced by sleek Virginia cedarwood and earthy vetiver.',
   'coach_for_men': 'Crisp green Nashi pear and bergamot warming into spicy cardamom, suede, and Haitian vetiver.',
-  'coach_edp': 'Bright raspberry leaf and juicy pear blooming into Turkish rose over creamy suede musk.',
-  'coach_dreams': 'Sunlit road-trip spirit of juicy pear, fresh gardenia, cactus flower, and clean ambroxan.',
-  'coach_floral': 'Sparkling pineapple sorbet and pink pepper opening to tea rose, gardenia, and creamy musk.',
+  'coach_edp':
+      'Bright raspberry leaf and juicy pear blooming into Turkish rose over creamy suede musk.',
+  'coach_dreams':
+      'Sunlit road-trip spirit of juicy pear, fresh gardenia, cactus flower, and clean ambroxan.',
+  'coach_floral':
+      'Sparkling pineapple sorbet and pink pepper opening to tea rose, gardenia, and creamy musk.',
   'coach_green': 'Juicy green kiwi and bergamot paired with crisp rosemary, geranium, crystal moss, and cedar.',
   'narciso_rouge': 'Fiery scarlet elegance of powdery iris, Bulgarian rose, signature heart of musk, and warm tonka.',
-  'narciso_bleu_noir_parfum': 'Powdery iris and plush suede fused with signature musk, tonka bean, and warm sandalwood.',
-  'narciso_musc_noir': 'Juicy dark plum and powdery heliotrope enveloping a sensual heart of musk and supple suede.',
+  'narciso_bleu_noir_parfum':
+      'Powdery iris and plush suede fused with signature musk, tonka bean, and warm sandalwood.',
+  'narciso_musc_noir':
+      'Juicy dark plum and powdery heliotrope enveloping a sensual heart of musk and supple suede.',
   'narciso_cristal': 'Radiant freesia and orange blossom illuminated by signature musk, soft cashmeran, and cedar.',
   'chanel_egoiste_platinum': 'Metallic crisp lavender, rosemary, crisp geranium, and oakmoss — Chanel’s timeless masculine icon.',
   'chanel_coco_noir': 'Venetian night allure blending sparkling grapefruit, lush rose, dark patchouli, and frankincense.',
   'chanel_cuir_de_russie': 'Ernest Beaux’s 1927 legend of smoky birch leather, powdery iris, ylang-ylang, and golden amber.',
   'chanel_allure_edition_blanche': 'Zesty Sicilian lemon and bergamot chilled against creamy Madagascar vanilla and smooth sandalwood.',
   'chanel_boy': 'Androgynous Les Exclusifs elegance of airy lavender, rosy geranium, heliotrope, and white musk.',
-  'chanel_beige': 'Luminous hawthorn, freesia, and golden frangipani drizzled with delicate nectarous honey.',
+  'chanel_beige':
+      'Luminous hawthorn, freesia, and golden frangipani drizzled with delicate nectarous honey.',
   'dior_homme_sport': 'Crisp lemon and bergamot elevated with spicy pink pepper, elemi resin, frankincense, and woods.',
   'dior_homme_parfum': 'Opulent Tuscan iris, supple dark leather, rose, and creamy sandalwood — a modern perfumery pinnacle.',
   'dior_poison_girl': 'Sparkling bitter orange and Grasse rose melting into addictive roasted almond, tonka, and vanilla.',
-  'dior_pure_poison': 'Luminous crystalline jasmine, creamy gardenia, and orange blossom over velvety white musk.',
+  'dior_pure_poison':
+      'Luminous crystalline jasmine, creamy gardenia, and orange blossom over velvety white musk.',
   'dior_dune': 'Sun-warmed coastal dunes captured in rosewood, glowing amber, benzoin, oakmoss, and sandalwood.',
   'dior_eau_sauvage': 'Edmond Roudnitska’s timeless 1966 masterpiece of bright lemon, airy jasmine hedione, and oakmoss.',
-  'guerlain_lhomme_ideal_edp': 'Sweet dark cherry and roasted almond folded into warm vanilla, incense, tonka bean, and leather.',
   'guerlain_lhomme_ideal_extreme': 'Juicy plum, almond, and warm cinnamon deepened by smooth tobacco leaf, leather, and patchouli.',
   'guerlain_habit_rouge': 'Guerlain’s pioneering masculine oriental pairing zesty citrus and rose with vanilla, benzoin, and leather.',
   'guerlain_vetiver': 'The 1959 benchmark for vetiver perfumery: crisp citrus, dry earthy vetiver root, and subtle tobacco.',
@@ -178,21 +212,26 @@ const Map<String, String> kDescriptionEn1000 = {
   'ysl_la_nuit_bleu_electrique': 'Electrifying cardamom, crisp ginger, and aromatic lavender over sleek cedarwood and vetiver.',
   'ysl_lhomme': 'Fresh ginger and lemon brightened by violet leaf and basil over smooth tonka bean and cedarwood.',
   'ysl_kouros': 'Bold 1981 power fougère contrasting crisp aldehydes and herbs with honeyed oakmoss and leather.',
-  'ysl_opium': 'Opulent myrrh, warm opoponax resin, spicy carnation, patchouli, and sensual vanilla.',
+  'ysl_opium':
+      'Opulent myrrh, warm opoponax resin, spicy carnation, patchouli, and sensual vanilla.',
   'ysl_cinema': 'Red-carpet glamour of sparkling clementine, almond blossom, jasmine, and golden amber vanilla.',
-  'ysl_rive_gauche': 'Left Bank Parisian chic uniting sparkling aldehydes, crisp rose, iris, and mossy vetiver.',
-  'hermes_tdh_eau_givree': 'Icy citron, crisp juniper berry, and vibrant Timut pepper over mineral-rich Terre woods.',
-  'hermes_tdh_parfum': 'Sun-ripened orange and mineral flint deepened by warm benzoin, oakmoss, and resonant woods.',
+  'ysl_rive_gauche':
+      'Left Bank Parisian chic uniting sparkling aldehydes, crisp rose, iris, and mossy vetiver.',
+  'hermes_tdh_parfum':
+      'Sun-ripened orange and mineral flint deepened by warm benzoin, oakmoss, and resonant woods.',
   'hermes_jour_dhermes': 'Jean-Claude Ellena’s radiant morning bouquet of sparkling grapefruit, gardenia, sweet pea, and musk.',
   'hermes_eau_dorange_verte': 'Hermès’ iconic 1979 cologne bursting with freshly zested orange, cool mint, and mossy depth.',
-  'hermes_voyage': 'Luminous cardamom and lemon drifting over aromatic tea, crisp woods, and airy white musk.',
+  'hermes_voyage':
+      'Luminous cardamom and lemon drifting over aromatic tea, crisp woods, and airy white musk.',
   'hermes_bel_ami': 'Hermès’ quintessential 1986 leather classic warmed by spices, patchouli, vetiver, and styrax.',
   'tf_beau_de_jour': 'Immaculate Provençal lavender, crisp rosemary, mint, and oakmoss over refined patchouli and amber.',
   'tf_noir_extreme': 'Spiced cardamom and saffron melting into creamy Indian kulfi, rich vanilla, amber, and sandalwood.',
   'tf_noir_extreme_parfum': 'Noir Extreme intensified with roasted cardamom, supple leather, suede, smoky guaiac, and vanilla.',
-  'tf_costa_azzurra': 'Mediterranean coastal cypress, zesty lemon, driftwood, and crisp sea breeze over warm oak.',
+  'tf_costa_azzurra':
+      'Mediterranean coastal cypress, zesty lemon, driftwood, and crisp sea breeze over warm oak.',
   'tf_metallique': 'Sleek metallic aldehydes and pink pepper melting into powdery heliotrope, vanilla, and Peru balsam.',
-  'tf_ebene_fume': 'Purifying palo santo smoke, dark ebony wood, labdanum, and leather in meditative luxury.',
+  'tf_ebene_fume':
+      'Purifying palo santo smoke, dark ebony wood, labdanum, and leather in meditative luxury.',
   'armani_adg_profondo': 'Deep-sea marine minerals, sparkling green mandarin, rosemary, and cypress in modern aquatic mastery.',
   'armani_code_edt': 'Crisp green mandarin and Provençal lavandin settling smoothly into roasted tonka bean and cedar.',
   'armani_because_its_you': 'Ripe raspberry and luminous rose absolute resting on irresistible creamy vanilla and soft musk.',
@@ -203,10 +242,13 @@ const Map<String, String> kDescriptionEn1000 = {
   'prada_luna_rossa_sport': 'Energetic ginger and juniper berry paired with crisp lavender over comforting vanilla and tonka.',
   'prada_infusion_fleur_doranger': 'Crisp Tunisian neroli, luminous orange blossom, and delicate jasmine in serene soapy clarity.',
   'prada_infusion_de_vetiver': 'Ultra-clean minimalist vetiver brightened by sparkling bergamot, crisp ginger, and soft neroli.',
-  'prada_amber_pour_homme': 'Immaculate soapy neroli and cardamom softened with warm myrrh, saffron, vanilla, and amber.',
+  'prada_amber_pour_homme':
+      'Immaculate soapy neroli and cardamom softened with warm myrrh, saffron, vanilla, and amber.',
   'givenchy_xeryus_rouge': 'Crisp green cactus and kumquat ignited by red pimento pepper, cedarwood, and smooth sandalwood.',
-  'givenchy_gentleman_boisee': 'Velvety iris and dry cacao pod warmed by black pepper, cedarwood, and smooth sandalwood.',
-  'givenchy_very_irresistible': 'A vibrant bouquet of five roses brightened by sparkling star anise, juicy pear, and peony.',
+  'givenchy_gentleman_boisee':
+      'Velvety iris and dry cacao pod warmed by black pepper, cedarwood, and smooth sandalwood.',
+  'givenchy_very_irresistible':
+      'A vibrant bouquet of five roses brightened by sparkling star anise, juicy pear, and peony.',
   'givenchy_organza': 'Goddess-like warmth uniting spiced nutmeg, creamy gardenia, tuberose, walnut, and lush vanilla.',
   'givenchy_insense_ultramarine': 'Crisp watermelon, blackcurrant, cool mint, and airy tobacco capturing carefree 90s ocean energy.',
   'valentino_uomo_intense': 'Velvety iris, roasted tonka bean, creamy vanilla, and smooth black leather in Italian refinement.',
@@ -214,37 +256,46 @@ const Map<String, String> kDescriptionEn1000 = {
   'valentino_donna_bir_coral': 'Roman coral sunset rendered in juicy kiwi, sparkling orange, luminous jasmine, and airy musk.',
   'valentino_donna_bir_yellow': 'Sun-drenched Italian lemon paired with fresh Damask rose petals and a cloud of clean white musk.',
   'valentino_uomo_bir_yellow': 'Juicy pineapple and warm spiced gingerbread melting into rich Madagascar vanilla and cedarwood.',
-  'bvlgari_pour_homme_soir': 'Refined Darjeeling tea and crisp papyrus wood drifting into sensual amber and evening musk.',
+  'bvlgari_pour_homme_soir':
+      'Refined Darjeeling tea and crisp papyrus wood drifting into sensual amber and evening musk.',
   'bvlgari_aqva_pour_homme': 'Jacques Cavallier’s marine classic uniting Posidonia seaweed, zesty mandarin, and crisp cedar.',
   'bvlgari_goldea_roman_night': 'Luscious mulberry and night-blooming jasmine resting on sensual black musk, moss, and patchouli.',
   'bvlgari_splendida_iris_dor': 'Powdery Florentine iris and sunlit mimosa draped over creamy sandalwood and soft tonka bean.',
   'bvlgari_man_glacial_essence': 'Crisp alpine air captured in frosty juniper berry, zesty ginger, powdery orris, and clean cedar.',
   'dg_the_one_luminous_night': 'Starlit Arabian nights blending sweet dates, spicy black pepper, glowing amber, and incense.',
   'dg_light_blue_forever': 'Hyper-realistic freshly squeezed grapefruit peel floating over crisp ozonic air and white musk.',
-  'dg_dolce_peony': 'Crisp pear and lush pink peony blossoms sweetened by mirabelle plum and golden honey.',
+  'dg_dolce_peony':
+      'Crisp pear and lush pink peony blossoms sweetened by mirabelle plum and golden honey.',
   'dg_pour_homme': 'Classic Italian elegance of bright citrus, aromatic lavender, crisp sage, and smooth tobacco.',
-  'dg_velvet_desert_oud': 'Desert winds carrying smoky incense, golden saffron, glowing amber, and sumptuous oud.',
+  'dg_velvet_desert_oud':
+      'Desert winds carrying smoky incense, golden saffron, glowing amber, and sumptuous oud.',
   'versace_the_dreamer': 'Dreamy white tobacco blossom, powdery iris, and crisp juniper in a romantic 90s cult classic.',
   'versace_oud_noir': 'Spiced black pepper, saffron, and cardamom leading into refined, wearable oud and patchouli.',
   'versace_yellow_diamond': 'Sparkling Amalfi lemon, crisp pear, sunny mimosa, and airy freesia shining like a yellow gem.',
-  'versace_dylan_purple': 'Juicy pear and bitter orange sparkling over vibrant purple freesia, clean cedar, and musk.',
-  'versace_man_eau_fraiche': 'Crisp lemon, starfruit, and cool tarragon over clean cedarwood and refreshing summer musk.',
+  'versace_dylan_purple':
+      'Juicy pear and bitter orange sparkling over vibrant purple freesia, clean cedar, and musk.',
+  'versace_man_eau_fraiche':
+      'Crisp lemon, starfruit, and cool tarragon over clean cedarwood and refreshing summer musk.',
   'lancome_lveb_iris_absolu': 'Tenfold concentrated powdery iris enriched with juicy fig, blackcurrant, and signature gourmand warmth.',
   'lancome_tresor_midnight_rose': 'Playful Parisian midnight of candied raspberry, cassis, blooming rose, and sensual vanilla musk.',
-  'lancome_idole_aura': 'Sun-kissed salted rose petals and luminous jasmine resting on warm salty vanilla and musk.',
+  'lancome_idole_aura':
+      'Sun-kissed salted rose petals and luminous jasmine resting on warm salty vanilla and musk.',
   'lancome_la_nuit_tresor_folie': 'Ruby-rich redcurrant, Damask rose, and warm nutmeg melting into luscious bourbon vanilla and tonka.',
   'chloe_nomade_absolu': 'Lush mirabelle plum, aromatic davana, rich oakmoss, and creamy sandalwood in bohemian elegance.',
   'chloe_love_chloe': 'Iconic luxury cosmetic powder woven from powdery iris, lilac, heliotrope, rice powder, and musk.',
   'chloe_leau': 'Fresh sparkling grapefruit and lychee brighten dewy Damask rose, magnolia, and crisp oakmoss.',
-  'chloe_atelier_santalum': 'Pure, velvety Australian sandalwood softened with warm milky nuances in refined minimalism.',
+  'chloe_atelier_santalum':
+      'Pure, velvety Australian sandalwood softened with warm milky nuances in refined minimalism.',
   'sa_shaghaf_oud': 'Golden saffron, sweet praline, and lush rose wrapped around rich smoky oud and creamy vanilla.',
-  'sa_shaghaf_oud_azraq': 'Opulent golden honey, Madagascar vanilla, warm cinnamon, supple leather, and refined oud.',
+  'sa_shaghaf_oud_azraq':
+      'Opulent golden honey, Madagascar vanilla, warm cinnamon, supple leather, and refined oud.',
   'sa_casablanca': 'Caramelized apple and juicy grape melting into warm amber, suede, Peru balsam, and white woods.',
   'sa_layali': 'Sweet dark plum and blackcurrant blooming into ylang-ylang and jasmine over warm ambergris and oud.',
   'sa_shaghaf_oud_tonka': 'Velvety almond, warm cinnamon, and orange blossom settling into rich roasted tonka and vanilla.',
   'ah_detour_noir': 'Crisp apple and lavender warming into spiced cardamom, creamy vanilla, and smooth sandalwood.',
   'ah_amber_oud_gold': 'Juicy sweet melon and pineapple over glowing amber, creamy vanilla, and powerhouse white musk.',
-  'ah_amber_oud_tobacco': 'Rich tobacco leaf spiced with cinnamon, clove, cacao, dried fruits, and smooth vanilla.',
+  'ah_amber_oud_tobacco':
+      'Rich tobacco leaf spiced with cinnamon, clove, cacao, dried fruits, and smooth vanilla.',
   'ah_laventure': 'Crisp Sicilian lemon, bergamot, and elemi transitioning into clean woods, patchouli, and musk.',
   'ah_junoon_noir': 'Sparkling kumquat and lime softening into powdery violet, iris, creamy sandalwood, and vanilla.',
   'sw19_6am': 'Wimbledon Park at 6am — dewy morning grass, crisp bergamot, clary sage, and tranquil cedarwood.',
@@ -253,8 +304,10 @@ const Map<String, String> kDescriptionEn1000 = {
   'sw19_9pm': 'Cozy 9pm fireside warmth of roasted chestnut, smoky guaiac wood, pink pepper, and creamy vanilla.',
   'sw19_midnight': 'Intimate midnight quietude wrapped in soft lily-of-the-valley, powdery white musk, and creamy sandalwood.',
   'youssoful_saint_moritz': 'Bright grapefruit and fig with peony and jasmine, melting into vanilla orchid and pure white musk.',
-  'youssoful_berry_sexy': 'Sweet-tart apple and strawberry with a touch of rose, wrapped in vanilla and whipped cream.',
-  'youssoful_coco_hawaii': 'Sun-kissed coconut and praline with bright citrus, finished with brown sugar and rum.',
+  'youssoful_berry_sexy':
+      'Sweet-tart apple and strawberry with a touch of rose, wrapped in vanilla and whipped cream.',
+  'youssoful_coco_hawaii':
+      'Sun-kissed coconut and praline with bright citrus, finished with brown sugar and rum.',
   'youssoful_je_taime': 'Romantic peach, blooming peony, and rose lifted by luminous white musk.',
   // Arabiyat Prestige (8)
   'arabiyat_marwa': 'Crisp bergamot and ginger infused with aromatic Chinese black tea, frankincense, and luminous ambroxan.',

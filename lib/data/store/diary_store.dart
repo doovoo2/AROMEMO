@@ -247,7 +247,8 @@ class PrefsDiaryStore implements DiaryStore {
       prefs.setString(combosKey, jsonEncode([for (final c in combos) c.toJson()]));
 
   @override
-  Set<String>? readCollection() => prefs.getStringList(collectionKey)?.toSet();
+  Set<String>? readCollection() =>
+      prefs.getStringList(collectionKey)?.map(currentPerfumeId).toSet();
 
   @override
   void writeCollection(Set<String> ids) => prefs.setStringList(collectionKey, ids.toList());
@@ -268,10 +269,10 @@ class PrefsDiaryStore implements DiaryStore {
     if (raw == null) return const {};
     try {
       final map = jsonDecode(raw) as Map;
-      return {
+      return withCurrentPerfumeIds({
         for (final e in map.entries)
           if (e.value case final String photo when photo.isNotEmpty) '${e.key}': photo,
-      };
+      });
     } catch (_) {
       return const {};
     }
@@ -341,5 +342,5 @@ Map<String, BottleSetting> decodeBottleSettings(String? raw) {
       out['${e.key}'] = BottleSetting.fromJson(Map<String, dynamic>.from(e.value as Map));
     } catch (_) {}
   }
-  return out;
+  return withCurrentPerfumeIds(out);
 }

@@ -267,7 +267,7 @@ class DiaryBackupData {
       }
       for (final item in rawCollection) {
         if (item is String && item.isNotEmpty) {
-          collection.add(item);
+          collection.add(currentPerfumeId(item));
         } else {
           skippedItemCount++;
         }
@@ -416,10 +416,10 @@ class DiaryBackupData {
       exportedAt: exportedAt,
       logs: logs,
       collection: collection,
-      bottleSettings: bottleSettings,
+      bottleSettings: withCurrentPerfumeIds(bottleSettings),
       customPerfumes: customPerfumes,
       archivedPerfumes: archivedPerfumes,
-      perfumePhotos: perfumePhotos,
+      perfumePhotos: withCurrentPerfumeIds(perfumePhotos),
       layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,

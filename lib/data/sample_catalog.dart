@@ -2,6 +2,7 @@ import 'catalog_designer.dart';
 import 'catalog_expand_1000_a.dart';
 import 'catalog_expand_1000_b.dart';
 import 'catalog_expand_1100.dart';
+import 'catalog_expand_1120.dart';
 import 'catalog_expand_750_a.dart';
 import 'catalog_expand_750_b.dart';
 import 'catalog_expand_new.dart';
@@ -15,6 +16,7 @@ export 'catalog_designer.dart';
 export 'catalog_expand_1000_a.dart';
 export 'catalog_expand_1000_b.dart';
 export 'catalog_expand_1100.dart';
+export 'catalog_expand_1120.dart';
 export 'catalog_expand_750_a.dart';
 export 'catalog_expand_750_b.dart';
 export 'catalog_expand_new.dart';
@@ -23,8 +25,8 @@ export 'catalog_me_asia.dart';
 export 'catalog_niche_a.dart';
 export 'catalog_niche_b.dart';
 
-/// 국내외 인기 118개 브랜드 총 1,071종 향수 카탈로그.
-/// 모든 향수병 이미지는 저작권 안전을 위해 자체 나노바나나 스튜디오 일러스트(240종)로 탑재했습니다.
+/// 국내외 인기 118개 브랜드 총 1,122종 향수 카탈로그.
+/// 모든 향수병 이미지는 저작권 안전을 위해 자체 생성 일러스트(298종)로 탑재했습니다.
 const sampleCatalog = <Perfume>[
   ...catalogNicheA,
   ...catalogNicheB,
@@ -37,8 +39,9 @@ const sampleCatalog = <Perfume>[
   ...catalogExpand1000A,
   ...catalogExpand1000B,
   ...catalogExpand1100,
+  ...catalogExpand1120,
 ];
 
 final Map<String, Perfume> _sampleById = {for (final p in sampleCatalog) p.id: p};
 
-Perfume? perfumeById(String id) => _sampleById[id];
+Perfume? perfumeById(String id) => _sampleById[currentPerfumeId(id)];

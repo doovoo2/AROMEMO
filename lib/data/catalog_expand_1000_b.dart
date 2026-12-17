@@ -678,7 +678,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '아몬드', '비터 오렌지'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_miss_dior',
+    bottleKey: 'b14_dior_ruby',
   ),
   Perfume(
     id: 'dior_pure_poison',
@@ -737,30 +737,11 @@ const catalogExpand1000B = <Perfume>[
   ),
   // ── 겔랑 (Guerlain) ──
   Perfume(
-    id: 'guerlain_lhomme_ideal_edp',
-    brand: 'Guerlain',
-    brandKo: '겔랑',
-    name: 'L\'Homme Idéal Eau de Parfum',
-    nameKo: '롬므 아이디얼 EDP',
-    concentration: Concentration.edp,
-    year: 2016,
-    family: '앰버 우디 체리 아몬드',
-    top: ['아몬드', '스파이스', '라벤더', '베르가못', '로즈마리', '타임'],
-    middle: ['체리', '바닐라', '인센스', '불가리안 로즈'],
-    base: ['레더', '통카빈', '샌달우드'],
-    description: '달콤한 체리와 고소한 아몬드·바닐라·가죽이 겔랑 특유의 우아함으로 어우러진 인기작.',
-    color: Color(0xFFB86B58),
-    shape: BottleShape.square,
-    signature: ['체리', '아몬드', '바닐라'],
-    brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
-  ),
-  Perfume(
     id: 'guerlain_lhomme_ideal_extreme',
     brand: 'Guerlain',
     brandKo: '겔랑',
     name: 'L\'Homme Idéal Extrême',
-    nameKo: '롬므 아이디얼 익스트림',
+    nameKo: '로옴므 이데알 익스트림',
     concentration: Concentration.edp,
     year: 2020,
     family: '앰버 우디 토바코',
@@ -772,7 +753,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['자두', '토바코', '아몬드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b2_kilian_cognac',
   ),
   Perfume(
     id: 'guerlain_habit_rouge',
@@ -865,7 +846,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF224C8C),
     signature: ['카다멈', '진저', '라벤더'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b14_ysl_y_mid',
   ),
   Perfume(
     id: 'ysl_lhomme',
@@ -883,7 +864,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFDCCEA8),
     signature: ['진저', '레몬', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b14_ysl_homme',
   ),
   Perfume(
     id: 'ysl_kouros',
@@ -902,7 +883,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['알데하이드', '꿀', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b14_ysl_homme',
   ),
   Perfume(
     id: 'ysl_opium',
@@ -939,7 +920,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFE6C278),
     signature: ['바닐라', '아몬드', '클레멘타인'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b12_ysl_libre',
   ),
   Perfume(
     id: 'ysl_rive_gauche',
@@ -958,28 +939,9 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['알데하이드', '장미', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_myway',
+    bottleKey: 'b14_ysl_y_mid',
   ),
   // ── 에르메스 (Hermès) ──
-  Perfume(
-    id: 'hermes_tdh_eau_givree',
-    brand: 'Hermès',
-    brandKo: '에르메스',
-    name: 'Terre d\'Hermès Eau Givrée',
-    nameKo: '떼르 데르메스 오 지브레',
-    concentration: Concentration.edp,
-    year: 2022,
-    family: '시트러스 아로마틱 우디',
-    top: ['시트론'],
-    middle: ['주니퍼베리', '티무트 페퍼'],
-    base: ['우디 노트', '미네랄 노트'],
-    description: '얼음처럼 짜릿한 시트론과 주니퍼베리·미네랄 우드가 여름철 완벽한 청량감을 주는 명작.',
-    color: Color(0xFFD8E4E2),
-    shape: BottleShape.square,
-    signature: ['시트론', '주니퍼베리', '미네랄'],
-    brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
-  ),
   Perfume(
     id: 'hermes_tdh_parfum',
     brand: 'Hermès',
@@ -997,7 +959,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지', '플린트', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_deep',
   ),
   Perfume(
     id: 'hermes_jour_dhermes',
@@ -1016,7 +978,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['자몽', '가데니아', '스위트피'],
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_blush',
   ),
   Perfume(
     id: 'hermes_eau_dorange_verte',
@@ -1054,7 +1016,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['카다멈', '레몬', '티'],
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_sage',
   ),
   Perfume(
     id: 'hermes_bel_ami',
@@ -1073,7 +1035,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레더', '카다멈', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_deep',
   ),
   // ── 톰 포드 (Tom Ford) ──
   Perfume(
@@ -1197,7 +1159,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF1F426E),
     signature: ['씨 노트', '그린 만다린', '로즈마리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_yulong',
+    bottleKey: 'b14_armani_mid',
   ),
   Perfume(
     id: 'armani_code_edt',
@@ -1216,7 +1178,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['그린 만다린', '라벤더', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_armani_yulong',
+    bottleKey: 'b14_armani_deep',
   ),
   Perfume(
     id: 'armani_because_its_you',
@@ -1307,7 +1269,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF2E323C),
     signature: ['아이리스', '앰버', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b14_prada_steel',
   ),
   Perfume(
     id: 'prada_luna_rossa_sport',
@@ -1325,7 +1287,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFB83238),
     signature: ['라벤더', '바닐라', '진저'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b14_prada_steel',
   ),
   Perfume(
     id: 'prada_infusion_fleur_doranger',
@@ -1344,7 +1306,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지 블로썸', '네롤리', '자스민'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b1_mfk_clear',
   ),
   Perfume(
     id: 'prada_infusion_de_vetiver',
@@ -1363,7 +1325,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['베티버', '베르가못', '진저'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b1_mfk_clear',
   ),
   Perfume(
     id: 'prada_amber_pour_homme',
@@ -1382,7 +1344,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['네롤리', '미르', '사프란'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b14_prada_steel',
   ),
   // ── 지방시 (Givenchy) ──
   Perfume(
@@ -1402,7 +1364,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['피멘토', '금귤', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_givenchy_interdit',
+    bottleKey: 'b14_givenchy_rouge',
   ),
   Perfume(
     id: 'givenchy_gentleman_boisee',
@@ -1421,7 +1383,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '카카오', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_givenchy_interdit',
+    bottleKey: 'b14_givenchy_black',
   ),
   Perfume(
     id: 'givenchy_very_irresistible',
@@ -1440,7 +1402,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '스타아니스', '피오니'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_givenchy_interdit',
+    bottleKey: 'b14_givenchy_rose',
   ),
   Perfume(
     id: 'givenchy_organza',
@@ -1459,7 +1421,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바닐라', '넛맥', '가데니아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_givenchy_interdit',
+    bottleKey: 'b14_givenchy_amber',
   ),
   Perfume(
     id: 'givenchy_insense_ultramarine',
@@ -1477,7 +1439,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF4288C8),
     signature: ['수박', '블랙커런트', '민트'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_givenchy_interdit',
+    bottleKey: 'b14_givenchy_marine',
   ),
   // ── 발렌티노 (Valentino) ──
   Perfume(
@@ -1684,7 +1646,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['대추야자', '앰버', '인센스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b14_dg_navy',
   ),
   Perfume(
     id: 'dg_light_blue_forever',
@@ -1720,7 +1682,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFFD496C8),
     signature: ['피오니', '배', '프리지아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b14_dg_pink',
   ),
   Perfume(
     id: 'dg_pour_homme',
@@ -1756,7 +1718,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF8C5B32),
     shape: BottleShape.square,
     signature: ['오드', '인센스', '앰버'],
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b14_dg_dark',
   ),
   // ── 베르사체 (Versace) ──
   Perfume(
@@ -1776,7 +1738,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['토바코', '아이리스', '주니퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_versace_eros',
+    bottleKey: 'b14_versace_yellow',
   ),
   Perfume(
     id: 'versace_oud_noir',
@@ -1795,7 +1757,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['오드', '사프란', '카다멈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_versace_eros',
+    bottleKey: 'b14_versace_noir',
   ),
   Perfume(
     id: 'versace_yellow_diamond',
@@ -1814,7 +1776,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '미모사', '프리지아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_versace_eros',
+    bottleKey: 'b14_versace_yellow',
   ),
   Perfume(
     id: 'versace_dylan_purple',
@@ -1832,7 +1794,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF9C6BC4),
     signature: ['배', '프리지아', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_versace_eros',
+    bottleKey: 'b14_versace_violet',
   ),
   Perfume(
     id: 'versace_man_eau_fraiche',
@@ -1851,7 +1813,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '시더우드', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_versace_eros',
+    bottleKey: 'b14_versace_clear',
   ),
   // ── 랑콤 (Lancôme) ──
   Perfume(
@@ -1890,7 +1852,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['라즈베리', '장미', '카시스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b14_lancome_violet',
   ),
   Perfume(
     id: 'lancome_idole_aura',
@@ -1909,7 +1871,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '소금', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b14_lancome_rose',
   ),
   Perfume(
     id: 'lancome_la_nuit_tresor_folie',
@@ -1928,7 +1890,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.round,
     signature: ['바닐라', '레드커런트', '다마스크 로즈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b14_lancome_violet',
   ),
   // ── 끌로에 (Chloé) ──
   Perfume(

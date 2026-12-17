@@ -25,6 +25,27 @@ enum Concentration {
   final String short;
 }
 
+/// 두 번 등록됐던 향수: 지운 id → 남긴 id(12-17). 예전 기록·컬렉션·백업이 끊기지 않도록 계속 둡니다.
+const replacedPerfumeIds = <String, String>{
+  'guerlain_lhomme_ideal_edp': 'guerlain_lhomme_ideal',
+  'lelabo_fleur_doranger_27': 'lelabo_fleur_doranger27',
+  'hermes_tdh_eau_givree': 'hermes_terre_eau_givree',
+};
+
+/// 저장된 향수 id를 지금 카탈로그의 id로 바꿉니다.
+String currentPerfumeId(String id) => replacedPerfumeIds[id] ?? id;
+
+/// 향수 id가 열쇠인 저장값을 지금 id로 맞춥니다. 둘 다 있으면 남긴 향수의 값을 씁니다.
+Map<String, V> withCurrentPerfumeIds<V>(Map<String, V> byId) {
+  if (!byId.keys.any(replacedPerfumeIds.containsKey)) return byId;
+  final out = <String, V>{};
+  byId.forEach((id, value) {
+    final current = currentPerfumeId(id);
+    if (current == id || !byId.containsKey(current)) out[current] = value;
+  });
+  return out;
+}
+
 /// 검색할 때 무시하는 기호(영문·숫자가 아닌 ASCII 글자는 따로 모두 무시합니다).
 final _searchIgnored = '’‘“”´·・‐–—＆°\u00a0\u3000'.codeUnits.toSet();
 
@@ -70,7 +91,14 @@ String _soundKey(String key, {bool tense = true}) {
     if (l == 12 || l == 14) v = afterJ[v] ?? v;
     out.writeCharCode(0xac00 + l * 588 + v * 28 + n % 28);
   }
-  return out.toString().replaceAll('산탈', '상탈').replaceAll('오피엄', '오피움').replaceAll('재스민', '자스민');
+  return out
+      .toString()
+      .replaceAll('산탈', '상탈')
+      .replaceAll('오피엄', '오피움')
+      .replaceAll('재스민', '자스민')
+      .replaceAll('찬스', '샹스')
+      .replaceAll('로옴므', '롬므')
+      .replaceAll('아이디얼', '이데알');
 }
 
 /// 사람들이 흔히 다르게 쓰는 브랜드 이름. 화면에는 나오지 않고 검색에만 씁니다.
@@ -673,11 +701,11 @@ class SprayLog {
         avatar = Avatar.fromJson(Map<String, dynamic>.from(rawAvatar));
       } catch (_) {}
     }
-    final primaryId = json['perfume_id'] as String;
+    final primaryId = currentPerfumeId(json['perfume_id'] as String);
     final rawLayered = (json['layered_perfume_ids'] as List?) ?? const [];
     final layered = <String>[];
     for (final item in rawLayered) {
-      final s = '$item'.trim();
+      final s = currentPerfumeId('$item'.trim());
       if (s.isNotEmpty && s != primaryId && !layered.contains(s)) {
         layered.add(s);
         if (layered.length >= maxLayeredCount) break;
@@ -685,8 +713,11 @@ class SprayLog {
     }
     // 향수별 횟수: 이 기록의 향수(메인·레이어링)만 받고, 있으면 합계(points)도 여기서 다시 셉니다.
     final perfumePoints = <String, Map<BodyPart, int>>{};
-    final rawByPerfume = json['perfume_points'];
-    if (layered.isNotEmpty && rawByPerfume is Map) {
+    final rawByPerfume = switch (json['perfume_points']) {
+      final Map raw => withCurrentPerfumeIds({for (final e in raw.entries) '${e.key}': e.value}),
+      _ => null,
+    };
+    if (layered.isNotEmpty && rawByPerfume != null) {
       var budget = maxTotalSprays;
       for (final pid in [primaryId, ...layered]) {
         final rawParts = rawByPerfume[pid];

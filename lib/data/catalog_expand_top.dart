@@ -1052,7 +1052,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFE7C7A8),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_blush',
   ),
   Perfume(
     id: 'hermes_terre_eau_givree',
@@ -1070,7 +1070,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFD5E5EC),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'hermes_un_jardin_nil',
+    bottleKey: 'b14_hermes_amber',
   ),
   Perfume(
     id: 'hermes_osmante_yunnan',

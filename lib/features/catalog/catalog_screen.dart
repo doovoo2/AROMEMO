@@ -66,7 +66,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   static const viewModeKey = 'catalog_list_view_v1';
   late bool _listView = ref.read(sharedPreferencesProvider).getBool(viewModeKey) ?? false;
 
-  // 1,071종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
+  // 1,122종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
   Object? _cachedKey;
   late _CatalogComputed _cached;
 

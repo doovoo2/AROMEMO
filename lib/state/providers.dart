@@ -571,7 +571,7 @@ class CollectionController extends Notifier<Set<String>> {
   static const releasedKey = 'collection_released_v1';
 
   static List<String> releasedOf(SharedPreferences prefs) =>
-      prefs.getStringList(releasedKey) ?? const [];
+      {...?prefs.getStringList(releasedKey)?.map(currentPerfumeId)}.toList();
 
   @override
   Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? defaults.toSet();

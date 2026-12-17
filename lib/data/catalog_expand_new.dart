@@ -856,7 +856,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFDCE8EE),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_bvlgari_homme',
+    bottleKey: 'b14_armani_light',
   ),
   Perfume(
     id: 'armani_acqua_di_gio_parfum',
@@ -874,7 +874,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFF2E3A46),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_afnan_navy',
+    bottleKey: 'b14_armani_deep',
   ),
   Perfume(
     id: 'armani_my_way',
@@ -928,7 +928,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFC86C3C),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b2_kilian_cognac',
+    bottleKey: 'b14_armani_amber',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

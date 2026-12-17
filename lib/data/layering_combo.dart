@@ -61,17 +61,34 @@ class LayeringCombo {
 
   /// 저장본을 읽습니다. 향수가 2개 미만이면 조합이 아니므로 [FormatException].
   factory LayeringCombo.fromJson(Map<String, dynamic> json) {
-    final ids = <String>[];
-    for (final raw in (json['perfume_ids'] as List?) ?? const []) {
-      final s = '$raw'.trim();
-      if (s.isNotEmpty && !ids.contains(s)) ids.add(s);
-      if (ids.length > SprayLog.maxLayeredCount) break;
+    List<String> idsBy(String Function(String id) convert) {
+      final ids = <String>[];
+      for (final raw in (json['perfume_ids'] as List?) ?? const []) {
+        final s = convert('$raw'.trim());
+        if (s.isNotEmpty && !ids.contains(s)) ids.add(s);
+        if (ids.length > SprayLog.maxLayeredCount) break;
+      }
+      return ids;
+    }
+
+    var ids = idsBy(currentPerfumeId);
+    var merged = true;
+    // 두 번 등록됐던 같은 향수끼리 만든 조합은 하나로 합치면 사라지므로 그대로 둡니다.
+    if (ids.length < 2) {
+      ids = idsBy((id) => id);
+      merged = false;
     }
     if (ids.length < 2) throw const FormatException('layering combo needs 2+ perfumes');
 
     final points = <String, Map<BodyPart, int>>{};
-    final rawPoints = json['points'];
-    if (rawPoints is Map) {
+    final rawPoints = switch (json['points']) {
+      final Map raw when merged => withCurrentPerfumeIds({
+        for (final e in raw.entries) '${e.key}': e.value,
+      }),
+      final Map raw => raw,
+      _ => null,
+    };
+    if (rawPoints != null) {
       var budget = SprayLog.maxTotalSprays;
       for (final pid in ids) {
         final rawParts = rawPoints[pid];
