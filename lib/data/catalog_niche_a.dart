@@ -24,7 +24,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF7FA66A),
     shape: BottleShape.round,
     signature: ['무화과 잎', '무화과', '코코넛'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
   Perfume(
     id: 'diptyque_doson',
@@ -42,7 +42,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE7DCE9),
     shape: BottleShape.round,
     signature: ['오렌지 블로썸', '핑크 페퍼', '화이트 머스크'],
-    bottleKey: 'diptyque_doson',
+    bottleKey: 'b15_diptyque_clear',
   ),
   Perfume(
     id: 'diptyque_fleur_de_peau',
@@ -60,7 +60,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFDCC9D0),
     shape: BottleShape.round,
     signature: ['머스크', '아이리스', '핑크 페퍼'],
-    bottleKey: 'diptyque_fleur_de_peau',
+    bottleKey: 'b15_diptyque_clear',
   ),
   Perfume(
     id: 'diptyque_orpheon',
@@ -96,7 +96,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF6B8E6E),
     shape: BottleShape.round,
     signature: ['블랙커런트', '장미', '베르가못'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
   Perfume(
     id: 'diptyque_tam_dao',
@@ -114,7 +114,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF9C7958),
     shape: BottleShape.round,
     signature: ['샌달우드', '시더우드', '앰버'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_green',
   ),
   Perfume(
     id: 'diptyque_eau_rose',
@@ -132,7 +132,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE8A8B6),
     shape: BottleShape.round,
     signature: ['장미', '카모마일', '머스크'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_cream',
   ),
   Perfume(
     id: 'diptyque_eau_capitale',
@@ -150,7 +150,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFB55A70),
     shape: BottleShape.round,
     signature: ['장미', '핑크 페퍼', '패출리'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_honey',
   ),
   Perfume(
     id: 'diptyque_ilio',
@@ -186,7 +186,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFE5DFD3),
     shape: BottleShape.round,
     signature: ['화이트 머스크', '시더우드', '아몬드'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1025,7 +1025,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFF2BAC8),
     shape: BottleShape.square,
     signature: ['장미', '베르가못', '머스크'],
-    bottleKey: 'mfk_gentle_fluidity_gold',
+    bottleKey: 'b15_mfk_a_la_rose',
   ),
   Perfume(
     id: 'mfk_grand_soir',
@@ -1523,7 +1523,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF284A38),
     shape: BottleShape.round,
     signature: ['통카빈', '앰버', '시더우드'],
-    bottleKey: 'b1_penhaligons_stag',
+    bottleKey: 'b15_penhaligons_olive',
   ),
   Perfume(
     id: 'penhaligons_duchess_rose',
@@ -1649,7 +1649,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFBF7D48),
     shape: BottleShape.round,
     signature: ['카다멈', '바닐라', '앰버'],
-    bottleKey: 'b1_penhaligons_stag',
+    bottleKey: 'b15_penhaligons_brown',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

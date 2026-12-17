@@ -1738,7 +1738,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['토바코', '아이리스', '주니퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_versace_yellow',
+    bottleKey: 'b15_versace_dreamer',
   ),
   Perfume(
     id: 'versace_oud_noir',
@@ -1833,7 +1833,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '무화과', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b15_lveb_iris',
   ),
   Perfume(
     id: 'lancome_tresor_midnight_rose',

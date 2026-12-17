@@ -1158,7 +1158,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레몬', '사과', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b15_dg_light_ivory',
   ),
   Perfume(
     id: 'dg_light_blue_intense',
@@ -1177,7 +1177,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레몬', '그린 애플', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_dg_lightblue',
+    bottleKey: 'b15_dg_light_ice',
   ),
   Perfume(
     id: 'dg_light_blue_homme',
@@ -1350,7 +1350,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['프랄린', '바닐라', '아이리스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_lancome_lveb',
+    bottleKey: 'b15_lveb_peach',
   ),
   Perfume(
     id: 'lancome_idole',

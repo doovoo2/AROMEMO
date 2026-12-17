@@ -582,7 +582,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['클라리 세이지', '수선화', '스클라렌'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_hermes_sage',
+    bottleKey: 'b15_hermes_h24_pale',
   ),
   Perfume(
     id: 'hermes_twilly_poivree',
@@ -791,7 +791,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '라벤더', '파출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_goddess',
+    bottleKey: 'b15_goddess_gold',
   ),
   // ── 장 폴 고티에 (Jean Paul Gaultier) ──
   Perfume(
@@ -1004,7 +1004,7 @@ const catalogExpand1120 = <Perfume>[
     color: Color(0xFF7F9466),
     shape: BottleShape.round,
     signature: ['무화과 잎', '무화과', '시더우드'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_clear',
   ),
   Perfume(
     id: 'diptyque_tam_dao_edt',
@@ -1022,7 +1022,7 @@ const catalogExpand1120 = <Perfume>[
     color: Color(0xFFCBB38C),
     shape: BottleShape.round,
     signature: ['샌달우드', '사이프러스', '시더우드'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_lemon',
   ),
   // ── 발렌티노 (Valentino) ──
   Perfume(

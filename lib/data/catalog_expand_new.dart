@@ -950,7 +950,7 @@ const catalogExpandNew = <Perfume>[
     color: Color(0xFFE47B96),
     shape: BottleShape.square,
     brandTier: BrandTier.designer,
-    bottleKey: 'b8_valentino_donna',
+    bottleKey: 'b15_donna_pink',
   ),
   Perfume(
     id: 'valentino_donna_bir_intense',

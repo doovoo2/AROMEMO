@@ -276,7 +276,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['작약', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_miss_dior',
+    bottleKey: 'b15_miss_dior_blooming',
   ),
   Perfume(
     id: 'dior_gris_dior',
@@ -740,7 +740,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['세이지', '오크모스', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_hermes_sage',
+    bottleKey: 'b15_hermes_h24',
   ),
   Perfume(
     id: 'hermes_barenia',
@@ -877,7 +877,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['오렌지', '바질', '카모마일'],
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b15_allegoria_peach',
   ),
   Perfume(
     id: 'guerlain_rose_cherie',
@@ -995,7 +995,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '오렌지 블로썸', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b12_ysl_libre',
+    bottleKey: 'b15_libre_edp',
   ),
   Perfume(
     id: 'ysl_black_opium',
@@ -1771,7 +1771,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙커런트', '바닐라', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b15_burberry_her_pale',
   ),
   Perfume(
     id: 'burberry_goddess',
@@ -1790,7 +1790,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '라벤더', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_goddess',
+    bottleKey: 'b15_goddess_pale',
   ),
   Perfume(
     id: 'burberry_her_elixir',

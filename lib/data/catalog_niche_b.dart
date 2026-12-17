@@ -446,7 +446,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFEDE2CC),
     shape: BottleShape.square,
     signature: ['아몬드', '베르가못', '앰버'],
-    bottleKey: 'b2_tf_ivory',
+    bottleKey: 'b15_tf_soleil',
   ),
   Perfume(
     id: 'tf_fabulous',
@@ -464,7 +464,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF252528),
     shape: BottleShape.square,
     signature: ['가죽', '아몬드', '라벤더'],
-    bottleKey: 'b2_tf_black',
+    bottleKey: 'b15_tf_fabulous',
   ),
   Perfume(
     id: 'tf_bitter_peach',
@@ -482,7 +482,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFE8936C),
     shape: BottleShape.square,
     signature: ['복숭아', '카다멈', '패출리'],
-    bottleKey: 'b2_tf_peach',
+    bottleKey: 'b15_tf_bitter',
   ),
   Perfume(
     id: 'tf_neroli_portofino',
@@ -594,7 +594,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF2352B8),
     shape: BottleShape.tall,
     signature: ['무화과', '자몽', '베르가못'],
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b15_adp_azure',
   ),
   Perfume(
     id: 'adp_arancia_di_capri',
@@ -612,7 +612,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF285CC4),
     shape: BottleShape.tall,
     signature: ['오렌지', '레몬', '카다멈'],
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b15_adp_azure',
   ),
   Perfume(
     id: 'adp_mirto_di_panarea',
@@ -630,7 +630,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF1E48A8),
     shape: BottleShape.tall,
     signature: ['레몬', '씨 솔트', '바질'],
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b15_adp_azure',
   ),
   Perfume(
     id: 'adp_bergamotto',
@@ -648,7 +648,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF295EC2),
     shape: BottleShape.tall,
     signature: ['베르가못', '시더우드', '베티버'],
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b15_adp_azure',
   ),
   Perfume(
     id: 'adp_mandorlo',
@@ -666,7 +666,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF3366CC),
     shape: BottleShape.tall,
     signature: ['아몬드', '바닐라', '복숭아'],
-    bottleKey: 'b2_adp_blue',
+    bottleKey: 'b15_adp_azure',
   ),
   Perfume(
     id: 'adp_osmanthus',
@@ -778,7 +778,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFBF7A3E),
     shape: BottleShape.round,
     signature: ['바닐라', '핑크 페퍼', '아몬드'],
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_amber',
   ),
   Perfume(
     id: 'mm_jazz_club',
@@ -796,7 +796,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFB56E32),
     shape: BottleShape.round,
     signature: ['바닐라', '베티버', '핑크 페퍼'],
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_amber',
   ),
   Perfume(
     id: 'mm_bubble_bath',
@@ -868,7 +868,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFFC47A46),
     shape: BottleShape.round,
     signature: ['카다멈', '시더우드', '핑크 페퍼'],
-    bottleKey: 'b2_mm_amber',
+    bottleKey: 'b15_mm_amber',
   ),
   Perfume(
     id: 'mm_coffee_break',

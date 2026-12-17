@@ -157,7 +157,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['카다멈', '비터 오렌지', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_cartier_steel',
+    bottleKey: 'b15_cartier_pale',
   ),
   // ── 반클리프 아펠 (Van Cleef & Arpels) ──
   Perfume(

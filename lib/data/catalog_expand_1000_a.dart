@@ -2001,7 +2001,7 @@ const catalogExpand1000A = <Perfume>[
     description: '코모로 제도의 야생 일랑일랑을 풋풋한 그린 잎과 핑크 페퍼로 산뜻하게 풀어낸 플로럴.',
     color: Color(0xFFE6D48A),
     signature: ['일랑일랑', '핑크 페퍼', '베티버'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_lemon',
   ),
   Perfume(
     id: 'diptyque_eau_nabati',
@@ -2018,7 +2018,7 @@ const catalogExpand1000A = <Perfume>[
     description: '사막 속 낙원의 정원처럼 시원한 베르가못·페티그레인과 따뜻한 이모르텔·페루 발삼의 대비.',
     color: Color(0xFFC8A46B),
     signature: ['베르가못', '시더우드', '앰버'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_olive',
   ),
   Perfume(
     id: 'diptyque_34_boulevard',
@@ -2035,7 +2035,7 @@ const catalogExpand1000A = <Perfume>[
     description: '파리 생제르맹 34번가 부티크의 모든 향을 한 병에 응축한 스파이시 우디·그린 레진의 걸작.',
     color: Color(0xFFB88858),
     signature: ['시나몬', '무화과 잎', '샌달우드'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_honey',
   ),
   Perfume(
     id: 'diptyque_volutes',
@@ -2069,7 +2069,7 @@ const catalogExpand1000A = <Perfume>[
     description: '상큼한 자몽과 터키쉬 로즈가 아이티산 스모키 베티버를 우아하게 감싸는 중성적 베티버.',
     color: Color(0xFF8C9B74),
     signature: ['베티버', '자몽', '터키쉬 로즈'],
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_yellow',
   ),
   // ── 르 라보 (Le Labo) ──
   Perfume(

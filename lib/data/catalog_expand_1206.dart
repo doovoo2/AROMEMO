@@ -424,7 +424,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFE8E4C4),
     shape: BottleShape.round,
     signature: ['네롤리', '오렌지 블로썸', '버베나'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_lemon',
   ),
   Perfume(
     id: 'diptyque_eau_de_minthe',
@@ -442,7 +442,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFF8FB7A0),
     shape: BottleShape.round,
     signature: ['민트', '제라늄', '파출리'],
-    bottleKey: 'b15_diptyque_black',
+    bottleKey: 'b15_diptyque_clear',
   ),
   Perfume(
     id: 'diptyque_florabellio',
@@ -460,7 +460,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFF0D7C8),
     shape: BottleShape.round,
     signature: ['애플 블라썸', '커피', '씨 솔트'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
   Perfume(
     id: 'diptyque_doson_edt',
@@ -478,7 +478,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFF3EFE4),
     shape: BottleShape.round,
     signature: ['튜베로즈', '오렌지 블로썸', '마린'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
   Perfume(
     id: 'diptyque_olene',
@@ -496,7 +496,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFE9EBD2),
     shape: BottleShape.round,
     signature: ['등나무', '허니서클', '자스민'],
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_lemon',
   ),
   // ── 조 말론 런던 (Jo Malone London) ──
   Perfume(

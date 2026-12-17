@@ -26,7 +26,7 @@ const catalogExpandTop = <Perfume>[
     description: '달콤하기만 하지 않고 스모키한 향신료가 감싸는 세련된 어른의 바닐라 향.',
     color: Color(0xFFD6B588),
     shape: BottleShape.round,
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_cream',
   ),
   Perfume(
     id: 'diptyque_tempo',
@@ -43,7 +43,7 @@ const catalogExpandTop = <Perfume>[
     description: '세 가지 파출리 에센스에 바이올렛 잎이 얹혀 묵직하고 지적인 우디 아로마.',
     color: Color(0xFF7B6C58),
     shape: BottleShape.round,
-    bottleKey: 'b1_diptyque_edp',
+    bottleKey: 'b15_diptyque_tempo',
   ),
   Perfume(
     id: 'diptyque_oyedo',
@@ -60,7 +60,7 @@ const catalogExpandTop = <Perfume>[
     description: '상큼한 유자와 만다린이 톡 쏘듯 터지고 허브가 깔끔하게 잡아주는 여름 시트러스.',
     color: Color(0xFFF3D56E),
     shape: BottleShape.round,
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_lemon',
   ),
   Perfume(
     id: 'diptyque_eau_des_sens',
@@ -77,7 +77,7 @@ const catalogExpandTop = <Perfume>[
     description: '비터 오렌지 나무의 꽃·잎·껍질을 통째로 담아 싱그럽고 비누처럼 맑은 향.',
     color: Color(0xFFF5D89A),
     shape: BottleShape.round,
-    bottleKey: 'b1_diptyque_edt',
+    bottleKey: 'b15_diptyque_w_clear',
   ),
   Perfume(
     id: 'diptyque_lilyphea',
@@ -166,7 +166,7 @@ const catalogExpandTop = <Perfume>[
     description: '새콤한 블랙커런트와 스모키한 블랙 티가 교차하는 개성 넘치는 모던 티 향수.',
     color: Color(0xFFC5B4A8),
     shape: BottleShape.round,
-    bottleKey: 'b1_byredo_amber',
+    bottleKey: 'b15_byredo_sand',
   ),
   Perfume(
     id: 'byredo_eyes_closed',
@@ -488,7 +488,7 @@ const catalogExpandTop = <Perfume>[
     description: '빛나는 아이리스와 부드러운 아미리스 우드가 어우러진 세련된 파리지엔 데일리 향.',
     color: Color(0xFFF3C8B2),
     shape: BottleShape.square,
-    bottleKey: 'mfk_gentle_fluidity_gold',
+    bottleKey: 'b15_mfk_amyris',
   ),
   Perfume(
     id: 'mfk_amyris_homme',
@@ -577,7 +577,7 @@ const catalogExpandTop = <Perfume>[
     description: '로스트 체리의 다크 체리에 모닥불 같은 스모키 우드와 가죽을 더한 매혹적인 향.',
     color: Color(0xFF6B1D2B),
     shape: BottleShape.square,
-    bottleKey: 'b12_tomford_lost_cherry',
+    bottleKey: 'b15_tf_smoke',
   ),
   Perfume(
     id: 'tf_electric_cherry',
@@ -1110,7 +1110,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFF0B4C2),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b15_allegoria_rose',
   ),
   Perfume(
     id: 'guerlain_nerolia_vetiver',
@@ -1128,7 +1128,7 @@ const catalogExpandTop = <Perfume>[
     color: Color(0xFFEBD99E),
     shape: BottleShape.round,
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b15_allegoria_green',
   ),
   Perfume(
     id: 'guerlain_cuir_beluga',

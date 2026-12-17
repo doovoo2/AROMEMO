@@ -2051,7 +2051,7 @@ const catalogExpand750A = <Perfume>[
     shape: BottleShape.tall,
     signature: ['유자', '레몬', '베티버'],
     brandTier: BrandTier.middleEastAsia,
-    bottleKey: 'b13_issey_steel',
+    bottleKey: 'b15_issey_pale',
   ),
   Perfume(
     id: 'issey_leau_dissey_pure',
