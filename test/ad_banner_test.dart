@@ -202,16 +202,16 @@ void main() {
       return (height, scroll);
     }
 
-    testWidgets('두 화면 이상 떨어져 있으면 요청하지 않고, 한 화면 앞까지 오면 한 번만 요청한다', (tester) async {
+    testWidgets('반 화면 아래에 있으면 요청하지 않고, 4분의 1 화면 앞까지 오면 한 번만 요청한다', (tester) async {
       final ads = FakeAdsService()..autoCompleteBanner = true;
       final (_, scroll) = await mountSliver(tester, ads, 2800);
       expect(ads.bannerRequests, isEmpty);
 
-      scroll.jumpTo(1300);
+      scroll.jumpTo(1800);
       await tester.pumpAndSettle();
       expect(ads.bannerRequests, isEmpty);
 
-      scroll.jumpTo(1500);
+      scroll.jumpTo(2000);
       await tester.pumpAndSettle();
       expect(ads.bannerRequests, hasLength(1));
 

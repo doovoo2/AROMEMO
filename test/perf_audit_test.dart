@@ -63,6 +63,18 @@ Widget _parentOfNearest<T extends Widget>(WidgetTester tester, Finder finder) {
   return parent!;
 }
 
+/// 120Hz 화면에서 [time] 동안 새로 그린 횟수.
+Future<int> _framesIn(WidgetTester tester, Duration time) async {
+  var frames = 0;
+  for (var us = 0; us < time.inMicroseconds; us += 8333) {
+    await tester.binding.delayed(const Duration(microseconds: 8333));
+    if (!tester.binding.hasScheduledFrame) continue;
+    frames++;
+    await tester.pump();
+  }
+  return frames;
+}
+
 void _reduceMotion(WidgetTester tester) {
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
     disableAnimations: true,
@@ -123,19 +135,22 @@ void main() {
       );
     });
 
-    testWidgets('분사 가이드: 평소엔 펄스가 돌고, 동작 줄이기에서는 틱을 멈춘다', (tester) async {
+    testWidgets('분사 가이드: 펄스는 초당 30번만 움직이다 멈추고, 동작 줄이기에서는 움직이지 않는다', (tester) async {
       await tester.pumpWidget(_guide(dual: false));
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      final moving = await _framesIn(tester, const Duration(seconds: 1));
+      expect(moving, inInclusiveRange(20, 32)); // 120Hz로 세어도 30번 안팎
+      await _framesIn(tester, const Duration(seconds: 14));
+      expect(await _framesIn(tester, const Duration(seconds: 2)), 0); // 세 번 숨 쉬고 쉼
 
+      await tester.pumpWidget(const SizedBox());
       _reduceMotion(tester);
+      await tester.pumpWidget(_guide(dual: false));
       await tester.pump();
-      await tester.pumpAndSettle(); // 끝없는 펄스가 멈췄으니 정착합니다.
-      expect(tester.binding.transientCallbackCount, 0);
+      expect(await _framesIn(tester, const Duration(seconds: 1)), 0);
       expect(find.byType(AvatarView), findsOneWidget);
     });
 
-    testWidgets('오늘 화면: 숨쉬는 아바타는 따로 그리고, 동작 줄이기에서는 틱을 멈춘다', (tester) async {
+    testWidgets('오늘 화면: 숨쉬는 아바타는 따로 그리고, 초당 30번만 움직이다 멈춘다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -150,17 +165,15 @@ void main() {
 
       await tester.pumpWidget(app());
       await tester.pump(const Duration(seconds: 2));
-      expect(tester.binding.transientCallbackCount, greaterThan(0)); // 평소엔 숨쉬기가 돕니다.
+      expect(await _framesIn(tester, const Duration(seconds: 1)), inInclusiveRange(20, 32));
       final avatar = find.byWidgetPredicate((w) => w is AvatarView && w.ground);
       expect(avatar, findsOneWidget);
       // 아바타 그림 자체와, 숨쉬기로 움직이는 층이 각각 따로 그려집니다(화면 전체를 다시 그리지 않음).
       expect(_parentOf(tester, avatar), isA<RepaintBoundary>());
       expect(_parentOfNearest<AnimatedBuilder>(tester, avatar), isA<RepaintBoundary>());
 
-      _reduceMotion(tester);
-      await tester.pump();
-      await tester.pumpAndSettle();
-      expect(tester.binding.transientCallbackCount, 0);
+      await _framesIn(tester, const Duration(seconds: 18));
+      expect(await _framesIn(tester, const Duration(seconds: 2)), 0);
     });
 
     testWidgets('아바타 편집: 동작 줄이기에서는 숨쉬기 틱을 멈춘다', (tester) async {

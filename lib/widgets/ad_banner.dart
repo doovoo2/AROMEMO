@@ -16,7 +16,8 @@ import 'paywall_sheet.dart';
 /// 스크롤 화면에 넣는 배너 광고 자리.
 ///
 /// 스크롤 영역은 화면 밖의 자리도 미리 배치하므로, 그대로 두면 아무도 보지 않는 광고까지 요청합니다.
-/// 광고 자리가 한 화면 앞까지 가까워졌을 때만 [AdBanner]를 만들고, 한 번 만든 뒤에는 유지합니다.
+/// 광고 자리가 화면 아래 [_ahead] 화면만큼 가까워졌을 때만 [AdBanner]를 만들고, 한 번 만든 뒤에는 유지합니다.
+/// 향수 상세를 여러 개 열어 볼 때 광고(웹 화면)를 매번 받았다 버리지 않도록 가깝게 잡습니다(12-17 발열).
 class SliverAdBanner extends StatefulWidget {
   const SliverAdBanner({super.key});
 
@@ -25,6 +26,8 @@ class SliverAdBanner extends StatefulWidget {
 }
 
 class _SliverAdBannerState extends State<SliverAdBanner> {
+  static const _ahead = 0.25;
+
   ScrollPosition? _position;
   double _leading = double.infinity;
   double _viewport = 0;
@@ -33,7 +36,7 @@ class _SliverAdBannerState extends State<SliverAdBanner> {
   bool get _reached {
     final position = _position;
     final pixels = position != null && position.hasPixels ? position.pixels : 0.0;
-    return _leading - pixels < _viewport * 2;
+    return _leading - pixels < _viewport * (1 + _ahead);
   }
 
   @override

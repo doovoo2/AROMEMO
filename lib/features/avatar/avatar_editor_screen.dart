@@ -10,6 +10,7 @@ import '../../data/avatar.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../data/paper_doll_manifest.dart';
+import '../../widgets/gentle_loop.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
@@ -59,8 +60,7 @@ enum _WcTab {
   final IconData icon;
 }
 
-class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
-    with SingleTickerProviderStateMixin {
+class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   late Avatar _draft = _normalizeToWatercolor(ref.read(avatarProvider) ?? const Avatar());
   late WcStyleCategory _category = WcStylePreset.of(_draft).category;
   BodyView _view = BodyView.front;
@@ -70,10 +70,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
   late bool _showStarters = ref.read(avatarProvider) == null;
   final DollSeason _season = dollSeasonNow();
   final Set<WcStyleCategory> _precachedCategories = {};
-  late final AnimationController _idle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  )..repeat(reverse: true);
+  final GentleLoop _idle = GentleLoop(halfCycle: const Duration(milliseconds: 2600));
 
   static Avatar _normalizeToWatercolor(Avatar a) {
     final presetStyle = WcStylePreset.of(a);
@@ -104,12 +101,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _precacheCategory(_category);
-    // '동작 줄이기'가 켜져 있으면 숨쉬기 값을 쓰지 않으므로 틱도 멈춰 배터리를 아낍니다.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _idle.stop();
-    } else if (!_idle.isAnimating) {
-      _idle.repeat(reverse: true);
-    }
+    // '동작 줄이기'가 꺼져 있을 때만 숨을 쉽니다.
+    _idle.setEnabled(
+      TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override
@@ -713,7 +708,7 @@ class _LiveStudioStage extends StatelessWidget {
   final WcStyleCategory selectedCategory;
   final Color uiAccent;
   final BodyView view;
-  final Animation<double> idle;
+  final GentleLoop idle;
   final VoidCallback onEditName;
   final ValueChanged<WcStyleCategory> onSelectCategory;
   final ValueChanged<BodyView> onToggleView;

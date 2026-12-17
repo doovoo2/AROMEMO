@@ -66,6 +66,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   static const viewModeKey = 'catalog_list_view_v1';
   late bool _listView = ref.read(sharedPreferencesProvider).getBool(viewModeKey) ?? false;
 
+  final _scroll = ScrollController();
+  final _showToTop = ValueNotifier(false);
+
   // 1,253종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
   Object? _cachedKey;
   late _CatalogComputed _cached;
@@ -144,6 +147,28 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _showToTop.dispose();
+    super.dispose();
+  }
+
+  bool _onMetrics(ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical) {
+      _showToTop.value = metrics.pixels > metrics.viewportDimension;
+    }
+    return false;
+  }
+
+  /// 맨 위로. 멀리 있으면 가까운 곳까지 건너뛴 뒤 올라가, 지나가는 수백 개 카드를 그리지 않습니다.
+  void _scrollToTop() {
+    HapticFeedback.selectionClick();
+    final position = _scroll.position;
+    if (position.pixels > position.viewportDimension) _scroll.jumpTo(position.viewportDimension);
+    _scroll.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+  }
+
   void _toggleView() {
     HapticFeedback.selectionClick();
     setState(() => _listView = !_listView);
@@ -198,7 +223,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
     final ad = SliverAdBanner(key: _adKey);
 
-    return CustomScrollView(
+    final list = CustomScrollView(
+      controller: _scroll,
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
@@ -460,6 +486,25 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         const SliverToBoxAdapter(child: SizedBox(height: 150)),
       ],
     );
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _onMetrics(n.metrics),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) => _onMetrics(n.metrics),
+            child: list,
+          ),
+        ),
+        Positioned(
+          right: AppSpace.screen,
+          bottom: MediaQuery.paddingOf(context).bottom + 96,
+          child: ValueListenableBuilder(
+            valueListenable: _showToTop,
+            builder: (_, show, _) => _ToTopButton(show: show, onTap: _scrollToTop),
+          ),
+        ),
+      ],
+    );
   }
 
   /// 한 그룹의 향수 중 [start]번째부터 [end]번째 앞까지. 광고 자리에서 둘로 나눠 그립니다.
@@ -505,6 +550,42 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 return firstGroup && index < 8 ? StaggerIn(index: index, child: card) : card;
               },
             ),
+    );
+  }
+}
+
+/// 한 화면 넘게 내렸을 때 나타나는 '맨 위로' 버튼. 목록 위에 늘 떠 있어 흐림 효과는 쓰지 않습니다.
+class _ToTopButton extends StatelessWidget {
+  const _ToTopButton({required this.show, required this.onTap});
+
+  final bool show;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      ignoring: !show,
+      child: ExcludeSemantics(
+        excluding: !show,
+        child: AnimatedOpacity(
+          opacity: show ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          child: Material(
+            key: const ValueKey('catalog_to_top'),
+            color: colors.surface,
+            elevation: 3,
+            shape: CircleBorder(side: BorderSide(color: colors.primary.withValues(alpha: 0.28))),
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              onPressed: onTap,
+              tooltip: tr('맨 위로', 'Back to top', '一番上へ'),
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              icon: Icon(Icons.keyboard_arrow_up_rounded, size: 28, color: colors.primary),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

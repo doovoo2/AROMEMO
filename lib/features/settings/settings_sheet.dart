@@ -205,16 +205,8 @@ Future<void> _signOut(BuildContext context, WidgetRef ref) async {
 class _SettingsBody extends ConsumerWidget {
   const _SettingsBody();
 
-  static const _options = <GlassQuality>[
-    GlassQuality.premium,
-    GlassQuality.standard,
-    GlassQuality.minimal,
-  ];
-  static List<String> get _labels => [
-    tr('최고', 'Best', '最高'),
-    tr('표준', 'Standard', '標準'),
-    tr('최소', 'Minimal', '最小'),
-  ];
+  static const _options = <GlassQuality>[GlassQuality.standard, GlassQuality.minimal];
+  static List<String> get _labels => [tr('표준', 'Standard', '標準'), tr('최소', 'Minimal', '最小')];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -473,9 +465,9 @@ class _SettingsBody extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             tr(
-              '최고는 더 선명하지만 폰에 따라 끊길 수 있어요. 열린 창은 다시 열면 바뀌어요.',
-              'Best looks sharper but may stutter on some phones. Reopen a sheet to see the change.',
-              '「最高」はより鮮明ですが、機種によってはカクつくことがあります。シートは開き直すと変わります。',
+              '폰이 따뜻해지거나 끊기면 최소로 바꿔 보세요. 열린 창은 다시 열면 바뀌어요.',
+              'If your phone gets warm or stutters, try Minimal. Reopen a sheet to see the change.',
+              '本体が温かくなったりカクついたりするときは「最小」をお試しください。シートは開き直すと変わります。',
             ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),

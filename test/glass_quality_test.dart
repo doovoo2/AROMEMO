@@ -18,9 +18,9 @@ void main() {
     expect(c.read(glassQualityProvider), GlassQuality.standard);
   });
 
-  test('고른 글래스 품질은 저장되고, 예전에 저장한 값도 그대로 읽는다', () async {
+  test('고른 글래스 품질은 저장되고, 없앤 최고로 저장돼 있던 값은 표준으로 읽는다', () async {
     final c = await open({GlassQualityController.storageKey: 'premium'});
-    expect(c.read(glassQualityProvider), GlassQuality.premium);
+    expect(c.read(glassQualityProvider), GlassQuality.standard);
     c.read(glassQualityProvider.notifier).select(GlassQuality.minimal);
     c.invalidate(glassQualityProvider);
     expect(c.read(glassQualityProvider), GlassQuality.minimal);

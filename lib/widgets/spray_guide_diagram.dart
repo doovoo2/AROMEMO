@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/spray_guide.dart';
 import 'app_text.dart';
 import 'avatar_painter.dart';
+import 'gentle_loop.dart';
 
 /// 향수 상세의 '분사 가이드'용 신체 모형 도식.
 /// 추천 부위마다 은은하게 숨 쉬는 동그라미 마커와 안내선 라벨을 표시합니다.
@@ -35,11 +36,8 @@ class SprayGuideDiagram extends StatefulWidget {
   State<SprayGuideDiagram> createState() => _SprayGuideDiagramState();
 }
 
-class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  )..repeat(reverse: true);
+class _SprayGuideDiagramState extends State<SprayGuideDiagram> with SingleTickerProviderStateMixin {
+  final GentleLoop _pulse = GentleLoop(halfCycle: const Duration(milliseconds: 2200));
 
   /// 부위 태그 탭 시 2회 선명하게 켜졌다 꺼졌다(점멸) 하는 강조 애니메이션.
   late final AnimationController _blink = AnimationController(
@@ -50,12 +48,10 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with TickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // '동작 줄이기'가 켜져 있으면 펄스 값을 쓰지 않으므로 틱도 멈춰 배터리를 아낍니다.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pulse.stop();
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    }
+    // 화면에 보일 때만, '동작 줄이기'가 꺼져 있을 때만 움직입니다.
+    _pulse.setEnabled(
+      TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override
@@ -324,7 +320,7 @@ class _FigurePane extends StatelessWidget {
   }
 }
 
-/// 동그라미 마커·펄스만 repaint 리스너로 60fps 갱신(텍스트 레이아웃·GPU 블러 0회).
+/// 동그라미 마커·펄스만 repaint 리스너로 갱신(텍스트 레이아웃·GPU 블러 0회).
 class _GuideTargetPainter extends CustomPainter {
   _GuideTargetPainter({
     required Listenable repaint,

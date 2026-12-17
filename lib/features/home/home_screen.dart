@@ -17,6 +17,7 @@ import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
 import '../../pixel/diary_scene.dart';
 import '../../state/providers.dart';
+import '../../widgets/gentle_loop.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
@@ -270,21 +271,16 @@ class _AvatarHeroCard extends StatefulWidget {
   State<_AvatarHeroCard> createState() => _AvatarHeroCardState();
 }
 
-class _AvatarHeroCardState extends State<_AvatarHeroCard> with SingleTickerProviderStateMixin {
-  late final AnimationController _idle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2800),
-  )..repeat(reverse: true);
+class _AvatarHeroCardState extends State<_AvatarHeroCard> {
+  final GentleLoop _idle = GentleLoop(halfCycle: const Duration(milliseconds: 2800));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // '동작 줄이기'가 켜져 있으면 숨쉬기 값을 쓰지 않으므로 틱도 멈춰 배터리를 아낍니다.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _idle.stop();
-    } else if (!_idle.isAnimating) {
-      _idle.repeat(reverse: true);
-    }
+    // 화면에 보일 때만, '동작 줄이기'가 꺼져 있을 때만 숨을 쉽니다.
+    _idle.setEnabled(
+      TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override

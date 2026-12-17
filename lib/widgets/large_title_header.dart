@@ -50,11 +50,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * 2.4));
 
     final quality = appSheetQuality(context);
-    final maxBlur = switch (quality) {
-      GlassQuality.minimal => 0.0,
-      GlassQuality.standard => 10.0,
-      GlassQuality.premium => 18.0,
-    };
+    final maxBlur = quality == GlassQuality.minimal ? 0.0 : 10.0;
     final barBg = DecoratedBox(
       decoration: BoxDecoration(
         color: (dark ? Colors.black : Colors.white).withValues(

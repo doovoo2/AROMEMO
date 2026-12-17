@@ -764,7 +764,8 @@ class AvatarController extends Notifier<Avatar?> {
 
 final avatarProvider = NotifierProvider<AvatarController, Avatar?>(AvatarController.new);
 
-/// 글래스 품질. 기본은 표준입니다.
+/// 글래스 품질: 표준·최소. 기본은 표준입니다.
+/// '최고'는 폰이 뜨거워지고 끊겨서 없앴습니다(12-17). 예전에 '최고'로 저장한 값도 표준으로 읽습니다.
 /// 패키지에 맡기면(null) 시트와 하단 바를 항상 '최고'로 그려 폰에서 끊겼습니다(2026-12-12 실제 폰 확인).
 class GlassQualityController extends Notifier<GlassQuality> {
   static const storageKey = 'glass_quality';
@@ -772,7 +773,7 @@ class GlassQualityController extends Notifier<GlassQuality> {
   @override
   GlassQuality build() {
     final name = ref.watch(sharedPreferencesProvider).getString(storageKey);
-    return GlassQuality.values.asNameMap()[name] ?? GlassQuality.standard;
+    return name == GlassQuality.minimal.name ? GlassQuality.minimal : GlassQuality.standard;
   }
 
   void select(GlassQuality quality) {

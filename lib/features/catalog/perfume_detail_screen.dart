@@ -34,8 +34,9 @@ import '../record/record_sheet.dart';
 /// 병 이미지가 커지며 이어지는 상세 화면 전환(Hero + 페이드·스케일).
 Route<void> perfumeDetailRoute(Perfume perfume, {String? heroTag}) {
   return PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 460),
-    reverseTransitionDuration: const Duration(milliseconds: 360),
+    // 두 화면과 유리 효과를 함께 그리는 시간이라 짧게 둡니다(발열).
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
     pageBuilder: (_, _, _) => PerfumeDetailScreen(perfume: perfume, heroTag: heroTag),
     transitionsBuilder: (_, animation, _, child) {
       final curved = CurvedAnimation(
@@ -49,6 +50,63 @@ Route<void> perfumeDetailRoute(Perfume perfume, {String? heroTag}) {
       );
     },
   );
+}
+
+/// 화면이 열리고 닫히는 동안에는 떠 있는 버튼의 배경 흐림을 빼고(최소), 다 열리면 고른 품질로 그립니다.
+class _SettledGlass extends StatelessWidget {
+  const _SettledGlass({required this.quality, required this.builder});
+
+  final GlassQuality quality;
+  final Widget Function(GlassQuality quality) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null) return builder(quality);
+    return _StatusBuilder(
+      animation: animation,
+      builder: (status) =>
+          builder(status == AnimationStatus.completed ? quality : GlassQuality.minimal),
+    );
+  }
+}
+
+/// 매 프레임이 아니라 애니메이션 상태가 바뀔 때만 다시 만듭니다.
+class _StatusBuilder extends StatefulWidget {
+  const _StatusBuilder({required this.animation, required this.builder});
+
+  final Animation<double> animation;
+  final Widget Function(AnimationStatus status) builder;
+
+  @override
+  State<_StatusBuilder> createState() => _StatusBuilderState();
+}
+
+class _StatusBuilderState extends State<_StatusBuilder> {
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_StatusBuilder old) {
+    super.didUpdateWidget(old);
+    if (identical(old.animation, widget.animation)) return;
+    old.animation.removeStatusListener(_changed);
+    widget.animation.addStatusListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_changed);
+    super.dispose();
+  }
+
+  void _changed(AnimationStatus _) => setState(() {});
+
+  @override
+  Widget build(BuildContext context) => widget.builder(widget.animation.status);
 }
 
 class PerfumeDetailScreen extends ConsumerWidget {
@@ -189,50 +247,56 @@ class PerfumeDetailScreen extends ConsumerWidget {
           Positioned(
             top: pad.top + 8,
             left: 12,
-            child: GlassButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              iconSize: 18,
-              width: 44,
-              height: 44,
-              label: tr('뒤로', 'Back'),
-              useOwnLayer: true,
+            child: _SettledGlass(
               quality: quality,
-              onTap: () => Navigator.of(context).maybePop(),
+              builder: (quality) => GlassButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                iconSize: 18,
+                width: 44,
+                height: 44,
+                label: tr('뒤로', 'Back'),
+                useOwnLayer: true,
+                quality: quality,
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
             ),
           ),
           if (!archived)
             Positioned(
               top: pad.top + 8,
               right: 12,
-              child: GlassButton(
-                icon: Icon(owned ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined),
-                iconSize: 20,
-                width: 44,
-                height: 44,
-                label: tr('컬렉션', 'Collection'),
-                useOwnLayer: true,
+              child: _SettledGlass(
                 quality: quality,
-                onTap: () async {
-                  HapticFeedback.lightImpact();
-                  final pro = ref.read(proProvider);
-                  final current = ref.read(collectionProvider);
-                  if (!owned && !pro.canAddToCollection(current, perfume.id)) {
-                    final unlocked = await showPaywallSheet(
+                builder: (quality) => GlassButton(
+                  icon: Icon(owned ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined),
+                  iconSize: 20,
+                  width: 44,
+                  height: 44,
+                  label: tr('컬렉션', 'Collection'),
+                  useOwnLayer: true,
+                  quality: quality,
+                  onTap: () async {
+                    HapticFeedback.lightImpact();
+                    final pro = ref.read(proProvider);
+                    final current = ref.read(collectionProvider);
+                    if (!owned && !pro.canAddToCollection(current, perfume.id)) {
+                      final unlocked = await showPaywallSheet(
+                        context,
+                        trigger: PaywallFeature.unlimitedCollection,
+                      );
+                      if (!unlocked || !context.mounted) return;
+                    }
+                    final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
+                    if (!context.mounted) return;
+                    showAppToast(
                       context,
-                      trigger: PaywallFeature.unlimitedCollection,
+                      added
+                          ? tr('내 컬렉션에 담았어요', 'Added to my collection')
+                          : tr('컬렉션에서 뺐어요', 'Removed from collection'),
+                      icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
                     );
-                    if (!unlocked || !context.mounted) return;
-                  }
-                  final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
-                  if (!context.mounted) return;
-                  showAppToast(
-                    context,
-                    added
-                        ? tr('내 컬렉션에 담았어요', 'Added to my collection')
-                        : tr('컬렉션에서 뺐어요', 'Removed from collection'),
-                    icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
-                  );
-                },
+                  },
+                ),
               ),
             ),
           if (!archived)
@@ -241,33 +305,36 @@ class PerfumeDetailScreen extends ConsumerWidget {
               right: 0,
               bottom: pad.bottom + 16,
               child: Center(
-                child: GlassButton.custom(
-                  onTap: () => showRecordSheet(context, initial: perfume),
-                  width: 232,
-                  height: 58,
-                  useOwnLayer: true,
+                child: _SettledGlass(
                   quality: quality,
-                  label: tr('이 향수 뿌리기', 'Spray this perfume'),
-                  shape: const LiquidRoundedSuperellipse(borderRadius: 29),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.water_drop_rounded, color: theme.colorScheme.primary),
-                      const SizedBox(width: 8),
-                      // 버튼 폭이 정해져 있어 큰 글씨·영어에서는 살짝 줄여 한 줄로 둡니다.
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            tr('이 향수 뿌리기', 'Spray this perfume'),
-                            maxLines: 1,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                  builder: (quality) => GlassButton.custom(
+                    onTap: () => showRecordSheet(context, initial: perfume),
+                    width: 232,
+                    height: 58,
+                    useOwnLayer: true,
+                    quality: quality,
+                    label: tr('이 향수 뿌리기', 'Spray this perfume'),
+                    shape: const LiquidRoundedSuperellipse(borderRadius: 29),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.water_drop_rounded, color: theme.colorScheme.primary),
+                        const SizedBox(width: 8),
+                        // 버튼 폭이 정해져 있어 큰 글씨·영어에서는 살짝 줄여 한 줄로 둡니다.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              tr('이 향수 뿌리기', 'Spray this perfume'),
+                              maxLines: 1,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -869,7 +936,7 @@ class _CustomActions extends ConsumerWidget {
     final theme = Theme.of(context);
     final listed = ref.watch(customPerfumesProvider).any((p) => p.id == perfume.id);
     return StaggerIn(
-      index: 7,
+      index: 4,
       child: SurfaceCard(
         child: Row(
           children: [
@@ -932,7 +999,7 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
     final top = stat.topPart;
 
     return StaggerIn(
-      index: 5,
+      index: 3,
       child: SurfaceCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1201,7 +1268,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     );
 
     return StaggerIn(
-      index: 5,
+      index: 3,
       child: SurfaceCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

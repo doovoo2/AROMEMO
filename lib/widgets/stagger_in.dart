@@ -6,7 +6,7 @@ class StaggerIn extends StatefulWidget {
     super.key,
     required this.index,
     required this.child,
-    this.step = const Duration(milliseconds: 70),
+    this.step = const Duration(milliseconds: 45),
   });
 
   final int index;
@@ -20,7 +20,7 @@ class StaggerIn extends StatefulWidget {
 class _StaggerInState extends State<StaggerIn> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 520),
+    duration: const Duration(milliseconds: 360),
   );
   late final Animation<double> _curve = CurvedAnimation(
     parent: _controller,
