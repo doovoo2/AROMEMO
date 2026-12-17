@@ -408,13 +408,13 @@ class _NoteInputState extends State<_NoteInput> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final q = _text.trim().toLowerCase();
+    final q = searchKey(_text);
     final suggestions = q.isEmpty
         ? const <String>[]
         : [
             for (final k in noteDictionary.keys)
               if (!widget.notes.contains(k) &&
-                  (k.toLowerCase().contains(q) || trData(k).toLowerCase().contains(q)))
+                  (searchKey(k).contains(q) || searchKey(trData(k)).contains(q)))
                 k,
           ].take(8).toList();
 

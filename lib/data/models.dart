@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/i18n_data_en.dart';
+import '../core/i18n_data_ja.dart';
 import 'avatar.dart';
 import 'catalog_en.dart';
 
@@ -23,6 +24,77 @@ enum Concentration {
   String get label => tr(labelKo, labelEn, labelJa);
   final String short;
 }
+
+/// 검색할 때 무시하는 기호(영문·숫자가 아닌 ASCII 글자는 따로 모두 무시합니다).
+final _searchIgnored = '’‘“”´·・‐–—＆°\u00a0\u3000'.codeUnits.toSet();
+
+/// 악센트를 뗀 글자. 왼쪽 글자가 오른쪽 같은 자리의 글자가 됩니다.
+final _unaccented = Map.fromIterables(
+  'àáâãäåāçèéêëēìíîïñòóôõöōùúûüýÿ'.codeUnits,
+  'aaaaaaaceeeeeiiiinoooooouuuuyy'.codeUnits,
+);
+
+/// 검색어와 이름을 같은 꼴로 맞춥니다: 소문자, 띄어쓰기·기호·악센트 없음.
+String searchKey(String text) {
+  final out = StringBuffer();
+  for (final c in text.toLowerCase().codeUnits) {
+    if (c < 0x80) {
+      final letterOrDigit = (c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x7a);
+      if (letterOrDigit) out.writeCharCode(c);
+    } else if (!_searchIgnored.contains(c)) {
+      out.writeCharCode(_unaccented[c] ?? c);
+    }
+  }
+  return out.toString();
+}
+
+/// 소리가 비슷한 한글 표기를 하나로 모읍니다(소바주·소바쥬, 루즈·루쥬, 클로에·끌로에).
+/// [searchKey]를 거친 글에 씁니다. 결과는 비교에만 쓰고 화면에는 보이지 않습니다.
+///
+/// 노트에는 [tense]를 끄고 씁니다. 된소리까지 합치면 엉뚱한 노트가 나올 수 있습니다.
+String _soundKey(String key, {bool tense = true}) {
+  const lead = {1: 15, 4: 16, 8: 17, 10: 9, 13: 14}; // ㄲㄸㅃㅆㅉ → ㅋㅌㅍㅅㅊ
+  const vowel = {10: 15, 11: 15}; // ㅙ·ㅚ → ㅞ (ㅐ·ㅔ는 합치지 않음: 배 → 베르가못)
+  const afterJ = {2: 0, 6: 4, 12: 8, 13: 18, 17: 18, 7: 5}; // ㅈ·ㅊ 뒤: ㅑㅕㅛㅜㅠㅖ → ㅏㅓㅗㅡㅡㅔ
+  final out = StringBuffer();
+  for (final c in key.codeUnits) {
+    if (c < 0xac00 || c > 0xd7a3) {
+      out.writeCharCode(c);
+      continue;
+    }
+    final n = c - 0xac00;
+    var l = n ~/ 588;
+    var v = n % 588 ~/ 28;
+    if (tense) l = lead[l] ?? l;
+    v = vowel[v] ?? v;
+    if (l == 12 || l == 14) v = afterJ[v] ?? v;
+    out.writeCharCode(0xac00 + l * 588 + v * 28 + n % 28);
+  }
+  return out.toString().replaceAll('산탈', '상탈').replaceAll('오피엄', '오피움').replaceAll('재스민', '자스민');
+}
+
+/// 사람들이 흔히 다르게 쓰는 브랜드 이름. 화면에는 나오지 않고 검색에만 씁니다.
+const _brandAliases = <String, List<String>>{
+  'BDK Parfums': ['비디케이'],
+  'Yves Saint Laurent': ['이브생로랑', '생로랑', 'YSL'],
+  'Maison Francis Kurkdjian': ['메종프랑시스커정', 'MFK'],
+  'Diptyque': ['딥디크'],
+  'Giorgio Armani': ['알마니'],
+  'Dior': ['크리스찬디올', '크리스챤디올'],
+  'Dolce & Gabbana': ['돌체가바나', 'D&G'],
+  'Comme des Garçons': ['CDG'],
+  'Salvatore Ferragamo': ['살바토레페라가모'],
+  'Rabanne': ['파코라반', 'Paco Rabanne'],
+  'Parfums de Marly': ['PDM'],
+  'Kilian Paris': ['바이킬리안', '킬리안파리스', 'By Kilian'],
+  'Frédéric Malle': ['프레데릭말레'],
+  'Goutal Paris': ['아닉구딸', 'Annick Goutal'],
+  'Calvin Klein': ['켈빈클라인', 'CK'],
+  'Van Cleef & Arpels': ['반클리프앤아펠'],
+  'Estée Lauder': ['에스떼로더'],
+  'Viktor & Rolf': ['빅터롤프'],
+  'Santa Maria Novella': ['SMN'],
+};
 
 /// 제품 사진 대신 그리는 병 실루엣의 모양.
 enum BottleShape { classic, tall, round, square }
@@ -140,6 +212,8 @@ class Perfume {
   static final _ws = RegExp(r'\s+');
   static final _primaryFamilyCache = Expando<String>('Perfume.primaryFamily');
   static final _searchHayCache = Expando<String>('Perfume.searchHay');
+  static final _nameHayCache = Expando<String>('Perfume.nameHay');
+  static final _dataKeyCache = <String, String>{};
 
   /// 컬렉션 향조별 정렬·분류에 쓰는 대표 향조(예: '플로럴 머스크' → '플로럴').
   String get primaryFamily => _primaryFamilyCache[this] ??= _computePrimaryFamily();
@@ -169,31 +243,41 @@ class Perfume {
     return firstWord;
   }
 
-  String get _searchHay => _searchHayCache[this] ??= [
-    brand,
-    brandKo,
-    // 한글로 읽은 이름으로도 찾을 수 있게.
-    if (brand == 'BDK Parfums') '비디케이',
-    name,
-    nameKo,
-    family,
-    ...top,
-    ...middle,
-    ...base,
-    // 영어 이름으로도 찾을 수 있게(장미 → rose).
-    for (final n in top) ?kDataEn[n],
-    for (final n in middle) ?kDataEn[n],
-    for (final n in base) ?kDataEn[n],
-    ?kDataEn[family],
-    for (final w in family.split(' ')) ?kDataEn[w],
-  ].join(' ').toLowerCase();
+  /// 검색용 브랜드·이름. 조각을 줄바꿈으로 이어, 서로 다른 조각에 걸친 우연한 일치를 막습니다.
+  /// 이어 붙여 쓴 검색어("루이비통리멍시떼")도 찾도록 브랜드와 이름은 한 조각으로 둡니다.
+  String get _nameHay => _nameHayCache[this] ??= [
+    for (final name in {
+      nameKo,
+      // N°5는 "넘버5", "No5", "5"로도 찾습니다.
+      if (nameKo.contains('N°')) ...[
+        for (final no in const ['넘버', 'No', '']) nameKo.replaceAll('N°', no),
+      ],
+    }) ...['$brandKo$name', '$name$brandKo'],
+    '$brand$name',
+    '$name$brand',
+    ...?_brandAliases[brand],
+  ].map((s) => _soundKey(searchKey(s))).join('\n');
 
+  /// 검색용 부향률·향조·노트. 노트는 영어·일본어 이름으로도 찾을 수 있게(장미 → rose, ローズ).
+  String get _searchHay => _searchHayCache[this] ??= [
+    searchKey(concentration.short),
+    for (final w in {family, ...family.split(' '), ...top, ...middle, ...base})
+      _dataKeyCache[w] ??= [
+        for (final s in [w, ?kDataEn[w], ?kDataJa[w]]) _soundKey(searchKey(s), tense: false),
+      ].join('\n'),
+  ].join('\n');
+
+  /// 띄어쓰기를 어떻게 했든, 작은따옴표나 악센트가 있든 없든 찾습니다.
+  /// 먼저 통째로 붙여서 찾고, 없으면 띄어 쓴 낱말이 모두 들어 있는지 봅니다.
   bool matches(String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    final hay = _searchHay;
-    if (!q.contains(' ')) return hay.contains(q);
-    return q.split(_ws).every(hay.contains);
+    if (query.trim().isEmpty) return true;
+    bool has(String key) =>
+        _nameHay.contains(_soundKey(key)) || _searchHay.contains(_soundKey(key, tense: false));
+    final joined = searchKey(query);
+    if (joined.isEmpty) return false;
+    if (has(joined)) return true;
+    final words = query.trim().split(_ws).map(searchKey).where((w) => w.isNotEmpty);
+    return words.length > 1 && words.every(has);
   }
 
   Map<String, Object?> toJson() => {
