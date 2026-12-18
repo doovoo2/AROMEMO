@@ -61,16 +61,20 @@ BillingResult billingError(Object error) {
 
 ProState proFromCustomer(rc.CustomerInfo info) {
   final entitlement = info.entitlements.all['pro'];
-  if (entitlement == null ||
-      !entitlement.isActive ||
-      info.entitlements.verification == rc.VerificationResult.failed) {
-    return const ProState(source: ProSource.store);
+  // 검증 실패는 권한이 없는 응답까지 포함해 판단을 보류한다.
+  // 무료로 확정하면 사용자의 컬렉션이 5개로 줄어든다.
+  if (info.entitlements.verification == rc.VerificationResult.failed ||
+      entitlement?.verification == rc.VerificationResult.failed) {
+    return const ProState();
   }
-  final raw = entitlement.expirationDate;
+  final raw = entitlement?.expirationDate;
   final expiry = raw == null ? null : DateTime.tryParse(raw);
-  if (raw != null && (expiry == null || !expiry.isAfter(DateTime.now()))) {
+  if (raw != null && expiry == null) return const ProState();
+  if (entitlement == null || !entitlement.isActive) {
     return const ProState(source: ProSource.store);
   }
+  // 활성 응답의 만료일만 지났다면 갱신 결과를 다시 확인할 때까지 기다린다.
+  if (expiry != null && !expiry.isAfter(DateTime.now())) return const ProState();
   // Play는 구독 ID와 기본 요금제 ID를 별도 필드로 줄 수 있다.
   final product = entitlement.productIdentifier;
   final base = entitlement.productPlanIdentifier;

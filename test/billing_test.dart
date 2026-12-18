@@ -26,6 +26,7 @@ rc.CustomerInfo _info({
   bool active = true,
   bool missing = false,
   rc.VerificationResult verification = rc.VerificationResult.verified,
+  rc.VerificationResult proVerification = rc.VerificationResult.notRequested,
   String? expiry,
 }) {
   final pro = rc.EntitlementInfo(
@@ -38,6 +39,7 @@ rc.CustomerInfo _info({
     true,
     productPlanIdentifier: expiry == null ? null : 'annual-autorenewing',
     expirationDate: expiry,
+    verification: proVerification,
   );
   return rc.CustomerInfo(
     rc.EntitlementInfos({if (!missing) 'pro': pro}, {}, verification: verification),
@@ -247,16 +249,35 @@ void main() {
     expect(prefs.containsKey(BillingCache.legacyKey), isFalse);
   });
 
-  test('검증 실패, 비활성, 권한 없음, 만료 또는 잘못된 날짜에는 PRO를 주지 않는다', () {
+  test('검증 실패나 모순된 만료일은 무료 확정에 쓰지 않는다', () {
     for (final info in [
       _info(verification: rc.VerificationResult.failed),
-      _info(active: false),
-      _info(missing: true),
-      _info(expiry: DateTime.now().subtract(const Duration(days: 1)).toIso8601String()),
+      _info(verification: rc.VerificationResult.failed, missing: true),
+      _info(verification: rc.VerificationResult.failed, active: false),
+      _info(proVerification: rc.VerificationResult.failed),
+      _info(expiry: '2020-01-01T00:00:00Z'),
       _info(expiry: 'invalid'),
+      _info(active: false, expiry: 'invalid'),
     ]) {
-      expect(proFromCustomer(info).isPro, isFalse);
+      final state = proFromCustomer(info);
+      expect(state.isPro, isFalse);
+      expect(state.isConfirmedFree, isFalse);
     }
+  });
+
+  test('스토어가 권한 없음이나 비활성을 확인하면 무료로 확정한다', () {
+    for (final info in [
+      _info(missing: true),
+      _info(active: false),
+      _info(active: false, expiry: '2020-01-01T00:00:00Z'),
+    ]) {
+      final state = proFromCustomer(info);
+      expect(state.isPro, isFalse);
+      expect(state.isConfirmedFree, isTrue);
+    }
+  });
+
+  test('검증에 실패하지 않은 활성 구독과 평생권은 PRO로 인식한다', () {
     for (final v in rc.VerificationResult.values.where((v) => v != rc.VerificationResult.failed)) {
       expect(proFromCustomer(_info(verification: v)).isPro, isTrue);
     }
@@ -268,6 +289,64 @@ void main() {
     expect(pro.willRenew, isTrue);
     expect(pro.managementUrl, isNotNull);
     expect(proFromCustomer(_info()).plan, ProPlan.lifetime);
+  });
+
+  for (final (reason, response) in [
+    ('서명 검증 실패', _info(verification: rc.VerificationResult.failed)),
+    ('잘못된 만료일', _info(expiry: 'invalid')),
+    ('활성 상태인데 이미 지난 만료일', _info(expiry: '2020-01-01T00:00:00Z')),
+  ]) {
+    test('$reason 시 컬렉션과 캐시를 보존하고 이후 무료 확정과 재구독을 반영한다', () async {
+      final ids = List.generate(8, (i) => 'perfume_$i');
+      await prefs.setStringList(PrefsDiaryStore.collectionKey, ids);
+      service.current = paid;
+      start();
+      container.listen(collectionLimitProvider, (_, _) {});
+      await tick();
+      expect(container.read(isProProvider), isTrue);
+      final lastConfirmed = prefs.getString(BillingCache.proKey);
+      expect(lastConfirmed, isNotNull);
+
+      service.current = proFromCustomer(response);
+      service.updates.add(null);
+      await controller.refresh();
+      await tick();
+      expect(container.read(collectionProvider).toList(), ids);
+      expect(prefs.getStringList(PrefsDiaryStore.collectionKey), ids);
+      expect(CollectionController.releasedOf(prefs), isEmpty);
+      expect(container.read(releasedNoticeProvider), 0);
+      expect(container.read(isProProvider), isFalse);
+      expect(prefs.getString(BillingCache.proKey), lastConfirmed);
+
+      service.current = proFromCustomer(_info(active: false));
+      await controller.refresh();
+      await tick();
+      expect(container.read(collectionProvider).toList(), ids.sublist(3));
+      expect(CollectionController.releasedOf(prefs), ids.take(3));
+      expect(cache.readPro(null).isPro, isFalse);
+
+      service.current = paid;
+      await controller.refresh();
+      await tick();
+      expect(container.read(collectionProvider).toList(), ids);
+      expect(CollectionController.releasedOf(prefs), isEmpty);
+    });
+  }
+
+  test('구매·복원 응답 검증에 실패하면 오류를 알리고 미보유로 확정하지 않는다', () async {
+    final failed = proFromCustomer(_info(verification: rc.VerificationResult.failed));
+    service
+      ..purchaseResult = failed
+      ..restoreResult = failed;
+    start();
+    await controller.refresh(paywall: true);
+    expect(await controller.purchase(ProPlan.annual), BillingResult.error);
+    expect(container.read(proProvider).isConfirmedFree, isFalse);
+    expect(await controller.restore(), BillingResult.error);
+    expect(container.read(proProvider).isConfirmedFree, isFalse);
+    expect(container.read(billingProvider).busy, isFalse);
+    service.restoreResult = paid;
+    expect(await controller.restore(), BillingResult.restored);
   });
 
   test('오프라인 시작 시 계정과 환경이 맞는 암호화 캐시만 쓰고 스토어 결과로 교체한다', () async {

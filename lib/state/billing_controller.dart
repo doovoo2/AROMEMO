@@ -125,7 +125,8 @@ class BillingController extends Notifier<BillingState> {
     if (!_current(session)) return;
     _scheduleExpiry(pro);
     state = state.copyWith(pro: pro);
-    unawaited(_cache.savePro(_uid, pro));
+    // 미확정 응답으로 마지막 정상 결제 정보를 덮어쓰지 않는다.
+    if (pro.source == ProSource.store) unawaited(_cache.savePro(_uid, pro));
   }
 
   Future<void> _logout() async {
@@ -246,10 +247,12 @@ class BillingController extends Notifier<BillingState> {
         final pro = offer == null ? await _service.restore() : await _service.purchase(offer);
         if (!_current(session)) return BillingResult.canceled;
         _accept(session, pro);
-        if (offer == null) {
-          return pro.isPro ? BillingResult.restored : BillingResult.nothingToRestore;
+        if (!pro.isPro) {
+          return offer == null && pro.isConfirmedFree
+              ? BillingResult.nothingToRestore
+              : BillingResult.error;
         }
-        return pro.isPro ? BillingResult.purchased : BillingResult.error;
+        return offer == null ? BillingResult.restored : BillingResult.purchased;
       } catch (error) {
         return billingError(error);
       } finally {
