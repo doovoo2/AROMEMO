@@ -133,7 +133,7 @@ Git 기준 `lib`의 Dart 파일 153개, iOS 파일 41개, 서버 소스 3개를 
   `test/protected_key_test.dart`가 이 키를 쓰는 파일을 두 곳으로 제한한다.
 - **고침**: 테스트 스토어 구매의 "구독 관리"가 안내 문구만 띄우던 것을 지금 기기의 스토어 관리 화면으로 연결.
 - **고침**: 스토어 결제 뒤 권한 검증에만 실패하면 "다시 결제하지 말고 잠시 뒤 구매 복원" 안내(`BillingResult.unverified`, 3개 언어).
-- **남김**: iOS 1024px 아이콘은 512px 그림을 키운 것이라 흐리다. App Store 제출 전 1024px 원본 그림이 필요하다.
+- **완료(12-19)**: iOS 아이콘이 예전 향수병 그림이었고 Android·앱 안은 일기장 그림이라 서로 달랐다. 사용자 결정으로 일기장 그림으로 통일하고, Antigravity 내장 이미지 도구로 1024px 원본(`docs/store_assets/app_icon_1024.png`, 둥근 모서리 없는 정사각형)을 새로 그려 iOS 15종과 Play 512 아이콘을 만들었다.
 - 검증: 전체 테스트 823개 통과·17개 건너뜀, `lib`·`tool` 분석 0건, 전체 분석 기존 24건 그대로. Swift 컴파일과 실기기 동작은 Mac에서 확인.
 
 ### 12-18 이어서 한 일
@@ -145,4 +145,4 @@ Git 기준 `lib`의 Dart 파일 153개, iOS 파일 41개, 서버 소스 3개를 
   Mac에서 Xcode 개인정보 보고서로 SDK 선언과 합친 결과를 보고 App Store 개인정보 라벨·Play 데이터 보안 답변과 맞춘다.
 - 두 파일과 `ko`·`ja` 언어를 Xcode 프로젝트에 등록. `test/ios_permission_strings_test.dart`가 언어별 키 일치, 한국어 섞임, 프로젝트 ID 중복을 확인한다.
 - **AAB**: 업로드 키 지문은 문서와 일치. 스토어용 AAB는 RevenueCat Play 키가 생긴 뒤(Play Console 가입 → 앱 등록 → RevenueCat 연결) 만든다.
-- **1024 아이콘**: 512px보다 큰 원본이 없어 미룸. 이미지 생성 도구(NB3/Astra)를 쓸 수 있을 때 같은 그림으로 1024px 원본을 다시 만들고 Play 512 아이콘도 그것으로 맞춘다(App Store 제출 전).
+- **1024 아이콘**: 12-19 완료(위 참고). Android 홈 화면 아이콘(`mipmap-*`)과 앱 안 `assets/app_icon.webp`는 원래 일기장 그림이라 그대로 둠.
