@@ -485,10 +485,12 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                       p == null || lastLog == null
                                           ? tr('오늘의 첫 향을 뿌려 보세요.', "Spray today's first scent.")
                                           : '${p.nameLocal} · ${formatTime(lastLog.sprayedAt)}',
-                                      // 글자를 크게 쓰면 카드 높이가 모자라 두 줄까지만 둡니다.
-                                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.2
-                                          ? 2
-                                          : 3,
+                                      // 글자를 크게 쓰면 카드 높이가 모자라 두 줄, 가장 크게(1.8배 초과) 쓰면 한 줄만 둡니다.
+                                      maxLines: switch (MediaQuery.textScalerOf(context).scale(1)) {
+                                        > 1.8 => 1,
+                                        > 1.2 => 2,
+                                        _ => 3,
+                                      },
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: muted,

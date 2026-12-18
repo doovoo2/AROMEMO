@@ -317,15 +317,23 @@ class Perfume {
 
   /// 띄어쓰기를 어떻게 했든, 작은따옴표나 악센트가 있든 없든 찾습니다.
   /// 먼저 통째로 붙여서 찾고, 없으면 띄어 쓴 낱말이 모두 들어 있는지 봅니다.
-  bool matches(String query) {
-    if (query.trim().isEmpty) return true;
-    bool has(String key) =>
-        _nameHay.contains(_soundKey(key)) || _searchHay.contains(_soundKey(key, tense: false));
+  bool matches(String query) => matcher(query)(this);
+
+  /// [matches]와 같은 판정을 하는 함수. 목록 전체를 거를 때는 이것을 한 번 만들어 씁니다
+  /// (검색어를 향수마다 다시 다듬지 않아, 글자를 칠 때마다 1,253종을 훑는 시간이 줄어듭니다).
+  static bool Function(Perfume perfume) matcher(String query) {
+    if (query.trim().isEmpty) return (_) => true;
     final joined = searchKey(query);
-    if (joined.isEmpty) return false;
-    if (has(joined)) return true;
-    final words = query.trim().split(_ws).map(searchKey).where((w) => w.isNotEmpty);
-    return words.length > 1 && words.every(has);
+    if (joined.isEmpty) return (_) => false;
+    (String, String) keys(String key) => (_soundKey(key), _soundKey(key, tense: false));
+    bool has(Perfume p, (String, String) k) =>
+        p._nameHay.contains(k.$1) || p._searchHay.contains(k.$2);
+    final whole = keys(joined);
+    final words = [
+      for (final w in query.trim().split(_ws).map(searchKey))
+        if (w.isNotEmpty) keys(w),
+    ];
+    return (p) => has(p, whole) || (words.length > 1 && words.every((k) => has(p, k)));
   }
 
   Map<String, Object?> toJson() => {

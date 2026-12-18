@@ -997,10 +997,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       }
     }
     _mOwnedPool = [...pinned, ...rest];
+    final matchesQuery = Perfume.matcher(_query);
     _mSearchedOwned = _searching && _query.trim().isNotEmpty
         ? [
             for (final p in _mOwnedPool)
-              if (p.matches(_query)) p,
+              if (matchesQuery(p)) p,
           ]
         : _mOwnedPool;
     _mCategoryOptions = categoryFiltersFor(_mSearchedOwned, _sort, ascending: _ascending);
@@ -1819,29 +1820,44 @@ class _SelectedSummary extends StatelessWidget {
     final notes = perfume.signatureNotes;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          for (final n in notes)
-            Padding(padding: const EdgeInsets.only(right: 2), child: NoteImage(n, size: 20)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              notes.isEmpty ? perfume.displayName : notes.map(trData).join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            for (final n in notes)
+              Padding(padding: const EdgeInsets.only(right: 2), child: NoteImage(n, size: 20)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                notes.isEmpty ? perfume.displayName : notes.map(trData).join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ),
-          ),
-          Text(
-            tr('권장 ${guide.rangeLabel}', 'Suggested ${guide.rangeLabel}', '目安 ${guide.rangeLabel}'),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
+            // 권장 횟수가 먼저 자리를 잡고, 글자를 아주 크게 써서 남은 폭보다 길면 줄임표로 받습니다.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: math.max(0, constraints.maxWidth - notes.length * 22 - 6),
+              ),
+              child: Text(
+                tr(
+                  '권장 ${guide.rangeLabel}',
+                  'Suggested ${guide.rangeLabel}',
+                  '目安 ${guide.rangeLabel}',
+                ),
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -2606,11 +2622,15 @@ class _DiaryStep extends StatelessWidget {
               children: [
                 Icon(Icons.edit_note_rounded, size: 18, color: accent),
                 const SizedBox(width: 6),
-                Text(
-                  tr('한 줄 메모', 'One-line note'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Text(
+                    tr('한 줄 메모', 'One-line note'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 6),
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: memoController,
                   builder: (context, val, _) {
@@ -3370,7 +3390,7 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
     final q = _search.text;
     final filtered = q.trim().isEmpty
         ? widget.perfumes.take(60).toList()
-        : widget.perfumes.where((p) => p.matches(q)).take(60).toList();
+        : widget.perfumes.where(Perfume.matcher(q)).take(60).toList();
     final kb = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: Padding(

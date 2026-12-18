@@ -912,7 +912,22 @@ class _DiaryPage extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           // 위·아래 스크롤 없이 한 화면에 장면 + 2배 사진 + 메모·태그·향수 정보 모두 표시!
-          if (cramped) SizedBox(height: 420, child: card) else Expanded(child: card),
+          if (cramped)
+            SizedBox(height: 420, child: card)
+          else
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // 글자를 아주 크게 쓰면 카드 내용이 칸보다 길어집니다. 그때는 카드를 넉넉한 높이로 두고
+                  // 위아래로 밀어 봅니다(보통 글자 크기에서는 지금처럼 한 화면에 맞춥니다).
+                  final scale = MediaQuery.textScalerOf(context).scale(1);
+                  if (scale <= 1.2 || box.maxHeight >= 170 * scale) return card;
+                  return SingleChildScrollView(
+                    child: SizedBox(height: math.max(420, 240 * scale), child: card),
+                  );
+                },
+              ),
+            ),
           // 하단 페이지 넘김 바(‹ 이전 장  ·  N / M  ·  다음 장 ›)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -924,7 +939,16 @@ class _DiaryPage extends StatelessWidget {
                 onTap: onPrevPage,
               ),
               const SizedBox(width: 10),
-              Text('$number / $count', style: hand.copyWith(fontSize: 16, color: palette.inkSoft)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$number / $count',
+                    maxLines: 1,
+                    style: hand.copyWith(fontSize: 16, color: palette.inkSoft),
+                  ),
+                ),
+              ),
               const SizedBox(width: 10),
               _TinyArrowButton(
                 icon: Icons.chevron_right_rounded,

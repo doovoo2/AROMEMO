@@ -72,9 +72,10 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     final catalog = ref.watch(catalogProvider);
     final collection = ref.watch(collectionProvider);
     final q = _query.trim();
+    final matchesQuery = Perfume.matcher(q);
     final results = [
       for (final p in catalog)
-        if (p.matches(q)) p,
+        if (matchesQuery(p)) p,
     ];
     final pad = MediaQuery.paddingOf(context);
 

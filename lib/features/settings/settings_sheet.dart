@@ -987,18 +987,36 @@ class _PresetCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  for (final c in [light.blobs[0], light.blobs[1], light.blobs[2], p.accent])
-                    Container(
-                      width: 16,
-                      height: 16,
-                      margin: const EdgeInsets.only(right: 4),
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+                  // 아주 좁은 폰(320)에서는 색 점 네 개와 체크 표시가 카드 폭을 1px 넘어, 점을 살짝 줄입니다.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final c in [
+                              light.blobs[0],
+                              light.blobs[1],
+                              light.blobs[2],
+                              p.accent,
+                            ])
+                              Container(
+                                width: 16,
+                                height: 16,
+                                margin: const EdgeInsets.only(right: 4),
+                                decoration: BoxDecoration(
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  const Spacer(),
+                  ),
                   if (selected) Icon(Icons.check_circle_rounded, size: 18, color: p.accent),
                 ],
               ),

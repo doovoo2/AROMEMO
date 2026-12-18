@@ -95,13 +95,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     var nicheCount = 0;
     var designerCount = 0;
     var meAsiaCount = 0;
+    final matchesQuery = Perfume.matcher(_query);
     for (final p in catalog) {
       if (p.isCustom) {
         customCount++;
       } else {
         catalogBrands.add(p.brand);
       }
-      if ((_filter == 0 || collection.contains(p.id)) && p.matches(_query)) {
+      if ((_filter == 0 || collection.contains(p.id)) && matchesQuery(p)) {
         scopedItems.add(p);
         switch (p.brandTier) {
           case BrandTier.niche:
@@ -784,11 +785,17 @@ class _SubFilterPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            // 글자를 아주 크게 쓰는 좁은 화면에서는 칩이 화면보다 넓어질 수 있어 줄임표로 받습니다.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(width: _labelGap),
