@@ -21,10 +21,11 @@ import 'diary_store.dart';
 /// - 사진은 `photos/` 폴더의 파일로 두고 이름만 적습니다. 화면은 그 파일을 필요할 때 읽습니다.
 /// - 열 때 전체를 한 번 읽어 두고, 읽기는 그 값을 바로 돌려줍니다. 쓰기는 순서대로 뒤에서 처리합니다.
 class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
-  DriftDiaryStore._(this._db, this._photoDir);
+  DriftDiaryStore._(this._db, this._photoDir, this._onStorageDirReady);
 
   final DiaryDatabase _db;
   final Directory _photoDir;
+  final Future<void> Function()? _onStorageDirReady;
 
   static const migratedKey = 'prefs_migrated_at';
   static const _collectionSetKey = 'collection_set';
@@ -101,13 +102,23 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     required DiaryDatabase db,
     required Directory photoDir,
     SharedPreferences? legacyPrefs,
+    Future<void> Function()? onStorageDirReady,
   }) async {
     await photoDir.create(recursive: true);
-    final store = DriftDiaryStore._(db, photoDir);
+    final store = DriftDiaryStore._(db, photoDir, onStorageDirReady);
+    await store._notifyStorageDirReady();
     if (legacyPrefs != null) await store._migrateFromPrefs(legacyPrefs);
     await store._mergeReplacedPerfumes();
     await store._load();
     return store;
+  }
+
+  Future<void> _notifyStorageDirReady() async {
+    final hook = _onStorageDirReady;
+    if (hook == null) return;
+    try {
+      await hook();
+    } catch (_) {}
   }
 
   Future<void> close() async {
@@ -1159,6 +1170,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       })) {
         await _deletePhotoIfUnreferenced(name);
       }
+      await _notifyStorageDirReady();
     } catch (_) {
       for (final name in createdFiles) {
         await _deleteQuietly(name);
@@ -1276,6 +1288,10 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       return null;
     }
     if (bytes.isEmpty || bytes.length > SprayLog.maxPhotoBytes) return null;
+    if (!_photoDir.existsSync()) {
+      await _photoDir.create(recursive: true);
+      await _notifyStorageDirReady();
+    }
     final safeId = id.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
     final short = safeId.length > 48 ? safeId.substring(0, 48) : safeId;
     final base = '${kind}_${short}_${_hash(utf8.encode(id))}_${_hash(bytes)}';

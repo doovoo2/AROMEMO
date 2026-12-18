@@ -3,14 +3,77 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private static let nativeChannelName = "com.fragrancediary/native"
+  private static let diaryDatabaseFiles = [
+    "aromemo_diary.sqlite",
+    "aromemo_diary.sqlite-wal",
+    "aromemo_diary.sqlite-shm",
+    "aromemo_diary.sqlite-journal",
+  ]
+
+  private var nativeChannel: FlutterMethodChannel?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    _ = excludeDiaryStorageFromBackup()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let channel = FlutterMethodChannel(
+      name: Self.nativeChannelName,
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "excludeDiaryFromBackup":
+        result(self?.excludeDiaryStorageFromBackup() ?? false)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    nativeChannel = channel
+  }
+
+  /// 일기 SQLite(WAL·SHM 포함)와 사진 폴더가 iCloud·Finder 자동 백업에 포함되지 않게 표시합니다.
+  /// 상위 Application Support 디렉터리 자체를 제외하면 앞으로 생성되는 WAL·SHM·사진 파일도 함께 제외됩니다.
+  private func excludeDiaryStorageFromBackup() -> Bool {
+    let fileManager = FileManager.default
+    do {
+      let appSupportURL = try fileManager.url(
+        for: .applicationSupportDirectory,
+        in: .userDomainMask,
+        appropriateFor: nil,
+        create: true
+      )
+      try markExcludedFromBackup(appSupportURL)
+
+      let photosURL = appSupportURL.appendingPathComponent("photos", isDirectory: true)
+      if !fileManager.fileExists(atPath: photosURL.path) {
+        try fileManager.createDirectory(at: photosURL, withIntermediateDirectories: true)
+      }
+      try markExcludedFromBackup(photosURL)
+
+      for fileName in Self.diaryDatabaseFiles {
+        let dbURL = appSupportURL.appendingPathComponent(fileName, isDirectory: false)
+        if fileManager.fileExists(atPath: dbURL.path) {
+          try markExcludedFromBackup(dbURL)
+        }
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  private func markExcludedFromBackup(_ url: URL) throws {
+    var targetURL = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try targetURL.setResourceValues(values)
   }
 }

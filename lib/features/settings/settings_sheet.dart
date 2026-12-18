@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -488,14 +488,26 @@ class _SettingsBody extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            tr(
-              '개인정보 보호를 위해 자동 클라우드 백업은 꺼져 있어요. '
-                  '기기 변경 시 기록·컬렉션·아바타를 JSON으로 복사해 옮길 수 있어요.',
-              'Automatic cloud backup is off to protect your privacy. '
-                  'When you change phones, copy your logs, collection and avatar as JSON and move them over.',
-              'プライバシー保護のため自動クラウドバックアップはオフです。'
-                  '機種変更時は記録・コレクション・アバターをJSONでコピーして移行できます。',
-            ),
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                ? tr(
+                    '개인정보 보호를 위해 기록과 사진은 iCloud 자동 백업에서 제외돼 있어요'
+                        '(기본 앱 설정은 iOS 기기 백업에 포함될 수 있어요). '
+                        '기기 변경 시 기록·컬렉션·아바타를 JSON으로 복사해 옮길 수 있어요.',
+                    'Your logs and photos are excluded from automatic iCloud backup to protect your privacy '
+                        '(basic app settings may still be included in iOS device backups). '
+                        'When you change phones, copy your logs, collection, and avatar as JSON to move them over.',
+                    'プライバシー保護のため、記録と写真はiCloudの自動バックアップから除外されています'
+                        '（基本のアプリ設定はiOS端末バックアップに含まれる場合があります）。'
+                        '機種変更時は記録・コレクション・アバターをJSONでコピーして移行できます。',
+                  )
+                : tr(
+                    '개인정보 보호를 위해 기록과 사진의 자동 클라우드 백업은 꺼져 있어요. '
+                        '기기 변경 시 기록·컬렉션·아바타를 백업해 옮길 수 있어요.',
+                    'Automatic cloud backup of your logs and photos is off to protect your privacy. '
+                        'When you change phones, back up your logs, collection, and avatar to move them over.',
+                    'プライバシー保護のため、記録と写真の自動クラウドバックアップはオフです。'
+                        '機種変更時は記録・コレクション・アバターをバックアップして移行できます。',
+                  ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 10),

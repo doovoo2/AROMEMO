@@ -54,29 +54,44 @@ class FragranceDiaryApp extends ConsumerWidget {
       scrollBehavior: const _DragEverywhereScrollBehavior(),
       // GlassScaffold는 Material Scaffold가 아니므로, 투명 Material로 감싸
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
-      builder: (context, child) => Material(
-        type: MaterialType.transparency,
-        child: locked
-            ? Column(
-                children: [
-                  SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        tr(
-                          '보안 저장소를 열지 못했어요. PRO 변경은 저장되지 않아요. 기기를 잠금 해제한 후 앱을 다시 열어 주세요.',
-                          'Secure storage is unavailable. PRO changes won’t be saved. Unlock your device and reopen the app.',
-                          '安全なストレージを開けません。PROの変更は保存されません。端末のロックを解除してアプリを再起動してください。',
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Material(
+          type: MaterialType.transparency,
+          child: locked
+              ? Column(
+                  children: [
+                    ColoredBox(
+                      color: theme.colorScheme.errorContainer,
+                      child: SafeArea(
+                        bottom: false,
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Text(
+                              tr(
+                                '보안 저장소를 열지 못했어요. 일기는 유지되지만 PRO 변경은 저장되지 않아요. '
+                                    '기기를 잠금 해제한 뒤 다시 열거나, 다른 기기에서 복원했다면 앱을 재설치해 주세요.',
+                                'Secure storage is unavailable. Your logs are safe, but PRO changes won’t be saved. '
+                                    'Unlock your device and reopen the app, or reinstall if restored from another device.',
+                                '安全なストレージを開けません。記録は保持されますがPROの変更は保存されません。'
+                                    '端末のロックを解除して再起動するか、別の端末から復元した場合はアプリを再インストールしてください。',
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(child: child!),
-                ],
-              )
-            : child!,
-      ),
+                    Expanded(child: child!),
+                  ],
+                )
+              : child!,
+        );
+      },
       home: AppSplashOverlay(
         enabled: !isWidgetTest,
         child: showLogin ? const LoginScreen() : const AppShell(),

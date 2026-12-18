@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/crash_reporting.dart';
 import 'core/i18n.dart';
+import 'core/mobile_secure_storage.dart';
 import 'core/secure_storage_codec.dart';
 import 'data/store/open_diary_store.dart';
 import 'state/providers.dart';
@@ -53,12 +53,11 @@ Future<void> main() async {
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS)) {
-    const vault = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
     const key = 'aromemo_device_key_v1';
     await SecureStorageCodec.protectDeviceKey(
       prefs,
-      read: () => vault.read(key: key),
-      write: (value) => vault.write(key: key, value: value),
+      read: () => mobileDeviceKeyVault.read(key: key),
+      write: (value) => mobileDeviceKeyVault.write(key: key, value: value),
     );
   }
   // 디버그·웹 미리보기에서는 주차·월별 넘김 체험용 두 달치 예시 다이어리를 1회 시딩하고,

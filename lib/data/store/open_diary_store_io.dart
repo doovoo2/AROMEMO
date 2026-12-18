@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'diary_database.dart';
 import 'diary_store.dart';
 import 'drift_diary_store.dart';
+import 'ios_backup_exclusion.dart';
 
 /// 기기: SQLite 저장소를 열고, 예전 저장본이 있으면 한 번 옮깁니다.
 ///
@@ -17,9 +18,12 @@ import 'drift_diary_store.dart';
 Future<DiaryStore> openDiaryStore(
   SharedPreferences prefs, {
   void Function(Object error, StackTrace stack)? onOpenFailed,
+  Future<void> Function()? ensureBackupExcluded,
 }) async {
   DiaryDatabase? db;
+  final excludeBackup = ensureBackupExcluded ?? excludeIosDiaryFromBackup;
   try {
+    await excludeBackup();
     final dir = await getApplicationSupportDirectory();
     db = DiaryDatabase(
       driftDatabase(
@@ -27,11 +31,14 @@ Future<DiaryStore> openDiaryStore(
         native: DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
       ),
     );
-    return await DriftDiaryStore.open(
+    final store = await DriftDiaryStore.open(
       db: db,
       photoDir: Directory('${dir.path}${Platform.pathSeparator}photos'),
       legacyPrefs: prefs,
+      onStorageDirReady: excludeBackup,
     );
+    await excludeBackup();
+    return store;
   } catch (e, st) {
     if (kDebugMode) debugPrint('SQLite 저장소를 열지 못해 예전 방식으로 씁니다: $e\n$st');
     try {
