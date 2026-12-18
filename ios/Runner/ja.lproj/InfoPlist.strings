@@ -1,0 +1,6 @@
+/* iOS 권한 설명. 키 목록은 test/ios_permission_strings_test.dart가 언어마다 같은지 확인합니다. */
+"NSCameraUsageDescription" = "香りの記録に写真を撮って添付するため、カメラへのアクセスが必要です。";
+"NSPhotoLibraryUsageDescription" = "香りの記録に写真を添付するため、写真ライブラリへのアクセスが必要です。";
+"NSPhotoLibraryAddUsageDescription" = "香りカードを写真ライブラリに保存するため、写真の追加を許可してください。";
+"NSLocationWhenInUseUsageDescription" = "記録に現地の天気を添えるため、おおよその位置情報を使います。位置情報は天気の確認にのみ使い、運営者のサーバーには送信しません。";
+"NSUserTrackingUsageDescription" = "興味に合った広告を表示するために使います。許可しなくても、アプリは同じようにお使いいただけます。";

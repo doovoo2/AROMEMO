@@ -135,3 +135,14 @@ Git 기준 `lib`의 Dart 파일 153개, iOS 파일 41개, 서버 소스 3개를 
 - **고침**: 스토어 결제 뒤 권한 검증에만 실패하면 "다시 결제하지 말고 잠시 뒤 구매 복원" 안내(`BillingResult.unverified`, 3개 언어).
 - **남김**: iOS 1024px 아이콘은 512px 그림을 키운 것이라 흐리다. App Store 제출 전 1024px 원본 그림이 필요하다.
 - 검증: 전체 테스트 823개 통과·17개 건너뜀, `lib`·`tool` 분석 0건, 전체 분석 기존 24건 그대로. Swift 컴파일과 실기기 동작은 Mac에서 확인.
+
+### 12-18 이어서 한 일
+
+- **권한 설명 3개 언어**: `ios/Runner/{en,ko,ja}.lproj/InfoPlist.strings`(카메라, 사진 보관함, 사진 저장, 위치, 추적 허용 문구). Info.plist 기본 문구는 영어로 바꾸고
+  사진 저장(`NSPhotoLibraryAddUsageDescription`, 공유 창의 "이미지 저장"에 필요)과 위치(`NSLocationWhenInUseUsageDescription`)를 추가.
+  Android처럼 대략적 위치만 쓰도록 `NSLocationDefaultAccuracyReduced`를 켬. 추적 허용(ATT) 문구는 strings에만 두고, ATT를 구현할 때 Info.plist 키를 넣는다.
+- **개인정보 선언 초안**: `ios/Runner/PrivacyInfo.xcprivacy`(앱 자체 코드 몫: 회원 ID, 구매 내역, 충돌 기록, 대략적 위치. 추적 안 함).
+  Mac에서 Xcode 개인정보 보고서로 SDK 선언과 합친 결과를 보고 App Store 개인정보 라벨·Play 데이터 보안 답변과 맞춘다.
+- 두 파일과 `ko`·`ja` 언어를 Xcode 프로젝트에 등록. `test/ios_permission_strings_test.dart`가 언어별 키 일치, 한국어 섞임, 프로젝트 ID 중복을 확인한다.
+- **AAB**: 업로드 키 지문은 문서와 일치. 스토어용 AAB는 RevenueCat Play 키가 생긴 뒤(Play Console 가입 → 앱 등록 → RevenueCat 연결) 만든다.
+- **1024 아이콘**: 512px보다 큰 원본이 없어 미룸. 이미지 생성 도구(NB3/Astra)를 쓸 수 있을 때 같은 그림으로 1024px 원본을 다시 만들고 Play 512 아이콘도 그것으로 맞춘다(App Store 제출 전).

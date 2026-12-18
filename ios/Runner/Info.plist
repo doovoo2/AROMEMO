@@ -16,6 +16,12 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+		<string>ja</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>fragrance_diary</string>
 	<key>CFBundlePackageType</key>
@@ -27,9 +33,15 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>향수 분사 기록에 사진을 촬영해 첨부하기 위해 카메라 접근이 필요해요.</string>
+	<string>Aromemo uses the camera so you can take a photo and attach it to your scent log.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>향수 분사 기록에 사진을 첨부하기 위해 사진 보관함 접근이 필요해요.</string>
+	<string>Aromemo uses your photo library so you can attach photos to your scent log.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Aromemo needs permission to save your scent card to your photo library.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Aromemo uses your approximate location to add the local weather to your log. It is used only to check the weather and is never sent to our servers.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
