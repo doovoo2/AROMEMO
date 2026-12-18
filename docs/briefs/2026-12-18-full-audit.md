@@ -55,7 +55,18 @@
 
 ## 4. 이번 APK에서 확인한 것
 
-빌드 뒤 APK를 풀어 확인한 결과는 이 문서 끝에 적는다(6장).
+`Aromemo-1.0.0_1-7a9d45d-test.apk`(테스트 서명, SHA-256 `c5b91cda…6fe2d9`)를 풀어서 봤다.
+
+| 확인 | 결과 |
+| --- | --- |
+| 앱 코드(`libapp.so`)에 클래스·함수 이름이 남았는지 | `BillingController`, `CollectionController`, `proFromCustomer`, `SecureStorageCodec`, `isConfirmedFree`, `package:fragrance_diary` 모두 0건 |
+| 디버그 정보·심벌 표 | 다섯 라이브러리 모두 `.debug_*`, `.symtab` 없음(빌드 중 "DWARF" 경고는 APK에 넣기 전 파일 이야기) |
+| 개발 PC 경로 | 사용자 이름·홈 폴더 0건. Flutter가 넣는 플러그인 등록 파일 주소 1건에 프로젝트 폴더 이름(`D:/Fragrance Diary`)만 남음(비밀 아님) |
+| 매니페스트 | `debuggable` 없음(꺼짐), `allowBackup=false`, `usesCleartextTraffic=false` |
+| 밖에서 열 수 있는 구성요소 | 실행 화면과 로그인 복귀 화면(카카오·네이버·LINE·Firebase)뿐. 나머지는 시스템 권한으로 보호 |
+| 권한 | 인터넷, 대략적 위치, 결제, 광고 ID 계열, 그리고 SDK가 넣는 것(생체 인증 2개는 보안 저장소 패키지가 선언만 하고 앱은 쓰지 않음) |
+
+실행은 확인하지 못했다(이 PC에 에뮬레이터가 없음). Firebase 패키지를 올린 뒤 처음 만든 APK이므로 폰에서 열리는지부터 본다. 되돌릴 APK는 `2c0991d`.
 
 ## 5. iOS로 옮길 때
 
