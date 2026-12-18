@@ -8,7 +8,6 @@ import '../core/billing/billing_service.dart';
 import '../core/billing/subscription_links.dart';
 import '../core/i18n.dart';
 import '../core/legal_links.dart';
-import '../core/open_link.dart';
 import '../core/theme/tokens.dart';
 import '../data/pro_membership.dart';
 import '../state/providers.dart';
@@ -207,7 +206,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final manageButton = pro.isSubscription
         ? OutlinedButton.icon(
             key: const ValueKey('paywall-manage-subscription'),
-            onPressed: () => openExternal(context, subscriptionUri(pro)),
+            onPressed: () => openSubscriptionManagement(context, pro),
             icon: const Icon(Icons.open_in_new_rounded, size: 17),
             label: Text(tr('구독 관리', 'Manage subscription', '定期購入を管理')),
             style: OutlinedButton.styleFrom(

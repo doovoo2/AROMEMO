@@ -9,7 +9,6 @@ import '../../core/billing/subscription_links.dart';
 import '../../core/crash_reporting.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
-import '../../core/open_link.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
@@ -66,7 +65,7 @@ class _ManageSubscription extends ConsumerWidget {
     final pro = ref.watch(proProvider);
     if (!pro.isSubscription) return const SizedBox.shrink();
     return TextButton(
-      onPressed: () => openExternal(context, subscriptionUri(pro)),
+      onPressed: () => openSubscriptionManagement(context, pro),
       child: Text(tr('구독 관리', 'Manage subscription', '定期購入を管理')),
     );
   }

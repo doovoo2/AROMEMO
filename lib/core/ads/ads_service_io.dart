@@ -119,11 +119,19 @@ class AdMobAdsService implements AdsService {
       _inlineAdaptiveFuture ??= _readInlineAdaptiveSupport();
 
   Future<bool> _readInlineAdaptiveSupport() async {
+    final platform = defaultTargetPlatform;
+    if (kIsWeb || platform != TargetPlatform.android) {
+      return supportsInlineAdaptiveForPlatform(web: kIsWeb, platform: platform);
+    }
     try {
       final sdkInt = await _nativeChannel
           .invokeMethod<int>('sdkInt')
           .timeout(const Duration(seconds: 2));
-      return supportsInlineAdaptiveForSdk(sdkInt);
+      return supportsInlineAdaptiveForPlatform(
+        web: kIsWeb,
+        platform: platform,
+        androidSdkInt: sdkInt,
+      );
     } catch (_) {
       return false;
     }

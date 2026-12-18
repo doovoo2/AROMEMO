@@ -82,6 +82,7 @@ class BillingCache {
       active: active,
       productId: product is String ? product : null,
       expiresAt: expiry,
+      store: BillingStore.fromName(data['store'] as String?),
       source: ProSource.cache,
     );
   }
@@ -92,5 +93,6 @@ class BillingCache {
     'active': pro.isPro,
     'productId': pro.productId,
     'expiresAt': pro.expiresAt?.toUtc().toIso8601String(),
+    'store': pro.store.name,
   });
 }

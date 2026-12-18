@@ -54,6 +54,22 @@ enum PaywallFeature {
 
 enum ProSource { none, cache, store }
 
+/// PRO 권한이 발급된 결제 스토어(교차 플랫폼 구독 관리 경로 결정에 사용).
+enum BillingStore {
+  appStore,
+  playStore,
+  other,
+  unknown;
+
+  static BillingStore fromName(String? value) {
+    if (value == null || value.isEmpty) return unknown;
+    for (final store in values) {
+      if (store.name == value) return store;
+    }
+    return unknown;
+  }
+}
+
 class ProState {
   const ProState({
     this.active = false,
@@ -61,6 +77,7 @@ class ProState {
     this.expiresAt,
     this.willRenew,
     this.managementUrl,
+    this.store = BillingStore.unknown,
     this.source = ProSource.none,
   });
 
@@ -70,6 +87,7 @@ class ProState {
   // 로컬 캐시에는 갱신 여부를 저장하지 않는다.
   final bool? willRenew;
   final String? managementUrl;
+  final BillingStore store;
   final ProSource source;
 
   bool get isPro => active && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));

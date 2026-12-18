@@ -59,6 +59,13 @@ BillingResult billingError(Object error) {
   };
 }
 
+BillingStore billingStoreOf(rc.Store store) => switch (store) {
+  rc.Store.appStore || rc.Store.macAppStore => BillingStore.appStore,
+  rc.Store.playStore => BillingStore.playStore,
+  rc.Store.unknownStore => BillingStore.unknown,
+  _ => BillingStore.other,
+};
+
 ProState proFromCustomer(rc.CustomerInfo info) {
   final entitlement = info.entitlements.all['pro'];
   // 검증 실패는 권한이 없는 응답까지 포함해 판단을 보류한다.
@@ -84,6 +91,7 @@ ProState proFromCustomer(rc.CustomerInfo info) {
     expiresAt: expiry,
     willRenew: entitlement.willRenew,
     managementUrl: info.managementURL,
+    store: billingStoreOf(entitlement.store),
     source: ProSource.store,
   );
 }
