@@ -76,6 +76,8 @@ void main() {
       expect(proFromCustomer(_customer(store: rc.Store.stripe)).store, BillingStore.other);
       expect(proFromCustomer(_customer(store: rc.Store.promotional)).store, BillingStore.other);
       expect(proFromCustomer(_customer(store: rc.Store.unknownStore)).store, BillingStore.unknown);
+      // 테스트 빌드의 RevenueCat 테스트 스토어 구매도 지금 기기의 스토어 관리 화면을 연다.
+      expect(proFromCustomer(_customer(store: rc.Store.testStore)).store, BillingStore.unknown);
     });
 
     test('BillingCache는 결제 스토어 정보를 저장·복원하고 구버전 캐시는 unknown으로 읽는다', () async {

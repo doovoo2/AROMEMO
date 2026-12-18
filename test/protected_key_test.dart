@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/billing/billing_cache.dart';
@@ -67,16 +68,62 @@ void main() {
     expect(SecureStorageCodec.decryptString(prefs, encrypted), 'user');
   });
 
-  test('키가 사라지거나 충돌했을 때 암호문을 복구할 수 있도록 새 키 생성을 막는다', () async {
+  test('키가 충돌하면 새 키를 만들지 않고 잠근다', () async {
     final encrypted = SecureStorageCodec.encryptString(prefs, 'user');
     await prefs.setString(membership, encrypted);
     vault = base64UrlEncode(List.filled(32, 0));
     expect(await protect(), isFalse);
     expect(prefs.containsKey(legacy), isTrue);
-    await prefs.remove(legacy);
-    vault = null;
-    expect(await protect(), isFalse);
-    expect(vault, isNull);
     expect(prefs.getString(membership), encrypted);
+  });
+
+  test('키체인을 읽지 못하면(기기 잠김 등) 캐시와 키를 건드리지 않고 잠근다', () async {
+    SharedPreferences.setMockInitialValues({
+      membership: 'mfd_enc_v1:AAAA',
+      '_mfd_sec_protected_v1': true,
+    });
+    prefs = await SharedPreferences.getInstance();
+    var writes = 0;
+    final ok = await SecureStorageCodec.protectDeviceKey(
+      prefs,
+      read: () async => throw StateError('interaction not allowed'),
+      write: (_) async => writes++,
+    );
+    expect(ok, isFalse);
+    expect(SecureStorageCodec.locked(prefs), isTrue);
+    expect(writes, 0);
+    expect(prefs.getString(membership), 'mfd_enc_v1:AAAA');
+  });
+
+  test('키가 없어졌으면 풀 수 없는 캐시만 지우고 새 키로 연다', () async {
+    SharedPreferences.setMockInitialValues({
+      membership: 'mfd_enc_v1:AAAA',
+      'remote_catalog_cache_test': 'mfd_enc_v1:BBBB',
+      'app_lang_v1': 'ko',
+      '_mfd_sec_protected_v1': true,
+    });
+    prefs = await SharedPreferences.getInstance();
+    expect(await protect(), isTrue);
+    expect(SecureStorageCodec.locked(prefs), isFalse);
+    expect(base64Url.decode(vault!), hasLength(32));
+    expect(prefs.containsKey(membership), isFalse);
+    expect(prefs.containsKey('remote_catalog_cache_test'), isFalse);
+    expect(prefs.getString('app_lang_v1'), 'ko');
+    expect(BillingCache(prefs, testStore: false).readPro(null).isPro, isFalse);
+  });
+
+  test('기기 키로는 다시 받을 수 있는 캐시만 암호화한다', () {
+    // 키가 없어지면 암호문을 지우므로, 기록처럼 잃으면 안 되는 값을 이 키로 암호화하면 안 된다.
+    final users = <String>[
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart') &&
+            !f.path.endsWith('secure_storage_codec.dart') &&
+            f.readAsStringSync().contains('SecureStorageCodec.encrypt'))
+          f.path.replaceAll(r'\', '/'),
+    ]..sort();
+    expect(users, [
+      'lib/core/billing/billing_cache.dart',
+      'lib/data/remote_catalog_repository.dart',
+    ]);
   });
 }

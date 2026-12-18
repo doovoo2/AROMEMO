@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - 하위 호환: 예전 평문 JSON(`mfd_enc_v1:` 접두사 없음)은 그대로 읽고,
 ///   다음 저장 시 자동으로 암호화 포맷으로 전환됩니다.
 /// - 변조 감지: MAC이 일치하지 않으면 `null`을 반환해 변조된 데이터를 거부합니다.
+/// - 이 키로는 서버에서 다시 받을 수 있는 캐시만 암호화합니다. 키가 없어지면 캐시를 지우고
+///   새 키를 만들기 때문입니다(`test/protected_key_test.dart`가 사용처를 지킵니다).
 class SecureStorageCodec {
   SecureStorageCodec._();
 
@@ -42,14 +44,14 @@ class SecureStorageCodec {
       final old = prefs.getString(_deviceKeyPref);
       final stored = await read();
       if (stored != null && old != null && old != stored) return false;
-      if (stored == null &&
-          old == null &&
-          (prefs.getBool(_migrated) == true ||
-              prefs.getKeys().any((k) {
-                final v = prefs.get(k);
-                return v is String && v.startsWith(prefix);
-              }))) {
-        return false;
+      if (stored == null && old == null) {
+        // 읽기 오류가 아니라 키가 '없음'으로 확인된 경우입니다. 새 iPhone으로 옮기면
+        // 이 기기 전용 키는 넘어오지 않고 설정만 넘어옵니다. 이 키로는 다시 받을 수 있는
+        // 캐시(PRO 상태·향수 목록)만 암호화하므로, 풀 수 없게 된 캐시를 지우고 새 키로 시작합니다.
+        for (final k in prefs.getKeys().toList()) {
+          final v = prefs.get(k);
+          if (v is String && v.startsWith(prefix) && !await prefs.remove(k)) return false;
+        }
       }
       final encoded = stored ?? old ?? base64UrlEncode(_newKey());
       final bytes = _decodeKey(encoded);

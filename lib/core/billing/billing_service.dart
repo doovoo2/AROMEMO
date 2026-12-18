@@ -39,6 +39,8 @@ enum BillingResult {
   pending,
   owned,
   network,
+  // 스토어 결제는 끝났을 수 있지만 권한을 확인하지 못했다. 다시 결제하지 않게 안내한다.
+  unverified,
   error,
 }
 
@@ -62,7 +64,8 @@ BillingResult billingError(Object error) {
 BillingStore billingStoreOf(rc.Store store) => switch (store) {
   rc.Store.appStore || rc.Store.macAppStore => BillingStore.appStore,
   rc.Store.playStore => BillingStore.playStore,
-  rc.Store.unknownStore => BillingStore.unknown,
+  // 테스트 스토어 구매는 지금 쓰는 기기의 스토어 관리 화면으로 보낸다.
+  rc.Store.unknownStore || rc.Store.testStore => BillingStore.unknown,
   _ => BillingStore.other,
 };
 

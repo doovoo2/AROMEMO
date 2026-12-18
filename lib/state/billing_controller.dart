@@ -248,9 +248,10 @@ class BillingController extends Notifier<BillingState> {
         if (!_current(session)) return BillingResult.canceled;
         _accept(session, pro);
         if (!pro.isPro) {
-          return offer == null && pro.isConfirmedFree
-              ? BillingResult.nothingToRestore
-              : BillingResult.error;
+          if (offer == null) {
+            return pro.isConfirmedFree ? BillingResult.nothingToRestore : BillingResult.error;
+          }
+          return pro.isConfirmedFree ? BillingResult.error : BillingResult.unverified;
         }
         return offer == null ? BillingResult.restored : BillingResult.purchased;
       } catch (error) {

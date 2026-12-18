@@ -340,7 +340,7 @@ void main() {
       ..restoreResult = failed;
     start();
     await controller.refresh(paywall: true);
-    expect(await controller.purchase(ProPlan.annual), BillingResult.error);
+    expect(await controller.purchase(ProPlan.annual), BillingResult.unverified);
     expect(container.read(proProvider).isConfirmedFree, isFalse);
     expect(await controller.restore(), BillingResult.error);
     expect(container.read(proProvider).isConfirmedFree, isFalse);

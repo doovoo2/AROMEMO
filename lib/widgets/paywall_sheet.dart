@@ -593,6 +593,11 @@ String _billingMessage(BillingResult result) => switch (result) {
     'Check your connection and try again.',
     'ネットワーク接続を確認し、もう一度お試しください。',
   ),
+  BillingResult.unverified => tr(
+    '결제를 확인하지 못했어요. 이미 결제됐을 수 있으니 다시 결제하지 말고 잠시 뒤 구매 복원을 눌러 주세요.',
+    'We couldn’t verify the payment. You may already have been charged, so don’t pay again. Tap Restore purchase in a moment.',
+    '決済を確認できませんでした。すでに支払いが完了している可能性があるため、再度購入せず、しばらくしてから「購入を復元」をタップしてください。',
+  ),
   BillingResult.error => tr(
     '구매 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
     'Couldn’t confirm purchase details. Please try again later.',

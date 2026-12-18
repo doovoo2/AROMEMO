@@ -71,12 +71,12 @@ class FragranceDiaryApp extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             child: Text(
                               tr(
-                                '보안 저장소를 열지 못했어요. 일기는 유지되지만 PRO 변경은 저장되지 않아요. '
-                                    '기기를 잠금 해제한 뒤 다시 열거나, 다른 기기에서 복원했다면 앱을 재설치해 주세요.',
-                                'Secure storage is unavailable. Your logs are safe, but PRO changes won’t be saved. '
-                                    'Unlock your device and reopen the app, or reinstall if restored from another device.',
-                                '安全なストレージを開けません。記録は保持されますがPROの変更は保存されません。'
-                                    '端末のロックを解除して再起動するか、別の端末から復元した場合はアプリを再インストールしてください。',
+                                '보안 저장소를 열지 못했어요. 기록은 그대로지만 PRO 상태는 저장되지 않아요. '
+                                    '기기 잠금을 해제한 뒤 앱을 다시 열어 주세요.',
+                                'Secure storage is unavailable. Your logs are safe, but PRO status won’t be saved. '
+                                    'Unlock your device and reopen the app.',
+                                '安全なストレージを開けません。記録はそのままですが、PROの状態は保存されません。'
+                                    '端末のロックを解除してから、アプリを開き直してください。',
                               ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onErrorContainer,

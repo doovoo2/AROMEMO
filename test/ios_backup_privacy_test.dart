@@ -174,7 +174,7 @@ void main() {
       expect(keychainValue, existingKey);
     });
 
-    test('다른 iPhone 복원(복원된 prefs 암호문 + 빈 키체인)에서는 키를 덮어쓰지 않고 잠금 상태를 유지한다', () async {
+    test('다른 iPhone 복원(복원된 prefs 암호문 + 빈 키체인)에서는 풀 수 없는 캐시만 지우고 새 키로 연다', () async {
       SharedPreferences.setMockInitialValues({});
       final oldPrefs = await SharedPreferences.getInstance();
       String? oldKeychain;
@@ -197,6 +197,7 @@ void main() {
       String? newKeychain;
       var writes = 0;
 
+      await newPrefs.setStringList('collection_v1_test', ['a', 'b']);
       final ok = await SecureStorageCodec.protectDeviceKey(
         newPrefs,
         read: () async => newKeychain,
@@ -205,11 +206,15 @@ void main() {
           newKeychain = v;
         },
       );
-      expect(ok, isFalse);
-      expect(SecureStorageCodec.locked(newPrefs), isTrue);
-      expect(writes, 0);
-      expect(newKeychain, isNull);
-      expect(newPrefs.getString(BillingCache.proKey), encrypted);
+      expect(ok, isTrue);
+      expect(SecureStorageCodec.locked(newPrefs), isFalse);
+      expect(writes, 1);
+      expect(newKeychain, isNotNull);
+      // 옛 키로 만든 PRO 캐시는 지우고(스토어에서 다시 확인), 암호화하지 않은 설정은 그대로 둔다.
+      expect(newPrefs.containsKey(BillingCache.proKey), isFalse);
+      expect(newPrefs.getStringList('collection_v1_test'), ['a', 'b']);
+      final next = SecureStorageCodec.encryptString(newPrefs, 'new');
+      expect(SecureStorageCodec.decryptString(newPrefs, next), 'new');
     });
   });
 
@@ -296,9 +301,10 @@ void main() {
         'onboarding_done_v1': true,
       });
       final prefs = await SharedPreferences.getInstance();
+      // 기기가 잠겨 키체인을 읽지 못한 경우(없음이 아니라 읽기 오류)만 잠금 상태가 된다.
       final unlocked = await SecureStorageCodec.protectDeviceKey(
         prefs,
-        read: () async => null,
+        read: () async => throw StateError('device locked'),
         write: (_) async {},
       );
       expect(unlocked, isFalse);
@@ -321,7 +327,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.textContaining('Secure storage is unavailable'), findsOneWidget);
-      expect(find.textContaining('reinstall if restored from another device'), findsOneWidget);
+      expect(find.textContaining('Unlock your device and reopen the app'), findsOneWidget);
+      expect(find.textContaining('reinstall'), findsNothing);
       expect(errors, isEmpty);
     });
   });

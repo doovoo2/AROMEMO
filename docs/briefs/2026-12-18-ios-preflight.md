@@ -41,7 +41,7 @@
 [Apple 파일 시스템 안내](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html)에 따르면 Application Support와 환경설정은 기본 백업 대상이다. 기기 설정에 따라 일기·사진이 OS 백업에 포함될 수 있다. 실제 업로드 여부는 확인하지 않았다. 운영자 서버 전송과 기기 소유자의 OS 백업을 구분해야 한다.
 
 - 기존 안내를 유지하려면 DB와 WAL·SHM, 사진, 대체 저장본, 환경설정까지 확인한다. 디렉터리 재생성·백업 복원 뒤에도 제외 상태가 유지되는지 빈 테스트 기기에서 검증한다. 제외가 어려운 값은 저장 위치와 안내 문구를 함께 검토한다.
-- [기기 키 보호](<D:/Fragrance Diary/lib/core/secure_storage_codec.dart:35>)는 키가 없거나 다르면 잠금 상태를 유지한다. [Runner 권한](<D:/Fragrance Diary/ios/Runner/Runner.entitlements:4>)과 서명된 실제 권한을 비교한다. 첫 설치·잠금 해제·재설치·타 기기 복원 때 Keychain과 기존 설정이 엇갈려도 키를 덮어쓰거나 기록이 사라지지 않아야 한다. [잠금 안내](<D:/Fragrance Diary/lib/app.dart:35>)도 확인한다.
+- [기기 키 보호](<D:/Fragrance Diary/lib/core/secure_storage_codec.dart:37>)는 키가 다르거나 키체인을 읽지 못하면 잠금 상태를 유지한다. 키가 '없음'으로 확인되면(새 iPhone으로 옮긴 경우 등) 다시 받을 수 있는 캐시만 지우고 새 키를 만든다(12-18 검수 반영). [Runner 권한](<D:/Fragrance Diary/ios/Runner/Runner.entitlements:4>)과 서명된 실제 권한을 비교한다. 첫 설치·잠금 해제·재설치·타 기기 복원 때 Keychain과 기존 설정이 엇갈려도 키를 덮어쓰거나 기록이 사라지지 않아야 한다. [잠금 안내](<D:/Fragrance Diary/lib/app.dart:35>)도 확인한다.
 
 ## 2. iOS에서 현재 빠지는 기능
 
@@ -125,3 +125,13 @@ Git 기준 `lib`의 Dart 파일 153개, iOS 파일 41개, 서버 소스 3개를 
 5. **내부 TestFlight 전** — 다국어 권한·아이콘·시작 화면, iPad 회전과 분할, 개인정보 보고서, 앱 업데이트 후 데이터 유지, 서명된 릴리스의 첫 실행을 검증한다. Android 전체 회귀 결과와 iOS 실기기 결과를 별도 기록한다.
 
 **미검증 범위** · Windows에는 Xcode·Swift·CocoaPods가 없어 실제 iOS 의존성 해석과 빌드, 시뮬레이터·실기기, 서명, OS 백업, 실서비스 로그인·과금·광고, dSYM 업로드, TestFlight를 실행하지 못했다. 지금 단계에서 추가 추론 강도 상향은 필요하지 않다.
+
+## 7. Opus 검수 결과 (12-18, `fix/firebase-ios-sdk` 커밋 6개)
+
+- **고침**: 키가 "이 기기 전용"이 되면서 새 iPhone으로 옮길 때마다 앱이 계속 잠기고, 잠금 안내가 재설치를 권해 새 기기에서 쓴 기록이 지워질 수 있었다.
+  이 키로는 PRO 상태·향수 목록 캐시만 암호화하므로, 키가 없으면 그 캐시만 지우고 새 키로 연다. 재설치 안내는 뺐다.
+  `test/protected_key_test.dart`가 이 키를 쓰는 파일을 두 곳으로 제한한다.
+- **고침**: 테스트 스토어 구매의 "구독 관리"가 안내 문구만 띄우던 것을 지금 기기의 스토어 관리 화면으로 연결.
+- **고침**: 스토어 결제 뒤 권한 검증에만 실패하면 "다시 결제하지 말고 잠시 뒤 구매 복원" 안내(`BillingResult.unverified`, 3개 언어).
+- **남김**: iOS 1024px 아이콘은 512px 그림을 키운 것이라 흐리다. App Store 제출 전 1024px 원본 그림이 필요하다.
+- 검증: 전체 테스트 823개 통과·17개 건너뜀, `lib`·`tool` 분석 0건, 전체 분석 기존 24건 그대로. Swift 컴파일과 실기기 동작은 Mac에서 확인.
