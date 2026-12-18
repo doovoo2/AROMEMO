@@ -649,9 +649,11 @@ class _RatingPanel extends StatelessWidget {
               children: [
                 Icon(Icons.star_rounded, color: theme.colorScheme.primary, size: 20),
                 const SizedBox(width: 6),
-                Text(
-                  tr('평점·리뷰', 'Ratings · Reviews'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Text(
+                    tr('평점·리뷰', 'Ratings · Reviews'),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),

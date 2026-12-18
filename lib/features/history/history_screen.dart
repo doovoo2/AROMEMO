@@ -854,32 +854,44 @@ class _DiaryPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Flexible(
-                flex: 0,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 145),
-                  child: Text(
-                    formatDayHeader(log.sprayedAt, now),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: hand.copyWith(fontSize: 20),
-                  ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final maxW = constraints.maxWidth;
+                    final showPhrase = phrase != null && maxW >= 55;
+                    final dateMax = showPhrase ? math.min(145.0, math.max(0.0, maxW - 55)) : maxW;
+                    return Row(
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: dateMax),
+                          child: Text(
+                            formatDayHeader(log.sprayedAt, now),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: hand.copyWith(fontSize: 20),
+                          ),
+                        ),
+                        if (showPhrase) ...[
+                          const SizedBox(width: 6),
+                          SizedBox.square(
+                            dimension: 17,
+                            child: Image.asset(phrase!.info.assetPath),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              phrase!.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: hand.copyWith(fontSize: L.isJa ? 14 : 17, color: accent),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
-              if (phrase != null) ...[
-                const SizedBox(width: 6),
-                SizedBox.square(dimension: 17, child: Image.asset(phrase!.info.assetPath)),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    phrase!.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: hand.copyWith(fontSize: L.isJa ? 14 : 17, color: accent),
-                  ),
-                ),
-              ] else
-                const Spacer(),
               IconButton(
                 onPressed: onShare,
                 tooltip: tr('9:16 향기 카드 공유', 'Share 9:16 scent card'),
