@@ -6,7 +6,7 @@
 
 ## 출발점
 
-- Android에서 Google·카카오·네이버·LINE 로그인과 탈퇴, OpenWeather, 테스트 광고, RevenueCat Test Store 결제 흐름까지 확인했다. 실제 스토어 상품 결제와 탈퇴 시 RevenueCat 고객 삭제 확인은 남아 있다.
+- Android에서 Google·카카오·네이버·LINE 로그인과 탈퇴, OpenWeather, 테스트 광고, RevenueCat Test Store 결제 흐름까지 확인했다. 실제 스토어 상품 결제 확인은 남아 있다. 탈퇴 시 RevenueCat 고객 삭제는 12-18 확인했다.
 - 최신 Android APK는 발열 완화, 맨 위로 버튼, 병 그림 수정을 포함한다. 실제 기기에서 발열을 비교하고, 빈 테스트 기기에서 사진 포함 백업을 전체 복원해 본다.
 - 기존 Flutter 화면·SQLite·아바타·카탈로그를 재사용한다. iOS Runner와 Firebase 설정 연결은 있다. 로그인·결제·광고는 현재 코드에서 Android만 활성화돼 있다. iPhone 실행은 아직 검증하지 않았다.
 
