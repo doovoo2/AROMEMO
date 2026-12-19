@@ -23,6 +23,9 @@ configurations.configureEach {
 //   keyPassword=...
 // 기존 설치를 유지하기 위해 테스트 APK는 항상 같은 디버그 키로 서명합니다.
 val storeBuild = System.getenv("AROMEMO_STORE_BUILD") == "1"
+// Play 비공개 테스트용 AAB(build_release.ps1 -ClosedTest): 업로드 키로 서명하지만 광고는 Google 테스트 ID만 쓴다.
+// 대행 테스터 기기에서 실제 광고가 반복 호출되면 AdMob 무효 트래픽이 될 수 있기 때문이다(12-20).
+val closedTestBuild = storeBuild && System.getenv("AROMEMO_CLOSED_TEST") == "1"
 val arm64TestApk = System.getenv("AROMEMO_STORE_BUILD") == "0" &&
     providers.gradleProperty("target-platform").orNull == "android-arm64"
 val localProperties = Properties().apply {
@@ -33,7 +36,7 @@ val localProperties = Properties().apply {
 }
 val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 val admobAppIdPattern = Regex("^ca-app-pub-\\d{16}~\\d{10}$")
-val admobAppId = if (storeBuild) {
+val admobAppId = if (storeBuild && !closedTestBuild) {
     val configured = localProperties.getProperty("admob.appId")?.trim().orEmpty()
     require(configured.isNotEmpty()) {
         "Missing admob.appId in android/local.properties for store build."

@@ -9,8 +9,34 @@ void main() {
     expect(gradle, contains('if (storeBuild) "release" else "debug"'));
     expect(gradle, contains('require(hasUploadKey)'));
     final build = File('tool/build_release.ps1').readAsStringSync();
-    expect(build, contains(r"$env:AROMEMO_STORE_BUILD = if ($Store)"));
+    expect(build, contains(r"$env:AROMEMO_STORE_BUILD = if ($bundle)"));
+    expect(build, contains(r'$bundle = $Store -or $ClosedTest'));
     expect(build, contains(r'$env:AROMEMO_STORE_BUILD = $previousStoreBuild'));
+  });
+
+  test('비공개 테스트 AAB는 업로드 키로 서명하되 광고는 Google 테스트 ID만 쓴다', () {
+    // 대행 테스터 기기에서 실제 광고가 반복 호출되면 AdMob 무효 트래픽이 될 수 있다(12-20).
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(
+      gradle,
+      contains('val closedTestBuild = storeBuild && System.getenv("AROMEMO_CLOSED_TEST") == "1"'),
+    );
+    expect(gradle, contains('val admobAppId = if (storeBuild && !closedTestBuild) {'));
+    final build = File('tool/build_release.ps1').readAsStringSync();
+    expect(build, contains(r'[switch]$ClosedTest'));
+    expect(build, contains(r"$env:AROMEMO_CLOSED_TEST = if ($ClosedTest)"));
+    expect(build, contains(r'$env:AROMEMO_CLOSED_TEST = $previousClosedTest'));
+    // 비공개 테스트 빌드 줄에는 실제 배너 ID를 넘기지 않고, 버전 이름으로 구분한다.
+    final closedLine = build
+        .split('\n')
+        .singleWhere((l) => l.contains('build appbundle') && l.contains('--build-name'));
+    expect(closedLine, isNot(contains('bannerDefine')));
+    expect(closedLine, contains(r'--build-name=$closedName'));
+    expect(build, contains("+ '-closedtest'"));
+    // 만든 AAB의 매니페스트를 열어 광고 앱 ID와 버전 이름을 다시 확인한다.
+    expect(build, contains('base/manifest/AndroidManifest.xml'));
+    expect(build, contains(r"if ($Store -and $hasTestAds)"));
+    expect(build, contains(r"if ($ClosedTest -and -not $hasTestAds)"));
   });
 
   test('기기 키와 nonce 생성에 시각 기반 난수를 사용하지 않는다', () {
