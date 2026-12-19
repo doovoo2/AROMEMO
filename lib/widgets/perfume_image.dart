@@ -1042,6 +1042,7 @@ const bundledBottleIds = <String>{
   'b21_vr_flowerbomb_ruby',
   'b21_vr_spicebomb_nv',
   'b21_ysl_manifesto',
+  'b22_creed_aventus',
 };
 
 final Map<String, String> _bottleKeyByPerfumeId = {

@@ -759,7 +759,7 @@ const catalogNicheA = <Perfume>[
     description: '파인애플의 산뜻함과 스모키한 자작나무가 어우러진, 자신감 있는 프루티 시프레.',
     color: Color(0xFF7E8F5C),
     signature: ['파인애플', '자작나무', '블랙커런트'],
-    bottleKey: 'b16_creed_clear',
+    bottleKey: 'b22_creed_aventus',
   ),
   Perfume(
     id: 'creed_silver_mountain',

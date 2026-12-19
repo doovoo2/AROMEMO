@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
@@ -124,12 +126,9 @@ String _t(AppLang lang, String ko, String en, String ja) => switch (lang) {
 };
 
 /// 화면에 나오는 향수: 앱에 병 그림이 들어 있는 널리 알려진 향수(카탈로그 그대로).
-const _promoIds = [
-  'chanel_coco_mademoiselle',
-  'dior_miss_dior_parfum',
-  'ysl_libre_edp',
-  'creed_aventus',
-];
+/// 모양이 상표로 등록된 병(샤넬 N°5형, 데이지 뚜껑, 고티에 토르소, 자도르 등)은 넣지 않습니다
+/// (2026-12-19, `docs/briefs/2026-12-19-bottle-trademark-check.md`).
+const _promoIds = ['mfk_br540_edp', 'pdm_delina', 'jm_pear_freesia', 'diptyque_fleur_de_peau'];
 
 /// 홍보 화면의 아바타(v2). 언어마다 닉네임만 다릅니다.
 Avatar _promoAvatar(AppLang lang) =>
@@ -140,7 +139,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
   return [
     SprayLog(
       id: 'promo-1',
-      perfumeId: 'chanel_coco_mademoiselle',
+      perfumeId: _promoIds[1],
       sprayedAt: at(0, 8, 10),
       occasion: Occasion.beforeWork,
       points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
@@ -152,7 +151,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-2',
-      perfumeId: 'dior_miss_dior_parfum',
+      perfumeId: _promoIds[2],
       sprayedAt: at(1, 10, 30),
       occasion: Occasion.goingOut,
       points: const {BodyPart.collarboneL: 1, BodyPart.collarboneR: 1},
@@ -164,7 +163,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-3',
-      perfumeId: 'ysl_libre_edp',
+      perfumeId: _promoIds[3],
       sprayedAt: at(2, 17, 40),
       occasion: Occasion.goingOut,
       points: const {BodyPart.wristL: 1, BodyPart.neckR: 1, BodyPart.mist: 1},
@@ -176,7 +175,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
     ),
     SprayLog(
       id: 'promo-4',
-      perfumeId: 'creed_aventus',
+      perfumeId: _promoIds[0],
       sprayedAt: at(3, 22, 40),
       occasion: Occasion.bedtime,
       points: const {BodyPart.chest: 1, BodyPart.wristR: 1},
@@ -339,12 +338,22 @@ void main() {
       await settle();
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
       await settle();
+      // 기본순은 카탈로그 순서라 고를 수 없으므로, 이름순으로 바카라 루쥬·델리나가 첫 줄에 오게 합니다.
+      await tester.tap(find.text(CatalogSort.name.label).first);
+      await settle();
       // 큰 제목만 접습니다. 더 올리면 검색창 글자가 유리 제목 뒤로 흐릿하게 비칩니다.
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -135));
       screens['collection'] = await shot('collection');
 
       // 7) 향수 상세(노트 피라미드)
-      await tester.tap(find.textContaining(RegExp('Chanel|샤넬')).first);
+      final detail = sampleCatalog.firstWhere((p) => p.id == _promoIds.first);
+      final detailCard = find
+          .textContaining(RegExp('${RegExp.escape(detail.brand)}|${RegExp.escape(detail.brandKo)}'))
+          .first;
+      // 컬렉션에서 둘째 줄에 있는 카드는 언어에 따라 화면 아래로 밀리므로 먼저 보이게 합니다.
+      await tester.ensureVisible(detailCard);
+      await settle();
+      await tester.tap(detailCard);
       screens['detail_top'] = await shot('detail_top');
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -296));
       screens['detail'] = await shot('detail');

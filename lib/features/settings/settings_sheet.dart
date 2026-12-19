@@ -9,7 +9,6 @@ import '../../core/billing/subscription_links.dart';
 import '../../core/crash_reporting.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
-import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
@@ -611,13 +610,6 @@ class _SettingsBody extends ConsumerWidget {
               icon: const Icon(Icons.privacy_tip_outlined, size: 18),
               label: Text(tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定')),
             ),
-          TextButton.icon(
-            key: const ValueKey('settings_contact'),
-            onPressed: () => openContactMail(context, ref),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            icon: const Icon(Icons.mail_outline_rounded, size: 18),
-            label: Text(tr('문의·권리 침해 신고', 'Contact & rights notices', 'お問い合わせ・権利侵害の申告')),
-          ),
           TextButton.icon(
             onPressed: () => showLicensePage(context: context, applicationName: 'AROMEMO'),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),

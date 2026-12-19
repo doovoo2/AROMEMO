@@ -43,11 +43,11 @@ KIPRIS·J-PlatPat·EUIPO·WIPO 검색 화면은 자동으로 열 수 없어 **�
 ## 4. 사용자 결정(12-19)과 바꾼 것
 
 - **병 그림은 유지**: 등록 모양에 가까운 샤넬 N°5형·데이지 뚜껑·클래식 토르소·자도르도 앱 안에서는 그대로 둔다. 홍보 그림에는 쓰지 않는다.
-- **홍보 그림의 실제 향수 4종은 교체**: 국내 정식 판매처가 없고, 소송 사례가 적고, 인지도가 있으며, 그림이 원본 느낌을 살리는 제품으로 고른다(후보 조사 중).
+- **홍보 그림의 실제 향수 4종은 교체**: 국내 정식 판매처가 없는 브랜드는 인지도가 중간 이하라, 사용자가 "인지도가 높고 그림이 원본과 잘 맞는 향수"로 정함. 바카라 루쥬 540, 델리나, 잉글리쉬 페어 앤 프리지아, 플레르 드 뽀(`test/promo_art_test.dart`의 `_promoIds`). 모양이 등록된 병은 넣지 않음.
 - **변리사 확인은 하지 않음.**
 - 바꾼 것:
   - 앱 안 상표 고지(향수 목록·상세·추가·설정)에 "병 그림은 공식 이미지가 아닌 자체 제작 일러스트입니다"를 3개 언어로 추가(`lib/widgets/brand_disclaimer.dart`, `lib/core/i18n_ja.dart`).
-  - 설정 맨 아래에 **문의·권리 침해 신고** 버튼(메일 앱, 제목만 미리 넣음, 개인정보 자동 첨부 없음). 주소는 개인정보처리방침에 공개한 주소와 같음(`lib/core/legal_links.dart`, 테스트가 같은지 확인). Android 11+ 메일 앱 조회 항목 추가.
+  - 설정의 **문의·권리 침해 신고** 버튼은 만들었다가 12-19 사용자 결정으로 뺐다(악용 우려, 권리자는 스토어의 공식 경로로도 연락할 수 있음). 대응 수단은 아래 원격 숨김 스위치만 둔다.
   - **병 그림 원격 숨김 스위치**: Firebase Remote Config `hidden_bottles`(`lib/core/hidden_bottles.dart`, `lib/widgets/perfume_image.dart`).
 
 ### 권리자 요청이 왔을 때
@@ -60,10 +60,58 @@ KIPRIS·J-PlatPat·EUIPO·WIPO 검색 화면은 자동으로 열 수 없어 **�
 
 ## 5. 남은 권장 사항
 
-1. **홍보 그림 교체**: 후보를 사용자와 정한 뒤 `test/promo_art_test.dart`의 `_promoIds`를 바꾸고 홍보 그림을 다시 만든다. 등록 모양이 확인된 병(샤넬 N°5형, 데이지 뚜껑, 고티에 토르소, 자도르, 라반 팬텀·페임, 모스키노 토이)은 넣지 않는다.
+1. **홍보 그림**: 12-19에 새 4종으로 다시 만듦. 앞으로 바꿀 때도 등록 모양이 확인된 병(샤넬 N°5형, 데이지 뚜껑, 고티에 토르소, 자도르, 라반 팬텀·페임, 모스키노 토이)은 넣지 않는다.
 2. **스토어 문구**: 앱 이름·부제·키워드·아이콘에 브랜드 이름 넣지 않기(이미 지킴). 듀프·"비슷한 향" 비교나 판매 링크 넣지 않기.
 3. **App Store 심사 메모**: "실제 제품을 가리키기 위한 카탈로그, 자체 일러스트, 로고·공식 사진 없음, 제휴 없음, 권리자 요청 시 원격으로 숨김 가능"을 적는다.
-4. **Play Console 연락처 이메일**: 앱 문의 주소와 같은 주소를 쓴다(계정 만들 때).
+
+## 5-1. App Store 심사 답변 (12-19 준비)
+
+사실만 적는다. 브랜드의 허락을 받았다고 쓰지 않는다. 그림 제작 방법을 물으면 이미지 도구로 직접 만들었다고 사실대로 답한다.
+
+**제출할 때 "App Review 정보 → 메모"에 미리 넣을 글**
+
+```
+Aromemo is a personal fragrance diary. Users log which perfume they wore, so the catalog lists real
+perfumes by brand and product name solely to identify them (referential use).
+
+- All bottle pictures are original illustrations produced by us. We do not use any brand's official
+  product photos, logos, wordmarks, or crests.
+- The app is not affiliated with, sponsored by, or endorsed by any listed brand. A notice saying so,
+  and that the bottle pictures are our own illustrations, is shown on the catalog, perfume detail,
+  add-perfume, and settings screens, and in our Terms of Use.
+- The app does not sell perfume, has no affiliate links to retailers, and makes no "smells like"
+  comparisons between products.
+- Brand names are not used in the app name, subtitle, keywords, or icon.
+- If a rights holder objects to a specific item, we can replace its picture with a generic bottle
+  remotely, without an app update.
+```
+
+**5.2.1(제3자 지식재산)로 질문이나 반려가 왔을 때 답변**
+
+```
+Thank you for the review. Regarding Guideline 5.2.1:
+
+Aromemo does not claim any rights in, or affiliation with, the perfume brands listed. Brand and
+product names appear only to identify the perfume a user is logging, in the same way a book or
+music diary names titles and authors.
+
+The bottle pictures are not the brands' images. They are original illustrations we produced, and
+they contain no logos, wordmarks, or crests. No official product photography is included in the app.
+
+The app displays a non-affiliation notice on the catalog, perfume detail, add-perfume, and settings
+screens, and in the Terms of Use: https://aromemo.web.app/en/terms
+
+We do not sell perfume, link to retailers, or compare products as alternatives to one another.
+
+If there is a specific brand, screen, or screenshot you would like changed, please let us know which
+one and we will replace it with a generic bottle or remove it promptly.
+```
+
+**그래도 반려되면(순서대로)**
+
+1. 지적받은 브랜드의 병 그림만 기본 병 일러스트로 바꾼다(원격 숨김 스위치 또는 다음 빌드).
+2. 스토어 스크린샷에서 해당 브랜드가 보이는 화면을 바꾼다(`_promoIds`).
+3. 그래도 안 되면 스크린샷을 사용자가 직접 등록한 향수 화면으로 바꾸고, 앱 안 카탈로그는 유지한 채 다시 낸다.
 
 ## 6. 확인하지 못한 것
 

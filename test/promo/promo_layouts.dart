@@ -155,9 +155,9 @@ const promoDesigns = <PromoDesign>[
       AppLang.ja: 'マイ香水コレクションを\nひとつにまとめて',
     },
     caption: {
-      AppLang.ko: '1,000종 카탈로그에서 찾거나 직접 등록',
-      AppLang.en: 'Pick from 1,000+ perfumes or add your own',
-      AppLang.ja: '1,000種以上から選ぶか、自分で登録',
+      AppLang.ko: '1,500종 카탈로그에서 찾거나 직접 등록',
+      AppLang.en: 'Pick from 1,500 perfumes or add your own',
+      AppLang.ja: '1,500種から選ぶか、自分で登録',
     },
     colors: [Color(0xFFEFF6EA), Color(0xFFCBE0BE)],
     ink: Color(0xFF2B3F27),
