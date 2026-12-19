@@ -1,0 +1,62 @@
+/// 카탈로그 5차 확장분의 영어 소개.
+const Map<String, String> kDescriptionEn1500 = {
+  'amouage_memoir_woman_edp': 'An old leather diary brings back mandarin and pepper.',
+  'amouage_epic_woman_edp': 'A Damask rose in a market scented with cumin.',
+  'amouage_interlude_woman_edp': 'Warm frankincense smoke curls around grapefruit peel.',
+  'amouage_lilac_love_edp': 'Cocoa melts beside a bouquet of lilacs.',
+  'amouage_journey_woman_edp': 'Apricots and jasmine tea by a train window.',
+  'bdk_parfums_tubereuse_imperiale_edp': 'Vanilla warms a greenhouse full of tuberose.',
+  'bdk_parfums_nuit_de_sable_edp': 'Nutmeg and rose sharpen as the sand cools at night.',
+  'bdk_parfums_vanille_leather_edp': 'A soft layer of vanilla beneath violet petals.',
+  'bdk_parfums_pas_ce_soir_extrait': 'The rich steam of pears and quince simmering for hours.',
+  'bdk_parfums_312_saint_honore_edp': 'Warm musk lingers on a sleeve dusted with iris.',
+  'bvlgari_aqva_pour_homme_marine_edt': 'A cool first splash of grapefruit in chilled water.',
+  'byredo_1996_inez_vinoodh_edp': 'Iris and amber rise from an envelope of old photographs.',
+  'byredo_sundazed_edp': 'Mandarin cotton candy shared at a sunlit fair.',
+  'byredo_accord_oud_edp': 'A crushed blackberry inside a leather bag.',
+  'byredo_rose_noir_edp': 'A dark rose opens beside a mossy wall.',
+  'byredo_flowerhead_edp': 'A suede sleeve picks up the scent of an armful of white flowers.',
+  'byredo_velvet_haze_edp': 'Velvety patchouli on hands that have just shaved coconut.',
+  'carolina_herrera_212_vip_edp': 'Vanilla rum at a bar dressed with gardenias.',
+  'clean_classic_fresh_laundry_edp': 'Fresh sheets taken from a line above newly cut grass.',
+  'davidoff_cool_water_intense_for_men_edp':
+      'Green mandarin gives way to coconut and warm amber on the beach.',
+  'essential_parfums_patchouli_mania_edp':
+      'Earthy patchouli rises through cocoa and hazelnut shells.',
+  'frederic_malle_lys_mediterranee_edp':
+      'Ginger lily and water lily drift in with the spray from the rocks.',
+  'frederic_malle_le_parfum_de_therese_edp': 'Melon and plums carried home in a worn leather bag.',
+  'frederic_malle_eau_de_magnolia_edp': 'Magnolia petals settle on a mossy path.',
+  'frederic_malle_geranium_pour_monsieur_edp':
+      'A clove drops into a glass of muddled mint at dusk.',
+  'frederic_malle_music_for_a_while_edp': 'Sweet pineapple arrives at a lavender-scented table.',
+  'frederic_malle_noir_epices_edp': 'Cloves break in a wooden mortar beside a geranium.',
+  'guerlain_linstant_de_guerlain_edp': 'A mandarin segment and a drop of honey under a magnolia.',
+  'hugo_boss_bottled_night_edt': 'Wood and violet linger in a darkened studio.',
+  'hugo_boss_bottled_edp': 'Cinnamon falls on baked apples on a cool evening.',
+  'initio_parfums_prives_narcotic_delight_edp': 'Tobacco drifts over cherries steeped in cognac.',
+  'jo_malone_london_scarlet_poppy_cologne_intense_edc':
+      'A tonka-warm breeze sweeps through scarlet poppies.',
+  'juliette_has_a_gun_mmmm_edp': 'Neroli and orange blossom rise softly over patchouli.',
+  'juliette_has_a_gun_sunny_side_up_edp': 'Morning light and jasmine settle on a sandalwood table.',
+  'juliette_has_a_gun_lipstick_fever_edp': 'A puff of violet powder from a raspberry lipstick.',
+  'kilian_paris_forbidden_games_edp': 'A bite of honeyed peach behind climbing roses.',
+  'maison_crivelli_ambre_chromatique_extrait':
+      'Incense and amber spread like light through stained glass.',
+  'maison_crivelli_citrus_batikanga_edp':
+      'A chilli fleck on the rim of a glass twisted with bergamot peel.',
+  'maison_francis_kurkdjian_oud_silk_mood_edp': 'A sliver of oud wrapped in rose-scented silk.',
+  'montale_soleil_de_capri_edp': 'Lemon and lime squeezed over crushed ice in the Capri sun.',
+  'montale_dark_purple_edp': 'A rose stained the deep purple of plum skin.',
+  'montale_wild_pears_edp': 'Thin slices of pear with a squeeze of lemon for a spring dessert.',
+  'montblanc_legend_edp': 'Violet leaves underfoot on a mossy woodland path.',
+  'narciso_rodriguez_for_him_bleu_noir_edt':
+      'Cardamom and cedar linger in the lining of a navy coat.',
+  'parfums_de_marly_meliora_edp': 'Jasmine tea with ripe currants and raspberries.',
+  'parfums_de_marly_safanad_edp': 'Pear and orange blossom drift through an open window at noon.',
+  'parfums_de_marly_athalia_edp': 'Iris and amber escape from a suede pouch.',
+  'prada_luna_rossa_ocean_le_parfum': 'A streak of lemon and saffron on a dark horizon.',
+  'tom_ford_eau_de_soleil_blanc_edt': 'Orange peel falls into sun-warmed coconut oil.',
+  'vilhelm_parfumerie_purple_fig_edp': 'Green figs leave a peppery trace of sap on the fingers.',
+  'penhaligons_opus_1870_edt': 'Yuzu peel and pepper give way to a thread of incense in the study.',
+};

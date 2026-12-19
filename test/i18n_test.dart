@@ -66,6 +66,19 @@ void main() {
       }
     });
 
+    test('일본어 카탈로그의 제품명·소개·향 계열·노트에 한글이 남지 않는다', () {
+      L.current = AppLang.ja;
+      for (final p in sampleCatalog) {
+        final labels = [
+          p.displayName,
+          p.descriptionLocal,
+          p.familyLocal,
+          ...[...p.top, ...p.middle, ...p.base, ...p.signature].map(trData),
+        ];
+        expect(labels.where(_hangul.hasMatch), isEmpty, reason: p.id);
+      }
+    });
+
     test('카탈로그의 모든 향수에 영어 소개 글이 있고, 영어 화면에서 그 번역을 보여 준다', () {
       final ids = {for (final p in sampleCatalog) p.id};
       final missing = ids.where((id) => !kDescriptionEn.containsKey(id)).toList();
