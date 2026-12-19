@@ -25,7 +25,7 @@ void main() {
 
   test('킬리안은 리뷰·평점 사이트 세 곳 모두 "Kilian"으로 검색한다', () {
     final kilian = sampleCatalog.where((p) => p.brandKo == '킬리안').toList();
-    expect(kilian, hasLength(27));
+    expect(kilian, hasLength(29));
     for (final p in kilian) {
       final links = ratingLinksFor(p);
       expect(links, hasLength(3));

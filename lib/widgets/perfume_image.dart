@@ -1008,6 +1008,8 @@ const bundledBottleIds = <String>{
   'b22_creed_portugal',
   'b22_creed_millesime',
   'b23c_byredo_clear',
+  'b23c_creed_iris',
+  'b23c_creed_wild_vetiver',
   'b23c_byredo_gold',
   'b23c_byredo_orange',
   'b23c_byredo_palegold',

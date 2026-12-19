@@ -136,6 +136,8 @@ const _perfumeAliases = <String, List<String>>{
   'aesop_ouranon': ['우라논', 'Ouranon'],
   'aesop_virere': ['비레레', 'Virēre'],
   'aesop_aurner': ['오르너', '엔타이어리 오르너', 'Aurner'],
+  'kilian_voulez_vous': ['불레부 쿠셰 아베크 무아', '블레 부 쿠셰 아베크 무아', 'VVCAM'],
+  'creed_iris_debonair': ['아이리스 데보네르', 'Iris Debonaire'],
 };
 
 /// 제품 사진 대신 그리는 병 실루엣의 모양.

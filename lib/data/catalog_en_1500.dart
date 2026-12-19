@@ -282,4 +282,11 @@ const Map<String, String> kDescriptionEn1500 = {
   'hugo_boss_deep_red_edp': 'The warmth of freshly grated ginger on blood orange.',
   'hugo_boss_femme_edp': 'A trace of tangerine on hands that tied a bouquet of freesia and rose.',
   'hugo_boss_the_scent_for_her_edp': 'Bitter cocoa follows the sweetness of peach and osmanthus.',
+  'creed_iris_debonair':
+      'An afternoon stepping from lavender fields into a study scented with iris.',
+  'creed_wild_vetiver':
+      'Fresh as grass and pepper berries crushed together on a forest path after rain.',
+  'kilian_her_majesty': 'Handed a peach-tinted rose in a Kyoto lane under cherry blossoms.',
+  'kilian_voulez_vous':
+      'A candlelit night of scattered white petals and a sweet whisper in your ear.',
 };

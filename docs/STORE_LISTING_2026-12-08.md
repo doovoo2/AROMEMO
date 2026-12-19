@@ -29,7 +29,7 @@ Aromemo는 매일의 향기를 다이어리처럼 남기는 향수 기록 앱입
 ■ 사진과 한 줄이 있는 다이어리
 그날의 기분·장소·목적을 고르고 사진과 메모를 붙이면 링 다이어리 한 장이 됩니다. 넘겨 보며 그날의 향기를 떠올려 보세요.
 
-■ 향수 1,500종 카탈로그
+■ 인기 향수 카탈로그
 탑·미들·베이스 노트와 메인 어코드를 그림으로 봅니다. 카탈로그에 없는 향수는 직접 등록할 수 있습니다.
 
 ■ 내 컬렉션과 남은 양
@@ -76,7 +76,7 @@ Tap the body map where you sprayed and the count goes up: wrists, neck, clothes,
 ■ A diary with photos and a line for the day
 Pick your mood, place and occasion, add a photo and a note, and it becomes a page in a ring-bound diary you can flip through.
 
-■ A catalog of 1,500 perfumes
+■ A catalog of popular perfumes
 See top, middle and base notes and the main accords as pictures. Add your own perfume if it is not listed.
 
 ■ Your collection and what is left
@@ -123,7 +123,7 @@ Aromemoは、毎日の香りをダイアリーのように残せる香水記録�
 ■ 写真とひとことのダイアリー
 その日の気分・場所・目的を選び、写真とメモを添えると、リングノートの1ページになります。めくりながら、その日の香りを思い出せます。
 
-■ 1,500種の香水カタログ
+■ 人気香水のカタログ
 トップ・ミドル・ベースノートとメインアコードをイラストで確認できます。カタログにない香水は自分で登録できます。
 
 ■ マイコレクションと残量

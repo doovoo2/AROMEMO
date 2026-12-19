@@ -362,6 +362,8 @@ final _genderById = <String, PerfumeGender>{
     'hugo_boss_deep_red_edp',
     'hugo_boss_femme_edp',
     'hugo_boss_the_scent_for_her_edp',
+    'kilian_her_majesty',
+    'kilian_voulez_vous',
     // b21_women_end
   ])
     id: PerfumeGender.women,
@@ -560,6 +562,7 @@ final _genderById = <String, PerfumeGender>{
     'clean_reserve_acqua_neroli_edp',
     'tiziana_terenzi_orion_extrait',
     'tiziana_terenzi_spirito_fiorentino_extrait',
+    'creed_iris_debonair',
     // b21_unisex_end
   ])
     id: PerfumeGender.unisex,
