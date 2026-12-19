@@ -195,8 +195,6 @@ const Map<String, String> kDescriptionEn1500 = {
   'viktor_rolf_spicebomb_night_vision_edt': 'A first bite as sharp as pepper on green apple.',
   'viktor_rolf_flowerbomb_midnight_edp':
       'Night jasmine perfumes the air as a pomegranate splits open.',
-  'armaf_club_de_nuit_intense_man_limited_edition_parfum':
-      'Bright lemon and white musk brush a black jacket.',
   'armaf_club_de_nuit_iconic_edp': 'A trail of incense follows the bite of grapefruit and ginger.',
   'armaf_club_de_nuit_white_imperiale_edp': 'Rose petals soaked in clear lychee juice.',
   'amouage_lyric_man_edp': 'A rose laid in the shade of a pine tree.',

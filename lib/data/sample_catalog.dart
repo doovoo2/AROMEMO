@@ -31,7 +31,7 @@ export 'catalog_me_asia.dart';
 export 'catalog_niche_a.dart';
 export 'catalog_niche_b.dart';
 
-/// 국내외 인기 131개 브랜드 총 1,500종 향수 카탈로그.
+/// 국내외 인기 131개 브랜드 총 1,497종 향수 카탈로그.
 /// 모든 향수병 이미지는 저작권 안전을 위해 자체 제작 일러스트로 탑재했습니다.
 const sampleCatalog = <Perfume>[
   ...catalogNicheA,

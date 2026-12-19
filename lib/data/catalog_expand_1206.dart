@@ -623,7 +623,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFF3A2C24),
     shape: BottleShape.square,
     signature: ['앰버', '생강', '오키드'],
-    bottleKey: 'b15_jm_black',
+    bottleKey: 'b23c_jm_amber',
   ),
   Perfume(
     id: 'jm_yuja',
@@ -660,7 +660,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFF7A2A22),
     shape: BottleShape.round,
     signature: ['자두', '프랄린', '오드'],
-    bottleKey: 'b15_byredo_rouge',
+    bottleKey: 'b23_byredo_nv_rouge',
   ),
   Perfume(
     id: 'byredo_vanille_antique',
@@ -678,7 +678,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFF8A5A2C),
     shape: BottleShape.round,
     signature: ['바닐라', '앰버', '캐시미어 우드'],
-    bottleKey: 'b15_byredo_vanille',
+    bottleKey: 'b23_byredo_nv_vanille',
   ),
   Perfume(
     id: 'byredo_de_los_santos',
@@ -750,7 +750,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFF0E3BE),
     shape: BottleShape.round,
     signature: ['베티버', '프랄린', '바이올렛'],
-    bottleKey: 'b15_byredo_sand',
+    bottleKey: 'b23c_byredo_orange',
   ),
   Perfume(
     id: 'byredo_gypsy_water_absolu',
@@ -768,7 +768,7 @@ const catalogExpand1206 = <Perfume>[
     color: Color(0xFFA9ABA6),
     shape: BottleShape.round,
     signature: ['파인 니들', '바닐라', '스웨이드'],
-    bottleKey: 'b15_byredo_grey',
+    bottleKey: 'b23c_byredo_palegold',
   ),
   // ── 르 라보 (Le Labo) ──
   Perfume(

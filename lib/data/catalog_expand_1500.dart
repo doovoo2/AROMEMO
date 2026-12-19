@@ -246,7 +246,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFF2DF8B),
     shape: BottleShape.round,
     signature: ['만다린', '네롤리', '머스크'],
-    bottleKey: 'b15_byredo_sand',
+    bottleKey: 'b23c_byredo_clear',
   ),
   Perfume(
     id: 'byredo_accord_oud_edp',
@@ -282,7 +282,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFF0E2AA),
     shape: BottleShape.round,
     signature: ['자몽', '다마스크 로즈', '이끼'],
-    bottleKey: 'b12_byredo_blanche',
+    bottleKey: 'b23c_byredo_gold',
   ),
   Perfume(
     id: 'byredo_flowerhead_edp',
@@ -376,7 +376,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFF1F4777),
     shape: BottleShape.round,
     signature: ['그린 만다린', '코코넛 넥타', '앰버'],
-    bottleKey: 'b20_cool_intense',
+    bottleKey: 'b23_davidoff_cool_water_intense',
     brandTier: BrandTier.designer,
   ),
   // ── 에센셜 퍼퓸 (Essential Parfums) ──
@@ -396,7 +396,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFEEEAD9),
     shape: BottleShape.classic,
     signature: ['헤이즐넛', '카카오', '파출리'],
-    bottleKey: 'b20_essential_clear',
+    bottleKey: 'b23_essential_yellow',
   ),
   // ── 프레데릭 말 (Frédéric Malle) ──
   Perfume(
@@ -2665,7 +2665,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFEBD4A5),
     shape: BottleShape.square,
     signature: ['베르가못 에센스', '말차', '화이트 레더'],
-    bottleKey: 'b21_memo_eau',
+    bottleKey: 'b23_memo_eau_de_memo',
   ),
   Perfume(
     id: 'memo_paris_kedu_edp',
@@ -3221,25 +3221,6 @@ const catalogExpand1500 = <Perfume>[
   ),
   // ── 아르마프 (Armaf) ──
   Perfume(
-    id: 'armaf_club_de_nuit_intense_man_limited_edition_parfum',
-    brand: 'Armaf',
-    brandKo: '아르마프',
-    name: 'Club de Nuit Intense Man Limited Edition Parfum',
-    nameKo: '클럽 드 뉘 인텐스 맨 리미티드 에디션 퍼퓸',
-    concentration: Concentration.parfum,
-    year: 2021,
-    family: '시트러스 머스크',
-    top: ['레몬', '파인애플', '라임', '블랙 페퍼', '베르가못', '핑크 페퍼'],
-    middle: ['자스민', '장미', '프리지아', '은방울꽃'],
-    base: ['화이트 머스크', '앰브록산', '앰버그리스', '가죽', '시더우드', '파출리'],
-    description: '검은 재킷 위로 스치는 선명한 레몬과 흰 머스크.',
-    color: Color(0xFF574D41),
-    shape: BottleShape.square,
-    signature: ['레몬', '자스민', '화이트 머스크'],
-    bottleKey: 'b21_armaf_cdnim_le',
-    brandTier: BrandTier.middleEastAsia,
-  ),
-  Perfume(
     id: 'armaf_club_de_nuit_iconic_edp',
     brand: 'Armaf',
     brandKo: '아르마프',
@@ -3620,7 +3601,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFEFB85B),
     shape: BottleShape.tall,
     signature: ['린든 블로썸', '바이올렛', '앰버'],
-    bottleKey: 'b21_arden_5th_ave',
+    bottleKey: 'b23_elizabeth_arden_5th_ave',
     brandTier: BrandTier.designer,
   ),
   // ── 오르몽드 제인 (Ormonde Jayne) ──
@@ -3640,7 +3621,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFE9AB55),
     shape: BottleShape.round,
     signature: ['주니퍼 베리', '난초', '톨루 발삼'],
-    bottleKey: 'b21_ormonde_tolu',
+    bottleKey: 'b23_oj_gold',
   ),
   Perfume(
     id: 'ormonde_jayne_frangipani_edp',
@@ -3658,7 +3639,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFF5EDCF),
     shape: BottleShape.round,
     signature: ['린든 블로썸', '프랑지파니', '앰버'],
-    bottleKey: 'b21_ormonde_frangipani',
+    bottleKey: 'b23_oj_clear',
   ),
   Perfume(
     id: 'ormonde_jayne_osmanthus_edp',
@@ -3676,7 +3657,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFF4CE71),
     shape: BottleShape.round,
     signature: ['포멜로', '금목서 앱솔루트', '시더우드'],
-    bottleKey: 'b21_ormonde_osmanthus',
+    bottleKey: 'b23_oj_yellow',
   ),
   // ── 이세이 미야케 (Issey Miyake) ──
   Perfume(
@@ -4346,7 +4327,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFBB743A),
     shape: BottleShape.classic,
     signature: ['주니퍼 베리', '샌달우드', '통카빈'],
-    bottleKey: 'b21_creed_men',
+    bottleKey: 'b22_creed_santal',
   ),
   Perfume(
     id: 'creed_bois_du_portugal_edp',
@@ -4364,7 +4345,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFD7D687),
     shape: BottleShape.classic,
     signature: ['베르가못', '라벤더', '샌달우드'],
-    bottleKey: 'b21_creed_portugal',
+    bottleKey: 'b22_creed_portugal',
   ),
   Perfume(
     id: 'creed_erolfa_edp',
@@ -4382,7 +4363,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFECE192),
     shape: BottleShape.classic,
     signature: ['라임', '허브', '앰버그리스'],
-    bottleKey: 'b21_creed_erolfa',
+    bottleKey: 'b22_creed_erolfa',
   ),
   Perfume(
     id: 'creed_royal_water_edp',
@@ -4418,7 +4399,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFF453C45),
     shape: BottleShape.classic,
     signature: ['이탈리아 바이올렛', '아이리스', '블랙커런트'],
-    bottleKey: 'b21_creed_women',
+    bottleKey: 'b22_creed_love_black',
   ),
   Perfume(
     id: 'creed_acqua_fiorentina_edp',
@@ -4436,7 +4417,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFF8AB85),
     shape: BottleShape.round,
     signature: ['사과', '베르가못', '흰 자몽'],
-    bottleKey: 'b21_creed_fiorentina',
+    bottleKey: 'b22_creed_fiorentina',
   ),
   // ── 클린 (Clean) ──
   Perfume(

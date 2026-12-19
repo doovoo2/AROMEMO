@@ -150,7 +150,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF9AC0D9),
     shape: BottleShape.square,
     signature: ['카다멈', '은방울꽃', '오크모스'],
-    bottleKey: 'b16_kilian_blue',
+    bottleKey: 'b23_kilian_vodka_rocks',
   ),
   Perfume(
     id: 'kilian_roses_on_ice',
@@ -594,7 +594,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF2352B8),
     shape: BottleShape.tall,
     signature: ['무화과', '자몽', '베르가못'],
-    bottleKey: 'b15_adp_azure',
+    bottleKey: 'b23_adp_blu',
   ),
   Perfume(
     id: 'adp_arancia_di_capri',
@@ -612,7 +612,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF285CC4),
     shape: BottleShape.tall,
     signature: ['오렌지', '레몬', '카다멈'],
-    bottleKey: 'b15_adp_azure',
+    bottleKey: 'b23_adp_blu',
   ),
   Perfume(
     id: 'adp_mirto_di_panarea',
@@ -630,7 +630,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF1E48A8),
     shape: BottleShape.tall,
     signature: ['레몬', '씨 솔트', '바질'],
-    bottleKey: 'b15_adp_azure',
+    bottleKey: 'b23_adp_blu',
   ),
   Perfume(
     id: 'adp_bergamotto',
@@ -648,7 +648,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF295EC2),
     shape: BottleShape.tall,
     signature: ['베르가못', '시더우드', '베티버'],
-    bottleKey: 'b15_adp_azure',
+    bottleKey: 'b23_adp_blu',
   ),
   Perfume(
     id: 'adp_mandorlo',
@@ -666,7 +666,7 @@ const catalogNicheB = <Perfume>[
     color: Color(0xFF3366CC),
     shape: BottleShape.tall,
     signature: ['아몬드', '바닐라', '복숭아'],
-    bottleKey: 'b15_adp_azure',
+    bottleKey: 'b23_adp_blu',
   ),
   Perfume(
     id: 'adp_osmanthus',

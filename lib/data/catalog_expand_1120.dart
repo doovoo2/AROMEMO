@@ -253,7 +253,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['마린 노트', '만다린', '클라리 세이지'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_gio',
+    bottleKey: 'b16_gio_black',
   ),
   Perfume(
     id: 'armani_swy_edt',
@@ -446,7 +446,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['카다멈', '토바코', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dg_dark',
+    bottleKey: 'b23_dg_the_one_edt',
   ),
   // ── 랑콤 (Lancôme) ──
   Perfume(

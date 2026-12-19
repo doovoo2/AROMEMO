@@ -16,7 +16,7 @@ class _StaticWeather extends WeatherController {
   WeatherSnapshot build() => WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 5, 9));
 }
 
-/// 12-17에 목록에서 뺀 향수(실제 병 사진이나 판매 여부를 확인하지 못함).
+/// 12-17·12-19에 목록에서 뺀 향수(실제 병 사진이나 판매 여부를 확인하지 못함).
 const _removed = [
   'miumiu_twist',
   'lancome_idole_aura',
@@ -31,6 +31,10 @@ const _removed = [
   'smn_rosa_novella',
   'smn_pot_pourri',
   'prada_infusion_de_mandarine',
+  // 12-19: 현행 병 사진을 구하지 못함(아르마프 리미티드 퍼퓸, 불가리 오 떼 EDC 2종).
+  'armaf_club_de_nuit_intense_man_limited_edition_parfum',
+  'bvlgari_au_the_vert',
+  'bvlgari_au_the_blanc',
 ];
 
 void main() {

@@ -276,7 +276,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['작약', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_miss_dior_blooming',
+    bottleKey: 'b23_dior_blooming_bouquet',
   ),
   Perfume(
     id: 'dior_gris_dior',
@@ -352,7 +352,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_homme_gold',
+    bottleKey: 'b23_dior_homme_intense',
   ),
   Perfume(
     id: 'dior_addict_edp',
@@ -1090,7 +1090,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['오렌지 블로썸', '베르가못', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_myslf',
+    bottleKey: 'b23_ysl_myslf',
   ),
   Perfume(
     id: 'ysl_la_nuit_de_lhomme',

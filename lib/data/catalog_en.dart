@@ -624,9 +624,6 @@ const Map<String, String> kDescriptionEn = {
       'Amethyst-hued iris and soft powder create a graceful, innocent mood — a bestseller.',
   'bvlgari_pour_homme':
       'Clean Darjeeling tea and cozy musk, loved for its likable white-shirt image — a classic.',
-  'bvlgari_au_the_blanc':
-      'A calm, refined white tea and white musk cologne that recalls the spa of a luxury hotel.',
-  'bvlgari_au_the_vert': 'The origin of modern green tea scents: clear, graceful green tea and citrus linger freshly in every season.',
   'bvlgari_rose_goldea': 'Jewel-bright Damask rose, pomegranate and cozy musk in a romantic rose.',
   'narciso_for_her_edt':
       'The textbook modern skin musk: osmanthus and sensual musk wrap smoothly — the black bottle.',

@@ -518,7 +518,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF423632),
     shape: BottleShape.square,
     signature: ['통카빈', '바닐라', '라벤더'],
-    bottleKey: 'b15_jm_black',
+    bottleKey: 'b23c_jm_myrrh',
   ),
   Perfume(
     id: 'jm_oud_bergamot',
@@ -536,7 +536,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF332D2A),
     shape: BottleShape.square,
     signature: ['오드', '베르가못', '시더우드'],
-    bottleKey: 'b15_jm_black',
+    bottleKey: 'b23c_jm_oud',
   ),
   Perfume(
     id: 'jm_cypress_grapevine',
@@ -554,7 +554,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF2D3C36),
     shape: BottleShape.square,
     signature: ['시더우드', '베티버', '앰버'],
-    bottleKey: 'b15_jm_black',
+    bottleKey: 'b23c_jm_cypress',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -793,7 +793,7 @@ const catalogNicheA = <Perfume>[
     description: '황금빛 보틀에 담긴 짭조름한 수박·씨 솔트와 햇살 시트러스의 럭셔리 리조트 향.',
     color: Color(0xFFE3C26B),
     signature: ['씨 솔트', '레몬', '머스크'],
-    bottleKey: 'b16_creed_millesime',
+    bottleKey: 'b22_creed_millesime',
   ),
   Perfume(
     id: 'creed_green_irish_tweed',
@@ -1213,7 +1213,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF8AA87C),
     shape: BottleShape.round,
     signature: ['유자', '바질', '베티버'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_hwyl',
@@ -1231,7 +1231,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF5D6A52),
     shape: BottleShape.round,
     signature: ['히노끼', '인센스', '베티버'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_marrakech',
@@ -1249,7 +1249,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF8C5535),
     shape: BottleShape.round,
     signature: ['카다멈', '샌달우드', '장미'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_rozu',
@@ -1267,7 +1267,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF9E6B6B),
     shape: BottleShape.round,
     signature: ['장미', '핑크 페퍼', '베티버'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_karst',
@@ -1285,7 +1285,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF6B848E),
     shape: BottleShape.round,
     signature: ['세이지', '씨 솔트', '베티버'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_eidesis',
@@ -1303,7 +1303,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF7D6248),
     shape: BottleShape.round,
     signature: ['인센스', '샌달우드', '시더우드'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_gloam',
@@ -1357,7 +1357,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF839B7A),
     shape: BottleShape.round,
     signature: ['유자', '아이리스', '패출리'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_ouranon',
@@ -1375,7 +1375,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFF5A4A3E),
     shape: BottleShape.round,
     signature: ['인센스', '라벤더', '통카빈'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

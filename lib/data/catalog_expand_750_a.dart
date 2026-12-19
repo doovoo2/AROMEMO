@@ -353,7 +353,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF2E5A88),
     shape: BottleShape.square,
     signature: ['자몽', '베티버', '앰버그리스'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_elysium',
   ),
   Perfume(
     id: 'roja_enigma_pc',
@@ -371,7 +371,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8C5338),
     shape: BottleShape.square,
     signature: ['코냑', '토바코', '바닐라'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_enigma',
   ),
   Perfume(
     id: 'roja_apex',
@@ -389,7 +389,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF335C52),
     shape: BottleShape.square,
     signature: ['파인애플', '사이프러스', '레더'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_apex',
   ),
   Perfume(
     id: 'roja_oceania',
@@ -407,7 +407,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF478CB8),
     shape: BottleShape.square,
     signature: ['자몽', '라벤더', '오리스'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_oceania',
   ),
   Perfume(
     id: 'roja_burlington_1819',
@@ -425,7 +425,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFB58C48),
     shape: BottleShape.square,
     signature: ['자몽', '진저', '럼'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_burlington',
   ),
   Perfume(
     id: 'roja_diaghilev',
@@ -443,7 +443,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF9C7838),
     shape: BottleShape.square,
     signature: ['복숭아', '오크모스', '일랑일랑'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_diaghilev',
   ),
   Perfume(
     id: 'roja_elixir_femme',
@@ -461,7 +461,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFFD67288),
     shape: BottleShape.square,
     signature: ['라즈베리', '장미', '바닐라'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_femme',
   ),
   Perfume(
     id: 'roja_isola_blu',
@@ -479,7 +479,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF3E7CB1),
     shape: BottleShape.square,
     signature: ['라임', '베르가못', '앰버그리스'],
-    bottleKey: 'b10_roja_elysium',
+    bottleKey: 'b23c_roja_isola',
   ),
 
   // ── 4. 메종 크리벨리 (Maison Crivelli) — 8종 ──
@@ -1135,7 +1135,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF7B8FA3),
     shape: BottleShape.round,
     signature: ['라벤더', '꿀', '오크모스'],
-    bottleKey: 'b16_penhal_grey',
+    bottleKey: 'b23_penhaligons_sartorial',
   ),
   Perfume(
     id: 'penhaligons_halfeti_leather',
@@ -1189,7 +1189,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF759668),
     shape: BottleShape.classic,
     signature: ['그린티', '매스틱', '베르가못'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'aesop_aurner',
@@ -1207,7 +1207,7 @@ const catalogExpand750A = <Perfume>[
     color: Color(0xFF8C7D68),
     shape: BottleShape.classic,
     signature: ['카다멈', '샌달우드', '시더우드'],
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_aesop_amber',
   ),
   Perfume(
     id: 'nishane_hsw_x',

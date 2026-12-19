@@ -98,7 +98,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '아니스', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b1_aesop_amber',
+    bottleKey: 'b23_azzaro_pour_homme',
   ),
   Perfume(
     id: 'azzaro_forever_wanted',
@@ -640,7 +640,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '엘레미', '올리바넘'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_homme_pale',
+    bottleKey: 'b23_dior_homme_sport',
   ),
   Perfume(
     id: 'dior_homme_parfum',
@@ -659,7 +659,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '레더', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_homme_deep',
+    bottleKey: 'b23_dior_homme_parfum',
   ),
   Perfume(
     id: 'dior_poison_girl',
@@ -1178,7 +1178,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['그린 만다린', '라벤더', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_armani_code',
+    bottleKey: 'b23_armani_code_edt',
   ),
   Perfume(
     id: 'armani_because_its_you',
@@ -1402,7 +1402,7 @@ const catalogExpand1000B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '스타아니스', '피오니'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_rose',
+    bottleKey: 'b23_givenchy_very_irresistible',
   ),
   Perfume(
     id: 'givenchy_organza',
@@ -1718,7 +1718,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF8C5B32),
     shape: BottleShape.square,
     signature: ['오드', '인센스', '앰버'],
-    bottleKey: 'b14_dg_dark',
+    bottleKey: 'b23_dg_velvet_desert_oud',
   ),
   // ── 베르사체 (Versace) ──
   Perfume(

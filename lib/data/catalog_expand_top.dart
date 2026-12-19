@@ -166,7 +166,7 @@ const catalogExpandTop = <Perfume>[
     description: '새콤한 블랙커런트와 스모키한 블랙 티가 교차하는 개성 넘치는 모던 티 향수.',
     color: Color(0xFFC5B4A8),
     shape: BottleShape.round,
-    bottleKey: 'b15_byredo_sand',
+    bottleKey: 'b23c_byredo_clear',
   ),
   Perfume(
     id: 'byredo_eyes_closed',
@@ -238,7 +238,7 @@ const catalogExpandTop = <Perfume>[
     description: '짙은 다마스크 장미를 스모키한 우드와 달콤한 프랄린으로 감싼 인텐스 베스트셀러.',
     color: Color(0xFF7B3146),
     shape: BottleShape.tall,
-    bottleKey: 'b15_jm_black',
+    bottleKey: 'b23c_jm_rose',
   ),
   Perfume(
     id: 'jm_mimosa_cardamom',

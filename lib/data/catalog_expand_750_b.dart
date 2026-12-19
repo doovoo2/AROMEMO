@@ -1061,7 +1061,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['서양배', '장미', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_rose',
+    bottleKey: 'b23_givenchy_irresistible',
   ),
   Perfume(
     id: 'givenchy_irresistible_rose_velvet',
@@ -1080,7 +1080,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '아이리스', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_givenchy_rose',
+    bottleKey: 'b23c_givenchy_velvet',
   ),
   Perfume(
     id: 'givenchy_ange_ou_demon',
@@ -1215,7 +1215,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['앰버', '토바코', '카다멈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b14_dg_dark',
+    bottleKey: 'b23_dg_the_one_edp',
   ),
   Perfume(
     id: 'dg_the_one_edp',
@@ -2139,7 +2139,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['시더우드', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_homme_amber',
+    bottleKey: 'b23_dior_homme_2020',
   ),
   Perfume(
     id: 'dior_fahrenheit',
@@ -2215,7 +2215,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.tall,
     signature: ['오렌지 블라썸', '바닐라', '블랙 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_myslf',
+    bottleKey: 'b23_ysl_myslf_le_parfum',
   ),
   Perfume(
     id: 'armani_code_parfum',

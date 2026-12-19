@@ -131,7 +131,6 @@ final _genderById = <String, PerfumeGender>{
     'bvlgari_blv_pour_homme_edt',
     'bvlgari_pour_homme_edt',
     'viktor_rolf_spicebomb_night_vision_edt',
-    'armaf_club_de_nuit_intense_man_limited_edition_parfum',
     'armaf_club_de_nuit_iconic_edp',
     'amouage_lyric_man_edp',
     'azzaro_wanted_edt',

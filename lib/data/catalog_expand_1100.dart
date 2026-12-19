@@ -409,7 +409,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['민트', '바닷물', '라벤더'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_davidoff_blue',
+    bottleKey: 'b23_davidoff_cool_water',
   ),
   Perfume(
     id: 'davidoff_cool_water_woman',
@@ -447,7 +447,7 @@ const catalogExpand1100 = <Perfume>[
     shape: BottleShape.tall,
     signature: ['만다린', '피멘토', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b13_davidoff_blue',
+    bottleKey: 'b23_davidoff_adventure',
   ),
   // ── 에스티 로더 (Estée Lauder) ──
   Perfume(
