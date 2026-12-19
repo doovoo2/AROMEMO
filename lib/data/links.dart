@@ -169,6 +169,20 @@ const _officialBrandHosts = <String, String>{
   'tiziana terenzi': 'https://tizianaterenzi.com',
   'phlur': 'https://phlur.com',
   'clean': 'https://www.cleanbeauty.com',
+  'akro': 'https://akrofragrances.com',
+  'ariana grande': 'https://arianagrandefragrances.com',
+  'britney spears': 'https://britneyspearsfragrances.com',
+  'carner barcelona': 'https://carnerbarcelona.com',
+  'elie saab': 'https://www.eliesaab.com',
+  'fragrance du bois': 'https://fragrancedubois.com',
+  'histoires de parfums': 'https://www.histoiresdeparfums.com',
+  'juicy couture': 'https://juicycouture.com',
+  'lacoste': 'https://www.lacoste.com',
+  'lalique': 'https://www.lalique.com',
+  'nautica': 'https://www.nautica.com',
+  'nicolai parfumeur créateur': 'https://pnicolai.com',
+  'nicolai parfumeur createur': 'https://pnicolai.com',
+  'nobile 1942': 'https://www.nobile1942.it',
 };
 
 /// 해당 향수 브랜드의 공식 홈페이지 링크를 반환합니다(직접 등록 브랜드 등 미등록 시 null).

@@ -351,3 +351,215 @@ Cacharel 3종, Dunhill 3종, The House of Oud 2종, Lorenzo Pazzaglia 3종, Tomm
 조사 폴더에서 `python finalize.py`가 JSON·CSV를 생성하고 전 필드를 대조합니다. `python report.py`가 조사 폴더에 요약 문서와 제외 목록을 씁니다. `db.py`는 비교 기준에서 5차 확장 파일을 제외합니다. `build.py`는 원본과 대체 목록을 연결하고, `stage2.py`는 2차 검토 결과를 적용합니다. 제품 사진은 앱에 복사하지 않습니다. `python audit2.py`가 선정·제외 목록의 합집합, 앱의 51개 제품과 영어 소개, 색 조정한 28개 파일의 크기와 알파 채널을 대조합니다.
 
 2026-12-19 검증에서 `flutter analyze lib tool` 문제 0건, 전체 `flutter test` 835개 통과·17개 건너뜀·실패 0개였습니다. 실기기와 iOS 화면, 일본어 원어민 검수는 진행하지 않았습니다.
+
+## 3단계(b21) 새 병 그림 반영 결과 (2026-12-19)
+
+남은 196종을 **모두 앱에 반영해 131개 브랜드 1,500종**을 완성했습니다(신규 브랜드 13개 47종 + 기존 브랜드 149종, 미반영 0종). 함께 라반 1 Million 계열 6종도 뚜껑이 분리돼 있던 기존 `b9_rabanne_million.webp`를 삭제하고 **일체형 금괴형 병**으로 교체했습니다.
+
+- **생성 횟수**: 총 시트 **16장**(`sheet01`~`sheet16`, 3×3 칸 8병씩 총 128개 기본 모양, 다시 그리기 0회).
+  - 전반 12장(`sheet01`~`sheet12`, 145종): 내장 이미지 생성 도구 사용.
+  - 마무리 4장(`sheet13`~`sheet16`, 51종): Google AI Studio `gemini-nano-banana-3` (2K, Standard, `thinkingLevel=MINIMAL`) **4회 호출**, 입력 7,669 + 이미지 출력 6,720 + 텍스트 출력 0 + thinking 3,768 = 총 18,157 토큰, 추정 비용 **$0.2414(약 350원)**. 기록: `D:\ComfyUI_dl\bottles_b21\api_usage.csv`, 프롬프트: `D:\ComfyUI_dl\bottles_b21\prompts\sheet13.txt`~`sheet16.txt`.
+- **새 병 WebP 파일**: 총 **189개**(`assets/bottles/b21_*.webp`, 미사용 파일 0개). 라반 1 Million 계열 4개(`b21_rabanne_million`, `b21_rabanne_million_elixir`, `b21_rabanne_million_lucky`, `b21_rabanne_lady_million`)와 신규 196종용 185개(기존 모양 색 조정 5개 포함).
+- **원본 대조 비교 파일**: `D:\ComfyUI_dl\bottles_b21\cmp_1million.png`, `cmp_batch1_a.png`(48종), `cmp_batch1_b.png`(57종), `cmp_batch2a.png`(40종), `cmp_batch3.png`(51종).
+- **진행 기록**: `D:\ComfyUI_dl\bottles_b21\PROGRESS.md`.
+
+### b21 반영 196종 전체 목록
+
+| 번호 | 브랜드 | 제품 | 부향률 | 앱 그림 |
+| ---: | --- | --- | --- | --- |
+| 105 | 노빌레 1942 | 라 단자 델레 리벨룰레 (La Danza delle Libellule) | EDP | `b21_nobile_gold.webp` |
+| 106 | 노빌레 1942 | 카페 샹탕 (Café Chantant) | EDP | `b21_nobile_gold.webp` |
+| 54 | 노티카 | 보야지 (Voyage) | EDT | `b21_nautica_voyage.webp` |
+| 55 | 노티카 | 블루 (Blue) | EDT | `b21_nautica_blue.webp` |
+| 56 | 노티카 | 보야지 N-83 (Voyage N-83) | EDT | `b21_nautica_n83.webp` |
+| 101 | 니콜라이 | 휘그 티 (Fig-Tea) | EDT | `b21_nicolai_fig.webp` |
+| 102 | 니콜라이 | 퀴르 쿠바 인텐스 (Cuir Cuba Intense) | EDP | `b21_nicolai_gold.webp` |
+| 103 | 니콜라이 | 앰브르 캐시미어 인텐스 (Ambre Cashmere Intense) | EDP | `b21_nicolai_gold.webp` |
+| 26 | 라코스테 | 엘 12.12 블랑 (L.12.12 Blanc) | EDT | `b21_lacoste_blanc.webp` |
+| 27 | 라코스테 | 터치 오브 핑크 (Touch of Pink) | EDT | `b21_lacoste_pink.webp` |
+| 28 | 라코스테 | 에센셜 (Essential) | EDT | `b21_lacoste_essential.webp` |
+| 30 | 랄리끄 | 앙크르 누아르 (Encre Noire) | EDT | `b21_lalique_encre.webp` |
+| 31 | 랄리끄 | 아메시스트 (Amethyst) | EDP | `b21_lalique_amethyst.webp` |
+| 32 | 랄리끄 | 펄 드 랄리끄 (Perles de Lalique) | EDP | `b21_lalique_perles.webp` |
+| 33 | 랄리끄 | 랄리끄 르 퍼퓸 (Lalique Le Parfum) | EDP | `b21_lalique_leparfum.webp` |
+| 8 | 브리트니 스피어스 | 판타지 (Fantasy) | EDP | `b21_britney_fantasy.webp` |
+| 9 | 브리트니 스피어스 | 미드나잇 판타지 (Midnight Fantasy) | EDP | `b21_britney_midnight.webp` |
+| 10 | 브리트니 스피어스 | 큐리어스 (Curious) | EDP | `b21_britney_curious.webp` |
+| 1 | 아리아나 그란데 | 클라우드 (Cloud) | EDP | `b21_ariana_cloud.webp` |
+| 2 | 아리아나 그란데 | 아리 (Ari) | EDP | `b21_ariana_ari.webp` |
+| 3 | 아리아나 그란데 | 스위트 라이크 캔디 (Sweet Like Candy) | EDP | `b21_ariana_candy.webp` |
+| 4 | 아리아나 그란데 | 땡큐 넥스트 (Thank U, Next) | EDP | `b21_ariana_thank_u.webp` |
+| 7 | 아리아나 그란데 | 모드 바닐라 (MOD Vanilla) | EDP | `b21_ariana_mod.webp` |
+| 72 | 아크로 | 베이크 (Bake) | EDP | `b21_akro_clear.webp` |
+| 73 | 아크로 | 헤이즈 (Haze) | EDP | `b21_akro_pale.webp` |
+| 74 | 아크로 | 라이즈 (Rise) | EDP | `b21_akro_pale.webp` |
+| 50 | 엘리 사브 | 르 퍼퓸 (Le Parfum) | EDP | `b21_eliesaab_leparfum.webp` |
+| 51 | 엘리 사브 | 걸 오브 나우 (Girl of Now) | EDP | `b21_eliesaab_gon.webp` |
+| 52 | 엘리 사브 | 걸 오브 나우 포에버 (Girl of Now Forever) | EDP | `b21_eliesaab_gon_forever.webp` |
+| 53 | 엘리 사브 | 걸 오브 나우 샤인 (Girl of Now Shine) | EDP | `b21_eliesaab_gon_shine.webp` |
+| 88 | 이스뜨와 드 퍼퓸 | 1740 마르키 드 사드 (1740 Marquis de Sade) | EDP | `b21_histoires_black.webp` |
+| 89 | 이스뜨와 드 퍼퓸 | 1969 퍼퓸 드 레볼트 (1969 Parfum de Révolte) | EDP | `b21_histoires_black.webp` |
+| 90 | 이스뜨와 드 퍼퓸 | 1899 헤밍웨이 (1899 Hemingway) | EDP | `b21_histoires_black.webp` |
+| 91 | 이스뜨와 드 퍼퓸 | 앰브르 114 (Ambre 114) | EDP | `b21_histoires_ambre.webp` |
+| 92 | 이스뜨와 드 퍼퓸 | 1725 카사노바 (1725 Casanova) | EDP | `b21_histoires_black.webp` |
+| 13 | 쥬시 꾸뛰르 | 비바 라 쥬시 (Viva La Juicy) | EDP | `b21_juicy_viva.webp` |
+| 14 | 쥬시 꾸뛰르 | 비바 라 쥬시 골드 꾸뛰르 (Viva La Juicy Gold Couture) | EDP | `b21_juicy_gold.webp` |
+| 15 | 쥬시 꾸뛰르 | 쥬시 꾸뛰르 (Juicy Couture) | EDP | `b21_juicy_edp.webp` |
+| 16 | 쥬시 꾸뛰르 | 비바 라 쥬시 느와르 (Viva La Juicy Noir) | EDP | `b21_juicy_noir.webp` |
+| 75 | 카너 바르셀로나 | 타르데스 (Tardes) | EDP | `b21_carner_clear.webp` |
+| 76 | 카너 바르셀로나 | 퀴르 (Cuirs) | EDP | `b21_carner_amber.webp` |
+| 77 | 카너 바르셀로나 | 팔로 산토 (Palo Santo) | EDP | `b21_carner_clear.webp` |
+| 78 | 카너 바르셀로나 | 엘 본 (El Born) | EDP | `b21_carner_amber.webp` |
+| 84 | 프래그런스 뒤 부아 | 상탈 컴플레 (Santal Complet) | PARFUM | `b21_fdb_black.webp` |
+| 85 | 프래그런스 뒤 부아 | 미뉘 에 드미 (Minuit et Demi) | PARFUM | `b21_fdb_black.webp` |
+| 86 | 프래그런스 뒤 부아 | 우드 존 인텐스 (Oud Jaune Intense) | PARFUM | `b21_fdb_black.webp` |
+| 87 | 프래그런스 뒤 부아 | 사하라 (Sahraa) | PARFUM | `b21_fdb_sahraa.webp` |
+| 300 | 겐조 | 겐조 월드 (Kenzo World) | EDP | `b21_kenzo_world.webp` |
+| 259 | 겔랑 | 삼사라 오 드 퍼퓸 (Samsara Eau de Parfum) | EDP | `b21_guerlain_samsara.webp` |
+| 261 | 겔랑 | 샹젤리제 오 드 뚜왈렛 (Champs-Élysées Eau de Toilette) | EDT | `b21_guerlain_champs.webp` |
+| 254 | 골드필드 앤 뱅크스 | 서던 블룸 (Southern Bloom) | EDP | `b21_goldfield_bloom.webp` |
+| 255 | 골드필드 앤 뱅크스 | 퍼플 스웨이드 (Purple Suede) | EDP | `b21_goldfield_suede.webp` |
+| 256 | 골드필드 앤 뱅크스 | 아일랜드 러시 (Island Lush) | EDP | `b21_goldfield_lush.webp` |
+| 257 | 구찌 | 구찌 길티 앱솔루트 뿌르 옴므 (Gucci Guilty Absolute Pour Homme) | EDP | `b21_gucci_guilty_abs.webp` |
+| 189 | 까르띠에 | 베제 볼레 (Baiser Volé) | EDP | `b21_cartier_baiser.webp` |
+| 190 | 까르띠에 | 데클라라시옹 덩 수아 (Déclaration d’Un Soir) | EDT | `b21_cartier_declaration.webp` |
+| 192 | 까르띠에 | 캐럿 (Carat) | EDP | `b21_cartier_carat.webp` |
+| 357 | 나르시소 로드리게즈 | 나르시소 오 드 퍼퓸 앰브레 (Narciso Eau de Parfum Ambrée) | EDP | `b21_narciso_ambree.webp` |
+| 358 | 나르시소 로드리게즈 | 포 허 머스크 누드 (For Her Musc Nude) | EDP | `b21_narciso_musc_nude.webp` |
+| 360 | 니샤네 | 암브라 칼라브리아 (Ambra Calabria) | EXTRAIT | `b21_nishane_ambra.webp` |
+| 361 | 니샤네 | B-612 (B-612) | EXTRAIT | `b21_nishane_b612.webp` |
+| 362 | 니샤네 | 튜베로자 (Tuberoza) | EXTRAIT | `b21_nishane_tuberoza.webp` |
+| 363 | 니샤네 | 난셰 (Nanshe) | EXTRAIT | `b21_nishane_nanshe.webp` |
+| 226 | 돌체앤가바나 | 더 온리 원 (The Only One) | EDP | `b21_dg_only_one.webp` |
+| 212 | 디에스 앤 더가 | 앰버 키소 (Amber Kiso) | EDP | `b21_dsdurga_slim.webp` |
+| 214 | 디에스 앤 더가 | 스팀드 레인보우 (Steamed Rainbow) | EDP | `b21_dsdurga_rainbow.webp` |
+| 221 | 디올 | 쁘와종 (Poison) | EDT | `b21_dior_poison.webp` |
+| 222 | 디올 | 돌체비타 (Dolce Vita) | EDT | `b21_dior_dolce_vita.webp` |
+| 223 | 디올 | 듄 뿌르 옴므 (Dune Pour Homme) | EDT | `b21_dior_dune_ph.webp` |
+| 384 | 라반 | 블랙 엑세스 (Black XS) | EDT | `b21_rabanne_black_xs.webp` |
+| 387 | 라반 | 퓨어 엑세스 (Pure XS) | EDT | `b21_rabanne_pure_xs.webp` |
+| 312 | 라타파 | 바디 알 우드 우드 포 글로리 (Bade’e Al Oud Oud for Glory) | EDP | `b21_lattafa_badee_black.webp` |
+| 315 | 라타파 | 파카르 블랙 (Fakhar Black) | EDP | `b21_lattafa_fakhar_black.webp` |
+| 316 | 라타파 | 바디 알 우드 아메시스트 (Bade’e Al Oud Amethyst) | EDP | `b21_lattafa_badee_amethyst.webp` |
+| 389 | 랄프 로렌 | 폴로 스포츠 (Polo Sport) | EDT | `b21_polo_sport.webp` |
+| 309 | 랑방 | 메리 미 (Marry Me!) | EDP | `b21_lanvin_marry_me.webp` |
+| 310 | 랑방 | 잔느 랑방 (Jeanne Lanvin) | EDP | `b21_lanvin_jeanne.webp` |
+| 311 | 랑방 | 루머 (Rumeur) | EDP | `b21_lanvin_rumeur.webp` |
+| 304 | 랑콤 | 트레조 인 러브 (Trésor in Love) | EDP | `b21_lancome_tresor_in_love.webp` |
+| 305 | 랑콤 | 마지 누아르 (Magie Noire) | EDT | `b21_lancome_magie.webp` |
+| 340 | 마크 앙투안 바로와 | 가니메데 엑스트레 (Ganymede Extrait) | EXTRAIT | `b21_mab_ganymede_extrait.webp` |
+| 337 | 마크 제이콥스 | 데이지 드림 (Daisy Dream) | EDT | `b21_mj_daisy_dream.webp` |
+| 338 | 마크 제이콥스 | 허니 (Honey) | EDP | `b21_mj_honey.webp` |
+| 339 | 마크 제이콥스 | 퍼펙트 인텐스 (Perfect Intense) | EDP | `b21_mj_perfect_intense.webp` |
+| 332 | 만세라 | 시칠리 (Sicily) | EDP | `b21_mancera_sicily.webp` |
+| 333 | 만세라 | 코코 바닐 (Coco Vanille) | EDP | `b21_mancera_coco_vanille.webp` |
+| 334 | 만세라 | 로지스 그리디 (Roses Greedy) | EDP | `b21_mancera_roses_greedy.webp` |
+| 336 | 만세라 | 홀리데이즈 (Holidays) | EDP | `b21_mancera_holidays.webp` |
+| 341 | 메모 파리 | 이탈리안 레더 (Italian Leather) | EDP | `b21_memo_italian_leather.webp` |
+| 342 | 메모 파리 | 오 드 메모 (Eau de Memo) | EDP | `b21_memo_eau.webp` |
+| 343 | 메모 파리 | 케두 (Kedu) | EDP | `b21_memo_kedu.webp` |
+| 344 | 메모 파리 | 오션 레더 (Ocean Leather) | EDP | `b21_memo_ocean_leather.webp` |
+| 349 | 몽블랑 | 스타워커 (Starwalker) | EDT | `b21_mb_starwalker.webp` |
+| 351 | 몽블랑 | 레전드 나이트 (Legend Night) | EDP | `b21_mb_legend_night.webp` |
+| 348 | 몽탈 | 리스트레토 인텐스 카페 (Ristretto Intense Café) | EDP | `b21_montale_ristretto.webp` |
+| 176 | 바이레도 | 토바코 만다린 (Tobacco Mandarin) | EXTRAIT | `b21_byredo_tobacco.webp` |
+| 416 | 반클리프 아펠 | 캘리포니아 레브리 (California Rêverie) | EDP | `b21_vca_california.webp` |
+| 411 | 발렌티노 | 발렌티나 (Valentina) | EDP | `b21_valentino_valentina.webp` |
+| 412 | 발렌티노 | 발렌티노 우모 (Valentino Uomo) | EDT | `b21_valentino_uomo.webp` |
+| 413 | 발렌티노 | 발렌티노 도나 (Valentino Donna) | EDP | `b21_valentino_donna.webp` |
+| 159 | 버버리 | 버버리 브릿 포 허 (Burberry Brit for Her) | EDP | `b21_burberry_brit.webp` |
+| 162 | 버버리 | 마이 버버리 (My Burberry) | EDP | `b21_burberry_my.webp` |
+| 164 | 버버리 | 버버리 허 오 드 뚜왈렛 (Burberry Her Eau de Toilette) | EDT | `b21_burberry_her_edt.webp` |
+| 418 | 베르사체 | 베르센스 (Versense) | EDT | `b21_versace_versense.webp` |
+| 420 | 베르사체 | 에로스 뿌르 팜므 오 드 퍼퓸 (Eros Pour Femme Eau de Parfum) | EDP | `b21_versace_eros_f_edp.webp` |
+| 422 | 베르사체 | 크리스탈 느와 오 드 퍼퓸 (Crystal Noir Eau de Parfum) | EDP | `b21_versace_crystal_noir_edp.webp` |
+| 423 | 베르사체 | 에로스 뿌르 팜므 오 드 뚜왈렛 (Eros Pour Femme Eau de Toilette) | EDT | `b21_versace_eros_f_edt.webp` |
+| 424 | 베르사체 | 크리스탈 느와 퍼퓸 (Crystal Noir Parfum) | PARFUM | `b21_versace_crystal_noir_parfum.webp` |
+| 153 | 본드 넘버 나인 | 블리커 스트리트 (Bleecker Street) | EDP | `b21_bond9_bleecker.webp` |
+| 154 | 본드 넘버 나인 | 뉴 할렘 (New Haarlem) | EDP | `b21_bond9_haarlem.webp` |
+| 155 | 본드 넘버 나인 | 더 센트 오브 피스 포 힘 (The Scent of Peace for Him) | EDP | `b21_bond9_peace_him.webp` |
+| 156 | 본드 넘버 나인 | 그리니치 빌리지 (Greenwich Village) | EDP | `b21_bond9_star.webp` |
+| 157 | 본드 넘버 나인 | 뉴욕 나이츠 (New York Nights) | EDP | `b21_bond9_ny_nights.webp` |
+| 166 | 불가리 | 옴니아 코랄 (Omnia Coral) | EDT | `b21_bvlgari_omnia_coral.webp` |
+| 168 | 불가리 | 블루 뿌르 옴므 (BLV Pour Homme) | EDT | `b21_bvlgari_blv.webp` |
+| 169 | 불가리 | 불가리 뿌르 옴므 오 드 뚜왈렛 (Bvlgari Pour Homme Eau de Toilette) | EDT | `b21_bvlgari_pour_homme.webp` |
+| 425 | 빅터앤롤프 | 플라워밤 루비 오키드 (Flowerbomb Ruby Orchid) | EDP | `b21_vr_flowerbomb_ruby.webp` |
+| 426 | 빅터앤롤프 | 스파이스밤 나이트 비전 오 드 뚜왈렛 (Spicebomb Night Vision Eau de Toilette) | EDT | `b21_vr_spicebomb_nv.webp` |
+| 427 | 빅터앤롤프 | 플라워밤 미드나잇 (Flowerbomb Midnight) | EDP | `b21_vr_flowerbomb_midnight.webp` |
+| 136 | 아르마프 | 클럽 드 뉘 인텐스 맨 리미티드 에디션 퍼퓸 (Club de Nuit Intense Man Limited Edition Parfum) | PARFUM | `b21_armaf_cdnim_le.webp` |
+| 137 | 아르마프 | 클럽 드 뉘 아이코닉 (Club de Nuit Iconic) | EDP | `b21_armaf_iconic.webp` |
+| 138 | 아르마프 | 클럽 드 뉘 화이트 임페리얼 (Club de Nuit White Imperiale) | EDP | `b21_armaf_imperial.webp` |
+| 132 | 아무아쥬 | 리릭 맨 (Lyric Man) | EDP | `b21_amouage_lyric.webp` |
+| 143 | 아자로 | 원티드 (Wanted) | EDT | `b21_azzaro_wanted.webp` |
+| 144 | 아자로 | 비지트 포 맨 (Visit for Men) | EDT | `b21_azzaro_visit.webp` |
+| 145 | 아자로 | 원티드 걸 (Wanted Girl) | EDP | `b21_azzaro_wanted_girl.webp` |
+| 146 | 아자로 | 크롬 익스트림 (Chrome Extreme) | EDP | `b21_azzaro_chrome_ext.webp` |
+| 121 | 아프난 | 슈프리머시 실버 (Supremacy Silver) | EDP | `b21_afnan_supremacy.webp` |
+| 122 | 아프난 | 9AM 다이브 (9AM Dive) | EDP | `b21_afnan_9am.webp` |
+| 123 | 아프난 | 슈프리머시 인 우드 (Supremacy in Oud) | EXTRAIT | `b21_afnan_oud.webp` |
+| 139 | 앳킨슨 | 우드 세이브 더 퀸 (Oud Save the Queen) | EDP | `b21_atkinsons_oud.webp` |
+| 141 | 앳킨슨 | 로즈 인 원더랜드 (Rose in Wonderland) | EDP | `b21_atkinsons_rose.webp` |
+| 142 | 앳킨슨 | 민트 앤 토닉 (Mint & Tonic) | EDP | `b21_atkinsons_mint.webp` |
+| 263 | 에르메스 | 쥬르 데르메스 압솔뤼 (Jour d’Hermès Absolu) | EDP | `b21_hermes_jour.webp` |
+| 265 | 에르메스 | 깔레쉬 (Calèche) | EDT | `b21_hermes_caleche.webp` |
+| 235 | 에스티 로더 | 센슈어스 (Sensuous) | EDP | `b21_estee_sensuous.webp` |
+| 236 | 에스티 로더 | 유스 듀 (Youth-Dew) | EDP | `b21_estee_youth_dew.webp` |
+| 237 | 에스티 로더 | 노잉 (Knowing) | EDP | `b21_estee_knowing.webp` |
+| 238 | 에스티 로더 | 모던 뮤즈 (Modern Muse) | EDP | `b21_estee_modern_muse.webp` |
+| 228 | 엘리자베스 아덴 | 5번가 (5th Avenue) | EDP | `b21_arden_5th_ave.webp` |
+| 364 | 오르몽드 제인 | 톨루 (Tolu) | EDP | `b21_ormonde_tolu.webp` |
+| 365 | 오르몽드 제인 | 프랑지파니 (Frangipani) | EDP | `b21_ormonde_frangipani.webp` |
+| 366 | 오르몽드 제인 | 오스만투스 (Osmanthus) | EDP | `b21_ormonde_osmanthus.webp` |
+| 274 | 이세이 미야케 | 로디세이 뿌르 옴므 인텐스 (L’Eau d’Issey Pour Homme Intense) | EDT | `b21_issey_ph_intense.webp` |
+| 275 | 이세이 미야케 | 로디세이 오 드 퍼퓸 (L’Eau d’Issey Eau de Parfum) | EDP | `b21_issey_edp.webp` |
+| 276 | 이세이 미야케 | 로디세이 뿌르 옴므 스포츠 (L’Eau d’Issey Pour Homme Sport) | EDT | `b21_issey_ph_sport.webp` |
+| 232 | 이센트릭 몰리큘스 | 이센트릭 05 (Escentric 05) | EDT | `b21_escentric_05.webp` |
+| 436 | 입생로랑 | 매니페스토 (Manifesto) | EDP | `b21_ysl_manifesto.webp` |
+| 277 | 장 폴 고티에 | 클래식 오 드 뚜왈렛 (Classique Eau de Toilette) | EDT | `b21_jpg_classique.webp` |
+| 431 | 제르조프 | 카사모라티 부케 이데알 (Casamorati Bouquet Ideale) | EDP | `b21_casamorati_bouquet.webp` |
+| 432 | 제르조프 | 카사모라티 돌체 아말피 (Casamorati Dolce Amalfi) | EDP | `b21_casamorati_amalfi.webp` |
+| 433 | 제르조프 | 카사모라티 메피스토 (Casamorati Mefisto) | EDP | `b21_casamorati_mefisto.webp` |
+| 434 | 제르조프 | 카사모라티 1888 (Casamorati 1888) | EDP | `b21_casamorati_1888.webp` |
+| 291 | 줄리엣 해즈 어 건 | 레이디 벤전스 (Lady Vengeance) | EDP | `b21_jhag_vengeance.webp` |
+| 280 | 지미 추 | 지미추 피버 (Jimmy Choo Fever) | EDP | `b21_jimmy_fever.webp` |
+| 281 | 지미 추 | 일리싯 (Illicit) | EDP | `b21_jimmy_illicit.webp` |
+| 284 | 지미 추 | 지미추 맨 아이스 (Jimmy Choo Man Ice) | EDT | `b21_jimmy_man_ice.webp` |
+| 285 | 지미 추 | 지미추 오 드 뚜왈렛 (Jimmy Choo Eau de Toilette) | EDT | `b21_jimmy_edt.webp` |
+| 286 | 지미 추 | 아이 원 추 포에버 (I Want Choo Forever) | EDP | `b21_jimmy_iwc_forever.webp` |
+| 295 | 카얄리 | 인바이트 온리 앰버 23 (Invite Only Amber 23) | EDP | `b21_kayali_amber23.webp` |
+| 296 | 카얄리 | 스위트 다이아몬드 핑크 페퍼 25 (Sweet Diamond Pink Pepper 25) | EDP | `b21_kayali_pink25.webp` |
+| 297 | 카얄리 | 바닐라 로얄 슈가드 패출리 64 인텐스 (Vanilla Royale Sugared Patchouli 64 Intense) | EDP | `b21_kayali_royale64.webp` |
+| 298 | 카얄리 | 에덴 스파클링 리치 39 (Eden Sparkling Lychee 39) | EDP | `b21_kayali_lychee39.webp` |
+| 183 | 캐롤라이나 헤레라 | CH 맨 (CH Men) | EDT | `b21_ch_men.webp` |
+| 186 | 캐롤라이나 헤레라 | 씨에이치 (CH) | EDT | `b21_ch_women.webp` |
+| 187 | 캐롤라이나 헤레라 | 굿 걸 레제르 (Good Girl Légère) | EDP | `b21_ch_good_girl_legere.webp` |
+| 177 | 캘빈 클라인 | 이터니티 포 우먼 (Eternity for Women) | EDP | `b21_ck_eternity_w.webp` |
+| 178 | 캘빈 클라인 | 씨케이 인투유 포 허 (CK IN2U for Her) | EDT | `b21_ck_in2u_her.webp` |
+| 179 | 캘빈 클라인 | 씨케이 원 쇼크 포 힘 (CK One Shock for Him) | EDT | `b21_ck_one_shock.webp` |
+| 180 | 캘빈 클라인 | 뷰티 (Beauty) | EDP | `b21_ck_beauty.webp` |
+| 181 | 캘빈 클라인 | 옵세션 포 맨 (Obsession for Men) | EDT | `b21_ck_obsession_m.webp` |
+| 182 | 캘빈 클라인 | 트루스 (Truth) | EDP | `b21_ck_truth.webp` |
+| 201 | 코치 | 코치 플래티넘 (Coach Platinum) | EDP | `b21_coach_flask.webp` |
+| 202 | 코치 | 코치 파피 (Coach Poppy) | EDP | `b21_coach_poppy.webp` |
+| 203 | 코치 | 코치 드림스 선셋 (Coach Dreams Sunset) | EDP | `b21_coach_dreams.webp` |
+| 204 | 코치 | 코치 와일드 로즈 (Coach Wild Rose) | EDP | `b21_coach_wild_rose.webp` |
+| 205 | 코치 | 코치 블루 (Coach Blue) | EDT | `b21_coach_blue.webp` |
+| 206 | 크리드 | 오리지널 상탈 (Original Santal) | EDP | `b21_creed_men.webp` |
+| 207 | 크리드 | 부아 뒤 포르투갈 (Bois du Portugal) | EDP | `b21_creed_portugal.webp` |
+| 208 | 크리드 | 에롤파 (Erolfa) | EDP | `b21_creed_erolfa.webp` |
+| 209 | 크리드 | 로얄 워터 (Royal Water) | EDP | `b21_creed_royal.webp` |
+| 210 | 크리드 | 러브 인 블랙 (Love in Black) | EDP | `b21_creed_women.webp` |
+| 211 | 크리드 | 아쿠아 피오렌티나 (Acqua Fiorentina) | EDP | `b21_creed_fiorentina.webp` |
+| 197 | 클린 | 리저브 래디언트 넥타 (Reserve Radiant Nectar) | EDP | `b21_clean_reserve.webp` |
+| 200 | 클린 | 리저브 아쿠아 네롤리 (Reserve Acqua Neroli) | EDP | `b21_clean_reserve.webp` |
+| 405 | 티지아나 테렌지 | 오리온 (Orion) | EXTRAIT | `b21_tiziana_orion.webp` |
+| 407 | 티지아나 테렌지 | 스피리토 피오렌티노 (Spirito Fiorentino) | EXTRAIT | `b21_tiziana_spirito.webp` |
+| 369 | 퍼퓸 드 말리 | 고돌핀 (Godolphin) | EDP | `b21_pdm_godolphin.webp` |
+| 371 | 퍼퓸 드 말리 | 페가수스 엑스클루시프 (Pegasus Exclusif) | PARFUM | `b21_pdm_pegasus_excl.webp` |
+| 396 | 페라가모 | 세뇨리나 미스테리오사 (Signorina Misteriosa) | EDP | `b21_ferragamo_signorina_mist.webp` |
+| 398 | 페라가모 | 인칸토 샤인 (Incanto Shine) | EDT | `b21_ferragamo_incanto_shine.webp` |
+| 373 | 펜할리곤스 | 더 비위칭 야스민 (The Bewitching Yasmine) | EDP | `b21_penhal_yasmine.webp` |
+| 380 | 프라다 | 루나 로사 (Luna Rossa) | EDT | `b21_prada_luna_rossa.webp` |
+| 267 | 휴고 보스 | 딥 레드 (Deep Red) | EDP | `b21_boss_deep_red.webp` |
+| 268 | 휴고 보스 | 팜므 (Femme) | EDP | `b21_boss_femme.webp` |
+| 270 | 휴고 보스 | 보스 더 센트 포 허 (Boss The Scent for Her) | EDP | `b21_boss_scent_her.webp` |

@@ -601,7 +601,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['시나몬', '앰버', '레더'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_million',
   ),
   Perfume(
     id: 'rabanne_1_million_elixir',
@@ -620,7 +620,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '사과', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_million_elixir',
   ),
   Perfume(
     id: 'rabanne_1_million_lucky',
@@ -639,7 +639,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['헤이즐넛', '꿀', '자두'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_million_lucky',
   ),
   Perfume(
     id: 'rabanne_invictus',
@@ -753,7 +753,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.round,
     signature: ['꿀', '오렌지 블라썸', '라즈베리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_lady_million',
   ),
   Perfume(
     id: 'rabanne_million_gold',
@@ -772,7 +772,7 @@ const catalogExpand750B = <Perfume>[
     shape: BottleShape.square,
     signature: ['샌달우드', '시더우드', '만다린'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_million',
   ),
 
   // ── 5. 뮈글러 (Mugler) — 9종 ──

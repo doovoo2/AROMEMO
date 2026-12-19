@@ -908,7 +908,7 @@ const catalogExpand1120 = <Perfume>[
     shape: BottleShape.square,
     signature: ['가죽', '튜베로즈', '소금'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b9_rabanne_million',
+    bottleKey: 'b21_rabanne_million',
   ),
   Perfume(
     id: 'rabanne_fame_parfum',
