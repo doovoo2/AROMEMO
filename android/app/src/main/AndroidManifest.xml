@@ -96,6 +96,11 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- 설정의 '문의·권리 침해 신고' 메일 앱 열기 (url_launcher) -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
         <!-- Android 11+ 카카오톡 설치 확인용(kakao_flutter_sdk) -->
         <package android:name="com.kakao.talk" />
     </queries>

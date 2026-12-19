@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/hidden_bottles.dart';
 import '../core/i18n.dart';
 import '../data/models.dart';
 import '../data/sample_catalog.dart';
@@ -1052,9 +1053,16 @@ String? bottleAssetPathFor(String perfumeId, {String? bottleKey}) {
   return bundledBottleIds.contains(key) ? 'assets/bottles/$key.webp' : null;
 }
 
+/// 원격 숨김 목록(`hidden_bottles`)에 향수 id나 병 그림 키가 있으면 true.
+bool isBottleHidden(Set<String> hidden, String perfumeId, {String? bottleKey}) {
+  if (hidden.isEmpty) return false;
+  final key = bottleKey ?? _bottleKeyByPerfumeId[perfumeId] ?? perfumeId;
+  return hidden.contains(perfumeId) || hidden.contains(key);
+}
+
 /// 향수 병 이미지:
 /// 1) 사용자가 직접 등록한 '내 병 사진'이 있으면 우선 표시
-/// 2) 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 표시
+/// 2) 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 표시(원격 숨김 목록에 있으면 3으로)
 /// 3) 사용자가 새로 등록한 커스텀 향수는 병 일러스트([BottleArt])로 표시
 class PerfumeImage extends ConsumerWidget {
   const PerfumeImage({super.key, required this.perfume, this.size = 96});
@@ -1107,8 +1115,11 @@ class PerfumeImage extends ConsumerWidget {
       );
     }
 
-    // 2) 나노바나나 스튜디오 향수병 투명 이미지
-    final asset = bottleAssetPathFor(perfume.id, bottleKey: perfume.bottleKey);
+    // 2) 나노바나나 스튜디오 향수병 투명 이미지(권리자 요청 등으로 원격에서 숨긴 그림은 제외)
+    final hidden = ref.watch(hiddenBottlesProvider).value ?? const <String>{};
+    final asset = isBottleHidden(hidden, perfume.id, bottleKey: perfume.bottleKey)
+        ? null
+        : bottleAssetPathFor(perfume.id, bottleKey: perfume.bottleKey);
     if (asset != null) {
       return SizedBox(
         width: width,

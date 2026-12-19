@@ -18,9 +18,11 @@ class BrandDisclaimer extends StatelessWidget {
 
   static String get message => tr(
     '표기된 모든 브랜드명과 제품명은 제품 식별만을 위한 것이며, '
-        '본 서비스는 해당 브랜드와 제휴·승인 관계가 없습니다.',
+        '본 서비스는 해당 브랜드와 제휴·승인 관계가 없습니다. '
+        '병 그림은 공식 이미지가 아닌 자체 제작 일러스트입니다.',
     'All brand and product names shown are for product identification purposes only. '
-        'This service is not affiliated with, endorsed by, or sponsored by any listed brand.',
+        'This service is not affiliated with, endorsed by, or sponsored by any listed brand. '
+        'Bottle pictures are our own illustrations, not official images.',
   );
 
   @override
