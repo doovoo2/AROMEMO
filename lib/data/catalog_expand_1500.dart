@@ -4400,7 +4400,7 @@ const catalogExpand1500 = <Perfume>[
     color: Color(0xFFEEF1E9),
     shape: BottleShape.classic,
     signature: ['시트러스', '바질', '머스크'],
-    bottleKey: 'b21_creed_royal',
+    bottleKey: 'b22_creed_royal_water',
   ),
   Perfume(
     id: 'creed_love_in_black_edp',

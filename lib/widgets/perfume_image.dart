@@ -15,7 +15,6 @@ const bundledBottleIds = <String>{
   'chanel_chance_tendre',
   'chanel_no5_edp',
   'chloe_edp',
-  'creed_silver_mountain',
   'dior_jador_edp',
   'diptyque_orpheon',
   'guerlain_aqua_allegoria',
@@ -921,7 +920,6 @@ const bundledBottleIds = <String>{
   'b21_creed_fiorentina',
   'b21_creed_men',
   'b21_creed_portugal',
-  'b21_creed_royal',
   'b21_creed_women',
   'b21_dg_only_one',
   'b21_dior_dolce_vita',
@@ -1043,6 +1041,13 @@ const bundledBottleIds = <String>{
   'b21_vr_spicebomb_nv',
   'b21_ysl_manifesto',
   'b22_creed_aventus',
+  'b22_creed_absolu',
+  'b22_creed_aventus_cologne',
+  'b22_creed_royal_oud',
+  'b22_creed_royal_water',
+  'b22_creed_virgin',
+  'b22_creed_spring',
+  'b22_creed_love_white',
 };
 
 final Map<String, String> _bottleKeyByPerfumeId = {

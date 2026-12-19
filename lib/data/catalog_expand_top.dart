@@ -382,7 +382,7 @@ const catalogExpandTop = <Perfume>[
     description: '어벤투스의 카리스마에 청량한 만다린과 진저를 더해 사계절 데일리로 완벽한 향.',
     color: Color(0xFFDCE3E8),
     shape: BottleShape.classic,
-    bottleKey: 'b16_creed_clear',
+    bottleKey: 'b22_creed_aventus_cologne',
   ),
   Perfume(
     id: 'creed_himalaya',

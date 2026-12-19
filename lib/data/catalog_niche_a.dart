@@ -845,7 +845,7 @@ const catalogNicheA = <Perfume>[
     color: Color(0xFFF2F0EA),
     shape: BottleShape.classic,
     signature: ['아이리스', '자스민', '앰버그리스'],
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b22_creed_love_white',
   ),
   Perfume(
     id: 'creed_virgin_island_water',
@@ -862,7 +862,7 @@ const catalogNicheA = <Perfume>[
     description: '카리브해의 에메랄드빛 파도와 시원한 라임·코코넛 칵테일을 그대로 담은 여름 천국 향.',
     color: Color(0xFF83C5D6),
     signature: ['라임', '베르가못', '머스크'],
-    bottleKey: 'b16_creed_white',
+    bottleKey: 'b22_creed_virgin',
   ),
   Perfume(
     id: 'creed_spring_flower',
@@ -879,7 +879,7 @@ const catalogNicheA = <Perfume>[
     description: '오드리 헵번을 오마주한 화사한 복숭아·살구와 봄꽃의 사랑스럽고 우아한 매력.',
     color: Color(0xFFF0B4C2),
     signature: ['복숭아', '자몽', '자스민'],
-    bottleKey: 'creed_silver_mountain',
+    bottleKey: 'b22_creed_spring',
   ),
   Perfume(
     id: 'creed_royal_oud',
@@ -896,7 +896,7 @@ const catalogNicheA = <Perfume>[
     description: '화려한 페르시아 궁전의 목재처럼 기품 있는 시더우드와 핑크 페퍼·오드의 럭셔리 우디.',
     color: Color(0xFFA88356),
     signature: ['시더우드', '오드', '핑크 페퍼'],
-    bottleKey: 'b16_creed_clear',
+    bottleKey: 'b22_creed_royal_oud',
   ),
   Perfume(
     id: 'creed_absolu_aventus',
@@ -913,7 +913,7 @@ const catalogNicheA = <Perfume>[
     description: '오리지널 어벤투스에 상큼한 자몽과 시나몬·카다멈 스파이스를 더한 진한 리미티드 걸작.',
     color: Color(0xFF28282C),
     signature: ['자몽', '카다멈', '베티버'],
-    bottleKey: 'b16_creed_black',
+    bottleKey: 'b22_creed_absolu',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
