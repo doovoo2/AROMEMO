@@ -2,5 +2,5 @@
 "NSCameraUsageDescription" = "Aromemo uses the camera so you can take a photo and attach it to your scent log.";
 "NSPhotoLibraryUsageDescription" = "Aromemo uses your photo library so you can attach photos to your scent log.";
 "NSPhotoLibraryAddUsageDescription" = "Aromemo needs permission to save your scent card to your photo library.";
-"NSLocationWhenInUseUsageDescription" = "Aromemo uses your approximate location to add the local weather to your log. It is used only to check the weather and is never sent to our servers.";
+"NSLocationWhenInUseUsageDescription" = "Aromemo uses your approximate location to show the local weather and area name in your diary. Your location is never sent to our servers.";
 "NSUserTrackingUsageDescription" = "This lets us show you ads that are more relevant to you. The app works the same whether or not you allow it.";

@@ -71,6 +71,44 @@ void main() {
     }
   });
 
+  test('iOS 위치 조회는 사용 중 권한과 OS 주소 변환만 쓰고 좌표를 전송·기록하지 않는다', () {
+    final swift = {
+      for (final file in Directory('ios/Runner').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.swift')) file.path.replaceAll('\\', '/'): file.readAsStringSync(),
+    };
+    const locationFile = 'ios/Runner/WeatherLocation.swift';
+    final weather = swift[locationFile]!;
+    expect(weather, contains('requestWhenInUseAuthorization()'));
+    expect(weather, contains('reverseGeocodeLocation('));
+    final forbidden = RegExp(
+      r'\b(print|debugPrint|dump|NSLog|os_log|Logger|OSLog|log|URLSession|URLRequest|'
+      r'NSURLConnection|NWConnection|WebSocket|Analytics|Crashlytics|Firestore|'
+      r'Firebase\w*|recordError|requestAlwaysAuthorization|requestTemporaryFullAccuracyAuthorization|'
+      r'allowsBackgroundLocationUpdates)\b|https?://',
+    );
+    for (final entry in swift.entries) {
+      final code = entry.value.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');
+      expect(forbidden.firstMatch(code)?.group(0), isNull, reason: entry.key);
+      if (entry.key == locationFile) {
+        expect(
+          RegExp(r'\b(FileManager|FileHandle|UserDefaults|write|appendToFile|UIPasteboard)\b')
+              .hasMatch(code),
+          isFalse,
+        );
+      } else {
+        expect(
+          RegExp(r'\b(CLLocation\w*|CLGeocoder|latitude|longitude|lat|lon)\b').hasMatch(code),
+          isFalse,
+          reason: entry.key,
+        );
+      }
+    }
+    final dart = sources['lib/data/weather_fetcher_stub.dart']!;
+    for (final key in ['lat', 'lon']) {
+      expect(dart, contains("'$key': double.parse($key.toStringAsFixed(2))"));
+    }
+  });
+
   test('운영자 서버용 코드에는 좌표도, 보내는 코드도 없다', () {
     final repo = sources['lib/data/remote_catalog_repository.dart']!;
     final code = repo.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');

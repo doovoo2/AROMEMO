@@ -41,7 +41,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Aromemo needs permission to save your scent card to your photo library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Aromemo uses your approximate location to add the local weather to your log. It is used only to check the weather and is never sent to our servers.</string>
+	<string>Aromemo uses your approximate location to show the local weather and area name in your diary. Your location is never sent to our servers.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>LSRequiresIPhoneOS</key>

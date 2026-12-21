@@ -1,13 +1,155 @@
-import Flutter
-import Testing
-import UIKit
+import CoreLocation
+import XCTest
+@testable import Runner
 
-struct RunnerTests {
+final class RunnerTests: XCTestCase {
+  private let cacheName = "aromemo-" + UUID().uuidString.lowercased().replacingOccurrences(
+    of: "-", with: "") + ".tmp"
+  private var cache: URL {
+    FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(cacheName)
+  }
+  private let sample = Data("AROMEMO1".utf8) + Data(repeating: 42, count: 65537)
+  private let selected = FileManager.default.temporaryDirectory.appendingPathComponent(
+    UUID().uuidString)
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/xcode/swift-testing/ for more information about using
-    // Swift Testing.
+  override func tearDown() {
+    try? FileManager.default.removeItem(at: cache)
+    try? FileManager.default.removeItem(at: selected)
+    super.tearDown()
   }
 
+  func testNamesAndCardLimits() {
+    XCTAssertTrue(DiaryTransfer.validName(cacheName))
+    for bad in ["../" + cacheName, cacheName + "\n", cacheName.uppercased(), String(cacheName.dropLast()),
+      "aromemo-" + String(repeating: "x", count: 32) + ".tmp"]
+    {
+      XCTAssertFalse(DiaryTransfer.validName(bad))
+    }
+    XCTAssertEqual(CardShare.filename("../a b-c__.png"), "a_b-c.png")
+    XCTAssertEqual(CardShare.filename("향기.png"), "fragrance_diary_card.png")
+    XCTAssertEqual(CardShare.filename(String(repeating: "a", count: 65)).count, 68)
+    XCTAssertFalse(CardShare.validSize(0))
+    XCTAssertTrue(CardShare.validSize(15 * 1024 * 1024))
+    XCTAssertFalse(CardShare.validSize(15 * 1024 * 1024 + 1))
+  }
+
+  func testExportRequiresMatchingSavedBytes() throws {
+    try sample.write(to: cache)
+    let save = try DiaryTransfer(name: cacheName, save: true)
+    defer { save.cleanup() }
+    let export = try XCTUnwrap(save.export)
+    XCTAssertNotNil(export.lastPathComponent.range(
+      of: "^Aromemo-[0-9]{8}-[0-9]{6}[.]aromemo$", options: .regularExpression))
+    XCTAssertThrowsError(try save.complete(at: export))
+    try FileManager.default.moveItem(at: export, to: selected)
+    try save.complete(at: selected)
+    var changed = sample
+    changed[changed.count - 1] ^= 1
+    try changed.write(to: selected)
+    XCTAssertThrowsError(try save.complete(at: selected)) {
+      XCTAssertEqual($0 as? DiaryTransfer.Failure, .io)
+    }
+    XCTAssertEqual(try Data(contentsOf: cache), sample)
+  }
+
+  func testUnverifiableExportIsIOErrorEvenIfProviderChangedSize() throws {
+    try sample.write(to: cache)
+    let save = try DiaryTransfer(name: cacheName, save: true)
+    defer { save.cleanup() }
+    try FileManager.default.moveItem(at: XCTUnwrap(save.export), to: selected)
+    let file = try FileHandle(forWritingTo: selected)
+    try file.truncate(atOffset: UInt64(DiaryTransfer.limit + 1))
+    try file.close()
+    XCTAssertThrowsError(try save.complete(at: selected)) {
+      XCTAssertEqual($0 as? DiaryTransfer.Failure, .io)
+    }
+  }
+
+  func testCancelledExportCleanup() throws {
+    try sample.write(to: cache)
+    let save = try DiaryTransfer(name: cacheName, save: true)
+    let file = try XCTUnwrap(save.export)
+    save.cleanup()
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+    XCTAssertEqual(try Data(contentsOf: cache), sample)
+  }
+
+  func testCacheLinkAndRaceNeverOverwrite() throws {
+    try sample.write(to: selected)
+    let job = try DiaryTransfer(name: cacheName, save: false)
+    try FileManager.default.createSymbolicLink(at: cache, withDestinationURL: selected)
+    XCTAssertThrowsError(try DiaryTransfer(name: cacheName, save: true))
+    XCTAssertThrowsError(try DiaryTransfer(name: cacheName, save: false))
+    XCTAssertThrowsError(try job.complete(at: selected))
+    XCTAssertEqual(try Data(contentsOf: selected), sample)
+    try FileManager.default.removeItem(at: cache)
+    try Data([1]).write(to: cache)
+    XCTAssertThrowsError(try job.complete(at: selected))
+    XCTAssertEqual(try Data(contentsOf: cache), Data([1]))
+  }
+
+  func testImportSizeAndFormat() throws {
+    let job = try DiaryTransfer(name: cacheName, save: false)
+    try Data("not a backup".utf8).write(to: selected)
+    XCTAssertThrowsError(try job.complete(at: selected))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
+    try sample.write(to: selected)
+    let file = try FileHandle(forWritingTo: selected)
+    defer { try? file.close() }
+    let limit: UInt64 = 64 * 1024 * 1024
+    try file.truncate(atOffset: limit + 1)
+    XCTAssertThrowsError(try job.complete(at: selected)) {
+      XCTAssertEqual($0 as? DiaryTransfer.Failure, .size)
+    }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
+    try file.truncate(atOffset: limit)
+    try job.complete(at: selected)
+    XCTAssertEqual(try cache.resourceValues(forKeys: [.fileSizeKey]).fileSize, Int(limit))
+  }
+
+  func testRegionPriority() {
+    XCTAssertEqual(WeatherLocation.regionName(" 서울 ", "중구", "서울특별시"), "서울")
+    XCTAssertEqual(WeatherLocation.regionName(" ", "千代田区", "東京都"), "千代田区")
+    XCTAssertEqual(WeatherLocation.regionName(nil, "", "Tokyo"), "Tokyo")
+    XCTAssertNil(WeatherLocation.regionName(nil, "\n", nil))
+  }
+
+  // iOS 27.3 시뮬레이터는 ja_JP로 조회해도 서울의 두 필드에 한글을 반환했습니다.
+  func testUntranslatedPlacemark() {
+    XCTAssertEqual(WeatherLocation.regionName("서울특별시", nil, "서울특별시", lang: "ja"), "ソウル")
+    XCTAssertEqual(WeatherLocation.regionName("杉並区", nil, "東京都", lang: "ja"), "杉並区")
+    XCTAssertEqual(WeatherLocation.regionName("중구", nil, "Seoul", lang: "en"), "Seoul")
+    XCTAssertNil(WeatherLocation.regionName("중구", nil, nil, lang: "ja"))
+  }
+
+  private func location(age: TimeInterval) -> CLLocation {
+    CLLocation(coordinate: .init(latitude: 0, longitude: 0), altitude: 0, horizontalAccuracy: 1000,
+      verticalAccuracy: -1, timestamp: Date(timeIntervalSinceNow: -age))
+  }
+
+  func testSharedTimeoutRepliesOncePerCaller() {
+    let batch = LocationBatch()
+    var answers: [Bool?] = []
+    for _ in 0..<3 { batch.wait { answers.append($0?["stale"] as? Bool) } }
+    XCTAssertFalse(batch.accept(location(age: 1801)))
+    batch.finish(allowed: true)
+    batch.finish(allowed: false)
+    XCTAssertEqual(answers, [true, true, true])
+    batch.wait { answers.append($0?["stale"] as? Bool) }
+    batch.finish(allowed: true)
+    XCTAssertEqual(answers, [true, true, true, nil])
+  }
+
+  func testFreshReplacesOldAndDenialDiscardsCache() {
+    let batch = LocationBatch()
+    var answers: [Bool?] = []
+    for allowed in [true, false] {
+      batch.wait { answers.append($0?["stale"] as? Bool) }
+      XCTAssertFalse(batch.accept(location(age: 3600)))
+      XCTAssertTrue(batch.accept(location(age: 1790)))
+      batch.finish(allowed: allowed)
+    }
+    XCTAssertEqual(answers, [false, nil])
+  }
 }

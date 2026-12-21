@@ -13,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('파일 백업 비밀번호 길이·재입력 확인과 취소, 세 언어', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final store = await tester.runAsync(() async {
       final tmp = Directory.systemTemp.createTempSync('aromemo_ui');
       final db = await DriftDiaryStore.open(
@@ -27,11 +26,15 @@ void main() {
       return db;
     });
     try {
-      for (final (lang, save, submit, cancel) in [
-        (AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
-        (AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
-        (AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
+      for (final (platform, lang, save, submit, cancel) in [
+        (TargetPlatform.android, AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
+        (TargetPlatform.android, AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
+        (TargetPlatform.android, AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
+        (TargetPlatform.iOS, AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
+        (TargetPlatform.iOS, AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
+        (TargetPlatform.iOS, AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
       ]) {
+        debugDefaultTargetPlatformOverride = platform;
         L.current = lang;
         await tester.pumpWidget(
           ProviderScope(
@@ -41,6 +44,7 @@ void main() {
             ),
           ),
         );
+        expect(find.byIcon(Icons.folder_open_rounded), findsOneWidget);
         await tester.tap(find.text(save));
         await tester.pumpAndSettle();
         final button = find.widgetWithText(FilledButton, submit);

@@ -18,7 +18,10 @@ import '../../widgets/app_text.dart';
 const _channel = MethodChannel('com.fragrancediary/native');
 
 Widget diaryFileButtons(Future<void> Function(DiaryBackupData) restore) {
-  if (defaultTargetPlatform != TargetPlatform.android) return const SizedBox.shrink();
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
+    return const SizedBox.shrink();
+  }
   return Consumer(
     builder: (context, ref, _) {
       final store = ref.watch(diaryStoreProvider);
@@ -64,6 +67,22 @@ Widget diaryFileButtons(Future<void> Function(DiaryBackupData) restore) {
       );
     },
   );
+}
+
+@visibleForTesting
+Future<bool> pickDiaryFile(String name, {required bool save}) async {
+  try {
+    return await _channel.invokeMethod<bool>(save ? 'saveDiaryFile' : 'openDiaryFile', {
+          'name': name,
+        }) ==
+        true;
+  } on PlatformException catch (error) {
+    // iOS는 일반 파일을 캐시에 쓰기 전에 거릅니다. DiaryArchive.read와 같은 안내를 보여 줍니다.
+    if (!save && defaultTargetPlatform == TargetPlatform.iOS && error.code == 'invalid') {
+      throw const FormatException();
+    }
+    rethrow;
+  }
 }
 
 Future<void> _transfer(
@@ -117,19 +136,14 @@ Future<void> _transfer(
         'aromemo-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}.tmp';
     final dir = await getTemporaryDirectory();
     final file = temp = File('${dir.path}/$name');
-    Future<bool> pick() async =>
-        await _channel.invokeMethod<bool>(save ? 'saveDiaryFile' : 'openDiaryFile', {
-          'name': name,
-        }) ==
-        true;
     ArchiveSummary info;
     if (save) {
       await store.flush();
       final snapshot = DiaryBackupData.fileSnapshot(store, prefs, store.verifiedFileBackupLogs());
       info = await DiaryArchive.write(file, snapshot, password);
-      if (!await pick()) return;
+      if (!await pickDiaryFile(name, save: save)) return;
     } else {
-      if (!await pick()) return;
+      if (!await pickDiaryFile(name, save: save)) return;
       data = await DiaryArchive.read(file, password);
       info = (
         logs: data.logs.length,

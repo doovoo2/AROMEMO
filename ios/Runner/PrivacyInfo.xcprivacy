@@ -6,7 +6,7 @@
   Mac에서 Product > Archive 뒤 "Generate Privacy Report"로 합친 결과를 보고,
   App Store Connect의 개인정보 라벨과 docs/PLAY_CONSOLE_PREP_2026-12-15.md 데이터 보안 답변과 맞춥니다.
   - 일기·사진은 기기에만 저장하므로 넣지 않습니다.
-  - 위치는 약 1km로 반올림한 좌표를 기기에서 OpenWeather로만 보내고 운영자 서버로는 보내지 않습니다.
+  - 위치는 약 1km로 반올림한 좌표를 기기에서 OpenWeather와 OS 주소 변환에만 사용하고 운영자 서버로는 보내지 않습니다.
 -->
 <plist version="1.0">
 <dict>
@@ -82,6 +82,8 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+				<!-- 파일 앱에서 선택한 백업의 크기와 파일 종류 확인(fstat) -->
+				<string>3B52.1</string>
 			</array>
 		</dict>
 	</array>

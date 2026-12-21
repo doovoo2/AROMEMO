@@ -2,5 +2,5 @@
 "NSCameraUsageDescription" = "香りの記録に写真を撮って添付するため、カメラへのアクセスが必要です。";
 "NSPhotoLibraryUsageDescription" = "香りの記録に写真を添付するため、写真ライブラリへのアクセスが必要です。";
 "NSPhotoLibraryAddUsageDescription" = "香りカードを写真ライブラリに保存するため、写真の追加を許可してください。";
-"NSLocationWhenInUseUsageDescription" = "記録に現地の天気を添えるため、おおよその位置情報を使います。位置情報は天気の確認にのみ使い、運営者のサーバーには送信しません。";
+"NSLocationWhenInUseUsageDescription" = "記録時に現地の天気と地域名を表示するため、おおよその位置情報を使います。位置情報は運営者のサーバーには送信しません。";
 "NSUserTrackingUsageDescription" = "興味に合った広告を表示するために使います。許可しなくても、アプリは同じようにお使いいただけます。";

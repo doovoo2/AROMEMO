@@ -11,6 +11,8 @@ import UIKit
     "aromemo_diary.sqlite-journal",
   ]
 
+  private let weatherLocation = WeatherLocation()
+  private let documents = DiaryDocuments()
   private var nativeChannel: FlutterMethodChannel?
 
   override func application(
@@ -29,9 +31,23 @@ import UIKit
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let args = call.arguments as? [String: Any] ?? [:]
       switch call.method {
+      case "getCoarseLocation":
+        self.weatherLocation.get(result)
+      case "reverseGeocode":
+        WeatherLocation.reverseGeocode(args, result: result)
+      case "sharePng":
+        CardShare.share(args, result: result)
+      case "saveDiaryFile", "openDiaryFile":
+        self.documents.pick(
+          name: args["name"] as? String, save: call.method == "saveDiaryFile", result: result)
       case "excludeDiaryFromBackup":
-        result(self?.excludeDiaryStorageFromBackup() ?? false)
+        result(self.excludeDiaryStorageFromBackup())
       default:
         result(FlutterMethodNotImplemented)
       }
