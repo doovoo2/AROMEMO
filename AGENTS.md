@@ -63,7 +63,10 @@ Astra 결과에서 볼 점: 분석·테스트 결과를 어느 범위로 돌렸�
 5. **검수**: Opus가 지시서와 비교해 diff를 읽기 전용으로 검토하고 문제 목록을 냅니다. 고친 뒤 합칩니다.
 6. **배포**: 사용자가 요청하면 7장 절차로 APK를 만들어 올립니다.
 
-커밋·APK 업로드는 사용자가 요청할 때만 합니다. 원격 저장소는 없습니다(push 없음).
+커밋·APK 업로드는 사용자가 요청할 때만 합니다.
+원격 저장소는 비공개 GitHub `doovoo2/AROMEMO`(`origin`, 12-22)이고 `main`만 올립니다. push는 사용자가 직접 하거나 요청할 때만 합니다
+(Claude Code 자동 모드는 push를 막음). Windows PC(`D:\Fragrance Diary`)와 Mac mini(`~/dev/AROMEMO`)가 이 저장소로 코드를 주고받습니다.
+비밀 파일(`GoogleService-Info.plist`, `google-services.json`, `key.properties`, `local.properties`)은 저장소에 넣지 않고 USB·Parsec으로 옮깁니다.
 
 ## 4. 반드시 지킬 규칙
 
