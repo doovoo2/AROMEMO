@@ -71,3 +71,71 @@ Flutter 3.50.1 · Dart 3.14.0 · Xcode 27.3 · iOS 27.3 · CocoaPods 1.17.0 설�
 3. `Package.resolved`는 워크스페이스 쪽 파일만 있어도 되지만 두 파일 내용이 같아 둘 다 커밋해도 문제없다.
 
 다음 순서(제안): ① 위 1번 광고 앱 ID 규칙 → ② 무료 Apple ID로 실제 iPhone 첫 실행 → ③ Swift 채널(위치·지역명, 카드 공유, 백업 저장·열기) → ④ 유료 개발자 계정 뒤 Apple 로그인·결제(StoreKit 샌드박스)·광고 동의(ATT·UMP).
+
+## 광고 앱 ID 규칙
+
+2026-12-22 · Mac mini · `feature/ios-first-build` · 기준 커밋 `8c38583`
+
+Opus 검수 1번을 반영했다. 앞서 비어 있던 실제 iPhone용 Debug·Profile에도 Google의 iOS 샘플 앱 ID를 지정했다. Release는 이 Mac에 실제 ID를 준비하기 전까지 빌드를 차단한다. iOS 배너는 계속 꺼져 있다.
+
+### 변경 파일
+
+| 파일 | 변경 이유 |
+| --- | --- |
+| `ios/Flutter/Debug.xcconfig` | 시뮬레이터 전용 SDK 조건을 없앴다. |
+| `ios/Flutter/Profile.xcconfig`, `ios/Runner.xcodeproj/project.pbxproj` | Flutter 3.50.1 템플릿과 기존 Runner 모두 Profile이 Release 설정을 공유했다. Profile을 전용 설정으로 분리하고, Runner의 첫 빌드 단계에 매번 실행되는 검사를 추가했다. |
+| `ios/Flutter/Release.xcconfig`, `ios/.gitignore`, `ios/Flutter/AdMob.local.xcconfig.example` | Release에서만 Git이 무시하는 로컬 파일을 선택적으로 읽는다. 예시에는 숫자 자리에 X와 Y를 넣어 그대로 복사하면 검사를 통과하지 못하게 했다. |
+| `ios/Flutter/validate_admob_app_id.sh` | Release에서 누락, 형식 오류, Google 샘플 발행자, 로컬 파일과 다른 빌드 설정을 거부한다. 오류에는 값이 노출되지 않는다. |
+| `test/ads_config_test.dart` | Info.plist와 구성 연결, Archive 검사 단계, Git 제외, 스크립트 동작을 확인한다. 저장소의 광고 ID 검사에 iOS를 포함했다. |
+| 이 보고서 | 구성별 값과 실제 빌드 결과, 출시 전 할 일을 기록했다. |
+
+기존 `ios/Runner/Info.plist`의 `GADApplicationIdentifier = $(AROMEMO_GAD_APP_ID)` 참조를 유지했다. Android, Dart 앱 코드, 패키지, Firebase 설정은 바꾸지 않았다.
+
+### 로컬 파일이 없을 때 Xcode 설정
+
+`xcodebuild -showBuildSettings -json`으로 Runner의 SDK와 `AROMEMO_GAD_APP_ID`를 확인했다. 여섯 조합 모두 예상과 일치했다.
+
+| 구성 | 시뮬레이터 (iphonesimulator) | 실제 iPhone용 (iphoneos) |
+| --- | --- | --- |
+| Debug | `ca-app-pub-3940256099942544~1458002511` | `ca-app-pub-3940256099942544~1458002511` |
+| Profile | `ca-app-pub-3940256099942544~1458002511` | `ca-app-pub-3940256099942544~1458002511` |
+| Release | 비어 있음 | 비어 있음 |
+
+### 빌드와 실행
+
+`flutter build ios --release --no-codesign` 네 번 모두 예상대로 동작했다. 한 번 성공했고 세 번 의도적으로 차단됐다.
+
+| 로컬 설정 | 결과 |
+| --- | --- |
+| 파일 없음 | 종료 코드 1, `Missing local app ID.` |
+| 숫자가 모두 0인 임시 값 | 종료 코드 0, 완성된 앱의 Info.plist 값과 대조해 일치했다. 형식 검사만을 위한 값이다. |
+| Google iOS 샘플 ID | 종료 코드 1, `Google sample publisher is not allowed.` |
+| 형식 오류 | 종료 코드 1, `Invalid format.` |
+
+임시 파일은 각 빌드 직후 삭제했다. 실제 AdMob ID는 만들지 않았다.
+
+- 서명을 끈 `xcodebuild archive`에서도 Runner 스킴의 기본 Release로 로컬 파일 없이 실행했다. 같은 `Missing local app ID.` 오류로 차단됐다(종료 코드 65).
+- `flutter build ios --profile --no-codesign`과 `flutter build ios --simulator --debug`가 모두 성공했다. 두 앱의 Info.plist에서 iOS 샘플 ID를 확인했다.
+- iOS 27.3의 iPhone 18 Pro 시뮬레이터에서 `simctl install`과 `simctl launch`로 Debug 앱을 실행했다. 한국어 로그인 화면과 게스트 버튼을 확인하고 앱을 종료했다. 캡처는 `/tmp/aromemo-gad.e2QRht/login.png`에 저장했다. 로그인과 게스트 진입은 시도하지 않았다.
+
+### 분석과 테스트
+
+| 검사 | 결과 |
+| --- | --- |
+| `flutter test --no-pub test/ads_config_test.dart --reporter expanded` | 새 테스트 작성 직후 3개 통과·4개 실패로 재현했다. 수정 후 7개 통과·0개 건너뜀·0개 실패. Bash 실행 검사는 Mac에서 수행했고 Windows에서는 등록하지 않는다. |
+| `flutter analyze lib tool` | 지적 0건 |
+| `flutter analyze --no-pub` | 전체 분석은 기존과 같은 오류 0건·경고 2건·안내 22건으로 종료 코드 1. 변경한 테스트의 지적은 0건이다. |
+| `flutter test --reporter expanded` | 843개 통과·17개 건너뜀·0개 실패. 기존 위젯 탭 위치 경고 46회. |
+| `plutil -lint`, `bash -n` | Runner의 Info.plist·project.pbxproj와 검사 스크립트 문법 통과 |
+
+### 남은 확인과 실제 ID 설정
+
+- 실제 iPhone 실행, 서명, TestFlight·App Store 제출, 실제 광고 ID의 유효성은 확인하지 않았다. 성공한 실기기용 Profile과 임시 값 Release 빌드에서 기존 Crashlytics dSYM 단계가 실행됐다. Firebase 수신 여부와 검수 2번의 충돌 보고는 확인하지 않았다.
+- 실제 iOS AdMob 앱 ID가 생기면 빌드하는 Mac에서 `ios/Flutter/AdMob.local.xcconfig.example`을 같은 폴더의 `AdMob.local.xcconfig`로 복사한다. `AROMEMO_GAD_APP_ID`에 물결표(`~`)가 들어간 앱 ID를 한 줄로 직접 적는다. 슬래시(`/`)가 들어간 배너 단위 ID는 사용할 수 없다. 로컬 파일은 커밋하지 않는다.
+- 제출 전에 실제 앱 ID와 빌드한 앱의 Info.plist 값을 로컬에서 대조하고 서명한 iPhone에서 시작 화면을 확인한다. 빌드 검사는 발급 여부나 앱 소유권까지 확인하지 않는다.
+
+이번 작업에 추가 결정이나 effort 상향은 필요하지 않다. 커밋과 push는 하지 않았다.
+
+### Opus 검수 (광고 앱 ID 규칙)
+
+판정: **통과, 커밋**. Debug·Profile은 모든 기기에서 Google 샘플 ID, Release(Archive 포함)는 Git 제외 로컬 파일의 실제 ID만 허용하고 비었거나 형식 오류·샘플 발행자·설정 불일치면 빌드 실패. 실제 ID는 커밋되지 않고, `ios` 폴더도 테스트 ID 외 값 검사 범위에 들어갔다. 참고: 셸 검사 테스트는 Windows에서 건너뛰므로 PC에서는 843개보다 1개 적게 통과로 나올 수 있다. 실제 iOS AdMob 앱을 만들면 `ios/Flutter/AdMob.local.xcconfig.example`을 복사해 값만 넣는다(커밋 금지).

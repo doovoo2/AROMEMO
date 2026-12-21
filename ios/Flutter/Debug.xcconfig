@@ -1,4 +1,4 @@
 #include "Generated.xcconfig"
 
-// Google sample app ID for simulator startup only.
-AROMEMO_GAD_APP_ID[sdk=iphonesimulator*] = ca-app-pub-3940256099942544~1458002511
+// Google sample app ID for simulators and devices.
+AROMEMO_GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
