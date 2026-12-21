@@ -43,6 +43,10 @@ class FragranceDiaryApp extends ConsumerWidget {
     return MaterialApp(
       title: 'AROMEMO: My Fragrance Diary',
       debugShowCheckedModeBanner: false,
+      // 복사·붙여넣기 메뉴, 라이선스 화면 제목 같은 Flutter 기본 문구도 앱에서 고른 언어로 보여 줍니다.
+      locale: Locale(L.current.name),
+      supportedLocales: [for (final lang in AppLang.values) Locale(lang.name)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(preset),
       darkTheme: AppTheme.dark(preset),
       themeMode: ThemeMode.system,

@@ -226,11 +226,13 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   Future<void> _editNickname() async {
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => _NicknameDialog(initial: _draft.nickname),
+      builder: (context) => _NicknameDialog(initial: trData(_draft.nickname)),
     );
     if (result == null || !mounted) return;
     final trimmed = result.trim();
-    _update(_draft.copyWith(nickname: trimmed.isEmpty ? tr('나', 'Me') : trimmed));
+    // 기본 별명은 '나'로 저장해 두고 화면 언어에 맞춰 보여 줍니다(영어 Me, 일본어 わたし).
+    final isDefault = trimmed.isEmpty || trimmed == trData('나');
+    _update(_draft.copyWith(nickname: isDefault ? '나' : trimmed));
   }
 
   void _save() {
@@ -772,7 +774,7 @@ class _LiveStudioStage extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    draft.nickname,
+                                    trData(draft.nickname),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelSmall?.copyWith(

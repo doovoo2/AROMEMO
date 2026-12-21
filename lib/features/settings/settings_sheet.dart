@@ -541,7 +541,7 @@ class _SettingsBody extends ConsumerWidget {
                   final b = copied.data;
                   final summary = tr(
                     '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
-                    '${b.logs.length} logs · ${b.collection.length} perfumes',
+                    '${enCount(b.logs.length, 'log')} · ${enCount(b.collection.length, 'perfume')}',
                     '記録${b.logs.length}件 · コレクション${b.collection.length}種',
                   );
                   showAppToast(
@@ -804,11 +804,11 @@ class _SettingsBody extends ConsumerWidget {
                                   '${parsed!.avatar != null ? ' · 아바타 포함' : ''}'
                                   '${parsed!.excludedPhotoCount > 0 ? ' · 사진 ${parsed!.excludedPhotoCount}장 제외' : ''}'
                                   '${parsed!.skippedItemCount > 0 ? ' · 항목 ${parsed!.skippedItemCount}건 제외' : ''}',
-                              'Will restore: ${parsed!.logs.length} logs · '
-                                  '${parsed!.collection.length} perfumes'
+                              'Will restore: ${enCount(parsed!.logs.length, 'log')} · '
+                                  '${enCount(parsed!.collection.length, 'perfume')}'
                                   '${parsed!.avatar != null ? ' · avatar included' : ''}'
-                                  '${parsed!.excludedPhotoCount > 0 ? ' · ${parsed!.excludedPhotoCount} photos excluded' : ''}'
-                                  '${parsed!.skippedItemCount > 0 ? ' · ${parsed!.skippedItemCount} malformed items skipped' : ''}',
+                                  '${parsed!.excludedPhotoCount > 0 ? ' · ${enCount(parsed!.excludedPhotoCount, 'photo')} excluded' : ''}'
+                                  '${parsed!.skippedItemCount > 0 ? ' · ${enCount(parsed!.skippedItemCount, 'malformed item')} skipped' : ''}',
                               '復元予定：記録${parsed!.logs.length}件 · '
                                   'コレクション${parsed!.collection.length}種'
                                   '${parsed!.avatar != null ? ' · アバターを含む' : ''}'
@@ -903,7 +903,7 @@ class _SettingsBody extends ConsumerWidget {
       preferenceErrors.isEmpty
           ? tr(
               '기록 ${confirmed.logs.length}건 · 컬렉션 ${confirmed.collection.length}종을 복원했어요',
-              'Restored ${confirmed.logs.length} logs · ${confirmed.collection.length} perfumes',
+              'Restored ${enCount(confirmed.logs.length, 'log')} · ${enCount(confirmed.collection.length, 'perfume')}',
               '記録${confirmed.logs.length}件 · コレクション${confirmed.collection.length}種を復元しました',
             )
           : tr(

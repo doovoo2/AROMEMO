@@ -2070,7 +2070,7 @@ class _SprayingChip extends StatelessWidget {
       selected: active,
       label: tr(
         '${entry.ordinal}번 ${entry.name}, ${entry.total}회',
-        'Perfume ${entry.ordinal} ${entry.name}, ${entry.total} sprays',
+        'Perfume ${entry.ordinal} ${entry.name}, ${enCount(entry.total, 'spray')}',
         '${entry.ordinal}番 ${entry.name}、${entry.total}回',
       ),
       excludeSemantics: true,

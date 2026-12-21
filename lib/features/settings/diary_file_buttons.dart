@@ -140,7 +140,7 @@ Future<void> _transfer(
     final size = '${(info.bytes / 1024).ceil()} KiB';
     message = tr(
       '기록 ${info.logs}건 · 사진 ${info.photos}장 · $size',
-      '${info.logs} logs · ${info.photos} photos · $size',
+      '${enCount(info.logs, 'log')} · ${enCount(info.photos, 'photo')} · $size',
       '記録${info.logs}件 · 写真${info.photos}枚 · $size',
     );
     if (!save) {

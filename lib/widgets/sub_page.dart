@@ -24,6 +24,9 @@ class SubPage extends ConsumerWidget {
   final Widget? bottom;
   final Color? tint;
 
+  /// 키보드가 열렸을 때 아래 고정 버튼이 가리는 높이(버튼 아래 여백 16 + 버튼 54 이하 + 여유 10).
+  static const double coveredByBottom = 80;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -65,7 +68,21 @@ class SubPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              Expanded(child: body),
+              // 키보드가 열리면 본문 영역을 키보드와 아래 고정 버튼 위까지로 줄입니다. 그래야 입력칸을 눌렀을 때
+              // 그 칸이 키보드·버튼에 가리지 않는 곳까지 스크롤됩니다(iOS 점검 12-22: SE·iPad에서 브랜드 칸이 가려짐).
+              // 키보드가 열리고 닫혀도 입력 중인 칸이 다시 만들어지지 않게 위젯 모양은 늘 같게 둡니다.
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: keyboard > 0 ? keyboard + (bottom != null ? coveredByBottom : 0) : 0,
+                  ),
+                  child: MediaQuery.removeViewInsets(
+                    context: context,
+                    removeBottom: true,
+                    child: body,
+                  ),
+                ),
+              ),
             ],
           ),
           if (bottom != null) ...[

@@ -50,6 +50,9 @@ String tr(String ko, String en, [String? ja]) {
   return L.isEn ? en : ko;
 }
 
+/// 영어 개수 표현: 1이면 단수, 아니면 복수("1 log", "3 logs"). 한국어·일본어 문구에는 쓰지 않습니다.
+String enCount(num n, String one, [String? many]) => '$n ${n == 1 ? one : (many ?? '${one}s')}';
+
 /// 기록·카탈로그에 한국어로 저장된 값(태그, 노트, 장소, 계열 등)을 화면에 보일 때 씁니다.
 /// 저장값은 그대로 두고 표시만 바꿉니다. 사전에 없으면 원문을 보여 줍니다.
 String trData(String ko) {

@@ -74,7 +74,9 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         return;
       }
       final image = await boundary.toImage(
-        pixelRatio: widget.log != null ? _LogPoster9x16.exportPixelRatio : 3.0,
+        pixelRatio: widget.log != null
+            ? _LogPoster9x16.exportPixelRatio
+            : _StatsPoster9x16.exportPixelRatio,
       );
       final ByteData? byteData;
       try {
@@ -216,12 +218,24 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                                   ),
                                 ),
                               )
-                            : RepaintBoundary(
-                                key: _cardKey,
-                                child: _StatsPoster9x16(
-                                  report: widget.report!,
-                                  avatar: avatar,
-                                  palette: palette,
+                            // 결산 카드도 정해진 크기로 그려 작은 폰에서 넘치지 않게 합니다.
+                            : FittedBox(
+                                child: SizedBox.fromSize(
+                                  size: _StatsPoster9x16.designSize,
+                                  child: MediaQuery(
+                                    data: MediaQuery.of(context).copyWith(
+                                      textScaler: TextScaler.noScaling,
+                                      devicePixelRatio: _StatsPoster9x16.exportPixelRatio,
+                                    ),
+                                    child: RepaintBoundary(
+                                      key: _cardKey,
+                                      child: _StatsPoster9x16(
+                                        report: widget.report!,
+                                        avatar: avatar,
+                                        palette: palette,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                       ),
@@ -468,7 +482,11 @@ class _LogPoster9x16 extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  tr('${log.total}회 분사', '${log.total} sprays', '${log.total}プッシュ'),
+                                  tr(
+                                    '${log.total}회 분사',
+                                    enCount(log.total, 'spray'),
+                                    '${log.total}プッシュ',
+                                  ),
                                   style: const TextStyle(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
@@ -586,6 +604,11 @@ class _PosterFrame extends StatelessWidget {
 class _StatsPoster9x16 extends StatelessWidget {
   const _StatsPoster9x16({required this.report, required this.avatar, required this.palette});
 
+  /// 그리는 크기와 내보낼 배율: 306×544 × (1080/306) = 1080×1920.
+  /// 화면 크기와 관계없이 같은 배치로 그려서 작은 폰(375×667)에서도 넘치지 않습니다.
+  static const designSize = Size(306, 544);
+  static const exportPixelRatio = 1080 / 306;
+
   final ScentStatsReport report;
   final Avatar avatar;
   final AppPalette palette;
@@ -649,7 +672,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                         label: tr('향기로운 날 · 기록', 'Active days · Logs'),
                         value: tr(
                           '${report.activeDays}일 · ${report.totalLogs}건',
-                          '${report.activeDays}d · ${report.totalLogs} logs',
+                          '${report.activeDays}d · ${enCount(report.totalLogs, 'log')}',
                           '${report.activeDays}日 · ${report.totalLogs}件',
                         ),
                         ink: palette.ink,

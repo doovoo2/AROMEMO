@@ -471,7 +471,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                           ? tr('아직 기록이 없어요', 'No logs yet')
                                           : tr(
                                               '${widget.sessions}번 기록 · 총 ${widget.total}회',
-                                              '${widget.sessions} logs · ${widget.total} sprays in total',
+                                              '${enCount(widget.sessions, 'log')} · ${enCount(widget.total, 'spray')} in total',
                                               '${widget.sessions}回記録 · 合計${widget.total}回',
                                             ),
                                       maxLines: 1,

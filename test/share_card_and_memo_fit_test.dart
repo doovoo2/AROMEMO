@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
+import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/diary_scene_view.dart';
@@ -135,6 +137,65 @@ void main() {
     expect(box.width / box.height, closeTo(raw.image!.width / raw.image!.height, 0.02));
     expect(find.byType(DiarySceneView), findsNothing);
   });
+
+  // iOS 시뮬레이터 점검(12-22): iPhone SE(375×667)에서 결산 카드 TOP 3 영역이 13~23px 넘쳤습니다.
+  for (final lang in AppLang.values) {
+    testWidgets('작은 폰(375×667)에서도 결산 카드가 넘치지 않는다 (${lang.name})', (tester) async {
+      L.current = lang;
+      addTearDown(() => L.current = AppLang.ko);
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime(2026, 12, 22, 21);
+      final perfumes = sampleCatalog.take(3).toList();
+      final logs = [
+        for (var i = 0; i < 6; i++)
+          SprayLog(
+            id: 'l$i',
+            perfumeId: perfumes[i % 3].id,
+            sprayedAt: now.subtract(Duration(days: i)),
+            occasion: Occasion.goingOut,
+            points: const {BodyPart.neckL: 2},
+          ),
+      ];
+      final report = computeScentStats(
+        logs: logs,
+        catalogById: {for (final p in sampleCatalog) p.id: p},
+        ownedIds: {for (final p in perfumes) p.id},
+        range: StatsRange.lastWeek,
+        now: now,
+      );
+      expect(report.topPerfumes, hasLength(3));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.light(AppPreset.values.first),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showStatsShareCardSheet(context, report: report),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final poster = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_StatsPoster9x16');
+      expect(tester.renderObject<RenderBox>(poster).size, const Size(306, 544));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('9:16 카드는 사진이 없으면 다이어리와 같은 장면을 넓게 담는다', (tester) async {
     await openShareCard(tester, _log());

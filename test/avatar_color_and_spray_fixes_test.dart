@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,4 +74,37 @@ void main() {
     }
     expect(find.text('향기'), findsWidgets);
   });
+
+  // iOS 시뮬레이터 점검(12-22): 영어·일본어 화면에서도 기본 별명이 한국어 '나'로 보였습니다.
+  for (final (lang, expected) in [(AppLang.en, 'Me'), (AppLang.ja, 'わたし')]) {
+    testWidgets('${lang.name} 화면에서 기본 별명을 그 언어로 보여 주고 저장은 그대로 둔다', (tester) async {
+      L.current = lang;
+      addTearDown(() => L.current = AppLang.ko);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MaterialApp(home: AvatarEditorScreen()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(expected), findsWidgets);
+      expect(find.text('나'), findsNothing);
+
+      // 기본 별명을 그대로 확인하면 언어와 관계없는 기본값('나')으로 남습니다.
+      await tester.tap(find.byIcon(Icons.edit_rounded));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, expected);
+      await tester.tap(find.byType(FilledButton).last);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text(expected), findsWidgets);
+      expect(find.text('나'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

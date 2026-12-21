@@ -12,7 +12,9 @@ import 'package:fragrance_diary/data/record_tags.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/shell/app_shell.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:material_ui/material_ui.dart' show MaterialLocalizations;
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _hangul = RegExp(r'[가-힣]');
@@ -24,6 +26,14 @@ class _StaticWeather extends WeatherController {
 
 void main() {
   tearDown(() => L.current = AppLang.ko);
+
+  // iOS 시뮬레이터 점검(12-22): 영어 화면에 '1 logs', '1 sprays'가 보였습니다.
+  test('영어 개수 표현은 1이면 단수로 쓴다', () {
+    expect(enCount(1, 'log'), '1 log');
+    expect(enCount(0, 'log'), '0 logs');
+    expect(enCount(3, 'spray'), '3 sprays');
+    expect(enCount(1, 'malformed item'), '1 malformed item');
+  });
 
   group('언어 선택(한국어/English)', () {
     test('tr·trData·trFamily는 고른 언어로 보여 주고, 저장값은 한국어 그대로 둔다', () {
@@ -133,6 +143,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Today'), findsWidgets);
       expect(find.text('오늘'), findsNothing);
+      // Flutter 기본 문구(라이선스 화면 제목 등)도 앱에서 고른 언어를 따릅니다(iOS 점검 12-22).
+      String licenses() =>
+          MaterialLocalizations.of(tester.element(find.byType(AppShell))).licensesPageTitle;
+      expect(licenses(), 'Licenses');
 
       container.read(appLangProvider.notifier).select(AppLang.ko);
       await tester.pump();
@@ -140,6 +154,12 @@ void main() {
       expect(find.text('오늘'), findsWidgets);
       expect(find.text('Today'), findsNothing);
       expect(prefs.getString(AppLangController.storageKey), 'ko');
+      expect(licenses(), '라이선스');
+
+      container.read(appLangProvider.notifier).select(AppLang.ja);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(licenses(), 'ライセンス');
     });
   });
 }
