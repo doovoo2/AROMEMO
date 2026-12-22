@@ -152,4 +152,59 @@ final class RunnerTests: XCTestCase {
     }
     XCTAssertEqual(answers, [false, nil])
   }
+
+  func testGoogleSignInConfigValidation() {
+    let clientID = "123456789012-sampleid.apps.googleusercontent.com"
+    let reversed = "com.googleusercontent.apps.123456789012-sampleid"
+    let urlTypes: [[String: Any]] = [
+      ["CFBundleURLSchemes": ["kakao738a0dbccf19985a2752fd9868964992"]],
+      ["CFBundleURLSchemes": [reversed.uppercased()]],
+    ]
+
+    XCTAssertEqual(GoogleSignInConfig.reversedClientIDScheme(for: clientID), reversed)
+    XCTAssertNil(GoogleSignInConfig.reversedClientIDScheme(for: "invalid"))
+    XCTAssertNil(GoogleSignInConfig.reversedClientIDScheme(for: "a..b.c"))
+
+    // Valid via GoogleService-Info.plist CLIENT_ID + matching CFBundleURLSchemes
+    XCTAssertTrue(GoogleSignInConfig.isConfigured(
+      infoDictionary: ["CFBundleURLTypes": urlTypes],
+      googleServiceProperties: ["CLIENT_ID": clientID]
+    ))
+
+    // Valid via Info.plist GIDClientID when GoogleService-Info.plist is absent
+    XCTAssertTrue(GoogleSignInConfig.isConfigured(
+      infoDictionary: ["GIDClientID": clientID, "CFBundleURLTypes": urlTypes],
+      googleServiceProperties: nil
+    ))
+
+    // Missing URL scheme must return false to prevent GIDSignIn NSInvalidArgumentException
+    XCTAssertFalse(GoogleSignInConfig.isConfigured(
+      infoDictionary: ["GIDClientID": clientID, "CFBundleURLTypes": []],
+      googleServiceProperties: ["CLIENT_ID": clientID]
+    ))
+
+    // Mismatched URL scheme must return false
+    XCTAssertFalse(GoogleSignInConfig.isConfigured(
+      infoDictionary: [
+        "GIDClientID": clientID,
+        "CFBundleURLTypes": [["CFBundleURLSchemes": ["com.googleusercontent.apps.other"]]],
+      ],
+      googleServiceProperties: ["CLIENT_ID": clientID]
+    ))
+
+    // Empty CLIENT_ID in GoogleService-Info.plist takes precedence over GIDClientID (matching plugin)
+    XCTAssertFalse(GoogleSignInConfig.isConfigured(
+      infoDictionary: ["GIDClientID": clientID, "CFBundleURLTypes": urlTypes],
+      googleServiceProperties: ["CLIENT_ID": ""]
+    ))
+
+    // Unresolved Xcode variable must return false
+    XCTAssertFalse(GoogleSignInConfig.isConfigured(
+      infoDictionary: [
+        "GIDClientID": "$(AROMEMO_CLIENT_ID)",
+        "CFBundleURLTypes": [["CFBundleURLSchemes": ["$(AROMEMO_REVERSED_ID)"]]],
+      ],
+      googleServiceProperties: nil
+    ))
+  }
 }

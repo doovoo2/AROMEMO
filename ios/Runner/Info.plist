@@ -34,6 +34,36 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.aromemo.kakao-login</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kakao738a0dbccf19985a2752fd9868964992</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.aromemo.line-login</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>line3rdp.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>kakaokompassauth</string>
+		<string>lineauth2</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Aromemo uses the camera so you can take a photo and attach it to your scent log.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

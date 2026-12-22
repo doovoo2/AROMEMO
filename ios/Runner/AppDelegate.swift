@@ -48,6 +48,8 @@ import UIKit
           name: args["name"] as? String, save: call.method == "saveDiaryFile", result: result)
       case "excludeDiaryFromBackup":
         result(self.excludeDiaryStorageFromBackup())
+      case "isGoogleSignInConfigured":
+        result(GoogleSignInConfig.isConfigured())
       default:
         result(FlutterMethodNotImplemented)
       }

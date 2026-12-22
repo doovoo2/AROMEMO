@@ -806,4 +806,403 @@ void main() {
       }
     }
   });
+
+  group('iOS 취소·오류 코드 변환 및 카카오톡→계정 전환', () {
+    test('LINE iOS 사용자 취소(3003)는 로그인·탈퇴 모두 조용히 canceled를 반환한다', () async {
+      line.loginError = PlatformException(code: '3003', message: 'User cancelled');
+      expect(await backend.signIn(SocialProvider.line), AuthOutcome.canceled);
+      expect(calls, ['line.login']);
+      expect(backend.current, isNull);
+
+      final user = SdkUser(calls, 'line:Uabcdef0123456789abcdef0123456789', providerIds: const []);
+      firebase.currentUser = user;
+      expect(await backend.deleteAccount(), AuthOutcome.canceled);
+      expect(calls, ['line.login', 'line.login']);
+      expect(firebase.currentUser, same(user));
+    });
+
+    test('LINE iOS 네트워크 오류(2001)와 설정·키체인 오류(3001·3002·3005·3012·3014)를 구분한다', () async {
+      line.loginError = PlatformException(code: '2001', message: 'URLSessionError');
+      expect(await backend.signIn(SocialProvider.line), AuthOutcome.network);
+
+      for (final code in ['3001', '3002', '3005', '3012', '3014']) {
+        line.loginError = PlatformException(code: code);
+        expect(await backend.signIn(SocialProvider.line), AuthOutcome.unavailable, reason: code);
+      }
+    });
+
+    test('Google iOS AppAuth/NSURLError 네트워크 오류, presenter 누락, userMismatch를 변환한다', () async {
+      for (final code in [
+        'org.openid.appauth.general: -5',
+        'NSURLErrorDomain: -1001',
+        'NSURLErrorDomain: -1003',
+        'NSURLErrorDomain: -1004',
+        'NSURLErrorDomain: -1005',
+        'NSURLErrorDomain: -1006',
+        'NSURLErrorDomain: -1009',
+        'NSURLErrorDomain: -1020',
+      ]) {
+        google.error = null;
+        google.rawError = PlatformException(code: code);
+        expect(await backend.signIn(SocialProvider.google), AuthOutcome.network, reason: code);
+      }
+
+      google.rawError = PlatformException(code: 'google_sign_in: 0');
+      expect(await backend.signIn(SocialProvider.google), AuthOutcome.unavailable);
+
+      google.rawError = null;
+      google.error = GoogleSignInExceptionCode.userMismatch;
+      expect(await backend.signIn(SocialProvider.google), AuthOutcome.accountMismatch);
+
+      google.error = null;
+      firebase.error = 'keychain-error';
+      expect(await backend.signIn(SocialProvider.google), AuthOutcome.unavailable);
+    });
+
+    test('iOS 카카오톡 실행 실패(OPEN_URL_ERROR)는 카카오계정으로 전환하고, 취소는 전환하지 않는다', () async {
+      kakao.talkInstalled = true;
+      kakao.talkError = PlatformException(code: 'OPEN_URL_ERROR', message: 'Failed to open');
+      firebase.nextCustomUid = 'kakao:44444';
+      expect(await backend.signIn(SocialProvider.kakao), AuthOutcome.success);
+      expect(calls, [
+        'kakao.isTalkInstalled',
+        'kakao.loginWithTalk',
+        'kakao.loginWithAccount',
+        'functions.exchangeSocialToken',
+        'signInWithCustomToken',
+      ]);
+
+      calls.clear();
+      kakao.talkError = kakao_sdk.KakaoAuthException(
+        kakao_sdk.AuthErrorCause.accessDenied,
+        'User denied access',
+      );
+      expect(await backend.signIn(SocialProvider.kakao), AuthOutcome.canceled);
+      expect(calls, ['kakao.isTalkInstalled', 'kakao.loginWithTalk']);
+    });
+  });
+
+  group('iOS 1차 로그인(Google·카카오·LINE), 설정 가드, 화면·로그아웃·탈퇴', () {
+    late FirebaseAuthBackend iosBackend;
+
+    setUp(() {
+      iosBackend = FirebaseAuthBackend(
+        firebase,
+        functions: functions,
+        google: google,
+        kakao: kakao,
+        isKakaoTalkInstalled: kakao.isTalkInstalled,
+        line: line,
+        platform: TargetPlatform.iOS,
+      );
+    });
+
+    test('iOS 1차 지원 수단은 Google·카카오·LINE이고 네이버·Apple은 false다', () {
+      expect(SocialProvider.values.where(iosBackend.supports), [
+        SocialProvider.google,
+        SocialProvider.kakao,
+        SocialProvider.line,
+      ]);
+      expect(iosBackend.supports(SocialProvider.naver), isFalse);
+      expect(iosBackend.supports(SocialProvider.apple), isFalse);
+      expect(SocialProvider.forLanguage(AppLang.ko).where(iosBackend.supports), [
+        SocialProvider.google,
+        SocialProvider.kakao,
+      ]);
+      expect(SocialProvider.forLanguage(AppLang.ja).where(iosBackend.supports), [
+        SocialProvider.google,
+        SocialProvider.line,
+      ]);
+      expect(SocialProvider.forLanguage(AppLang.en).where(iosBackend.supports), [
+        SocialProvider.google,
+      ]);
+    });
+
+    test('iOS Google 번들 설정이 없으면 initialize·authenticate를 호출하지 않고 null을 반환한다', () async {
+      var initialized = false;
+      final disabled = await FirebaseAuthBackend.connectGoogleForTesting(
+        platform: TargetPlatform.iOS,
+        isIosGoogleConfigured: () async => false,
+        initialize: () async => initialized = true,
+        supportsAuthenticate: () => true,
+      );
+      expect(disabled, isNull);
+      expect(initialized, isFalse);
+
+      final debugWithoutGoogle = FirebaseAuthBackend(
+        firebase,
+        functions: functions,
+        kakao: kakao,
+        isKakaoTalkInstalled: kakao.isTalkInstalled,
+        line: line,
+        platform: TargetPlatform.iOS,
+      );
+      expect(debugWithoutGoogle.supports(SocialProvider.google), isFalse);
+      expect(debugWithoutGoogle.supports(SocialProvider.kakao), isTrue);
+      expect(debugWithoutGoogle.supports(SocialProvider.line), isTrue);
+      expect(await debugWithoutGoogle.signIn(SocialProvider.google), AuthOutcome.unavailable);
+      expect(calls, isEmpty);
+
+      final enabled = await FirebaseAuthBackend.connectGoogleForTesting(
+        platform: TargetPlatform.iOS,
+        isIosGoogleConfigured: () async => true,
+        initialize: () async => initialized = true,
+        supportsAuthenticate: () => true,
+      );
+      expect(enabled, isNotNull);
+      expect(initialized, isTrue);
+    });
+
+    test('iOS Google 로그인은 추가 권한 요청 없이 accessToken을 함께 전달하고 실패 시 idToken만으로 이어간다', () async {
+      expect(await iosBackend.signIn(SocialProvider.google), AuthOutcome.success);
+      final cred = firebase.submitted as OAuthCredential;
+      expect(cred.idToken, google.token);
+      expect(cred.accessToken, google.accessToken);
+      expect(calls, ['authenticate', 'google.authorizationForScopes()', 'signIn']);
+
+      // authorizationForScopes 실패 시에도 idToken만으로 로그인을 이어간다.
+      calls.clear();
+      google.authzError = StateError('unavailable');
+      expect(await iosBackend.signIn(SocialProvider.google), AuthOutcome.success);
+      final fallbackCred = firebase.submitted as OAuthCredential;
+      expect(fallbackCred.idToken, google.token);
+      expect(fallbackCred.accessToken, isNull);
+
+      // Android 백엔드는 기존과 동일하게 authorizationForScopes를 호출하지 않는다.
+      calls.clear();
+      google.authzError = null;
+      expect(await backend.signIn(SocialProvider.google), AuthOutcome.success);
+      expect(calls, ['authenticate', 'signIn']);
+      expect((firebase.submitted as OAuthCredential).accessToken, isNull);
+    });
+
+    test('iOS에서도 로그아웃·탈퇴가 Google·카카오·LINE 모두 같은 흐름으로 동작한다', () async {
+      // Google 로그인 → 로그아웃 → 탈퇴
+      expect(await iosBackend.signIn(SocialProvider.google), AuthOutcome.success);
+      await iosBackend.signOut();
+      expect(calls.sublist(3), ['firebase.signOut', 'google.signOut']);
+
+      calls.clear();
+      firebase.currentUser = SdkUser(calls, 'ios-google-uid');
+      expect(await iosBackend.deleteAccount(), AuthOutcome.success);
+      expect(calls, [
+        'authenticate',
+        'google.authorizationForScopes()',
+        'reauthenticate',
+        'getIdToken(true)',
+        'functions.deleteMyAccount',
+        'disconnect',
+        'firebase.signOut',
+        'google.signOut',
+      ]);
+
+      // 카카오 로그인 → 로그아웃 → 탈퇴
+      calls.clear();
+      kakao.talkInstalled = false;
+      firebase.nextCustomUid = 'kakao:77777';
+      expect(await iosBackend.signIn(SocialProvider.kakao), AuthOutcome.success);
+      await iosBackend.signOut();
+      expect(calls.last, 'kakao.logout');
+
+      calls.clear();
+      firebase.currentUser = SdkUser(calls, 'kakao:77777', providerIds: const []);
+      expect(await iosBackend.deleteAccount(), AuthOutcome.success);
+      expect(calls, [
+        'kakao.isTalkInstalled',
+        'kakao.loginWithAccount',
+        'functions.deleteMyAccount',
+        'kakao.logout',
+        'firebase.signOut',
+      ]);
+
+      // LINE 로그인(openid만) → 로그아웃 → 탈퇴
+      calls.clear();
+      firebase.nextCustomUid = 'line:U11111111111111111111111111111111';
+      expect(await iosBackend.signIn(SocialProvider.line), AuthOutcome.success);
+      expect(line.lastScopes, ['openid']);
+      await iosBackend.signOut();
+      expect(calls.last, 'line.logout');
+
+      calls.clear();
+      firebase.currentUser = SdkUser(
+        calls,
+        'line:U11111111111111111111111111111111',
+        providerIds: const [],
+      );
+      expect(await iosBackend.deleteAccount(), AuthOutcome.success);
+      expect(line.lastScopes, ['openid']);
+      expect(calls, ['line.login', 'functions.deleteMyAccount', 'line.logout', 'firebase.signOut']);
+    });
+
+    testWidgets(
+      'iOS 언어별 버튼은 ko Google·카카오 / ja Google·LINE / en Google만 표시되고 14세 확인이 SDK 로그인 전에 한 번 뜬다',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
+        final prefs = await SharedPreferences.getInstance();
+        final container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            ...authTestOverrides(iosBackend),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
+          ),
+        );
+
+        for (final entry in const {
+          AppLang.ko: ['google', 'kakao', 'guest'],
+          AppLang.ja: ['google', 'line', 'guest'],
+          AppLang.en: ['google', 'guest'],
+        }.entries) {
+          container.read(appLangProvider.notifier).select(entry.key);
+          await tester.pumpAndSettle();
+          final buttons = find.byWidgetPredicate((widget) {
+            final key = widget.key;
+            return key is ValueKey<String> && key.value.startsWith('login_btn_');
+          });
+          expect(
+            tester.widgetList(buttons).map((w) => w.key),
+            entry.value.map((code) => Key('login_btn_$code')),
+            reason: entry.key.name,
+          );
+        }
+
+        // 14세 확인 창이 SDK 로그인 전에 뜨고, 거절하면 SDK를 부르지 않는다.
+        container.read(appLangProvider.notifier).select(AppLang.ko);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('login_btn_kakao')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('age14_dialog')), findsOneWidget);
+        expect(calls, isEmpty);
+        await tester.tap(find.byKey(const Key('age14_btn_no')));
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+
+        // 네를 누르면 확인이 저장되고 SDK가 호출된다.
+        kakao.talkInstalled = false;
+        kakao.accountError = PlatformException(code: 'CANCELED');
+        await tester.tap(find.byKey(const Key('login_btn_kakao')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('age14_btn_yes')));
+        await tester.pumpAndSettle();
+        expect(calls, ['kakao.isTalkInstalled', 'kakao.loginWithAccount']);
+
+        // 다음 탭부터는 14세 확인 창 없이 바로 SDK 호출.
+        calls.clear();
+        await tester.tap(find.byKey(const Key('login_btn_kakao')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('age14_dialog')), findsNothing);
+        expect(calls, ['kakao.isTalkInstalled', 'kakao.loginWithAccount']);
+      },
+    );
+
+    const iosSizes = {
+      'iphone_se_1st': Size(320, 568),
+      'iphone_se': Size(375, 667),
+      'ipad_landscape': Size(1024, 768),
+    };
+    final hangul = RegExp(r'[가-힣]');
+
+    for (final sizeEntry in iosSizes.entries) {
+      for (final lang in AppLang.values) {
+        testWidgets('${sizeEntry.key} ${lang.name}: iOS 로그인·설정 화면에 넘침과 한국어 혼입이 없다', (tester) async {
+          SharedPreferences.setMockInitialValues({AppLangController.storageKey: lang.name});
+          final prefs = await SharedPreferences.getInstance();
+          L.current = lang;
+          await tester.binding.setSurfaceSize(sizeEntry.value);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+
+          final loginContainer = ProviderContainer(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              ...authTestOverrides(iosBackend),
+            ],
+          );
+          addTearDown(loginContainer.dispose);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: loginContainer,
+              child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          if (lang != AppLang.ko) {
+            for (final text in tester.widgetList<Text>(find.bySubtype<Text>())) {
+              final value = text.data;
+              if (value == null || value == '한국어') continue;
+              expect(
+                hangul.hasMatch(value),
+                isFalse,
+                reason: '${sizeEntry.key} ${lang.name} LoginScreen: $value',
+              );
+            }
+          }
+
+          firebase.currentUser = switch (lang) {
+            AppLang.ko => SdkUser(calls, 'kakao:12345', providerIds: const []),
+            AppLang.ja => SdkUser(
+              calls,
+              'line:Uabcdef0123456789abcdef0123456789',
+              providerIds: const [],
+            ),
+            AppLang.en => SdkUser(calls, 'google-uid'),
+          };
+          final settingsContainer = ProviderContainer(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              ...authTestOverrides(iosBackend),
+            ],
+          );
+          addTearDown(settingsContainer.dispose);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: settingsContainer,
+              child: MaterialApp(
+                theme: AppTheme.light(AppPreset.values.first),
+                builder: (context, child) =>
+                    Material(type: MaterialType.transparency, child: child!),
+                home: Builder(
+                  builder: (context) => Center(
+                    child: TextButton(
+                      onPressed: () => showSettingsSheet(context),
+                      child: const Text('open'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('open'));
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(tester.takeException(), isNull);
+
+          if (lang != AppLang.ko) {
+            for (final text in tester.widgetList<Text>(find.bySubtype<Text>())) {
+              final value = text.data;
+              if (value == null || value == '한국어' || value == '언어 · Language · 言語') continue;
+              expect(
+                hangul.hasMatch(value),
+                isFalse,
+                reason: '${sizeEntry.key} ${lang.name} SettingsSheet: $value',
+              );
+            }
+          }
+
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        });
+      }
+    }
+  });
 }

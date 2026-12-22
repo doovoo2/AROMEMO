@@ -11,6 +11,7 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao_sdk
 
 import '../firebase_startup.dart';
 import 'auth_backend.dart';
+import 'kakao_talk_return.dart';
 import 'naver_client.dart';
 import 'provider_keys.dart';
 
@@ -25,7 +26,9 @@ class FirebaseAuthBackend implements AuthBackend {
     Future<bool> Function()? isKakaoTalkInstalled,
     this._line,
     this._naver,
-  }) : _isKakaoTalkInstalled = isKakaoTalkInstalled ?? kakao_sdk.isKakaoTalkInstalled;
+    TargetPlatform? platform,
+  }) : _isKakaoTalkInstalled = isKakaoTalkInstalled ?? kakao_sdk.isKakaoTalkInstalled,
+       _platform = platform ?? defaultTargetPlatform;
 
   const FirebaseAuthBackend.unavailable()
     : _auth = null,
@@ -34,9 +37,23 @@ class FirebaseAuthBackend implements AuthBackend {
       _kakao = null,
       _isKakaoTalkInstalled = null,
       _line = null,
-      _naver = null;
+      _naver = null,
+      _platform = null;
 
   static const _functionsRegion = 'asia-northeast3';
+  static const _nativeChannel = MethodChannel('com.fragrancediary/native');
+  static const _iosNetworkErrorCodes = {
+    // AppAuth-iOS OIDErrorCodeNetworkError (OIDError.m:21, OIDError.h:111)
+    'org.openid.appauth.general: -5',
+    // Foundation NSURLErrorDomain 연결·시간초과·오프라인 오류 (GoogleSignInPlugin.swift:58-63)
+    'NSURLErrorDomain: -1001',
+    'NSURLErrorDomain: -1003',
+    'NSURLErrorDomain: -1004',
+    'NSURLErrorDomain: -1005',
+    'NSURLErrorDomain: -1006',
+    'NSURLErrorDomain: -1009',
+    'NSURLErrorDomain: -1020',
+  };
 
   final FirebaseAuth? _auth;
   final FirebaseFunctions? _functions;
@@ -45,27 +62,69 @@ class FirebaseAuthBackend implements AuthBackend {
   final Future<bool> Function()? _isKakaoTalkInstalled;
   final LineSDK? _line;
   final NaverClient? _naver;
+  final TargetPlatform? _platform;
 
-  // Android의 웹 OAuth 클라이언트 ID는 Google Services 플러그인이 제공합니다.
+  // Android는 Google Services 플러그인이 웹 클라이언트 ID를, iOS는 GoogleService-Info.plist의
+  // CLIENT_ID와 빌드 때 주입된 Info.plist(GIDClientID·REVERSED_CLIENT_ID)를 사용합니다.
   static Future<void>? _googleInit;
   static Future<void>? _kakaoInit;
   static Future<void>? _lineInit;
 
-  static Future<GoogleSignIn?> _connectGoogle() async {
+  static Future<bool> _isIosGoogleSignInConfigured() async {
     try {
-      await (_googleInit ??= GoogleSignIn.instance.initialize());
-      final google = GoogleSignIn.instance;
-      if (google.supportsAuthenticate()) return google;
+      return await _nativeChannel.invokeMethod<bool>('isGoogleSignInConfigured') == true;
     } catch (_) {
-      _googleInit = null;
+      return false;
+    }
+  }
+
+  @visibleForTesting
+  static Future<GoogleSignIn?> connectGoogleForTesting({
+    required TargetPlatform platform,
+    Future<bool> Function()? isIosGoogleConfigured,
+    Future<void> Function()? initialize,
+    bool Function()? supportsAuthenticate,
+  }) => _connectGoogle(
+    platform: platform,
+    isIosGoogleConfigured: isIosGoogleConfigured,
+    initialize: initialize,
+    supportsAuthenticate: supportsAuthenticate,
+  );
+
+  static Future<GoogleSignIn?> _connectGoogle({
+    required TargetPlatform platform,
+    Future<bool> Function()? isIosGoogleConfigured,
+    Future<void> Function()? initialize,
+    bool Function()? supportsAuthenticate,
+  }) async {
+    if (platform == TargetPlatform.iOS) {
+      // GIDSignIn은 클라이언트 ID나 REVERSED_CLIENT_ID URL 스킴이 없으면 authenticate 시
+      // NSInvalidArgumentException으로 앱을 종료시키므로 초기화 전에 번들 구성을 확인합니다.
+      final configured = await (isIosGoogleConfigured ?? _isIosGoogleSignInConfigured)();
+      if (!configured) return null;
+    }
+    try {
+      if (initialize != null) {
+        await initialize();
+      } else {
+        await (_googleInit ??= GoogleSignIn.instance.initialize());
+      }
+      final google = GoogleSignIn.instance;
+      final supported = supportsAuthenticate?.call() ?? google.supportsAuthenticate();
+      if (supported) return google;
+    } catch (_) {
+      if (initialize == null) _googleInit = null;
     }
     return null;
   }
 
-  static Future<kakao_sdk.UserApi?> _connectKakao() async {
+  static Future<kakao_sdk.UserApi?> _connectKakao({required TargetPlatform platform}) async {
     try {
       await (_kakaoInit ??= kakao_sdk.KakaoSdk.init(nativeAppKey: ProviderKeys.kakaoNativeAppKey));
-      return kakao_sdk.UserApi.instance;
+      // iOS SDK는 카카오톡에서 그냥 돌아온 것을 알려 주지 않으므로 취소로 끝내는 클라이언트를 씁니다.
+      return platform == TargetPlatform.iOS
+          ? kakao_sdk.UserApi(authCodeClient: KakaoTalkReturnAuthCodeClient())
+          : kakao_sdk.UserApi.instance;
     } catch (_) {
       _kakaoInit = null;
     }
@@ -93,19 +152,22 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   static Future<FirebaseAuthBackend> connect() async {
-    // iOS는 각 소셜 URL 스킴과 Apple 로그인을 4단계에서 설정한 뒤 활성화합니다.
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
       return const FirebaseAuthBackend.unavailable();
     }
+    final platform = defaultTargetPlatform;
     try {
       await firebaseApp;
       final auth = FirebaseAuth.instance;
       final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
       final (google, kakao, line, naver) = await (
-        _connectGoogle(),
-        _connectKakao(),
+        _connectGoogle(platform: platform),
+        _connectKakao(platform: platform),
         _connectLine(),
-        _connectNaver(),
+        // iOS 네이버 로그인은 2차 작업 대상이므로 iOS에서는 SDK를 호출하지 않습니다.
+        platform == TargetPlatform.android ? _connectNaver() : Future<NaverClient?>.value(null),
       ).wait;
       return FirebaseAuthBackend(
         auth,
@@ -114,6 +176,7 @@ class FirebaseAuthBackend implements AuthBackend {
         kakao: kakao,
         line: line,
         naver: naver,
+        platform: platform,
       );
     } catch (_) {
       // 설정이나 플러그인이 없는 환경에서도 기기의 일기는 사용할 수 있습니다.
@@ -163,7 +226,20 @@ class FirebaseAuthBackend implements AuthBackend {
     final account = await google.authenticate();
     final token = account.authentication.idToken;
     if (token == null || token.isEmpty) throw AuthOutcome.unavailable;
-    return GoogleAuthProvider.credential(idToken: token);
+    String? accessToken;
+    if (_platform == TargetPlatform.iOS) {
+      // firebase_auth iOS 플러그인(7.2.0)은 accessToken이 null이면 빈 문자열("")로 넘기므로,
+      // iOS에서 이미 발급된 accessToken을 추가 UI·권한 요청 없이 함께 전달합니다.
+      try {
+        final authorization = await account.authorizationClient.authorizationForScopes(const []);
+        if (authorization != null && authorization.accessToken.isNotEmpty) {
+          accessToken = authorization.accessToken;
+        }
+      } catch (_) {
+        // accessToken 조회 실패 시 idToken만으로 로그인을 이어갑니다.
+      }
+    }
+    return GoogleAuthProvider.credential(idToken: token, accessToken: accessToken);
   }
 
   static bool _isKakaoCanceled(Object error) => switch (error) {
@@ -413,6 +489,7 @@ class FirebaseAuthBackend implements AuthBackend {
     AuthOutcome outcome => outcome,
     GoogleSignInException(:final code) => switch (code) {
       GoogleSignInExceptionCode.canceled => AuthOutcome.canceled,
+      GoogleSignInExceptionCode.userMismatch => AuthOutcome.accountMismatch,
       GoogleSignInExceptionCode.clientConfigurationError ||
       GoogleSignInExceptionCode.providerConfigurationError => AuthOutcome.unavailable,
       _ => AuthOutcome.unknown,
@@ -429,7 +506,8 @@ class FirebaseAuthBackend implements AuthBackend {
       'operation-not-allowed' ||
       'app-not-authorized' ||
       'invalid-api-key' ||
-      'configuration-not-found' => AuthOutcome.unavailable,
+      'configuration-not-found' ||
+      'keychain-error' => AuthOutcome.unavailable,
       _ => AuthOutcome.unknown,
     },
     kakao_sdk.KakaoClientException(:final reason) => switch (reason) {
@@ -445,8 +523,18 @@ class FirebaseAuthBackend implements AuthBackend {
       _ => AuthOutcome.unknown,
     },
     PlatformException(:final code) => switch (code) {
-      'CANCELED' || 'CANCEL' => AuthOutcome.canceled,
-      'NETWORK_ERROR' => AuthOutcome.network,
+      // Android: CANCELED(카카오), CANCEL(LINE) / iOS: CANCELED(카카오), 3003(LINE userCancelled)
+      'CANCELED' || 'CANCEL' || '3003' => AuthOutcome.canceled,
+      // Android: NETWORK_ERROR(LINE) / iOS: 2001(LINE URLSessionError)
+      'NETWORK_ERROR' || '2001' => AuthOutcome.network,
+      // iOS: LINE 설정·화면·키체인 오류(3001·3002·3005·3012·3014), Google presenter 누락(google_sign_in: 0)
+      '3001' ||
+      '3002' ||
+      '3005' ||
+      '3012' ||
+      '3014' ||
+      'google_sign_in: 0' => AuthOutcome.unavailable,
+      _ when _iosNetworkErrorCodes.contains(code) => AuthOutcome.network,
       _ => AuthOutcome.unknown,
     },
     TimeoutException() => AuthOutcome.network,

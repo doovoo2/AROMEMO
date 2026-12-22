@@ -11,27 +11,54 @@ import 'package:fragrance_diary/core/auth/naver_client.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 
-class _GoogleAccount extends Fake implements GoogleSignInAccount {
-  _GoogleAccount(this.token);
+class _GoogleAuthClient extends Fake implements GoogleSignInAuthorizationClient {
+  _GoogleAuthClient(this.calls, this.accessToken, this.authzError);
 
+  final List<String> calls;
+  final String? accessToken;
+  final Object? authzError;
+
+  @override
+  Future<GoogleSignInClientAuthorization?> authorizationForScopes(List<String> scopes) async {
+    calls.add('google.authorizationForScopes(${scopes.join(',')})');
+    if (authzError != null) throw authzError!;
+    if (accessToken == null) return null;
+    return GoogleSignInClientAuthorization(accessToken: accessToken!);
+  }
+}
+
+class _GoogleAccount extends Fake implements GoogleSignInAccount {
+  _GoogleAccount(this.calls, this.token, {this.accessToken, this.authzError});
+
+  final List<String> calls;
   final String? token;
+  final String? accessToken;
+  final Object? authzError;
 
   @override
   GoogleSignInAuthentication get authentication => GoogleSignInAuthentication(idToken: token);
+
+  @override
+  GoogleSignInAuthorizationClient get authorizationClient =>
+      _GoogleAuthClient(calls, accessToken, authzError);
 }
 
 class GoogleSdk extends Fake implements GoogleSignIn {
   GoogleSdk(this.calls);
   final List<String> calls;
   String? token = 'test-token';
+  String? accessToken = 'test-access-token';
   GoogleSignInExceptionCode? error;
+  Object? rawError;
+  Object? authzError;
   void Function()? onDisconnect;
 
   @override
   Future<GoogleSignInAccount> authenticate({List<String> scopeHint = const []}) async {
     calls.add('authenticate');
+    if (rawError != null) throw rawError!;
     if (error != null) throw GoogleSignInException(code: error!);
-    return _GoogleAccount(token);
+    return _GoogleAccount(calls, token, accessToken: accessToken, authzError: authzError);
   }
 
   @override
