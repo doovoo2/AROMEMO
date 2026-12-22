@@ -25,7 +25,7 @@
 		<string>ja</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>fragrance_diary</string>
+	<string>Aromemo</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -56,6 +56,16 @@
 				<string>line3rdp.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.aromemo.naver-login</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>aromemonaver</string>
+			</array>
+		</dict>
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
@@ -64,6 +74,12 @@
 		<string>kakaokompassauth</string>
 		<string>lineauth2</string>
 	</array>
+	<key>NidAppName</key>
+	<string>Aromemo</string>
+	<key>NidClientID</key>
+	<string>Y7SdyT0Bv06LOIp3qCAq</string>
+	<key>NidUrlScheme</key>
+	<string>aromemonaver</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Aromemo uses the camera so you can take a photo and attach it to your scent log.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

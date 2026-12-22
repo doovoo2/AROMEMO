@@ -19,6 +19,7 @@
 		8AF902012612220000000021 /* DiaryDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000022 /* DiaryDocuments.swift */; };
 		8AF902012612220000000031 /* DiaryTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000032 /* DiaryTransfer.swift */; };
 		8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000042 /* GoogleSignInConfig.swift */; };
+		8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000052 /* NaverLoginConfig.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -67,6 +68,7 @@
 		8AF902012612220000000022 /* DiaryDocuments.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryDocuments.swift; sourceTree = "<group>"; };
 		8AF902012612220000000032 /* DiaryTransfer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryTransfer.swift; sourceTree = "<group>"; };
 		8AF902012612220000000042 /* GoogleSignInConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GoogleSignInConfig.swift; sourceTree = "<group>"; };
+		8AF902012612220000000052 /* NaverLoginConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NaverLoginConfig.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		FC000003CCCC0000CCCC0001 /* Profile.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 				8AF902012612220000000022 /* DiaryDocuments.swift */,
 				8AF902012612220000000032 /* DiaryTransfer.swift */,
 				8AF902012612220000000042 /* GoogleSignInConfig.swift */,
+				8AF902012612220000000052 /* NaverLoginConfig.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -186,6 +189,7 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				FC000004DDDD0000DDDD0001 /* Configure Google Sign-In */,
+				FC000005EEEE0000EEEE0001 /* Configure Naver Login */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				FC000001AAAA0000AAAA0003 /* Crashlytics dSYMs */,
@@ -299,6 +303,21 @@
 			shellScript = "/bin/bash \"$SRCROOT/Flutter/configure_google_signin.sh\"";
 			showEnvVarsInLog = 0;
 		};
+		FC000005EEEE0000EEEE0001 /* Configure Naver Login */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}",
+			);
+			name = "Configure Naver Login";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/bash \"$SRCROOT/Flutter/configure_naver_login.sh\"";
+			showEnvVarsInLog = 0;
+		};
 		FC000001AAAA0000AAAA0003 /* Crashlytics dSYMs */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -369,6 +388,7 @@
 				8AF902012612220000000021 /* DiaryDocuments.swift in Sources */,
 				8AF902012612220000000031 /* DiaryTransfer.swift in Sources */,
 				8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */,
+				8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

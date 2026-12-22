@@ -20,6 +20,7 @@ Flutter/Flutter.framework
 Flutter/Flutter.podspec
 Flutter/Generated.xcconfig
 Flutter/AdMob.local.xcconfig
+Flutter/Naver.local.properties
 Flutter/ephemeral/
 Flutter/app.flx
 Flutter/app.zip

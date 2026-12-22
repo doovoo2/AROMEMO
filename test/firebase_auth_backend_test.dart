@@ -882,7 +882,7 @@ void main() {
     });
   });
 
-  group('iOS 1차 로그인(Google·카카오·LINE), 설정 가드, 화면·로그아웃·탈퇴', () {
+  group('iOS 로그인(Google·네이버·카카오·LINE), 설정 가드, 화면·로그아웃·탈퇴', () {
     late FirebaseAuthBackend iosBackend;
 
     setUp(() {
@@ -893,20 +893,22 @@ void main() {
         kakao: kakao,
         isKakaoTalkInstalled: kakao.isTalkInstalled,
         line: line,
+        naver: naver,
         platform: TargetPlatform.iOS,
       );
     });
 
-    test('iOS 1차 지원 수단은 Google·카카오·LINE이고 네이버·Apple은 false다', () {
+    test('iOS 지원 수단은 Google·네이버·카카오·LINE이고 Apple은 false다', () {
       expect(SocialProvider.values.where(iosBackend.supports), [
         SocialProvider.google,
+        SocialProvider.naver,
         SocialProvider.kakao,
         SocialProvider.line,
       ]);
-      expect(iosBackend.supports(SocialProvider.naver), isFalse);
       expect(iosBackend.supports(SocialProvider.apple), isFalse);
       expect(SocialProvider.forLanguage(AppLang.ko).where(iosBackend.supports), [
         SocialProvider.google,
+        SocialProvider.naver,
         SocialProvider.kakao,
       ]);
       expect(SocialProvider.forLanguage(AppLang.ja).where(iosBackend.supports), [
@@ -914,6 +916,28 @@ void main() {
         SocialProvider.line,
       ]);
       expect(SocialProvider.forLanguage(AppLang.en).where(iosBackend.supports), [
+        SocialProvider.google,
+      ]);
+
+      // iOS Debug에서 네이버 비밀값 파일이 없을 때는 네이버만 숨고 나머지는 유지된다.
+      final withoutNaver = FirebaseAuthBackend(
+        firebase,
+        functions: functions,
+        google: google,
+        kakao: kakao,
+        isKakaoTalkInstalled: kakao.isTalkInstalled,
+        line: line,
+        platform: TargetPlatform.iOS,
+      );
+      expect(SocialProvider.forLanguage(AppLang.ko).where(withoutNaver.supports), [
+        SocialProvider.google,
+        SocialProvider.kakao,
+      ]);
+      expect(SocialProvider.forLanguage(AppLang.ja).where(withoutNaver.supports), [
+        SocialProvider.google,
+        SocialProvider.line,
+      ]);
+      expect(SocialProvider.forLanguage(AppLang.en).where(withoutNaver.supports), [
         SocialProvider.google,
       ]);
     });
@@ -1015,6 +1039,31 @@ void main() {
         'firebase.signOut',
       ]);
 
+      // 네이버 로그인 → 로그아웃 → 탈퇴(불일치 시 기기 토큰 정리 포함)
+      calls.clear();
+      firebase.nextCustomUid = 'naver:ios-naver-user';
+      expect(await iosBackend.signIn(SocialProvider.naver), AuthOutcome.success);
+      expect(functions.lastParameters, {'provider': 'naver', 'token': naver.accessToken});
+      await iosBackend.signOut();
+      expect(calls.last, 'naver.logOut');
+
+      calls.clear();
+      firebase.currentUser = SdkUser(calls, 'naver:ios-naver-user', providerIds: const []);
+      functions.errors['deleteMyAccount'] = TestFunctionsException('permission-denied');
+      expect(await iosBackend.deleteAccount(), AuthOutcome.accountMismatch);
+      expect(calls, ['naver.logIn', 'functions.deleteMyAccount', 'naver.logOut']);
+      expect(firebase.currentUser?.uid, 'naver:ios-naver-user');
+
+      calls.clear();
+      functions.errors.remove('deleteMyAccount');
+      expect(await iosBackend.deleteAccount(), AuthOutcome.success);
+      expect(calls, [
+        'naver.logIn',
+        'functions.deleteMyAccount',
+        'naver.logOut',
+        'firebase.signOut',
+      ]);
+
       // LINE 로그인(openid만) → 로그아웃 → 탈퇴
       calls.clear();
       firebase.nextCustomUid = 'line:U11111111111111111111111111111111';
@@ -1035,7 +1084,7 @@ void main() {
     });
 
     testWidgets(
-      'iOS 언어별 버튼은 ko Google·카카오 / ja Google·LINE / en Google만 표시되고 14세 확인이 SDK 로그인 전에 한 번 뜬다',
+      'iOS 언어별 버튼은 ko Google·네이버·카카오 / ja Google·LINE / en Google만 표시되고 14세 확인이 SDK 로그인 전에 한 번 뜬다',
       (tester) async {
         SharedPreferences.setMockInitialValues({AppLangController.storageKey: AppLang.ko.name});
         final prefs = await SharedPreferences.getInstance();
@@ -1055,7 +1104,7 @@ void main() {
         );
 
         for (final entry in const {
-          AppLang.ko: ['google', 'kakao', 'guest'],
+          AppLang.ko: ['google', 'naver', 'kakao', 'guest'],
           AppLang.ja: ['google', 'line', 'guest'],
           AppLang.en: ['google', 'guest'],
         }.entries) {

@@ -18,10 +18,41 @@ abstract class NaverClient {
 class FlutterNaverClient implements NaverClient {
   const FlutterNaverClient();
 
+  /// 네이버 iOS SDK(5.2.0)의 `NidError.clientError(.canceledByUser)` 문자열(NidError.swift:31).
+  /// `NidError`는 지역화 없이 고정 영문 문자열을 반환하므로 기기 언어(ko·en·ja)와 무관합니다.
+  static const _iosCanceledMessage = 'User canceled the request.';
+
+  /// 네이버 iOS SDK(5.2.0)의 `NidError.serverError(.networkError(NetworkError.urlSessionInternalError))`
+  /// 고정 영문 접두사(NidError.swift:56, NetworkError.swift:24).
+  static const _iosNetworkErrorPrefix =
+      'Network error. Detailed error description: URLSession internal error.';
+
+  /// 네이버 iOS SDK(5.2.0) 및 플러그인(2.2.0)의 설정·화면 앵커 누락 고정 영문 문자열.
+  static const _iosUnavailableMessages = {
+    'NidOAuth.initialize() should be called before using NidOAuth.',
+    'Missing client configuration. \nPlease check your configuration.',
+    'Client configuration format is invalid. \nPlease check if your configuration is in correct format.',
+    'Unsupported response type.',
+    'No active window scene to present the login screen on. \nPlease request login while your app is in the foreground.',
+  };
+
+  static const _iosMissingPlistPrefix =
+      'Required Naver Login configuration not found in Info.plist.';
+
+  static bool _isCanceled(String? errorMessage) => errorMessage == _iosCanceledMessage;
+
   /// 네이버 Android SDK(5.12.0)의 `NidOAuthErrorCode.CLIENT_ERROR_CONNECTION_ERROR`는
-  /// 플러그인에서 `"errorCode:server_error, errorDesc:connection_error"` 형태로 전달됩니다.
+  /// 플러그인에서 `"errorCode:server_error, errorDesc:connection_error"` 형태로,
+  /// iOS SDK(5.2.0)의 URLSession 네트워크 오류는 `_iosNetworkErrorPrefix`로 전달됩니다.
   static bool _isNetworkError(String? errorMessage) =>
-      errorMessage != null && errorMessage.contains('errorDesc:connection_error');
+      errorMessage != null &&
+      (errorMessage.contains('errorDesc:connection_error') ||
+          errorMessage.startsWith(_iosNetworkErrorPrefix));
+
+  static bool _isUnavailableError(String? errorMessage) =>
+      errorMessage != null &&
+      (_iosUnavailableMessages.contains(errorMessage) ||
+          errorMessage.startsWith(_iosMissingPlistPrefix));
 
   @override
   Future<String> logIn() async {
@@ -38,7 +69,9 @@ class FlutterNaverClient implements NaverClient {
         throw AuthOutcome.canceled;
       case NaverLoginStatus.error:
         // 오류 메시지 원문은 화면·로그로 전달하지 않고 분류 코드로만 변환합니다.
+        if (_isCanceled(result.errorMessage)) throw AuthOutcome.canceled;
         if (_isNetworkError(result.errorMessage)) throw AuthOutcome.network;
+        if (_isUnavailableError(result.errorMessage)) throw AuthOutcome.unavailable;
         throw AuthOutcome.unknown;
     }
   }

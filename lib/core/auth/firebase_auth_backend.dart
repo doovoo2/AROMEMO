@@ -78,6 +78,23 @@ class FirebaseAuthBackend implements AuthBackend {
     }
   }
 
+  static Future<bool> _isIosNaverLoginConfigured() async {
+    try {
+      return await _nativeChannel.invokeMethod<bool>('isNaverLoginConfigured') == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _configureIosNaverLoginBehavior(String loginBehavior) async {
+    final raw = await FlutterNaverLogin.channel.invokeMethod<Object?>('initSdk', {
+      'loginBehavior': loginBehavior,
+    });
+    if (raw is! Map || raw['status']?.toString().toLowerCase() == 'error') {
+      throw StateError('Naver iOS initSdk failed');
+    }
+  }
+
   @visibleForTesting
   static Future<GoogleSignIn?> connectGoogleForTesting({
     required TargetPlatform platform,
@@ -141,10 +158,39 @@ class FirebaseAuthBackend implements AuthBackend {
     return null;
   }
 
-  static Future<NaverClient?> _connectNaver() async {
+  @visibleForTesting
+  static Future<NaverClient?> connectNaverForTesting({
+    required TargetPlatform platform,
+    Future<bool> Function()? isIosNaverConfigured,
+    Future<void> Function(String loginBehavior)? configureIosLoginBehavior,
+    Future<bool> Function()? isLoggedIn,
+  }) => _connectNaver(
+    platform: platform,
+    isIosNaverConfigured: isIosNaverConfigured,
+    configureIosLoginBehavior: configureIosLoginBehavior,
+    isLoggedIn: isLoggedIn,
+  );
+
+  static Future<NaverClient?> _connectNaver({
+    required TargetPlatform platform,
+    Future<bool> Function()? isIosNaverConfigured,
+    Future<void> Function(String loginBehavior)? configureIosLoginBehavior,
+    Future<bool> Function()? isLoggedIn,
+  }) async {
+    if (platform == TargetPlatform.iOS) {
+      // 번들에 네이버 필수 4개 값과 URL 스킴이 모두 준비되지 않았으면 SDK를 호출하지 않습니다.
+      final configured = await (isIosNaverConfigured ?? _isIosNaverLoginConfigured)();
+      if (!configured) return null;
+    }
     try {
+      if (platform == TargetPlatform.iOS) {
+        // 네이버 iOS SDK(5.2.0)는 네이버 앱 전환 후 로그인 없이 돌아와도 취소를 알리지 않아
+        // 플러그인의 pendingResult가 남아 이후 요청이 모두 막히므로 iOS에서는 인앱 브라우저만 씁니다.
+        // 같은 이유로 Info.plist의 조회 스킴에도 naversearchthirdlogin을 넣지 않습니다.
+        await (configureIosLoginBehavior ?? _configureIosNaverLoginBehavior)('web');
+      }
       // Android 플러그인은 등록 시 AndroidManifest 메타데이터로 SDK를 초기화합니다.
-      await FlutterNaverLogin.isLoggedIn();
+      await (isLoggedIn ?? FlutterNaverLogin.isLoggedIn)();
       return const FlutterNaverClient();
     } catch (_) {
       return null;
@@ -166,8 +212,7 @@ class FirebaseAuthBackend implements AuthBackend {
         _connectGoogle(platform: platform),
         _connectKakao(platform: platform),
         _connectLine(),
-        // iOS 네이버 로그인은 2차 작업 대상이므로 iOS에서는 SDK를 호출하지 않습니다.
-        platform == TargetPlatform.android ? _connectNaver() : Future<NaverClient?>.value(null),
+        _connectNaver(platform: platform),
       ).wait;
       return FirebaseAuthBackend(
         auth,

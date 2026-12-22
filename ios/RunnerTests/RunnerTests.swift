@@ -207,4 +207,46 @@ final class RunnerTests: XCTestCase {
       googleServiceProperties: nil
     ))
   }
+
+  func testNaverLoginConfigValidation() {
+    let validURLTypes: [[String: Any]] = [
+      ["CFBundleURLSchemes": ["AROMEMONAVER"]],
+    ]
+    let validInfo: [String: Any] = [
+      "NidClientID": "Y7SdyT0Bv06LOIp3qCAq",
+      "NidClientSecret": "sample-secret-value",
+      "NidAppName": "Aromemo",
+      "NidUrlScheme": "aromemonaver",
+      "CFBundleURLTypes": validURLTypes,
+    ]
+
+    XCTAssertTrue(NaverLoginConfig.isConfigured(infoDictionary: validInfo))
+    XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: nil))
+
+    for key in ["NidClientID", "NidClientSecret", "NidAppName", "NidUrlScheme"] {
+      var missing = validInfo
+      missing.removeValue(forKey: key)
+      XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: missing), "missing \(key)")
+
+      var empty = validInfo
+      empty[key] = ""
+      XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: empty), "empty \(key)")
+
+      var unresolved = validInfo
+      unresolved[key] = "$(\(key))"
+      XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: unresolved), "unresolved \(key)")
+    }
+
+    var spacedSecret = validInfo
+    spacedSecret["NidClientSecret"] = "bad secret"
+    XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: spacedSecret))
+
+    var missingScheme = validInfo
+    missingScheme["CFBundleURLTypes"] = []
+    XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: missingScheme))
+
+    var mismatchedScheme = validInfo
+    mismatchedScheme["CFBundleURLTypes"] = [["CFBundleURLSchemes": ["other-scheme"]]]
+    XCTAssertFalse(NaverLoginConfig.isConfigured(infoDictionary: mismatchedScheme))
+  }
 }

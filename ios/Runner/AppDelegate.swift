@@ -50,6 +50,8 @@ import UIKit
         result(self.excludeDiaryStorageFromBackup())
       case "isGoogleSignInConfigured":
         result(GoogleSignInConfig.isConfigured())
+      case "isNaverLoginConfigured":
+        result(NaverLoginConfig.isConfigured())
       default:
         result(FlutterMethodNotImplemented)
       }

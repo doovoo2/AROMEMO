@@ -1,0 +1,2 @@
+# Copy to Naver.local.properties and replace with your Naver Login Client Secret.
+naver.clientSecret=REPLACE_WITH_NAVER_CLIENT_SECRET

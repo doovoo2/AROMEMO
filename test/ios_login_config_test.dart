@@ -4,14 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/auth/provider_keys.dart';
 
 void main() {
-  test('iOS Info.plist는 카카오·LINE URL 스킴과 최소 조회 스킴만 갖고 Google·네이버 값은 넣지 않는다', () {
+  test('iOS Info.plist는 카카오·LINE·네이버 공개 설정과 최소 조회 스킴만 갖고 비밀값·Google ID는 넣지 않는다', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
 
-    // 카카오 네이티브 앱 키는 ProviderKeys와 일치해야 한다.
+    // 카카오 네이티브 앱 키·LINE·네이버 공개 값은 ProviderKeys 및 확정 값과 일치해야 한다.
     expect(plist, contains('<string>kakao${ProviderKeys.kakaoNativeAppKey}</string>'));
     expect(plist, contains('<string>line3rdp.\$(PRODUCT_BUNDLE_IDENTIFIER)</string>'));
+    expect(plist, contains('<string>com.aromemo.naver-login</string>'));
+    expect(plist, contains('<string>aromemonaver</string>'));
+    expect(plist, matches(RegExp(r'<key>NidAppName</key>\s*<string>Aromemo</string>')));
+    expect(
+      plist,
+      matches(RegExp('<key>NidClientID</key>\\s*<string>${ProviderKeys.naverClientId}</string>')),
+    );
+    expect(plist, matches(RegExp(r'<key>NidUrlScheme</key>\s*<string>aromemonaver</string>')));
 
-    // LSApplicationQueriesSchemes는 카카오 로그인(kakaokompassauth)과 LINE(lineauth2)만 둔다.
+    // 시스템 로그인 확인창("'○○'이(가) …을(를) 사용하여 로그인하려고 합니다")에 나오는 이름.
+    expect(plist, matches(RegExp(r'<key>CFBundleName</key>\s*<string>Aromemo</string>')));
+
+    // LSApplicationQueriesSchemes는 앱 전환 로그인을 쓰는 카카오·LINE만 둔다.
+    // 네이버는 인앱 브라우저만 쓴다. naversearchthirdlogin을 넣으면 SDK 기본값에서 네이버 앱으로
+    // 넘어가고, 그냥 돌아왔을 때 로그인 요청이 끝나지 않으므로 일부러 넣지 않는다.
     final queriesBlock = RegExp(
       r'<key>LSApplicationQueriesSchemes</key>\s*<array>([\s\S]*?)</array>',
     ).firstMatch(plist);
@@ -25,16 +38,13 @@ void main() {
     // 늦게 온 로그인 복귀 URL(인증 코드 포함)을 Flutter가 화면 경로로 열지 않게 끈다.
     expect(plist, matches(RegExp(r'<key>FlutterDeepLinkingEnabled</key>\s*<false/>')));
 
-    // Google 클라이언트 ID·리버스 스킴과 2차 대상(네이버) 키는 저장소 Info.plist에 두지 않는다.
+    // Google 클라이언트 ID·리버스 스킴과 네이버 비밀값(NidClientSecret)은 저장소 Info.plist에 두지 않는다.
     for (final forbidden in [
       'GIDClientID',
       'GIDServerClientID',
       'com.googleusercontent.apps.',
       '.apps.googleusercontent.com',
-      'NidClientID',
       'NidClientSecret',
-      'NidAppName',
-      'NidUrlScheme',
       'naversearchapp',
       'naversearchthirdlogin',
     ]) {
@@ -57,15 +67,16 @@ void main() {
     );
   });
 
-  test('저장소 추적 파일에 Google OAuth 클라이언트 ID가 없고 GoogleService-Info.plist는 Git 제외다', () {
-    expect(
-      Process.runSync('git', [
-        'check-ignore',
-        '-q',
-        'ios/Runner/GoogleService-Info.plist',
-      ]).exitCode,
-      0,
-    );
+  test('저장소 추적 파일에 Google OAuth ID·네이버 비밀값이 없고 로컬 비밀 파일은 Git 제외다', () {
+    for (final ignored in [
+      'ios/Runner/GoogleService-Info.plist',
+      'ios/Flutter/Naver.local.properties',
+    ]) {
+      expect(Process.runSync('git', ['check-ignore', '-q', ignored]).exitCode, 0, reason: ignored);
+    }
+
+    final naverExample = File('ios/Flutter/Naver.local.properties.example').readAsStringSync();
+    expect(naverExample, contains('naver.clientSecret=REPLACE_WITH_NAVER_CLIENT_SECRET'));
 
     final tracked = Process.runSync('git', [
       'ls-files',
@@ -86,6 +97,10 @@ void main() {
       final text = String.fromCharCodes(File(path).readAsBytesSync());
       expect(text, isNot(contains('com.googleusercontent.apps.')), reason: path);
       expect(text, isNot(contains('.apps.googleusercontent.com')), reason: path);
+      if (path.endsWith('.xcconfig') || path == 'ios/Runner/Info.plist') {
+        expect(text, isNot(contains('NidClientSecret')), reason: path);
+        expect(text, isNot(contains('naver.clientSecret')), reason: path);
+      }
     }
 
     // Runner.entitlements는 변경하지 않고 빈 keychain-access-groups 배열을 유지한다.
@@ -93,24 +108,48 @@ void main() {
     expect(entitlements, matches(RegExp(r'<key>keychain-access-groups</key>\s*<array/>')));
   });
 
-  test('Xcode 프로젝트에 GoogleSignInConfig.swift와 Configure Google Sign-In 단계가 등록돼 있다', () {
+  test('Xcode 프로젝트에 Google·네이버 설정 가드와 빌드 스크립트 단계가 등록돼 있다', () {
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     expect(project, contains('/* GoogleSignInConfig.swift in Sources */,'));
     expect(project, contains('path = GoogleSignInConfig.swift;'));
+    expect(project, contains('/* NaverLoginConfig.swift in Sources */,'));
+    expect(project, contains('path = NaverLoginConfig.swift;'));
 
     final runner = project.split('PBXNativeTarget "Runner" */;').last.split('buildRules').first;
     expect(runner, contains('/* Configure Google Sign-In */,'));
+    expect(runner, contains('/* Configure Naver Login */,'));
 
-    final phase = project.split('/* Configure Google Sign-In */ = {').last.split('\n\t\t};').first;
-    expect(phase, contains('alwaysOutOfDate = 1;'));
-    expect(phase, contains('runOnlyForDeploymentPostprocessing = 0;'));
-    expect(phase, contains('showEnvVarsInLog = 0;'));
-    expect(phase, contains(r'"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"'));
-    expect(phase, contains('/Flutter/configure_google_signin.sh'));
+    final googlePhase = project
+        .split('/* Configure Google Sign-In */ = {')
+        .last
+        .split('\n\t\t};')
+        .first;
+    expect(googlePhase, contains('alwaysOutOfDate = 1;'));
+    expect(googlePhase, contains('runOnlyForDeploymentPostprocessing = 0;'));
+    expect(googlePhase, contains('showEnvVarsInLog = 0;'));
+    expect(googlePhase, contains(r'"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"'));
+    expect(googlePhase, contains('/Flutter/configure_google_signin.sh'));
+
+    final naverPhase = project
+        .split('/* Configure Naver Login */ = {')
+        .last
+        .split('\n\t\t};')
+        .first;
+    expect(naverPhase, contains('alwaysOutOfDate = 1;'));
+    expect(naverPhase, contains('runOnlyForDeploymentPostprocessing = 0;'));
+    expect(naverPhase, contains('showEnvVarsInLog = 0;'));
+    expect(naverPhase, contains(r'"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"'));
+    expect(naverPhase, contains('/Flutter/configure_naver_login.sh'));
+
+    final naverScript = File('ios/Flutter/configure_naver_login.sh').readAsStringSync();
+    expect(naverScript, isNot(contains('set -x')));
+    expect(naverScript, isNot(contains('set -o xtrace')));
 
     final appDelegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
     expect(appDelegate, contains('"isGoogleSignInConfigured"'));
     expect(appDelegate, contains('GoogleSignInConfig.isConfigured()'));
+    expect(appDelegate, contains('"isNaverLoginConfigured"'));
+    expect(appDelegate, contains('NaverLoginConfig.isConfigured()'));
   });
 
   if (!Platform.isWindows) {
@@ -267,6 +306,129 @@ void main() {
       expect(cleaned, isNot(contains('com.aromemo.google-signin')));
       expect(cleaned, contains('kakao${ProviderKeys.kakaoNativeAppKey}'));
       expect(cleaned, contains('line3rdp.'));
+    });
+
+    test('네이버 로그인 빌드 스크립트는 Release 누락·오류를 막고 Debug는 비밀값만 지우며 값을 출력하지 않는다', () {
+      final root = Directory.systemTemp.createTempSync('aromemo_naver_login_');
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      final builtPlist = File('${root.path}/Info.plist');
+      final propsFile = File('${root.path}/Naver.local.properties');
+
+      void resetBuiltPlist() {
+        builtPlist.writeAsStringSync(File('ios/Runner/Info.plist').readAsStringSync());
+      }
+
+      ProcessResult runScript(String configuration, {String? propsPath}) => Process.runSync(
+        '/bin/bash',
+        ['ios/Flutter/configure_naver_login.sh'],
+        environment: {
+          'CONFIGURATION': configuration,
+          'NAVER_LOCAL_PROPERTIES': propsPath ?? propsFile.path,
+          'BUILT_INFO_PLIST': builtPlist.path,
+        },
+      );
+
+      // 1) 파일 없음: Release는 실패, Debug·Profile은 성공(NidClientSecret 미주입)
+      resetBuiltPlist();
+      final missingRelease = runScript('Release', propsPath: '${root.path}/missing.properties');
+      expect(missingRelease.exitCode, 1);
+      expect(missingRelease.stderr, contains('error:'));
+      expect(missingRelease.stderr, contains('Missing Naver.local.properties'));
+
+      for (final mode in ['Debug', 'Profile']) {
+        resetBuiltPlist();
+        final res = runScript(mode, propsPath: '${root.path}/missing.properties');
+        expect(res.exitCode, 0, reason: mode);
+        expect(res.stderr, contains('warning:'), reason: mode);
+        final content = builtPlist.readAsStringSync();
+        expect(content, isNot(contains('NidClientSecret')));
+        expect(content, contains(ProviderKeys.naverClientId));
+        expect(content, contains('aromemonaver'));
+      }
+
+      // 2) 잘못된 값·공백·변수·예시 값·중복: Release 차단, Debug 비활성, 출력에 값 미노출
+      final badCases = <({String name, String content, String? secretToken})>[
+        (name: 'empty file', content: '', secretToken: null),
+        (name: 'comment only', content: '# naver.clientSecret=ignored\n', secretToken: null),
+        (name: 'empty value', content: 'naver.clientSecret=\n', secretToken: null),
+        (
+          name: 'leading space',
+          content: 'naver.clientSecret= fake_leading_space\n',
+          secretToken: 'fake_leading_space',
+        ),
+        (
+          name: 'inner space',
+          content: 'naver.clientSecret=fake inner secret\n',
+          secretToken: 'fake inner secret',
+        ),
+        (
+          name: 'build variable',
+          content:
+              r'naver.clientSecret=$(NAVER_CLIENT_SECRET)'
+              '\n',
+          secretToken: r'$(NAVER_CLIENT_SECRET)',
+        ),
+        (
+          name: 'example placeholder',
+          content: 'naver.clientSecret=REPLACE_WITH_NAVER_CLIENT_SECRET\n',
+          secretToken: 'REPLACE_WITH_NAVER_CLIENT_SECRET',
+        ),
+        (
+          name: 'duplicate key',
+          content: 'naver.clientSecret=fake_dup_1\nnaver.clientSecret=fake_dup_2\n',
+          secretToken: 'fake_dup_1',
+        ),
+      ];
+      for (final bad in badCases) {
+        resetBuiltPlist();
+        propsFile.writeAsStringSync(bad.content);
+        final rel = runScript('Release');
+        expect(rel.exitCode, 1, reason: bad.name);
+        expect(rel.stderr, contains('error:'), reason: bad.name);
+        if (bad.secretToken != null) {
+          expect(rel.stdout, isNot(contains(bad.secretToken!)), reason: bad.name);
+          expect(rel.stderr, isNot(contains(bad.secretToken!)), reason: bad.name);
+        }
+
+        final dbg = runScript('Debug');
+        expect(dbg.exitCode, 0, reason: bad.name);
+        expect(dbg.stderr, contains('warning:'), reason: bad.name);
+        expect(builtPlist.readAsStringSync(), isNot(contains('NidClientSecret')), reason: bad.name);
+        if (bad.secretToken != null) {
+          expect(dbg.stdout, isNot(contains(bad.secretToken!)), reason: bad.name);
+          expect(dbg.stderr, isNot(contains(bad.secretToken!)), reason: bad.name);
+        }
+      }
+
+      // 3) 정상 주입(CRLF·특수문자 포함) + 2회 실행 멱등성 + Debug 시 잔여 NidClientSecret 제거
+      const fakeSecret = '-fake_NaverSecret=1234';
+      resetBuiltPlist();
+      propsFile.writeAsStringSync('# local secret\r\nnaver.clientSecret=$fakeSecret\r\n');
+      final firstRun = runScript('Release');
+      expect(firstRun.exitCode, 0);
+      expect(firstRun.stdout, isNot(contains(fakeSecret)));
+      expect(firstRun.stderr, isNot(contains(fakeSecret)));
+      final afterFirst = builtPlist.readAsStringSync();
+
+      final secondRun = runScript('Release');
+      expect(secondRun.exitCode, 0);
+      final afterSecond = builtPlist.readAsStringSync();
+      expect(afterSecond, afterFirst);
+      expect(afterSecond, contains('<key>NidClientSecret</key>'));
+      expect(afterSecond, contains('<string>$fakeSecret</string>'));
+      expect('NidClientSecret'.allMatches(afterSecond).length, 1);
+
+      // 이후 Debug에서 파일이 사라지면 이전 빌드에 남은 NidClientSecret까지 깨끗이 지운다.
+      final cleaned = runScript('Debug', propsPath: '${root.path}/missing.properties');
+      expect(cleaned.exitCode, 0);
+      final cleanedContent = builtPlist.readAsStringSync();
+      expect(cleanedContent, isNot(contains('NidClientSecret')));
+      expect(cleanedContent, isNot(contains(fakeSecret)));
+      expect(cleanedContent, contains(ProviderKeys.naverClientId));
+      expect(cleanedContent, contains('aromemonaver'));
+      expect(cleanedContent, contains('kakao${ProviderKeys.kakaoNativeAppKey}'));
+      expect(cleanedContent, contains('line3rdp.'));
     });
   }
 }
