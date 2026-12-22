@@ -116,10 +116,15 @@ List<SemanticsData> tappableSemantics(WidgetTester tester, String label) {
   return found;
 }
 
-/// 겹침·잘림은 실제 글꼴 폭·높이로 봐야 하므로, 있으면 맑은 고딕을 불러옵니다. `setUpAll`에서 부릅니다.
+/// 겹침·잘림은 실제 글꼴 폭·높이로 봐야 하므로 컴퓨터에 있는 한글 글꼴을 불러옵니다. `setUpAll`에서 부릅니다.
+/// 하나도 없으면 폭이 넓은 테스트 글꼴로 그려져, 앱이 멀쩡해도 넘침 테스트가 실패합니다.
 Future<void> loadKoreanFont() async {
-  final file = File('C:/Windows/Fonts/malgun.ttf');
-  if (!file.existsSync()) return;
+  const candidates = [
+    'C:/Windows/Fonts/malgun.ttf', // Windows: 맑은 고딕
+    '/System/Library/Fonts/Supplemental/Arial Unicode.ttf', // macOS
+  ];
+  final file = candidates.map(File.new).where((f) => f.existsSync()).firstOrNull;
+  if (file == null) return;
   final bytes = file.readAsBytesSync();
   for (final family in ['Pretendard', 'NanumPen', 'Roboto', 'Montserrat', 'Allura']) {
     final loader = FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)));
