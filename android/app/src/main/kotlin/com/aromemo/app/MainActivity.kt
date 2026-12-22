@@ -5,7 +5,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.location.Address
 import android.location.Geocoder
 import android.location.Location
@@ -35,12 +37,37 @@ class MainActivity : FlutterActivity() {
         // 이보다 오래된 마지막 위치는 바로 쓰지 않고 지금 위치를 다시 찾습니다.
         private const val FRESH_LOCATION_MS = 30L * 60 * 1000
         private const val LOCATION_LOOKUP_MS = 12L * 1000
+
+        // 화면의 짧은 쪽이 이 값보다 좁으면 휴대폰입니다(Android의 태블릿 기준). 펼친 폴더블은 이보다 넓습니다.
+        private const val LARGE_SCREEN_MIN_DP = 600
     }
 
     private val locationWaiters = mutableListOf<MethodChannel.Result>()
     private var askingLocationPermission = false
     private var cancelLocationLookup: (() -> Unit)? = null
     private val backupDocuments by lazy { BackupDocuments(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        keepPhonePortrait(resources.configuration)
+    }
+
+    // 폴더블을 접거나 펼 때, 화면 분할을 끝낼 때도 여기로 옵니다.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        keepPhonePortrait(newConfig)
+    }
+
+    // 휴대폰만 세로로 고정합니다(가로에서는 다이어리가 거의 보이지 않음). 태블릿과 펼친 폴더블은 그대로 돌아갑니다.
+    // 화면 분할 중에는 넓은 기기도 창이 좁아 휴대폰으로 보이므로 고정하지 않습니다.
+    private fun keepPhonePortrait(config: Configuration) {
+        val phone = config.smallestScreenWidthDp < LARGE_SCREEN_MIN_DP && !isInMultiWindowMode
+        requestedOrientation = if (phone) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (!backupDocuments.finish(requestCode, resultCode, data)) {
