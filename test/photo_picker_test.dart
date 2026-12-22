@@ -1,11 +1,13 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/photo_picker.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:image_picker/image_picker.dart';
+// ignore: depend_on_referenced_packages
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
     show ImagePickerOptions, ImagePickerPlatform, XFile;
 
@@ -71,6 +73,47 @@ void main() {
     expect(cancelled.status, PhotoPickStatus.cancelled);
     expect(rejected.status, PhotoPickStatus.rejected);
   });
+
+  group('카메라 권한', () {
+    Future<PhotoPickStatus> pickWith(Object error) async {
+      final previous = ImagePickerPlatform.instance;
+      ImagePickerPlatform.instance = _FailingPicker(error);
+      addTearDown(() => ImagePickerPlatform.instance = previous);
+      return (await pickSprayPhotoBase64(ImageSource.camera)).status;
+    }
+
+    test('꺼져 있으면 "사진을 읽지 못했어요"가 아니라 카메라가 꺼졌다고 알린다', () async {
+      expect(
+        await pickWith(PlatformException(code: 'camera_access_denied')),
+        PhotoPickStatus.cameraDenied,
+      );
+      expect(
+        await pickWith(PlatformException(code: 'camera_access_restricted')),
+        PhotoPickStatus.cameraDenied,
+      );
+      expect(await pickWith(PlatformException(code: 'invalid_image')), PhotoPickStatus.failed);
+      expect(await pickWith(StateError('x')), PhotoPickStatus.failed);
+    });
+
+    test('까닭마다 다른 문장이 세 언어로 있고, 붙였거나 취소했으면 알리지 않는다', () {
+      addTearDown(() => L.current = AppLang.ko);
+      for (final lang in AppLang.values) {
+        L.current = lang;
+        expect(photoPickProblem(PhotoPickStatus.attached), isNull);
+        expect(photoPickProblem(PhotoPickStatus.cancelled), isNull);
+        final said = {
+          for (final s in [
+            PhotoPickStatus.rejected,
+            PhotoPickStatus.cameraDenied,
+            PhotoPickStatus.failed,
+          ])
+            photoPickProblem(s),
+        };
+        expect(said, hasLength(3), reason: '$lang');
+        expect(photoPickProblem(PhotoPickStatus.cameraDenied), contains('Aromemo'));
+      }
+    });
+  });
 }
 
 class _RecordingImagePickerPlatform extends ImagePickerPlatform {
@@ -84,4 +127,16 @@ class _RecordingImagePickerPlatform extends ImagePickerPlatform {
     this.options = options;
     return null;
   }
+}
+
+class _FailingPicker extends ImagePickerPlatform {
+  _FailingPicker(this.error);
+
+  final Object error;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async => throw error;
 }

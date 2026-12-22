@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/crash_reporting.dart';
 import 'core/i18n.dart';
+import 'core/local_file_image.dart';
 import 'core/mobile_secure_storage.dart';
 import 'core/secure_storage_codec.dart';
 import 'data/store/open_diary_store.dart';
@@ -48,12 +49,13 @@ Future<void> main() async {
     ], photos);
   });
   // 글래스 셰이더를 미리 데워 첫 화면에서 깜빡이지 않게 합니다.
-  // 저장된 기록 읽기와는 서로 기다릴 필요가 없어 함께 진행합니다(앱 시작이 그만큼 빨라짐).
+  // 저장된 기록 읽기와는 서로 기다릴 필요가 없어 함께 진행하고, 화면을 만들기 전에 끝납니다.
+  // 앱은 프리미엄 품질을 쓰지 않으므로(표준·최소뿐) 그 셰이더 3개(약 3.2MB)는 읽지 않습니다(never).
+  // 가벼운 셰이더는 never여도 미리 읽습니다. 프리미엄 품질을 추가하면 auto로 되돌리세요.
   // 미리 데우기가 실패해도(일부 기기의 셰이더 오류) 앱은 열려야 합니다. 셰이더는 그릴 때 다시 읽습니다.
-  final (_, prefs) = await (
-    LiquidGlassWidgets.initialize().catchError((Object _) {}),
-    SharedPreferences.getInstance(),
-  ).wait;
+  final glassReady = LiquidGlassWidgets.initialize(warmUpMode: GlassWarmUpMode.never)
+      .catchError((Object _) {});
+  final prefs = await SharedPreferences.getInstance();
   // 기기 키 확인(Keystore·키체인 읽기)과 일기 저장소 열기는 서로 기다리지 않고 함께 합니다.
   // 둘 다 수십~수백 ms가 걸려, 차례로 하면 첫 화면이 그만큼 늦게 뜹니다. 기기 키로는 결제 상태 캐시만
   // 암호화하고(일기 저장소는 쓰지 않음), 화면을 만들기 전에 둘 다 끝납니다.
@@ -83,6 +85,7 @@ Future<void> main() async {
     ),
   );
   await deviceKey;
+  await glassReady;
   const billingTest = bool.fromEnvironment('AROMEMO_BILLING_TEST');
   if (!billingTest && (!kReleaseMode || kIsWeb)) {
     await seedDiarySamplesOnce(prefs, store: store);
@@ -103,4 +106,5 @@ Future<void> main() async {
       ),
     ),
   );
+  unawaited(clearTempCopies(backups: true));
 }

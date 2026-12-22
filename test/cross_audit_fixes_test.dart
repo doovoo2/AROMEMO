@@ -140,7 +140,10 @@ void main() {
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('cross_audit');
-    SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'ko'});
+    SharedPreferences.setMockInitialValues({
+      AppLangController.storageKey: 'ko',
+      AuthController.onboardingKey: true,
+    });
     prefs = await SharedPreferences.getInstance();
   });
   tearDown(() {
@@ -614,10 +617,11 @@ void main() {
     }
 
     test('기존 PRO 사용자가 로그인하면 확인이 끝날 때까지 광고를 준비하지 않는다', () async {
+      await prefs.remove(AuthController.onboardingKey);
       final gate = Completer<String?>();
       final (c, auth, _, ads) = boot(idSource: (_) => gate.future);
       await flush();
-      expect(c.read(proSourceProvider), ProSource.store); // 게스트 = 무료 확정
+      expect(c.read(proSourceProvider), ProSource.none); // 로그인 화면에서는 결제를 켜지 않음
       expect(c.read(authProvider).onboardingDone, isFalse);
       expect(ads.consentUpdateCalls, 0);
       auth.emit(const AuthAccount(uid: 'kakao:12345', provider: SocialProvider.kakao));

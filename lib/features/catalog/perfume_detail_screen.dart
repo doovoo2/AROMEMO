@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -524,7 +526,7 @@ class _MainAccordsCard extends StatelessWidget {
                       bottomRight: Radius.circular(999),
                     ),
                     child: SizedBox(
-                      height: 30,
+                      height: math.max(30, MediaQuery.textScalerOf(context).scale(11.5) * 1.5 + 4),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -893,7 +895,8 @@ class _CustomActions extends ConsumerWidget {
                   '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
                       '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
                   "'${perfume.nameLocal}' will be removed from the perfume list and your collection. "
-                      'Your $logCount logs with this perfume stay, along with its name.',
+                      'Your ${enCount(logCount, 'log')} with this perfume ${logCount == 1 ? 'stays' : 'stay'}, '
+                      'along with its name.',
                   '「${perfume.nameLocal}」が香水リストとコレクションから消えます。'
                       'この香水の記録$logCount件は、名前と一緒にそのまま残ります。',
                 ),
@@ -923,8 +926,9 @@ class _CustomActions extends ConsumerWidget {
   }
 
   void _restore(BuildContext context, WidgetRef ref) {
-    ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
+    // 둘을 따로 저장하므로, 그사이 앱이 꺼져도 향수가 어디에도 없는 순간이 없게 넣기를 먼저 합니다.
     ref.read(customPerfumesProvider.notifier).add(perfume);
+    ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
     final pro = ref.read(proProvider);
     final owned = ref.read(collectionProvider);
     if (pro.canAddToCollection(owned, perfume.id)) {
@@ -1312,7 +1316,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   Text(
                     tr(
                       '약 ${groupDigits(supply.remaining)}회',
-                      'About ${groupDigits(supply.remaining)} sprays',
+                      'About ${groupDigits(supply.remaining)} ${supply.remaining == 1 ? 'spray' : 'sprays'}',
                       '約${groupDigits(supply.remaining)}回',
                     ),
                     style: theme.textTheme.headlineMedium?.copyWith(
@@ -1540,39 +1544,44 @@ class _MyPhotoButton extends ConsumerWidget {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      // 가로로 눕힌 폰처럼 낮은 화면에서도 마지막 항목까지 보이고, 그래도 모자라면 스크롤됩니다.
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                tr(
-                  '내가 가진 병을 찍어 두면 컬렉션·기록·다이어리에서 그 사진으로 보여요.',
-                  'Take a photo of your own bottle and it shows in your collection, logs and diary.',
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  tr(
+                    '내가 가진 병을 찍어 두면 컬렉션·기록·다이어리에서 그 사진으로 보여요.',
+                    'Take a photo of your own bottle and it shows in your collection, logs and diary.',
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
                 ),
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(tr('사진 찍기', 'Take photo')),
-              onTap: () => Navigator.pop(context, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(tr('앨범에서 고르기', 'Choose from album')),
-              onTap: () => Navigator.pop(context, 'gallery'),
-            ),
-            if (has)
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded),
-                title: Text(tr('사진 지우고 병 일러스트로', 'Remove photo, use bottle illustration')),
-                onTap: () => Navigator.pop(context, 'remove'),
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(tr('사진 찍기', 'Take photo')),
+                onTap: () => Navigator.pop(context, 'camera'),
               ),
-            const SizedBox(height: 8),
-          ],
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(tr('앨범에서 고르기', 'Choose from album')),
+                onTap: () => Navigator.pop(context, 'gallery'),
+              ),
+              if (has)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline_rounded),
+                  title: Text(tr('사진 지우고 병 일러스트로', 'Remove photo, use bottle illustration')),
+                  onTap: () => Navigator.pop(context, 'remove'),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -1589,23 +1598,9 @@ class _MyPhotoButton extends ConsumerWidget {
     }
     final source = choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
     final result = await pickSprayPhotoBase64(source);
-    if (!context.mounted || result.status == PhotoPickStatus.cancelled) return;
-    if (result.status == PhotoPickStatus.rejected || result.status == PhotoPickStatus.failed) {
-      showAppToast(
-        context,
-        result.status == PhotoPickStatus.rejected
-            ? tr(
-                '사진이 1MB 한도를 넘어요. 더 작은 사진을 선택해 주세요.',
-                'This photo exceeds 1 MB. Choose a smaller photo.',
-                '写真が1MBを超えています。小さい写真を選んでください。',
-              )
-            : tr(
-                '사진을 읽지 못했어요. 다른 사진을 선택해 주세요.',
-                "Couldn't read this photo. Please choose another.",
-                '写真を読み込めませんでした。別の写真を選んでください。',
-              ),
-        icon: Icons.error_outline_rounded,
-      );
+    if (!context.mounted) return;
+    if (photoPickProblem(result.status) case final problem?) {
+      showAppToast(context, problem, icon: Icons.error_outline_rounded);
       return;
     }
     final encoded = result.base64;

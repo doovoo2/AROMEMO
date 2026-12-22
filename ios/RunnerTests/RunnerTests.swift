@@ -108,6 +108,15 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try cache.resourceValues(forKeys: [.fileSizeKey]).fileSize, Int(limit))
   }
 
+  // 새 앱이 만든 형식(AROMEMO2…)도 그대로 넘겨야 Dart가 앱을 업데이트하라고 안내할 수 있습니다.
+  func testImportPassesNewerFormatToDart() throws {
+    let job = try DiaryTransfer(name: cacheName, save: false)
+    let newer = Data("AROMEMO2".utf8) + Data(repeating: 7, count: 70_000)
+    try newer.write(to: selected)
+    try job.complete(at: selected)
+    XCTAssertEqual(try Data(contentsOf: cache), newer)
+  }
+
   func testRegionPriority() {
     XCTAssertEqual(WeatherLocation.regionName(" 서울 ", "중구", "서울특별시"), "서울")
     XCTAssertEqual(WeatherLocation.regionName(" ", "千代田区", "東京都"), "千代田区")

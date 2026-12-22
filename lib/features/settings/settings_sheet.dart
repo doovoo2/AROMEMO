@@ -28,6 +28,7 @@ import '../auth/social_brand_logo.dart';
 import '../avatar/avatar_editor_screen.dart';
 import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
+import 'restore_notice.dart';
 
 /// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
 Future<void> showSettingsSheet(BuildContext context) {
@@ -47,9 +48,7 @@ Future<void> showSettingsSheet(BuildContext context) {
 const _inlinePasteLimit = 20000;
 
 String _subscriptionDate(ProState pro) {
-  final date = pro.expiresAt!.toLocal();
-  final day = formatMonthDay(date);
-  final value = tr('${date.year}년 $day', '$day, ${date.year}', '${date.year}年$day');
+  final value = formatDateYear(pro.expiresAt!.toLocal());
   return switch (pro.willRenew) {
     true => tr('다음 갱신일 $value', 'Renews $value', '次回更新日 $value'),
     false => tr('만료일 $value', 'Expires $value', '有効期限 $value'),
@@ -185,6 +184,38 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 }
 
 Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+  // PRO는 계정에 묶여 있어, 로그아웃하면 컬렉션이 무료 한도로 줄어듭니다. 그때만 먼저 묻습니다.
+  if (ref.read(proProvider).isPro) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(tr('로그아웃할까요?', 'Sign out?', 'ログアウトしますか？')),
+        content: Text(
+          tr(
+            'PRO는 지금 계정에서만 쓸 수 있어요. 로그아웃하면 컬렉션에는 최근에 담은 $kFreeCollectionLimit개만 남고, '
+                '같은 계정으로 다시 로그인하면 돌아와요. 일기는 휴대폰에 그대로 있어요.',
+            'PRO works only with this account. If you sign out, your collection keeps the $kFreeCollectionLimit '
+                'perfumes you added last. The rest come back when you sign in to the same account. '
+                'Your diary stays on this phone.',
+            'PROはこのアカウントでのみ使えます。ログアウトするとコレクションは最後に追加した$kFreeCollectionLimit本だけになり、'
+                '同じアカウントで再ログインすると元に戻ります。日記は端末に残ります。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr('취소', 'Cancel', 'キャンセル')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+  }
   final result = await ref.read(authProvider.notifier).signOut();
   if (!context.mounted || result == AuthOutcome.canceled) return;
   final success = result == AuthOutcome.success;
@@ -203,6 +234,9 @@ Future<void> _signOut(BuildContext context, WidgetRef ref) async {
 
 class _SettingsBody extends ConsumerWidget {
   const _SettingsBody();
+
+  /// 전환 버튼의 보이는 크기(40)는 그대로 두고 위아래로 더 눌리는 여백.
+  static const _toggleTap = EdgeInsets.symmetric(vertical: 4);
 
   static const _options = <GlassQuality>[GlassQuality.standard, GlassQuality.minimal];
   static List<String> get _labels => [tr('표준', 'Standard', '標準'), tr('최소', 'Minimal', '最小')];
@@ -398,7 +432,7 @@ class _SettingsBody extends ConsumerWidget {
                             )
                           : tr(
                               '${trData(avatar.nickname)}의 아바타',
-                              "${trData(avatar.nickname)}'s avatar",
+                              '${enOwner(avatar.nickname)} avatar',
                               '${trData(avatar.nickname)}のアバター',
                             ),
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -430,17 +464,18 @@ class _SettingsBody extends ConsumerWidget {
             '언어 · Language · 言語',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           PillToggle(
             labels: [for (final l in AppLang.values) l.label],
             index: AppLang.values.indexOf(lang),
             width: double.infinity,
+            tapPadding: _toggleTap,
             onChanged: (i) {
               HapticFeedback.selectionClick();
               ref.read(appLangProvider.notifier).select(AppLang.values[i]);
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             tr('앱 컬러', 'App color', 'アプリカラー'),
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -470,17 +505,18 @@ class _SettingsBody extends ConsumerWidget {
             ),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           PillToggle(
             labels: _labels,
             index: _options.indexOf(quality),
             width: double.infinity,
+            tapPadding: _toggleTap,
             onChanged: (i) {
               HapticFeedback.selectionClick();
               ref.read(glassQualityProvider.notifier).select(_options[i]);
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             tr('다이어리 백업 · 복원', 'Diary backup · Restore', 'ダイアリーのバックアップ・復元'),
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -491,13 +527,13 @@ class _SettingsBody extends ConsumerWidget {
                 ? tr(
                     '개인정보 보호를 위해 기록과 사진은 iCloud 자동 백업에서 제외돼 있어요'
                         '(기본 앱 설정은 iOS 기기 백업에 포함될 수 있어요). '
-                        '기기 변경 시 기록·컬렉션·아바타를 JSON으로 복사해 옮길 수 있어요.',
+                        '휴대폰을 바꿀 때는 아래에서 파일로 저장해 옮겨 주세요.',
                     'Your logs and photos are excluded from automatic iCloud backup to protect your privacy '
                         '(basic app settings may still be included in iOS device backups). '
-                        'When you change phones, copy your logs, collection, and avatar as JSON to move them over.',
+                        'When you change phones, save a file below to move everything over.',
                     'プライバシー保護のため、記録と写真はiCloudの自動バックアップから除外されています'
                         '（基本のアプリ設定はiOS端末バックアップに含まれる場合があります）。'
-                        '機種変更時は記録・コレクション・アバターをJSONでコピーして移行できます。',
+                        '機種変更時は、下からファイルに保存して移行してください。',
                   )
                 : tr(
                     '개인정보 보호를 위해 기록과 사진의 자동 클라우드 백업은 꺼져 있어요. '
@@ -521,9 +557,10 @@ class _SettingsBody extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () async {
                   HapticFeedback.selectionClick();
+                  final store = ref.read(diaryStoreProvider);
                   final copied = await copyBackupToClipboard(
                     ref.read(sharedPreferencesProvider),
-                    store: ref.read(diaryStoreProvider),
+                    store: store,
                   );
                   if (!context.mounted) return;
                   if (copied == null) {
@@ -539,11 +576,20 @@ class _SettingsBody extends ConsumerWidget {
                     return;
                   }
                   final b = copied.data;
-                  final summary = tr(
-                    '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
-                    '${enCount(b.logs.length, 'log')} · ${enCount(b.collection.length, 'perfume')}',
-                    '記録${b.logs.length}件 · コレクション${b.collection.length}種',
-                  );
+                  final unread = store.unreadableLogCount;
+                  final summary = [
+                    tr(
+                      '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
+                      '${enCount(b.logs.length, 'log')} · ${enCount(b.collection.length, 'perfume')}',
+                      '記録${b.logs.length}件 · コレクション${b.collection.length}種',
+                    ),
+                    if (unread > 0)
+                      tr(
+                        '읽지 못한 기록 $unread건 제외',
+                        '${enCount(unread, 'unreadable log')} left out',
+                        '読み取れない記録$unread件を除外',
+                      ),
+                  ].join(' · ');
                   showAppToast(
                     context,
                     copied.photosIncluded
@@ -677,7 +723,7 @@ class _SettingsBody extends ConsumerWidget {
     DiaryBackupData? parsed;
     var pastedChars = 0;
 
-    final confirmed = await showDialog<DiaryBackupData>(
+    final pasted = await showDialog<DiaryBackupData>(
       context: context,
       builder: (dialogContext) {
         // 입력 컨트롤러는 대화상자가 가지고 있다가 화면에서 사라질 때 정리합니다
@@ -798,23 +844,7 @@ class _SettingsBody extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            tr(
-                              '복원 예정: 기록 ${parsed!.logs.length}건 · '
-                                  '컬렉션 ${parsed!.collection.length}종'
-                                  '${parsed!.avatar != null ? ' · 아바타 포함' : ''}'
-                                  '${parsed!.excludedPhotoCount > 0 ? ' · 사진 ${parsed!.excludedPhotoCount}장 제외' : ''}'
-                                  '${parsed!.skippedItemCount > 0 ? ' · 항목 ${parsed!.skippedItemCount}건 제외' : ''}',
-                              'Will restore: ${enCount(parsed!.logs.length, 'log')} · '
-                                  '${enCount(parsed!.collection.length, 'perfume')}'
-                                  '${parsed!.avatar != null ? ' · avatar included' : ''}'
-                                  '${parsed!.excludedPhotoCount > 0 ? ' · ${enCount(parsed!.excludedPhotoCount, 'photo')} excluded' : ''}'
-                                  '${parsed!.skippedItemCount > 0 ? ' · ${enCount(parsed!.skippedItemCount, 'malformed item')} skipped' : ''}',
-                              '復元予定：記録${parsed!.logs.length}件 · '
-                                  'コレクション${parsed!.collection.length}種'
-                                  '${parsed!.avatar != null ? ' · アバターを含む' : ''}'
-                                  '${parsed!.excludedPhotoCount > 0 ? ' · 写真${parsed!.excludedPhotoCount}枚を除外' : ''}'
-                                  '${parsed!.skippedItemCount > 0 ? ' · 不正な項目${parsed!.skippedItemCount}件を除外' : ''}',
-                            ),
+                            _pastedSummary(parsed!),
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: theme.colorScheme.primary,
@@ -833,7 +863,7 @@ class _SettingsBody extends ConsumerWidget {
                     onPressed: parsed == null
                         ? null
                         : () => Navigator.of(dialogContext).pop(parsed),
-                    child: Text(tr('복원하기', 'Restore', '復元する')),
+                    child: Text(tr('다음', 'Next', '次へ')),
                   ),
                 ],
               );
@@ -842,9 +872,34 @@ class _SettingsBody extends ConsumerWidget {
         );
       },
     );
-    if (confirmed == null || !context.mounted) return;
-    await _restoreConfirmed(context, container, confirmed);
+    if (pasted == null || !context.mounted) return;
+    final confirmed = await confirmRestore(
+      context,
+      backup: pasted,
+      current: container.read(logsProvider),
+      summary: _pastedSummary(pasted),
+    );
+    if (!confirmed || !context.mounted) return;
+    await _restoreConfirmed(context, container, pasted);
   }
+
+  static String _pastedSummary(DiaryBackupData backup) => tr(
+    '복원 예정: 기록 ${backup.logs.length}건 · '
+        '컬렉션 ${backup.collection.length}종'
+        '${backup.avatar != null ? ' · 아바타 포함' : ''}'
+        '${backup.excludedPhotoCount > 0 ? ' · 사진 ${backup.excludedPhotoCount}장 제외' : ''}'
+        '${backup.skippedItemCount > 0 ? ' · 항목 ${backup.skippedItemCount}건 제외' : ''}',
+    'Will restore: ${enCount(backup.logs.length, 'log')} · '
+        '${enCount(backup.collection.length, 'perfume')}'
+        '${backup.avatar != null ? ' · avatar included' : ''}'
+        '${backup.excludedPhotoCount > 0 ? ' · ${enCount(backup.excludedPhotoCount, 'photo')} excluded' : ''}'
+        '${backup.skippedItemCount > 0 ? ' · ${enCount(backup.skippedItemCount, 'malformed item')} skipped' : ''}',
+    '復元予定：記録${backup.logs.length}件 · '
+        'コレクション${backup.collection.length}種'
+        '${backup.avatar != null ? ' · アバターを含む' : ''}'
+        '${backup.excludedPhotoCount > 0 ? ' · 写真${backup.excludedPhotoCount}枚を除外' : ''}'
+        '${backup.skippedItemCount > 0 ? ' · 不正な項目${backup.skippedItemCount}件を除外' : ''}',
+  );
 
   Future<void> _restoreConfirmed(
     BuildContext context,

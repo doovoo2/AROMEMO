@@ -46,6 +46,12 @@ String formatMonthDay(DateTime d) {
   return L.isEn ? '${monthShortEn(d.month)} ${d.day}' : '${d.month}월 ${d.day}일';
 }
 
+/// 예: 2026년 12월 1일 / Dec 1, 2026 / 2026年12月1日
+String formatDateYear(DateTime d) {
+  if (L.isJa) return '${d.year}年${formatMonthDay(d)}';
+  return L.isEn ? '${formatMonthDay(d)}, ${d.year}' : '${d.year}년 ${formatMonthDay(d)}';
+}
+
 /// 예: 12월 1일 화요일 / Tuesday, Dec 1 / 12月1日 火曜日
 String formatDateLong(DateTime d) {
   if (L.isJa) return '${d.month}月${d.day}日 ${weekdayShort(d)}曜日';
@@ -142,3 +148,8 @@ String _wrapJapanese(String line) {
   final tail = chars.takeLast(4).join('\u2060').replaceAll(' ', '\u00A0');
   return '${chars.skipLast(4)}$tail';
 }
+
+/// 앞뒤 빈칸을 빼고 자른 뒤, 잘린 자리에 남은 빈칸도 뺍니다.
+/// 이렇게 저장한 글은 다시 읽어도 같아서, 원문과 비교하는 파일 백업이 막히지 않습니다.
+String trimGraphemes(String text, int maxCharacters) =>
+    truncateGraphemes(text.trim(), maxCharacters).trimRight();

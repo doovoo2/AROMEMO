@@ -69,26 +69,28 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
 
   @override
   Widget build(BuildContext context) {
-    if (!_visible) return widget.child;
+    // 스플래시가 끝난 뒤에도 같은 Stack을 씁니다. 여기서 child만 돌려주면 위젯 자리가 바뀌어
+    // 첫 화면 전체가 버려지고 다시 만들어집니다(끊김, 광고 두 번 요청, 그때 누른 것이 사라짐).
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
-        IgnorePointer(
-          ignoring: _exiting,
-          child: FadeTransition(
-            opacity: _exitOpacity,
-            child: ScaleTransition(
-              scale: _exitScale,
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _introController,
-                  builder: (context, _) => _FloralSplashScene(intro: _introController),
+        if (_visible)
+          IgnorePointer(
+            ignoring: _exiting,
+            child: FadeTransition(
+              opacity: _exitOpacity,
+              child: ScaleTransition(
+                scale: _exitScale,
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _introController,
+                    builder: (context, _) => _FloralSplashScene(intro: _introController),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

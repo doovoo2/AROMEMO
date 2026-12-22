@@ -1,4 +1,4 @@
-import '../core/format.dart' show truncateGraphemes;
+import '../core/format.dart' show trimGraphemes;
 import '../core/i18n.dart';
 import 'models.dart';
 
@@ -69,7 +69,7 @@ class WeatherSnapshot {
   /// 긴 해외 지명은 저장본을 읽을 때와 같은 길이로 자릅니다(길이가 다르면 파일 백업이 실패).
   String? get recordPlace {
     if (const {'내 위치', 'My location', '現在地'}.contains(locationName)) return null;
-    final place = truncateGraphemes(locationName.trim(), SprayLog.weatherPlaceMaxLength);
+    final place = trimGraphemes(locationName, SprayLog.weatherPlaceMaxLength);
     return place.isEmpty ? null : place;
   }
 

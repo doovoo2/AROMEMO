@@ -89,7 +89,12 @@ void main() {
 
     await settle();
     expect(container.read(logsProvider), hasLength(_removed.length));
-    expect(container.read(collectionProvider), contains(_removed.first));
+    // 뺀 향수는 화면에 없어 무료 한도에 세지 않지만, 저장된 컬렉션에서는 지우지 않습니다.
+    expect(container.read(collectionProvider), {'creed_aventus'});
+    expect(
+      container.read(diaryStoreProvider).readCollection(),
+      containsAll([..._removed.take(4), 'creed_aventus']),
+    );
     await tester.tap(find.text('향수').last);
     await settle();
     await tester.tap(find.text('기록').last);

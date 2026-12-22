@@ -3,6 +3,7 @@ package com.aromemo.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.InputStream
@@ -14,10 +15,16 @@ import java.util.Locale
 
 /** 시스템 파일 선택기를 통해 암호화된 임시 파일 하나만 옮깁니다. */
 class BackupDocuments(private val activity: Activity) {
-    private val requestCode = 4103
+    private val saveCode = 4103
+    private val openCode = 4104
     private val maxBytes = 64L * 1024 * 1024
     private data class Job(val file: File, val save: Boolean, val reply: MethodChannel.Result)
     private var pending: Job? = null
+
+    /** 저장 위치를 고르는 동안 시스템이 앱을 꺼서 백업을 저장하지 못했는지. */
+    private var interrupted = false
+
+    fun takeInterrupted(): Boolean = interrupted.also { interrupted = false }
 
     fun pick(name: String?, save: Boolean, reply: MethodChannel.Result) {
         if (name == null || !Regex("aromemo-[0-9a-f]{32}[.]tmp").matches(name) || pending != null) {
@@ -39,7 +46,7 @@ class BackupDocuments(private val activity: Activity) {
             intent.putExtra(Intent.EXTRA_TITLE, "Aromemo-$date.aromemo")
         }
         try {
-            activity.startActivityForResult(intent, requestCode)
+            activity.startActivityForResult(intent, if (save) saveCode else openCode)
         } catch (_: Exception) {
             pending = null
             reply.error("picker", null, null)
@@ -47,9 +54,18 @@ class BackupDocuments(private val activity: Activity) {
     }
 
     fun finish(code: Int, result: Int, data: Intent?): Boolean {
-        if (code != requestCode) return false
-        val job = pending ?: return true
+        if (code != saveCode && code != openCode) return false
         val uri = data?.data
+        val job = pending
+        if (job == null) {
+            // 고르는 동안 시스템이 앱을 껐다가 되살렸습니다. 저장할 내용은 없어졌고 선택기가 만든 빈 파일만
+            // 남습니다. 백업이 있다고 믿지 않게 치우고, 앱이 열리면 다시 저장하라고 알립니다.
+            if (code == saveCode && result == Activity.RESULT_OK && uri != null) {
+                interrupted = true
+                Thread { deleteIfEmpty(uri) }.start()
+            }
+            return true
+        }
         if (result != Activity.RESULT_OK || uri == null || uri.scheme != "content") {
             pending = null
             if (result == Activity.RESULT_CANCELED) job.reply.success(false)
@@ -65,6 +81,7 @@ class BackupDocuments(private val activity: Activity) {
             } catch (_: Exception) {
                 "io"
             }
+            if (failure != null && job.save) deleteIfEmpty(uri)
             activity.runOnUiThread {
                 pending = null
                 if (failure == null) job.reply.success(true)
@@ -72,6 +89,17 @@ class BackupDocuments(private val activity: Activity) {
             }
         }.start()
         return true
+    }
+
+    /** 저장하지 못하고 남은 빈 파일만 지웁니다. 클라우드는 크기를 늦게 알려 주므로 실제로 읽어 봅니다. */
+    private fun deleteIfEmpty(uri: Uri) {
+        try {
+            val resolver = activity.contentResolver
+            val empty = requireNotNull(resolver.openInputStream(uri)).use { it.read() } < 0
+            if (empty) DocumentsContract.deleteDocument(resolver, uri)
+        } catch (_: Exception) {
+            // 읽거나 지울 수 없는 저장소입니다. 그대로 둡니다.
+        }
     }
 
     private class TooLarge : Exception()

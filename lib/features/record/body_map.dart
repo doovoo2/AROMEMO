@@ -131,19 +131,43 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
           return bestDistance <= hitRadius ? best : null;
         }
 
+        void addSpray(BodyPart p) {
+          final canInc = widget.canIncrement;
+          final nextCount = (widget.counts[p] ?? 0) + 1;
+          widget.onTapPart(p);
+          if (canInc) _celebrate(p, toLocal(geometry.anchorOf(p)), nextCount);
+        }
+
+        // 화면 읽기에서 부위를 하나씩 고르는 칸. 이웃 부위의 칸과 겹치지 않는 크기까지만 키웁니다.
+        Rect spotRect(BodyPart p) {
+          final c = toLocal(geometry.anchorOf(p));
+          var width = 48.0;
+          var height = 48.0;
+          for (final other in parts) {
+            if (other == p) continue;
+            final d = toLocal(geometry.anchorOf(other)) - c;
+            if (d.dx.abs() >= d.dy.abs()) {
+              width = math.min(width, d.dx.abs());
+            } else {
+              height = math.min(height, d.dy.abs());
+            }
+          }
+          return Rect.fromCenter(center: c, width: width, height: height);
+        }
+
         return Semantics(
+          container: true,
+          explicitChildNodes: true,
           label: front
               ? tr('앞모습 아바타 분사 부위', 'Spray spots on the front avatar')
               : tr('뒷모습 아바타 분사 부위', 'Spray spots on the back avatar'),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // 그림 전체가 버튼 하나로 읽히지 않게 하고, 아래 부위별 칸이 대신 읽힙니다.
+            excludeFromSemantics: true,
             onTapUp: (d) {
               final p = hitTest(d.localPosition);
-              if (p == null) return;
-              final canInc = widget.canIncrement;
-              final nextCount = (widget.counts[p] ?? 0) + 1;
-              widget.onTapPart(p);
-              if (canInc) _celebrate(p, toLocal(geometry.anchorOf(p)), nextCount);
+              if (p != null) addSpray(p);
             },
             onLongPressStart: (d) {
               final p = hitTest(d.localPosition);
@@ -181,6 +205,28 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     popLife: _popLife,
                   ),
                 ),
+                // 화면 읽기 전용: 그리는 것도, 손가락을 받는 것도 없습니다.
+                for (final p in parts)
+                  Positioned.fromRect(
+                    rect: spotRect(p),
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      selected: p == widget.selected,
+                      label: p.label,
+                      value: tr(
+                        '${widget.counts[p] ?? 0}회',
+                        enCount(widget.counts[p] ?? 0, 'spray'),
+                        '${widget.counts[p] ?? 0}回',
+                      ),
+                      onTapHint: tr('1회 더하기', 'add one spray', '1回追加'),
+                      onLongPressHint: tr('1회 빼기', 'remove one spray', '1回減らす'),
+                      onTap: () => addSpray(p),
+                      onLongPress: (widget.counts[p] ?? 0) > 0
+                          ? () => widget.onLongPressPart(p)
+                          : null,
+                    ),
+                  ),
                 for (final b in _bursts)
                   Positioned(
                     key: ValueKey(b.id),

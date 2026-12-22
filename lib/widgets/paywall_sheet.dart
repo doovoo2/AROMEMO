@@ -52,6 +52,9 @@ class _PaywallSheet extends ConsumerStatefulWidget {
 class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
   ProPlan _selected = ProPlan.annual;
 
+  /// '다시 시도'로 가격을 다시 받는 중(끝날 때까지 단추를 그 자리에 잠가 둡니다).
+  bool _retrying = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,13 +63,22 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     });
   }
 
+  Future<void> _retryOffers() async {
+    HapticFeedback.selectionClick();
+    setState(() => _retrying = true);
+    await ref.read(billingProvider.notifier).refresh(paywall: true);
+    if (mounted) setState(() => _retrying = false);
+  }
+
   Future<void> _submit(ProPlan? plan) async {
     HapticFeedback.selectionClick();
     final controller = ref.read(billingProvider.notifier);
     final result = plan == null ? await controller.restore() : await controller.purchase(plan);
     if (!mounted || result == BillingResult.canceled) return;
     showAppToast(context, _billingMessage(result));
-    if (result == BillingResult.purchased || result == BillingResult.restored) {
+    // 닫히는 동안이거나 약관이 위에 열려 있으면, 여기서 닫을 때 뒤의 기록 시트나 약관이 대신 닫힙니다.
+    if ((result == BillingResult.purchased || result == BillingResult.restored) &&
+        ModalRoute.of(context)?.isCurrent == true) {
       Navigator.of(context).pop(true);
     }
   }
@@ -86,6 +98,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         !billing.loading &&
         billing.connection != BillingConnection.waiting;
     final offers = billing.offers;
+    final loadFailed = billing.loadError != null || billing.connection == BillingConnection.retry;
+    // 아직 가격도 오류도 받지 못한 동안. 판매하지 않는 것과 구분해 보여 줍니다.
+    final pricesPending = offers.isEmpty && !disabled && (billing.loading || !loadFailed);
     final selected = offers.containsKey(_selected) ? _selected : offers.keys.firstOrNull;
     final offer = offers[selected];
     final comparison = offers[ProPlan.annual]?.comparison(offers[ProPlan.monthly]);
@@ -392,7 +407,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                   '${comparison.discount}%オフ',
                 )
               : null,
-          caption: _caption(plan, offers[plan], comparison?.monthly),
+          caption: pricesPending
+              ? _loadingPrices()
+              : _caption(plan, offers[plan], comparison?.monthly),
           onTap: offers[plan] == null || billing.busy
               ? null
               : () {
@@ -408,14 +425,23 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
-      ] else if (billing.loadError != null || billing.connection == BillingConnection.retry) ...[
+      ] else if (loadFailed || _retrying) ...[
         Text(
-          _billingMessage(
-            billing.connection == BillingConnection.retry
-                ? BillingResult.network
-                : billing.loadError!,
-          ),
+          loadFailed
+              ? _billingMessage(
+                  billing.connection == BillingConnection.retry
+                      ? BillingResult.network
+                      : billing.loadError!,
+                )
+              : _loadingPrices(),
           textAlign: TextAlign.center,
+        ),
+        Center(
+          child: TextButton(
+            key: const ValueKey('billing-retry'),
+            onPressed: _retrying || billing.loading || billing.busy ? null : _retryOffers,
+            child: Text(tr('다시 시도', 'Try again', 'もう一度試す')),
+          ),
         ),
         const SizedBox(height: 8),
       ],
@@ -615,6 +641,8 @@ String _purchaseLabel(ProPlan? plan, BillingOffer? offer) {
   };
 }
 
+String _loadingPrices() => tr('가격을 불러오는 중…', 'Loading prices…', '価格を読み込み中…');
+
 String? _caption(ProPlan plan, BillingOffer? offer, String? monthly) {
   if (offer == null) return tr('현재 구매할 수 없어요', 'Currently unavailable', '現在購入できません');
   final parts = [
@@ -650,7 +678,7 @@ class _PlanCard extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
@@ -739,6 +767,14 @@ class _PlanCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+    // 화면 낭독기가 카드 하나를 '단추, 선택됨'으로 읽습니다.
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      child: card,
     );
   }
 }

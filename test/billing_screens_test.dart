@@ -42,7 +42,10 @@ Future<({ProviderContainer container, Future<bool>? paywallResult})> _open(
   bool dark = false,
 }) async {
   L.current = lang;
-  SharedPreferences.setMockInitialValues({AppLangController.storageKey: lang.name});
+  SharedPreferences.setMockInitialValues({
+    AppLangController.storageKey: lang.name,
+    AuthController.onboardingKey: true,
+  });
   final prefs = await SharedPreferences.getInstance();
   final auth = FakeAuthBackend(
     current: settings == null

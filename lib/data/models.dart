@@ -701,9 +701,7 @@ class SprayLog {
     final rawTags = (json['tags'] as List?) ?? const [];
     final tags = <String>[];
     for (final t in rawTags) {
-      final s = '$t'.trim();
-      if (s.isEmpty) continue;
-      final bounded = truncateGraphemes(s, maxTagLength);
+      final bounded = trimGraphemes('$t', maxTagLength);
       if (bounded.isEmpty) continue;
       tags.add(bounded);
       if (tags.length >= maxTags) break;
@@ -714,9 +712,7 @@ class SprayLog {
       memo = truncateGraphemes(rawMemo, memoMaxLength);
     }
     final rawPlace = json['weather_place'];
-    final weatherPlace = rawPlace is String
-        ? truncateGraphemes(rawPlace.trim(), weatherPlaceMaxLength)
-        : '';
+    final weatherPlace = rawPlace is String ? trimGraphemes(rawPlace, weatherPlaceMaxLength) : '';
     final rawPhoto = json['photo_base64'] as String?;
     final photoBase64 = rawPhoto != null && rawPhoto.isNotEmpty && !isPhotoTooLarge(rawPhoto)
         ? rawPhoto

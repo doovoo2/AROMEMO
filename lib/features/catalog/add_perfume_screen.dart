@@ -113,7 +113,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                       child: Text(
                         tr(
                           '검색 결과 ${results.length}개',
-                          '${results.length} results',
+                          enCount(results.length, 'result'),
                           '検索結果 ${results.length}件',
                         ),
                         style: theme.textTheme.labelLarge?.copyWith(color: muted),

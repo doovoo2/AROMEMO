@@ -229,7 +229,9 @@ class DiarySceneView extends StatelessWidget {
       image: true,
       label: tr(
         '${spec.place.label}에서 향수를 뿌린 ${trData(avatar.nickname)}',
-        '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
+        avatar.nickname == const Avatar().nickname
+            ? 'Spraying perfume at ${spec.place.label}'
+            : '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
         '${spec.place.label}で香水をつけた${trData(avatar.nickname)}',
       ),
       child: RepaintBoundary(child: content),
@@ -345,10 +347,11 @@ class SceneBackdrop extends StatelessWidget {
                     Image.asset(
                       watercolorSceneAssetFor(spec.place),
                       fit: BoxFit.cover,
-                      cacheWidth: (MediaQuery.sizeOf(context).width *
-                              MediaQuery.devicePixelRatioOf(context))
-                          .ceil()
-                          .clamp(320, 1024),
+                      cacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil()
+                              .clamp(320, 1024),
                       filterQuality: FilterQuality.medium,
                       gaplessPlayback: true,
                       errorBuilder: (_, _, _) =>

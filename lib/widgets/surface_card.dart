@@ -95,6 +95,23 @@ class _PressableState extends State<Pressable> {
   }
 }
 
+/// 화면 낭독기가 '단추'라고 읽는 [Pressable]. 하나를 고르는 단추면 [selected]를 주어 '선택됨'까지 읽게 합니다.
+class PressableButton extends StatelessWidget {
+  const PressableButton({super.key, required this.onTap, required this.child, this.selected});
+
+  final VoidCallback onTap;
+  final bool? selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    selected: selected,
+    child: Pressable(onTap: onTap, child: child),
+  );
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});
 

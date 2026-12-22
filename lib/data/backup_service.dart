@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,9 +32,14 @@ class DiaryBackupData {
     this.photosIncluded = true,
     this.excludedPhotoCount = 0,
     this.skippedItemCount = 0,
+    this.skippedLogCount = 0,
+    this.exportDateKnown = true,
   });
 
   static const String schemaTag = 'fragrance_diary_backup';
+
+  /// 뜻이 달라지는 항목을 새로 넣을 때만 올립니다. 올리면 예전 앱은 그 백업을 거부하고 업데이트를
+  /// 안내합니다([BackupFromNewerApp]). 12-22 전에 만든 테스트 APK는 비밀번호를 확인하라고만 합니다.
   static const int currentVersion = 1;
   static const int maxRawChars = 15 * 1024 * 1024;
   static const int maxLogs = 10000;
@@ -49,10 +55,16 @@ class DiaryBackupData {
   /// 복원 시 읽을 수 없거나 한도를 넘어 제외되는 사진 수(기록 사진과 병 사진 합계).
   final int excludedPhotoCount;
 
-  /// 파싱 중 제외한 망가진 비사진 항목 수.
+  /// 파싱 중 제외한 망가진 비사진 항목 수([skippedLogCount] 포함).
   final int skippedItemCount;
 
+  /// 그중 기록의 수.
+  final int skippedLogCount;
+
   final DateTime exportedAt;
+
+  /// 백업에 만든 날짜가 들어 있었는지. 없으면 [exportedAt]은 읽은 시각이라 화면에 보여 주지 않습니다.
+  final bool exportDateKnown;
   final List<SprayLog> logs;
   final Set<String> collection;
   final Map<String, BottleSetting> bottleSettings;
@@ -83,9 +95,6 @@ class DiaryBackupData {
     SharedPreferences prefs,
     List<SprayLog> verifiedLogs,
   ) {
-    if (prefs.getKeys().any((key) => key.startsWith('legacy_unreadable_photo_v1_'))) {
-      throw const BackupPhotosUnavailable();
-    }
     final data = DiaryBackupData._collect(store, prefs, verifiedLogs, null);
     if (data._hasDuplicateIds ||
         data.layeringCombos.length > maxCombos ||
@@ -214,11 +223,12 @@ class DiaryBackupData {
       throw FormatException(tr('AROMEMO 백업 데이터가 아니에요.', 'This is not AROMEMO backup data.'));
     }
     final version = decoded['version'];
-    if (version is! int || version < 1 || version > currentVersion) {
+    if (version is int && version > currentVersion) throw BackupFromNewerApp();
+    if (version is! int || version < 1) {
       throw FormatException(tr('지원하지 않는 백업 버전이에요.', 'This backup version is not supported.'));
     }
 
-    final exportedAt = DateTime.tryParse('${decoded['exported_at'] ?? ''}') ?? DateTime.now();
+    final exportedAt = DateTime.tryParse('${decoded['exported_at'] ?? ''}');
 
     final photoFlag = decoded['photos_included'];
     if (decoded.containsKey('photos_included') && photoFlag is! bool) {
@@ -227,6 +237,7 @@ class DiaryBackupData {
     final photosIncluded = photoFlag != false;
     var excludedPhotoCount = 0;
     var skippedItemCount = 0;
+    var skippedLogCount = 0;
     final logs = <SprayLog>[];
     final rawLogsValue = decoded['logs'];
     if (rawLogsValue is List) {
@@ -235,7 +246,7 @@ class DiaryBackupData {
       }
       for (final item in rawLogsValue) {
         if (item is! Map) {
-          skippedItemCount++;
+          skippedLogCount++;
           continue;
         }
         final row = Map<String, dynamic>.from(item);
@@ -249,7 +260,7 @@ class DiaryBackupData {
         try {
           logs.add(SprayLog.fromJson(row));
         } catch (_) {
-          skippedItemCount++;
+          skippedLogCount++;
         }
       }
     } else {
@@ -413,7 +424,8 @@ class DiaryBackupData {
     }
 
     final backup = DiaryBackupData(
-      exportedAt: exportedAt,
+      exportedAt: exportedAt ?? DateTime.now(),
+      exportDateKnown: exportedAt != null,
       logs: logs,
       collection: collection,
       bottleSettings: withCurrentPerfumeIds(bottleSettings),
@@ -425,7 +437,8 @@ class DiaryBackupData {
       appPreset: appPreset,
       photosIncluded: photosIncluded,
       excludedPhotoCount: excludedPhotoCount,
-      skippedItemCount: skippedItemCount,
+      skippedItemCount: skippedItemCount + skippedLogCount,
+      skippedLogCount: skippedLogCount,
     );
     if (backup._hasDuplicateIds) {
       throw FormatException(
@@ -512,7 +525,7 @@ Future<CopiedBackup?> copyBackupToClipboard(
   DateTime? now,
   Future<void> Function(String text)? write,
 }) async {
-  final writer = write ?? (text) => Clipboard.setData(ClipboardData(text: text));
+  final writer = write ?? _copyPrivately;
   final backup = await DiaryBackupData.fromStore(store ?? PrefsDiaryStore(prefs), prefs, now: now);
   if (backup.logs.length > DiaryBackupData.maxLogs ||
       backup.collection.length > DiaryBackupData.maxCollection ||
@@ -534,4 +547,27 @@ Future<CopiedBackup?> copyBackupToClipboard(
     }
   }
   return null;
+}
+
+/// 일기 백업을 클립보드에 넣습니다. Android는 '민감한 내용'으로 표시해, 복사 직후 뜨는 미리보기와
+/// 키보드의 클립보드 기록에 일기가 보이지 않게 합니다. iPhone은 이런 표시가 없어 그대로 복사합니다.
+Future<void> _copyPrivately(String text) async {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    await const MethodChannel('com.fragrancediary/native')
+        .invokeMethod<void>('copySensitiveText', {'text': text});
+  } else {
+    await Clipboard.setData(ClipboardData(text: text));
+  }
+}
+
+/// 이 앱보다 새 버전이 만든 백업. 비밀번호가 틀린 것과 구분해 업데이트하라고 안내합니다.
+class BackupFromNewerApp extends FormatException {
+  BackupFromNewerApp()
+    : super(
+        tr(
+          '더 새로운 버전의 앱에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 불러와 주세요.',
+          'This backup was made by a newer version of the app. Update the app and load it again.',
+          '新しいバージョンのアプリで作られたバックアップです。アプリを更新してから、もう一度読み込んでください。',
+        ),
+      );
 }

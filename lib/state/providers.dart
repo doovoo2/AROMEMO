@@ -458,14 +458,19 @@ class LayeringCombosController extends Notifier<List<LayeringCombo>> {
   @override
   List<LayeringCombo> build() => ref.watch(diaryStoreProvider).readCombos();
 
+  /// 이 구성을 저장할 자리가 있는지. 이미 있는 구성은 바꾸기만 하므로 가득 차도 됩니다.
+  bool canSave(List<String> perfumeIds) =>
+      state.length < LayeringCombo.maxCount || state.any((c) => c.samePerfumes(perfumeIds));
+
   /// 같은 향수 구성이 이미 있으면 그 조합을 새 이름·부위로 바꿔 맨 앞으로 옮깁니다.
-  /// 저장한(또는 바뀐) 조합을 돌려줍니다.
-  LayeringCombo save({
+  /// 저장한(또는 바뀐) 조합을 돌려줍니다. 가득 찼으면 있던 조합을 지우지 않고 null.
+  LayeringCombo? save({
     required List<String> perfumeIds,
     required String name,
     Map<String, Map<BodyPart, int>> points = const {},
     DateTime? now,
   }) {
+    if (!canSave(perfumeIds)) return null;
     final existing = [
       for (final c in state)
         if (c.samePerfumes(perfumeIds)) c,
@@ -486,13 +491,11 @@ class LayeringCombosController extends Notifier<List<LayeringCombo>> {
             points: points,
             createdAt: at,
           );
-    _save(
-      [
-        combo,
-        for (final c in state)
-          if (c.id != combo.id) c,
-      ].take(LayeringCombo.maxCount).toList(),
-    );
+    _save([
+      combo,
+      for (final c in state)
+        if (c.id != combo.id) c,
+    ]);
     return combo;
   }
 
@@ -503,6 +506,17 @@ class LayeringCombosController extends Notifier<List<LayeringCombo>> {
     for (final c in state)
       if (c.id != id) c,
   ]);
+
+  /// 방금 지운 [combo]를 지우기 전 자리([index])에 다시 넣습니다. 그사이 같은 구성을 다시 저장했거나
+  /// 자리가 찼으면 아무것도 바꾸지 않고 false.
+  bool restore(LayeringCombo combo, int index) {
+    if (state.length >= LayeringCombo.maxCount ||
+        state.any((c) => c.id == combo.id || c.samePerfumes(combo.perfumeIds))) {
+      return false;
+    }
+    _save([...state]..insert(index.clamp(0, state.length), combo));
+    return true;
+  }
 
   void _save(List<LayeringCombo> combos) {
     state = combos;
@@ -531,10 +545,10 @@ bool deleteCustomPerfume(T Function<T>(ProviderListenable<T> provider) read, Per
   final hasCombos = read(layeringCombosProvider).any((c) => c.perfumeIds.contains(perfume.id));
   final keepArchived = hasLogs || hasCombos;
   read(collectionProvider.notifier).remove(perfume.id);
+  // 보관함에 먼저 넣고 목록에서 나중에 지웁니다. 그 사이 앱이 꺼져도 지난 기록이 이름을 잃지 않습니다.
+  if (keepArchived) read(archivedPerfumesProvider.notifier).add(perfume);
   read(customPerfumesProvider.notifier).remove(perfume.id);
-  if (keepArchived) {
-    read(archivedPerfumesProvider.notifier).add(perfume);
-  } else {
+  if (!keepArchived) {
     // 완전히 지울 때는 찍어 둔 병 사진과 병 설정도 남기지 않습니다(백업에도 들어가지 않게).
     if (read(perfumePhotosProvider).containsKey(perfume.id)) {
       read(perfumePhotosProvider.notifier).set(perfume.id, null);
@@ -573,14 +587,45 @@ class CollectionController extends Notifier<Set<String>> {
   static List<String> releasedOf(SharedPreferences prefs) =>
       {...?prefs.getStringList(releasedKey)?.map(currentPerfumeId)}.toList();
 
+  /// 업데이트로 목록에서 빠져 지금은 고를 수 없는 향수(담은 순서).
+  ///
+  /// 화면에 보이지 않아 뺄 수도 없으므로 무료 한도에 세지 않습니다. 저장본과 백업에는 그대로 두어,
+  /// 다시 목록에 들어오면 컬렉션에 보입니다.
+  Set<String> _unlisted = const {};
+
   @override
-  Set<String> build() => ref.watch(diaryStoreProvider).readCollection() ?? defaults.toSet();
+  Set<String> build() {
+    final saved = ref.watch(diaryStoreProvider).readCollection() ?? defaults.toSet();
+    final (:listed, :unlisted) = _split(saved);
+    _unlisted = unlisted;
+    return listed;
+  }
+
+  /// 지금 고를 수 있는 향수(앱 목록 + 직접 등록)와 아닌 것으로 나눕니다.
+  ({Set<String> listed, Set<String> unlisted}) _split(Iterable<String> ids) {
+    final known = {
+      for (final p in sampleCatalog) p.id,
+      for (final p in ref.read(diaryStoreProvider).readPerfumes(archived: false)) p.id,
+    };
+    return (
+      listed: {
+        for (final id in ids)
+          if (known.contains(id)) id,
+      },
+      unlisted: {
+        for (final id in ids)
+          if (!known.contains(id)) id,
+      },
+    );
+  }
 
   /// PRO가 끝난 것이 확인되면 가장 최근에 담은 [kFreeCollectionLimit]개만 남깁니다(12-17 확정).
   ///
   /// 풀린 향수의 기록·사진·병 설정은 그대로입니다. 로그인 전환이나 결제 오류로 잠깐 무료가 된 사용자가
   /// 컬렉션을 잃지 않도록, 풀린 목록을 따로 두었다가 PRO로 돌아오면 되돌립니다.
   void applyLimit(ProState pro) {
+    // 일기 저장소를 열지 못한 날의 컬렉션은 다음 실행에서 버려집니다. 여기에 되돌리면 풀린 목록만 잃습니다.
+    if (ref.read(diaryStoreProvider).isFallback) return;
     final prefs = ref.read(sharedPreferencesProvider);
     final released = releasedOf(prefs);
     if (pro.isPro) {
@@ -588,9 +633,13 @@ class CollectionController extends Notifier<Set<String>> {
       if (released.isEmpty) return;
       final back = [
         for (final id in released)
-          if (!state.contains(id)) id,
+          if (!state.contains(id) && !_unlisted.contains(id)) id,
       ];
-      if (back.isNotEmpty) _save({...back, ...state});
+      if (back.isNotEmpty) {
+        final (:listed, :unlisted) = _split(back);
+        _unlisted = {...unlisted, ..._unlisted};
+        _save({...listed, ...state});
+      }
       unawaited(_forgetReleased(prefs));
     } else if (pro.isConfirmedFree) {
       unawaited(_release(prefs));
@@ -619,6 +668,8 @@ class CollectionController extends Notifier<Set<String>> {
     final store = ref.read(diaryStoreProvider);
     await store.flush();
     if (!ref.mounted || store.lastWriteError != null || !ref.read(proProvider).isPro) return;
+    // 다른 변경이 뒤에 줄을 섰으면 아직 저장 전입니다. 목록을 남겨 두면 다음에 다시 확인합니다.
+    if (store.hasUnsavedWrites) return;
     await prefs.remove(releasedKey);
   }
 
@@ -631,11 +682,12 @@ class CollectionController extends Notifier<Set<String>> {
 
   /// 추가되면 true, 빠지면 false.
   bool toggle(String id) {
-    final next = {...state};
-    final added = next.add(id);
-    if (!added) next.remove(id);
-    _save(next);
-    return added;
+    if (state.contains(id)) {
+      remove(id); // 풀린 목록에서도 지워, 직접 뺀 향수가 PRO로 돌아올 때 되살아나지 않게 합니다.
+      return false;
+    }
+    add(id);
+    return true;
   }
 
   void add(String id) {
@@ -660,7 +712,8 @@ class CollectionController extends Notifier<Set<String>> {
 
   void _save(Set<String> ids) {
     state = ids;
-    ref.read(diaryStoreProvider).writeCollection(ids);
+    if (_unlisted.any(ids.contains)) _unlisted = _unlisted.difference(ids);
+    ref.read(diaryStoreProvider).writeCollection({..._unlisted, ...ids});
   }
 }
 

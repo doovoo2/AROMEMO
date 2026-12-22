@@ -15,6 +15,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
+import '../../widgets/discard_guard.dart';
 import '../../widgets/paper_doll_avatar.dart';
 import '../../widgets/signature_watercolor_avatar.dart';
 import '../../widgets/sub_page.dart';
@@ -61,15 +62,22 @@ enum _WcTab {
 }
 
 class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
-  late Avatar _draft = _normalizeToWatercolor(ref.read(avatarProvider) ?? const Avatar());
-  late WcStyleCategory _category = WcStylePreset.of(_draft).category;
+  /// 화면을 열었을 때의 모습. 지금 모습([_draft])과 다를 때만 닫기 전에 묻습니다.
+  late final Avatar _initial = _normalizeToWatercolor(ref.read(avatarProvider) ?? const Avatar());
+  late Avatar _draft = _initial;
+
+  /// 바꾸기 바로 전의 모습들(가장 최근 것이 뒤). '되돌리기'가 하나씩 꺼냅니다.
+  final List<Avatar> _undoable = [];
+  static const _undoLimit = 30;
+
+  WcStyleCategory get _category => WcStylePreset.of(_draft).category;
   BodyView _view = BodyView.front;
   _WcTab _wcTab = _WcTab.outfits;
 
   /// 스타일 탭에 완성 룩 12개(추천)를 보여 주는지. 아직 아바타를 저장한 적 없으면 추천부터 보여 줍니다.
   late bool _showStarters = ref.read(avatarProvider) == null;
   final DollSeason _season = dollSeasonNow();
-  final Set<WcStyleCategory> _precachedCategories = {};
+
   final GentleLoop _idle = GentleLoop(halfCycle: const Duration(milliseconds: 2600));
 
   static Avatar _normalizeToWatercolor(Avatar a) {
@@ -89,18 +97,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     );
   }
 
-  /// 카테고리를 처음 열 때 앞쪽 몇 벌의 레이어를 미리 풀어 둡니다(종이인형 레이어 캐시).
-  void _precacheCategory(WcStyleCategory cat) {
-    if (!_precachedCategories.add(cat)) return;
-    for (final p in WcStylePreset.forCategory(cat).take(4)) {
-      PaperDollSprite.precache(p.toPreviewAvatar().copyWith(skinTone: _draft.skinTone), width: 96);
-    }
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _precacheCategory(_category);
     // '동작 줄이기'가 꺼져 있을 때만 숨을 쉽니다.
     _idle.setEnabled(
       TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
@@ -113,28 +112,29 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     super.dispose();
   }
 
+  /// 모습을 바꾸고, 바로 전 모습을 '되돌리기'에 쌓습니다.
   void _update(Avatar next) {
     HapticFeedback.selectionClick();
-    setState(() => _draft = _normalizeToWatercolor(next));
+    final look = _normalizeToWatercolor(next);
+    if (look == _draft) return;
+    setState(() {
+      _undoable.add(_draft);
+      if (_undoable.length > _undoLimit) _undoable.removeAt(0);
+      _draft = look;
+    });
   }
 
   void _selectCategory(WcStyleCategory cat) {
     HapticFeedback.selectionClick();
-    _precacheCategory(cat);
-    final currentPreset = WcStylePreset.of(_draft);
-    if (_category == cat && currentPreset.category == cat) {
+    if (_category == cat) {
       if (_wcTab != _WcTab.outfits) setState(() => _wcTab = _WcTab.outfits);
       return;
     }
-    final presets = _seasonFirst(cat);
     setState(() {
-      _category = cat;
       _wcTab = _WcTab.outfits;
       _showStarters = false;
     });
-    if (presets.isNotEmpty && currentPreset.category != cat) {
-      _selectStylePreset(presets.first);
-    }
+    _selectStylePreset(_seasonFirst(cat).first);
   }
 
   void _selectStylePreset(WcStylePreset stylePreset) {
@@ -169,14 +169,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     ];
   }
 
-  void _applyStarter(StarterLook look) {
-    HapticFeedback.selectionClick();
-    _precacheCategory(look.preset.category);
-    setState(() {
-      _category = look.preset.category;
-      _draft = _normalizeToWatercolor(look.applyTo(_draft));
-    });
-  }
+  void _applyStarter(StarterLook look) => _update(look.applyTo(_draft));
 
   void _selectHairstyle(String? hairId) {
     _update(
@@ -201,26 +194,27 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final legacyPreset = set == SignatureWatercolorLayerSet.lavender
         ? AvatarPreset.lavenderMist
         : AvatarPreset.roseBlossom;
-    _precacheCategory(pick.category);
+    _update(
+      _draft.copyWith(
+        style: AvatarStyle.watercolor,
+        preset: legacyPreset,
+        silhouette: set.silhouette,
+        outfit: set.outfitKey,
+        topColor: pick.topColor,
+        bottomColor: pick.bottomColor,
+        hairColor: r.nextInt(avatarHairColors.length),
+        wcStyleId: pick.id,
+        wcHairId: hairPick.id,
+        faceId: facePick.id,
+        glassesId: glassesPick,
+      ),
+    );
+  }
+
+  /// 하나 전 모습으로. 이름은 모습이 아니므로 그 뒤에 고친 이름을 그대로 둡니다.
+  void _undo() {
     HapticFeedback.selectionClick();
-    setState(() {
-      _category = pick.category;
-      _draft = _normalizeToWatercolor(
-        _draft.copyWith(
-          style: AvatarStyle.watercolor,
-          preset: legacyPreset,
-          silhouette: set.silhouette,
-          outfit: set.outfitKey,
-          topColor: pick.topColor,
-          bottomColor: pick.bottomColor,
-          hairColor: r.nextInt(avatarHairColors.length),
-          wcStyleId: pick.id,
-          wcHairId: hairPick.id,
-          faceId: facePick.id,
-          glassesId: glassesPick,
-        ),
-      );
-    });
+    setState(() => _draft = _undoable.removeLast().copyWith(nickname: _draft.nickname));
   }
 
   Future<void> _editNickname() async {
@@ -232,7 +226,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final trimmed = result.trim();
     // 기본 별명은 '나'로 저장해 두고 화면 언어에 맞춰 보여 줍니다(영어 Me, 일본어 わたし).
     final isDefault = trimmed.isEmpty || trimmed == trData('나');
-    _update(_draft.copyWith(nickname: isDefault ? '나' : trimmed));
+    HapticFeedback.selectionClick();
+    setState(() => _draft = _draft.copyWith(nickname: isDefault ? '나' : trimmed));
   }
 
   void _save() {
@@ -243,7 +238,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
       context,
       tr(
         '${trData(avatar.nickname)}의 아바타를 저장했어요',
-        "Saved ${trData(avatar.nickname)}'s avatar",
+        avatar.nickname == '나' ? 'Saved my avatar' : "Saved ${trData(avatar.nickname)}'s avatar",
         '${trData(avatar.nickname)}のアバターを保存しました',
       ),
     );
@@ -266,7 +261,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final activeFace = PaperDollSpec.of(_draft, BodyView.front).face;
     final categoryPresets = _seasonFirst(_category);
 
-    return SubPage(
+    final page = SubPage(
       title: tr('나만의 아바타', 'My own avatar'),
       tint: tint,
       trailing: TextButton.icon(
@@ -311,6 +306,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                     setState(() => _view = v);
                   },
                   onRandomize: _randomize,
+                  onUndo: _undoable.isEmpty ? null : _undo,
                 ),
               ),
               const SizedBox(height: 10),
@@ -340,7 +336,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      // 스타일 탭은 이 여백까지 '카테고리별 보기'의 누르는 영역으로 씁니다.
+                      if (_wcTab != _WcTab.outfits) const SizedBox(height: 10),
                       Expanded(
                         child: switch (_wcTab) {
                           _WcTab.outfits => Column(
@@ -349,44 +346,54 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                               Row(
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      _showStarters
-                                          ? tr(
-                                              '✨ 추천 룩 · ${StarterLook.all.length}종',
-                                              '✨ Starter looks · ${StarterLook.all.length}',
-                                              '✨ おすすめルック · ${StarterLook.all.length}種',
-                                            )
-                                          : tr(
-                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
-                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length} looks',
-                                              '${_category.emoji} ${_category.label} · ${categoryPresets.length}種',
-                                            ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.labelLarge?.copyWith(
-                                        fontWeight: FontWeight.w700,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 10, bottom: 8),
+                                      child: Text(
+                                        _showStarters
+                                            ? tr(
+                                                '✨ 추천 룩 · ${StarterLook.all.length}종',
+                                                '✨ Starter looks · ${StarterLook.all.length}',
+                                                '✨ おすすめルック · ${StarterLook.all.length}種',
+                                              )
+                                            : tr(
+                                                '${_category.emoji} ${_category.label} · ${categoryPresets.length}종',
+                                                '${_category.emoji} ${_category.label} · ${enCount(categoryPresets.length, 'look')}',
+                                                '${_category.emoji} ${_category.label} · ${categoryPresets.length}種',
+                                              ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelLarge?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      setState(() => _showStarters = !_showStarters);
-                                    },
-                                    child: Text(
-                                      _showStarters
-                                          ? tr('카테고리별 보기', 'Browse by category', 'カテゴリ別に見る')
-                                          : tr('✨ 추천 룩', '✨ Starter looks', '✨ おすすめルック'),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: uiAccent,
-                                        fontWeight: FontWeight.w700,
+                                  Semantics(
+                                    button: true,
+                                    child: GestureDetector(
+                                      key: const ValueKey('avatar-looks-toggle'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        setState(() => _showStarters = !_showStarters);
+                                      },
+                                      child: Padding(
+                                        // 보이는 글자는 그대로 두고 위아래·왼쪽 여백까지 눌리게 합니다.
+                                        padding: const EdgeInsets.fromLTRB(8, 12, 0, 10),
+                                        child: Text(
+                                          _showStarters
+                                              ? tr('카테고리별 보기', 'Browse by category', 'カテゴリ別に見る')
+                                              : tr('✨ 추천 룩', '✨ Starter looks', '✨ おすすめルック'),
+                                          style: theme.textTheme.labelSmall?.copyWith(
+                                            color: uiAccent,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
                               Expanded(
                                 child: _showStarters
                                     ? ListView.separated(
@@ -685,6 +692,12 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         ),
       ),
     );
+    return DiscardGuard(
+      dirty: _draft != _initial,
+      title: tr('꾸미던 아바타를 버릴까요?', 'Discard your changes?', '変更を破棄しますか？'),
+      message: tr('아직 저장하지 않은 모습이에요.', "This look hasn't been saved yet.", 'このコーデはまだ保存されていません。'),
+      child: page,
+    );
   }
 }
 
@@ -702,6 +715,7 @@ class _LiveStudioStage extends StatelessWidget {
     required this.onSelectCategory,
     required this.onToggleView,
     required this.onRandomize,
+    required this.onUndo,
   });
 
   final Avatar draft;
@@ -715,6 +729,9 @@ class _LiveStudioStage extends StatelessWidget {
   final ValueChanged<WcStyleCategory> onSelectCategory;
   final ValueChanged<BodyView> onToggleView;
   final VoidCallback onRandomize;
+
+  /// 모습을 바꾼 뒤에만 있습니다(하나 전 모습으로).
+  final VoidCallback? onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -759,7 +776,7 @@ class _LiveStudioStage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Pressable(
+                        PressableButton(
                           onTap: onEditName,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
@@ -782,18 +799,24 @@ class _LiveStudioStage extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Icon(Icons.edit_rounded, size: 11, color: tint),
+                                Icon(
+                                  Icons.edit_rounded,
+                                  size: 11,
+                                  color: tint,
+                                  semanticLabel: tr('이름 바꾸기', 'Rename', '名前を変更'),
+                                ),
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 1),
                         // 여성 / 남성 카테고리 전환 스위치
                         Row(
                           children: [
                             Expanded(
                               child: _ViewRailButton(
                                 label: tr('여성', 'Women'),
+                                tapPadding: const EdgeInsets.symmetric(vertical: 4),
                                 selected: !selectedCategory.isMale,
                                 accent: tint,
                                 onTap: () {
@@ -807,6 +830,7 @@ class _LiveStudioStage extends StatelessWidget {
                             Expanded(
                               child: _ViewRailButton(
                                 label: tr('남성', 'Men'),
+                                tapPadding: const EdgeInsets.symmetric(vertical: 4),
                                 selected: selectedCategory.isMale,
                                 accent: tint,
                                 onTap: () {
@@ -818,7 +842,7 @@ class _LiveStudioStage extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 1),
                         Expanded(
                           child: LayoutBuilder(
                             builder: (context, constraints) => SingleChildScrollView(
@@ -891,47 +915,32 @@ class _LiveStudioStage extends StatelessWidget {
                           label: tr('앞모습', 'Front'),
                           selected: view == BodyView.front,
                           accent: tint,
+                          tapPadding: const EdgeInsets.only(bottom: 4),
                           onTap: () => onToggleView(BodyView.front),
                         ),
-                        const SizedBox(height: 5),
                         _ViewRailButton(
                           label: tr('뒷모습', 'Back'),
                           selected: view == BodyView.back,
                           accent: tint,
+                          tapPadding: const EdgeInsets.only(top: 4, bottom: 5),
                           onTap: () => onToggleView(BodyView.back),
                         ),
-                        const SizedBox(height: 8),
-                        Pressable(
+                        _ActionRailButton(
+                          icon: Icons.auto_awesome_rounded,
+                          label: tr('랜덤', 'Random'),
+                          accent: tint,
+                          tapPadding: const EdgeInsets.only(top: 5, bottom: 6),
                           onTap: onRandomize,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surface.withValues(alpha: 0.86),
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(color: tint.withValues(alpha: 0.28)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.auto_awesome_rounded, size: 12, color: tint),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      tr('랜덤', 'Random'),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: tint,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ),
+                        if (onUndo case final onUndo?)
+                          _ActionRailButton(
+                            key: const ValueKey('avatar-undo'),
+                            icon: Icons.undo_rounded,
+                            label: tr('되돌리기', 'Undo', '元に戻す'),
+                            accent: tint,
+                            tapPadding: const EdgeInsets.only(top: 6, bottom: 8),
+                            onTap: onUndo,
+                          ),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
@@ -1007,8 +1016,9 @@ class _CategoryRailButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
+      selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
@@ -1055,44 +1065,111 @@ class _ViewRailButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.accent,
+    required this.tapPadding,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
   final Color accent;
+
+  /// 단추 사이의 빈 곳까지 눌리게 하는 여백.
+  final EdgeInsets tapPadding;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? accent : theme.colorScheme.surface.withValues(alpha: 0.78),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.09),
+      selected: selected,
+      child: Padding(
+        padding: tapPadding,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? accent : theme.colorScheme.surface.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.09),
+            ),
           ),
-        ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: selected
-                    ? Colors.white
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: selected
+                      ? Colors.white
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 오른쪽 레일의 '랜덤'과 '되돌리기'.
+class _ActionRailButton extends StatelessWidget {
+  const _ActionRailButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.tapPadding,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+
+  /// 단추 사이의 빈 곳까지 눌리게 하는 여백.
+  final EdgeInsets tapPadding;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PressableButton(
+      onTap: onTap,
+      child: Padding(
+        padding: tapPadding,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface.withValues(alpha: 0.86),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: accent.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 12, color: accent),
+              const SizedBox(width: 3),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1118,8 +1195,9 @@ class _DockTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
+      selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         height: 34,
@@ -1190,8 +1268,9 @@ class _WcPresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
+      selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 118,
@@ -1277,8 +1356,9 @@ class _WcHairCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final preview = draft.copyWith(wcHairId: hair?.id);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
+      selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 110,
@@ -1399,8 +1479,9 @@ class _FaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Pressable(
+    return PressableButton(
       onTap: onTap,
+      selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 96,

@@ -1,6 +1,8 @@
 package com.aromemo.app
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +16,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -60,6 +63,8 @@ class MainActivity : FlutterActivity() {
                     "saveDiaryFile", "openDiaryFile" -> backupDocuments.pick(
                         call.argument<String>("name"), call.method == "saveDiaryFile", result
                     )
+                    "takeInterruptedBackup" -> result.success(backupDocuments.takeInterrupted())
+                    "copySensitiveText" -> copySensitiveText(call.argument<String>("text"), result)
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
                     "reverseGeocode" -> handleReverseGeocode(
                         call.argument<Double>("lat"),
@@ -81,6 +86,21 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // 일기 백업을 복사합니다. '민감한 내용'으로 표시해 시스템 미리보기와 키보드의 클립보드 기록에 보이지 않게 합니다.
+    private fun copySensitiveText(text: String?, result: MethodChannel.Result) {
+        try {
+            val clip = ClipData.newPlainText("Aromemo", requireNotNull(text))
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+            result.success(null)
+        } catch (_: Exception) {
+            // 약 1MB가 넘으면 시스템이 거부합니다. 앱은 사진을 뺀 백업으로 다시 시도합니다.
+            result.error("copy", null, null)
+        }
     }
 
     // 위치를 찾습니다. 이미 묻거나 찾는 중이면 같은 결과를 함께 기다립니다

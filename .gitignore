@@ -55,6 +55,8 @@ app.*.map.json
 *.keystore
 *.p12
 *.aromemo
+# 옛 버전이 만든 파일이 계속 열리는지 보는 표본(만든 자료, 비밀번호는 테스트에 있음)
+!/test/fixtures/*.aromemo
 google-services.json
 GoogleService-Info.plist
 functions/node_modules/

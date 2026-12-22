@@ -149,15 +149,18 @@ void main() {
     expect((await reopened.readLogsWithPhotoData()).single.photoBase64, _photoA);
   });
 
-  test('읽지 못한 DB 행과 복원할 ID가 겹치면 원본을 덮어쓰지 않는다', () async {
+  test('읽지 못한 기록과 복원할 ID가 겹치면 원본을 남겨 두고 복원한다', () async {
     final db = DiaryDatabase(NativeDatabase(dbFile()));
     await db.customStatement(
       "INSERT INTO log_rows (id, perfume_id, sprayed_at, body) VALUES ('broken', 'x', 0, '{bad')",
     );
-    final store = await DriftDiaryStore.open(db: db, photoDir: photoDir());
-    addTearDown(store.close);
-    final restore = store.replaceAllFromBackup(
-      logs: [_log('broken', 1, photo: _photoA)],
+    var store = await DriftDiaryStore.open(db: db, photoDir: photoDir());
+    expect(store.unreadableLogCount, 1);
+    Future<void> restore() => store.replaceAllFromBackup(
+      logs: [
+        _log('broken', 1, photo: _photoA),
+        _log('fine', 2),
+      ],
       collection: const {},
       bottleSettings: const {},
       customPerfumes: const [],
@@ -166,10 +169,23 @@ void main() {
       layeringCombos: const [],
       photosIncluded: true,
     );
-    await expectLater(restore, throwsA(anything));
-    expect((await db.select(db.logRows).get()).single.body, '{bad');
-    expect(photoFiles(), isEmpty);
-    expect(store.readLogs(), isEmpty);
+    await restore();
+    expect(store.readLogs().map((l) => l.id), ['fine', 'broken']);
+    expect(store.unreadableLogCount, 0);
+    await restore(); // 같은 백업을 한 번 더 불러와도 됩니다.
+    await store.close();
+
+    // 읽지 못한 원본은 지우지 않았고, 다시 열어도 앱의 기록이나 백업을 막지 않습니다.
+    final raw = DiaryDatabase(NativeDatabase(dbFile()));
+    final rows = {for (final r in await raw.select(raw.logRows).get()) r.id: r.body};
+    expect(rows.keys, unorderedEquals(['unreadable:broken', 'broken', 'fine']));
+    expect(rows['unreadable:broken'], '{bad');
+    await raw.close();
+    store = await open();
+    addTearDown(store.close);
+    expect(store.readLogs().map((l) => l.id), ['fine', 'broken']);
+    expect(store.unreadableLogCount, 0);
+    expect(store.verifiedFileBackupLogs(), hasLength(2));
   });
 
   test('복원 도중 삭제한 기록의 백업 사진 파일도 정리한다', () async {
@@ -280,8 +296,16 @@ void main() {
   });
 
   test('기록을 더하고 지우면 그 줄과 사진 파일만 바뀌고, 다시 열어도 남아 있다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    ProviderContainer container(DriftDiaryStore store) => ProviderContainer(
+      overrides: [
+        diaryStoreProvider.overrideWithValue(store),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
     var store = await open();
-    var c = ProviderContainer(overrides: [diaryStoreProvider.overrideWithValue(store)]);
+    var c = container(store);
     // 한 번도 저장하지 않은 컬렉션은 기본 5종을 보여 줍니다.
     expect(store.readCollection(), isNull);
     expect(c.read(collectionProvider), hasLength(5));
@@ -306,7 +330,7 @@ void main() {
 
     store = await open();
     addTearDown(store.close);
-    c = ProviderContainer(overrides: [diaryStoreProvider.overrideWithValue(store)]);
+    c = container(store);
     addTearDown(c.dispose);
     final logs = c.read(logsProvider);
     expect([for (final l in logs) l.id], ['c', 'b']);

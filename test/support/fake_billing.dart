@@ -45,12 +45,20 @@ class FakeBilling implements BillingService {
   int logouts = 0;
   int purchases = 0;
   int restores = 0;
+  int syncs = 0;
   bool offline = false;
   bool loginFails = false;
+  bool syncFails = false;
   Object? error;
   ProState current = free;
   ProState purchaseResult = paid;
   ProState restoreResult = free;
+
+  /// null이면 맞추기 뒤에도 권한이 그대로다.
+  ProState? syncResult;
+
+  /// 계정이 이미 다른 게스트 ID와 이어져 있으면 RevenueCat은 구매를 옮기지 않는다.
+  bool loginKeepsPurchase = true;
   Completer<void>? purchaseGate;
   final updates = StreamController<void>.broadcast(sync: true);
   Map<ProPlan, BillingOffer> products = {for (final p in ProPlan.values) p: fakeOffer(p)};
@@ -71,7 +79,7 @@ class FakeBilling implements BillingService {
     logins.add(id);
     if (loginFails) throw StateError('offline');
     user = id;
-    return current;
+    return loginKeepsPurchase ? current : current = free;
   }
 
   @override
@@ -106,5 +114,12 @@ class FakeBilling implements BillingService {
     restores++;
     if (error != null) throw error!;
     return current = restoreResult;
+  }
+
+  @override
+  Future<ProState> sync() async {
+    syncs++;
+    if (syncFails) throw StateError('offline');
+    return current = syncResult ?? current;
   }
 }

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 import 'backup_service.dart';
 import 'models.dart';
@@ -14,8 +15,13 @@ typedef ArchiveSummary = ({int logs, int photos, int bytes});
 
 /// AROMEMO v1. 한 파일마다 새 salt와 키를 쓰며 프레임 순번은 해당 키에서 재사용하지 않습니다.
 /// 첫 프레임은 사진 순서와 다이어리 본문, 이후는 기록 사진과 병 사진입니다.
+/// 사용자가 사진 없이 저장한 파일은 첫 프레임 끝에 `false`가 하나 더 붙습니다. 이런 파일을 복원할 때는
+/// 휴대폰에 있던 사진을 지우지 않습니다.
 abstract final class DiaryArchive {
   static const maxBytes = 64 * 1024 * 1024;
+
+  /// 프레임마다 더 붙는 길이(4)와 검증 값(16).
+  static const _frameOverhead = 20;
   static final _magic = ascii.encode('AROMEMO1');
   static final _cipher = AesGcm.with256bits();
 
@@ -33,21 +39,36 @@ abstract final class DiaryArchive {
 
   static Uint8List _nonce(int index) => (ByteData(12)..setUint32(8, index)).buffer.asUint8List();
 
-  static DiaryBackupData _metadata(String json) {
+  /// [exact]는 파일을 만들 때만 씁니다. 빠진 것이 없는지 원문과 한 글자씩 비교합니다.
+  ///
+  /// 읽을 때는 비교하지 않습니다. 향수를 합치거나 저장 항목을 늘린 새 버전에서 예전 파일을 열면 원문과
+  /// 달라지는 것이 정상이고, 파일이 변조되지 않았다는 것은 AES-GCM이 이미 확인합니다.
+  /// 다만 사진은 기록의 순번으로 이어지므로, 기록을 하나라도 읽지 못하면 다른 날에 붙지 않게 거부합니다.
+  static DiaryBackupData _metadata(String json, {required bool exact}) {
     final data = DiaryBackupData.parse(json);
     if (data.photosIncluded ||
-        data.skippedItemCount != 0 ||
+        data.skippedLogCount != 0 ||
         data.excludedPhotoCount != 0 ||
-        data.toJsonString(includePhotos: false) != json) {
+        exact && (data.skippedItemCount != 0 || data.toJsonString(includePhotos: false) != json)) {
       throw const FormatException('Incomplete archive');
     }
     return data;
   }
 
-  static Future<ArchiveSummary> write(File file, DiaryBackupData data, String password) =>
-      Isolate.run(() => _write(file, data, password));
+  /// [photos]가 false면 사진을 하나도 넣지 않습니다(사용자가 고른 경우만).
+  static Future<ArchiveSummary> write(
+    File file,
+    DiaryBackupData data,
+    String password, {
+    bool photos = true,
+  }) => Isolate.run(() => _write(file, data, password, photos));
 
-  static Future<ArchiveSummary> _write(File file, DiaryBackupData data, String password) async {
+  static Future<ArchiveSummary> _write(
+    File file,
+    DiaryBackupData data,
+    String password,
+    bool photos,
+  ) async {
     if (!data.photosIncluded ||
         data.excludedPhotoCount != 0 ||
         data.skippedItemCount != 0 ||
@@ -55,18 +76,35 @@ abstract final class DiaryArchive {
       throw const BackupPhotosUnavailable();
     }
     final json = data.toJsonString(includePhotos: false);
-    _metadata(json);
+    _metadata(json, exact: true);
     final indexes = [
-      for (var i = 0; i < data.logs.length; i++)
-        if (data.logs[i].photoBase64 != null || data.logs[i].photoFile != null) i,
+      if (photos)
+        for (var i = 0; i < data.logs.length; i++)
+          if (data.logs[i].photoBase64 != null || data.logs[i].photoFile != null) i,
     ];
     // 향수를 가리키지 않는 사진은 넣지 않습니다(넣으면 읽을 때 걸려 백업 전체를 못 열었음).
     final bottles = [
-      for (final id in data.perfumePhotos.keys)
-        if (id.isNotEmpty) id,
+      if (photos)
+        for (final id in data.perfumePhotos.keys)
+          if (id.isNotEmpty) id,
     ];
-    final manifest = utf8.encode(jsonEncode([json, indexes, bottles]));
+    final manifest = utf8.encode(jsonEncode([json, indexes, bottles, if (!photos) false]));
     if (manifest.length > DiaryBackupData.maxRawChars) throw const ArchiveTooLarge();
+    // 암호화는 오래 걸리므로 한도를 넘는지 먼저 봅니다(1분을 기다린 뒤에야 안 된다고 하지 않게).
+    var expected = _magic.length + 16 + _frameOverhead + manifest.length;
+    for (final i in indexes) {
+      final log = data.logs[i];
+      expected +=
+          _frameOverhead +
+          switch (log.photoFile) {
+            final path? => (await FileStat.stat(path)).size,
+            _ => log.photoBase64!.length ~/ 4 * 3 - 2,
+          };
+    }
+    for (final id in bottles) {
+      expected += _frameOverhead + data.perfumePhotos[id]!.length ~/ 4 * 3 - 2;
+    }
+    if (expected > maxBytes) throw const ArchiveTooLarge();
     final random = Random.secure();
     final salt = List.generate(16, (_) => random.nextInt(256));
     final key = await _key(password, salt);
@@ -78,7 +116,9 @@ abstract final class DiaryArchive {
         if (bytes.isEmpty || (index > 0 && bytes.length > SprayLog.maxPhotoBytes)) {
           throw const BackupPhotosUnavailable();
         }
-        if (await out.position() + 20 + bytes.length > maxBytes) throw const ArchiveTooLarge();
+        if (await out.position() + _frameOverhead + bytes.length > maxBytes) {
+          throw const ArchiveTooLarge();
+        }
         final box = await _cipher.encrypt(
           bytes,
           secretKey: key,
@@ -128,8 +168,12 @@ abstract final class DiaryArchive {
         return bytes;
       }
 
-      if (ascii.decode(await take(_magic.length)) != 'AROMEMO1') {
-        throw const FormatException('Unknown archive');
+      final magic = await take(_magic.length);
+      if (!listEquals(magic, _magic)) {
+        // 파일 형식의 버전은 마지막 한 자리입니다.
+        final newer =
+            listEquals(magic.sublist(0, 7), _magic.sublist(0, 7)) && magic.last > _magic.last;
+        throw newer ? BackupFromNewerApp() : const FormatException('Unknown archive');
       }
       final key = await _key(password, await take(16));
       var index = 0;
@@ -143,13 +187,26 @@ abstract final class DiaryArchive {
         return _cipher.decrypt(box, secretKey: key, aad: _magic);
       }
 
-      final manifest = jsonDecode(utf8.decode(await frame())) as List;
-      if (manifest.length != 3) throw const FormatException('Invalid manifest');
-      final data = _metadata(manifest[0] as String);
+      // 여기까지 풀렸으면 비밀번호가 맞고 파일도 온전합니다. 그런데도 읽지 못하면 새 버전이 만든 것입니다.
+      final first = await frame();
+      final List<dynamic> manifest;
+      final bool photosIncluded;
+      final DiaryBackupData data;
+      try {
+        manifest = jsonDecode(utf8.decode(first)) as List;
+        photosIncluded = manifest.length == 3;
+        if (!photosIncluded && !(manifest.length == 4 && manifest[3] == false)) {
+          throw const FormatException('Invalid manifest');
+        }
+        data = _metadata(manifest[0] as String, exact: false);
+      } catch (_) {
+        throw BackupFromNewerApp();
+      }
       final indexes = (manifest[1] as List).cast<int>();
       final bottles = (manifest[2] as List).cast<String>();
       final logs = [...data.logs];
-      if (indexes.length > logs.length ||
+      if (!photosIncluded && (indexes.isNotEmpty || bottles.isNotEmpty) ||
+          indexes.length > logs.length ||
           bottles.length > DiaryBackupData.maxPerfumePhotos ||
           bottles.toSet().length != bottles.length) {
         throw const FormatException('Invalid photo list');
@@ -174,10 +231,13 @@ abstract final class DiaryArchive {
         bottleSettings: data.bottleSettings,
         customPerfumes: data.customPerfumes,
         archivedPerfumes: data.archivedPerfumes,
-        perfumePhotos: photos,
+        perfumePhotos: withCurrentPerfumeIds(photos),
         layeringCombos: data.layeringCombos,
         avatar: data.avatar,
         appPreset: data.appPreset,
+        photosIncluded: photosIncluded,
+        skippedItemCount: data.skippedItemCount,
+        exportDateKnown: data.exportDateKnown,
       );
     } finally {
       await input.close();

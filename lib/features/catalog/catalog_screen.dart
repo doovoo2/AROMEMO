@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -132,6 +134,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       categoryFilter: activeCategory,
     );
     final shownCount = groups.fold<int>(0, (s, g) => s + g.items.length);
+    // 아무것도 안 보일 때만, 왜 안 보이는지 말하려고 한 번 더 셉니다.
+    final empty = groups.isEmpty;
+    final searching = _query.trim().isNotEmpty;
     _cachedKey = key;
     return _cached = _CatalogComputed(
       customCount: customCount,
@@ -145,6 +150,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       activeCategory: activeCategory,
       groups: groups,
       shownCount: shownCount,
+      hasOwned: empty && catalog.any((p) => collection.contains(p.id)),
+      matchesInAll: empty && searching ? catalog.where(matchesQuery).length : 0,
     );
   }
 
@@ -196,6 +203,82 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       _filter = index;
       _categoryFilter = null;
     });
+  }
+
+  /// 보이는 향수가 없을 때의 안내. 컬렉션·분류에 가려졌을 뿐이면 그렇게 말하고 푸는 단추를 먼저 둡니다.
+  Widget _emptyResult(BuildContext context, _CatalogComputed computed) {
+    final theme = Theme.of(context);
+    final query = _query.trim();
+    final hidden = computed.matchesInAll;
+    final onlyTier = query.isEmpty && _filter == 1 && computed.hasOwned;
+    final registerLabel = Text(
+      tr('‘$query’ 직접 등록하기', "Add '$query' myself", '「$query」を自分で登録'),
+      textAlign: TextAlign.center,
+    );
+    void register() => Navigator.of(context).push(CustomPerfumeScreen.route(initialName: query));
+
+    return Column(
+      children: [
+        Text(
+          hidden > 0
+              ? tr(
+                  '여기에는 없지만 전체에서 $hidden종을 찾았어요',
+                  'Nothing here, but ${enCount(hidden, 'match', 'matches')} in all perfumes',
+                  'ここにはありませんが、全体で$hidden種見つかりました',
+                )
+              : onlyTier
+              ? tr(
+                  '이 분류에는 담은 향수가 없어요',
+                  'Nothing from your collection in this category',
+                  'この分類にはコレクションの香水がありません',
+                )
+              : _filter == 1 && query.isEmpty
+              ? tr('컬렉션이 비어 있어요', 'Your collection is empty')
+              : tr('찾는 향수가 없어요', 'No perfumes found'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        if (hidden > 0) ...[
+          FilledButton.tonal(
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _filter = 0;
+                _tierFilter = null;
+                _categoryFilter = null;
+              });
+            },
+            child: Text(tr('전체에서 보기', 'Search all perfumes', '全体で見る')),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          TextButton(onPressed: register, child: registerLabel),
+        ] else if (onlyTier)
+          FilledButton.tonal(
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _tierFilter = null;
+                _categoryFilter = null;
+              });
+            },
+            child: Text(
+              tr('내 컬렉션 모두 보기', 'Show my whole collection', 'マイコレクションをすべて見る'),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          FilledButton.tonalIcon(
+            onPressed: query.isEmpty
+                ? () => Navigator.of(context).push(AddPerfumeScreen.route())
+                : register,
+            icon: const Icon(Icons.add_rounded),
+            label: query.isEmpty ? Text(tr('향수 추가하기', 'Add a perfume')) : registerLabel,
+          ),
+      ],
+    );
   }
 
   @override
@@ -300,6 +383,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         ],
                         selectedIndex: _filter,
                         onSegmentSelected: _setFilterTab,
+                        // 글자를 크게 쓰면 아래쪽이 잘리지 않게 높이도 키웁니다(1.4배까지는 기본 높이 그대로).
+                        height: math.max(32, MediaQuery.textScalerOf(context).scale(13) * 1.5 + 4),
                         // 이 위젯은 글꼴을 물려받지 않으므로 앱 글꼴을 직접 넘깁니다.
                         selectedTextStyle: TextStyle(fontFamily: segmentFont),
                         unselectedTextStyle: TextStyle(fontFamily: segmentFont),
@@ -323,7 +408,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                   },
                                 )
                               : Text(
-                                  tr('$shownCount종', '$shownCount perfumes', '$shownCount種'),
+                                  tr(
+                                    '$shownCount종',
+                                    enCount(shownCount, 'perfume'),
+                                    '$shownCount種',
+                                  ),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                                     fontWeight: FontWeight.w600,
@@ -348,7 +437,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       (BrandTier.middleEastAsia, tr('중동·아시아', 'Middle East · Asia'), meAsiaCount),
                     ])
                       SizedBox(
-                        height: 32,
+                        height: _SubFilterPill.heightOf(context),
                         child: _SubFilterPill(
                           label: label,
                           count: count,
@@ -423,36 +512,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 horizontal: AppSpace.screen,
                 vertical: AppSpace.xxl,
               ),
-              child: Column(
-                children: [
-                  Text(
-                    _filter == 1 && _query.trim().isEmpty
-                        ? tr('컬렉션이 비어 있어요', 'Your collection is empty')
-                        : tr('찾는 향수가 없어요', 'No perfumes found'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-                  FilledButton.tonalIcon(
-                    onPressed: () => Navigator.of(context).push(
-                      _query.trim().isEmpty
-                          ? AddPerfumeScreen.route()
-                          : CustomPerfumeScreen.route(initialName: _query.trim()),
-                    ),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(
-                      _query.trim().isEmpty
-                          ? tr('향수 추가하기', 'Add a perfume')
-                          : tr(
-                              '‘${_query.trim()}’ 직접 등록하기',
-                              "Add '${_query.trim()}' myself",
-                              '「${_query.trim()}」を自分で登録',
-                            ),
-                    ),
-                  ),
-                ],
-              ),
+              child: _emptyResult(context, computed),
             ),
           )
         else
@@ -604,6 +664,8 @@ class _CatalogComputed {
     required this.activeCategory,
     required this.groups,
     required this.shownCount,
+    required this.hasOwned,
+    required this.matchesInAll,
   });
 
   final int customCount;
@@ -617,6 +679,11 @@ class _CatalogComputed {
   final String? activeCategory;
   final List<PerfumeGroup> groups;
   final int shownCount;
+
+  /// 아래 둘은 보이는 향수가 없을 때만 셉니다.
+  /// [hasOwned]: 컬렉션에 담은 향수가 실제로 있는지, [matchesInAll]: 검색어로 전체에서 찾은 수.
+  final bool hasOwned;
+  final int matchesInAll;
 }
 
 class _SortChip extends StatelessWidget {
@@ -631,7 +698,8 @@ class _SortChip extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final dark = theme.brightness == Brightness.dark;
-    return Pressable(
+    return PressableButton(
+      selected: selected,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
@@ -736,6 +804,10 @@ class _SubFilterPill extends StatelessWidget {
   static const double _border = 1;
   static const double _labelGap = 4;
 
+  /// 칩의 높이. 글자를 크게 쓰면 글자 위아래가 잘리지 않게 같이 커집니다.
+  static double heightOf(BuildContext context) =>
+      math.max(32, MediaQuery.textScalerOf(context).scale(11) * 1.5 + 6);
+
   /// 칩을 그리기 전에 폭을 잽니다. 선택되면 굵어지므로 굵은 글씨(w700) 기준으로 재서,
   /// 선택이 바뀌어도 줄바꿈 위치가 흔들리지 않게 합니다.
   static double measureWidth(BuildContext context, String label, int count) {
@@ -770,7 +842,8 @@ class _SubFilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    return Pressable(
+    return PressableButton(
+      selected: selected,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -847,8 +920,9 @@ class _PagedChipRows extends StatefulWidget {
 
 class _PagedChipRowsState extends State<_PagedChipRows> {
   static const _rowsPerPage = 2;
-  static const _rowHeight = 32.0;
   static const _gap = 6.0;
+
+  double get _rowHeight => _SubFilterPill.heightOf(context);
 
   int _page = 0;
   int _direction = 1; // 1: 다음 두 줄(위로 밀려 올라감), -1: 이전 두 줄
@@ -1117,6 +1191,7 @@ class _PagerButton extends StatelessWidget {
       enabled: enabled,
       selected: selected,
       label: semanticLabel,
+      onTap: onTap,
       excludeSemantics: true,
       child: enabled
           ? MouseRegion(
@@ -1146,6 +1221,7 @@ class _GroupHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final titleStyle = theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800);
     return Padding(
       padding: EdgeInsets.fromLTRB(AppSpace.screen, topPadding, AppSpace.screen, 8),
       child: Row(
@@ -1156,8 +1232,8 @@ class _GroupHeader extends StatelessWidget {
             decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
           ),
           const SizedBox(width: 8),
-          Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           if (subtitle != null && subtitle!.isNotEmpty) ...[
+            Text(title, style: titleStyle),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -1167,8 +1243,12 @@ class _GroupHeader extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
             ),
-          ],
-          const Spacer(),
+            const Spacer(),
+          ] else
+            // 글자를 크게 쓰면 긴 브랜드 이름이 줄보다 길어질 수 있어 줄임표로 받습니다.
+            Expanded(
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+            ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(

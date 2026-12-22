@@ -15,6 +15,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/surface_card.dart';
+import '../record/newest_per_key.dart';
 import 'diary_book.dart';
 import 'diary_entry_card.dart';
 import 'scent_stats_sheet.dart';
@@ -218,7 +219,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         weekMid.year < now.year || (weekMid.year == now.year && weekMid.month < now.month);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.screen, pad.top + 8, AppSpace.screen, pad.bottom + 94),
+      // 머리줄 위아래 간격 가운데 6씩은 달 화살표를 누르기 쉽게 머리줄이 품습니다(_MonthPill.tapGap).
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        pad.top + 8 - _MonthPill.tapGap,
+        AppSpace.screen,
+        pad.bottom + 94,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -229,29 +236,30 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               children: [
                 // 좁은 폰·큰 글씨에서는 제목도 살짝 줄어들 수 있게(오른쪽 개수 글자가 먼저 줄어듭니다).
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      tr('기록', 'Diary'),
-                      maxLines: 1,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: _MonthPill.tapGap),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        tr('기록', 'Diary'),
+                        maxLines: 1,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                // 월별 넘김 컨트롤 (◀ 26.12 ▶)
+                // 월별 넘김 컨트롤 (◀ 26.12 ▶). 양옆 간격(8)도 알약이 품습니다.
                 _MonthPill(
                   anchor: weekMid,
                   canNext: canGoNextMonth,
                   onPrev: () => _shiftMonth(-1, weekMid, pages),
                   onNext: () => _shiftMonth(1, weekMid, pages),
                 ),
-                const SizedBox(width: 8),
                 // 언어에 따라 길어져도 잘리지 않게, 자리가 모자라면 글자를 줄입니다.
                 Expanded(
                   child: Align(
@@ -263,7 +271,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             ? tr('빈 다이어리', 'Empty diary')
                             : tr(
                                 '$weekRecordedCount일 · 총 ${pages.length}장',
-                                '${weekRecordedCount}d · ${pages.length} pages',
+                                '${weekRecordedCount}d · ${enCount(pages.length, 'page')}',
                                 '$weekRecordedCount日 · ${pages.length}枚',
                               ),
                         maxLines: 1,
@@ -280,7 +288,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   onTap: () => showScentStatsSheet(context),
                   borderRadius: BorderRadius.circular(AppRadii.chip),
                   child: Container(
-                    height: 28,
+                    height: _headerPillHeight(context),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.12),
@@ -306,7 +314,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 6),
           _PhraseCard(
             day: selectedDay,
             monday: monday,
@@ -381,6 +388,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 }
 
+/// 머리줄 알약(달·통계)의 높이. 휴대폰 글자를 크게 쓰면 글자가 잘리지 않게 자랍니다(기본 28).
+double _headerPillHeight(BuildContext context) =>
+    math.max(28, MediaQuery.textScalerOf(context).scale(12) / 12 * 16 + 6);
+
 /// 월별 이동 알약(◀ 12월 ▶).
 class _MonthPill extends StatelessWidget {
   const _MonthPill({
@@ -389,6 +400,10 @@ class _MonthPill extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
   });
+
+  /// 보이는 알약 위아래·양옆으로 더 눌리는 여백.
+  static const double tapGap = 6;
+  static const double _sideGap = 8;
 
   final DateTime anchor;
   final bool canNext;
@@ -399,8 +414,8 @@ class _MonthPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    return Container(
-      height: 28,
+    final pill = Container(
+      height: _headerPillHeight(context),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.8),
@@ -410,12 +425,7 @@ class _MonthPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _TinyArrowButton(
-            icon: Icons.chevron_left_rounded,
-            tooltip: tr('이전 달', 'Previous month'),
-            color: accent,
-            onTap: onPrev,
-          ),
+          _ArrowIcon(icon: Icons.chevron_left_rounded, color: accent),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Text(
@@ -426,29 +436,42 @@ class _MonthPill extends StatelessWidget {
               ),
             ),
           ),
-          _TinyArrowButton(
+          _ArrowIcon(
             icon: Icons.chevron_right_rounded,
-            tooltip: tr('다음 달', 'Next month'),
             color: canNext ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.24),
-            onTap: canNext ? onNext : null,
           ),
         ],
       ),
     );
+    // 화살표만 누르기에는 작아, 알약의 왼쪽 절반은 이전 달, 오른쪽 절반은 다음 달로 눌립니다.
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _sideGap, vertical: tapGap),
+          child: pill,
+        ),
+        Positioned.fill(
+          child: Row(
+            children: [
+              Expanded(
+                child: _TapHalf(tooltip: tr('이전 달', 'Previous month'), onTap: onPrev),
+              ),
+              Expanded(
+                child: _TapHalf(tooltip: tr('다음 달', 'Next month'), onTap: canNext ? onNext : null),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
-class _TinyArrowButton extends StatelessWidget {
-  const _TinyArrowButton({
-    required this.icon,
-    required this.tooltip,
-    required this.color,
-    required this.onTap,
-  });
+/// 그림 없이 누르는 자리만 있는 칸.
+class _TapHalf extends StatelessWidget {
+  const _TapHalf({required this.tooltip, required this.onTap});
 
-  final IconData icon;
   final String tooltip;
-  final Color color;
   final VoidCallback? onTap;
 
   @override
@@ -458,7 +481,50 @@ class _TinyArrowButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: SizedBox(width: 24, height: 24, child: Icon(icon, size: 18, color: color)),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _ArrowIcon extends StatelessWidget {
+  const _ArrowIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: 24, height: 24, child: Icon(icon, size: 18, color: color));
+}
+
+/// 장 넘김 화살표. [tapPadding]만큼 그림 둘레도 눌립니다.
+class _TinyArrowButton extends StatelessWidget {
+  const _TinyArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+    required this.tapPadding,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback? onTap;
+  final EdgeInsets tapPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: tapPadding,
+          child: _ArrowIcon(icon: icon, color: color),
+        ),
       ),
     );
   }
@@ -505,12 +571,13 @@ class _PhraseCard extends StatelessWidget {
     final weekOfMonth = ((weekMid.day - 1) ~/ 7) + 1;
 
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+      // 양옆 간격(10)은 주 화살표를 누르기 쉽게 화살표가 품습니다.
+      padding: const EdgeInsets.fromLTRB(0, 9, 0, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Semantics(
               liveRegion: true,
               label: tr(
@@ -558,7 +625,8 @@ class _PhraseCard extends StatelessWidget {
                           duration: const Duration(milliseconds: 260),
                           layoutBuilder: (current, previous) => Stack(
                             alignment: Alignment.centerLeft,
-                            children: [...previous, ?current],
+                            // 날짜를 빠르게 오가면 같은 문장의 키가 겹칩니다.
+                            children: [...newestPerKey(previous), ?current],
                           ),
                           child: Text(
                             keepWords(
@@ -595,6 +663,7 @@ class _PhraseCard extends StatelessWidget {
                 icon: Icons.chevron_left_rounded,
                 tooltip: tr('이전 주', 'Previous week'),
                 color: accent,
+                tapPadding: const EdgeInsets.fromLTRB(10, 2, 0, 2),
                 onTap: onPrevWeek,
               ),
               Expanded(
@@ -619,6 +688,7 @@ class _PhraseCard extends StatelessWidget {
                 icon: Icons.chevron_right_rounded,
                 tooltip: tr('다음 주', 'Next week'),
                 color: canNextWeek ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.22),
+                tapPadding: const EdgeInsets.fromLTRB(0, 2, 10, 2),
                 onTap: canNextWeek ? onNextWeek : null,
               ),
             ],
@@ -635,12 +705,16 @@ class _WeekNavButton extends StatelessWidget {
     required this.tooltip,
     required this.color,
     required this.onTap,
+    required this.tapPadding,
   });
 
   final IconData icon;
   final String tooltip;
   final Color color;
   final VoidCallback? onTap;
+
+  /// 보이는 칸 바깥으로 더 눌리는 여백. 안쪽은 날짜 칸과 맞닿아 있어 바깥·위아래만 넓힙니다.
+  final EdgeInsets tapPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -649,15 +723,18 @@ class _WeekNavButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: 26,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: onTap != null ? color.withValues(alpha: 0.08) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: tapPadding,
+          child: Container(
+            width: 26,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: onTap != null ? color.withValues(alpha: 0.08) : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 20, color: color),
           ),
-          child: Icon(icon, size: 20, color: color),
         ),
       ),
     );
@@ -697,6 +774,7 @@ class _DayDot extends StatelessWidget {
             "${recorded ? phrase?.text ?? 'Logged' : 'No log'}",
         '${formatDateLong(day)}、${recorded ? phrase?.text ?? '記録あり' : '記録なし'}',
       ),
+      onTap: recorded ? onTap : null,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: recorded ? onTap : null,
@@ -846,8 +924,9 @@ class _DiaryPage extends StatelessWidget {
         child: DiaryEntryCard(log: log),
       ),
     );
+    // 아래 간격(3)은 장 넘김 화살표를 누르기 쉽게 화살표가 품습니다.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 6, 8, 3),
+      padding: const EdgeInsets.fromLTRB(22, 6, 8, 0),
       child: Column(
         mainAxisSize: cramped ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -936,24 +1015,27 @@ class _DiaryPage extends StatelessWidget {
                 icon: Icons.chevron_left_rounded,
                 tooltip: tr('이전 장', 'Previous page'),
                 color: onPrevPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
+                tapPadding: const EdgeInsets.fromLTRB(20, 0, 10, 3),
                 onTap: onPrevPage,
               ),
-              const SizedBox(width: 10),
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '$number / $count',
-                    maxLines: 1,
-                    style: hand.copyWith(fontSize: 16, color: palette.inkSoft),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$number / $count',
+                      maxLines: 1,
+                      style: hand.copyWith(fontSize: 16, color: palette.inkSoft),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
               _TinyArrowButton(
                 icon: Icons.chevron_right_rounded,
                 tooltip: tr('다음 장', 'Next page'),
                 color: onNextPage != null ? accent : palette.inkSoft.withValues(alpha: 0.25),
+                tapPadding: const EdgeInsets.fromLTRB(10, 0, 20, 3),
                 onTap: onNextPage,
               ),
             ],

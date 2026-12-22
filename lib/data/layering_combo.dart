@@ -106,8 +106,7 @@ class LayeringCombo {
         if (parts.isNotEmpty) points[pid] = parts;
       }
     }
-    final name = '${json['name'] ?? ''}'.trim();
-    final safeName = truncateGraphemes(name, nameMaxLength);
+    final safeName = trimGraphemes('${json['name'] ?? ''}', nameMaxLength);
     return LayeringCombo(
       id: '${json['id'] ?? 'combo-${ids.join('+')}'}',
       name: safeName,

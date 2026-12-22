@@ -104,6 +104,8 @@ Future<void> _runRestoreDialogTest(WidgetTester tester, {required bool shouldFai
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
   await tester.tap(find.text(tr('클립보드 붙여넣기', 'Paste from clipboard')));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  await tester.tap(find.text(tr('다음', 'Next')));
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
   await tester.tap(find.text(tr('복원하기', 'Restore')));
   await tester.pump();
   expect(find.text(tr('백업을 복원하고 있어요…', 'Restoring backup…', 'バックアップを復元しています…')), findsOneWidget);
@@ -164,10 +166,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('복원 예정'), findsNothing);
     expect(find.text('클립보드를 읽지 못했어요.'), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, '복원하기')).onPressed,
-      isNull,
-    );
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '다음')).onPressed, isNull);
   });
 
   tearDown(() => L.current = AppLang.ko);

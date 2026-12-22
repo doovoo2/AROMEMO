@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import 'i18n.dart';
 import 'jpeg_metadata.dart';
 import 'local_file_image.dart';
 
@@ -33,7 +36,27 @@ ImageProvider? sprayPhotoImage(SprayLog log) {
 final _photoImages = Expando<ImageProvider>('sprayPhotoImage');
 
 /// 사용자가 고른 사진의 처리 결과. 취소와 크기 초과 거부는 서로 다른 상태입니다.
-enum PhotoPickStatus { attached, cancelled, rejected, failed }
+enum PhotoPickStatus { attached, cancelled, rejected, cameraDenied, failed }
+
+/// 사진을 붙이지 못한 까닭. 알릴 것이 없으면(붙였거나 취소함) null입니다.
+String? photoPickProblem(PhotoPickStatus status) => switch (status) {
+  PhotoPickStatus.attached || PhotoPickStatus.cancelled => null,
+  PhotoPickStatus.rejected => tr(
+    '사진이 1MB 한도를 넘어요. 더 작은 사진을 선택해 주세요.',
+    'This photo exceeds 1 MB. Choose a smaller photo.',
+    '写真が1MBを超えています。小さい写真を選んでください。',
+  ),
+  PhotoPickStatus.cameraDenied => tr(
+    '카메라가 꺼져 있어요. 휴대폰 설정 > Aromemo에서 카메라를 켜 주세요.',
+    'The camera is off for Aromemo. Turn it on in your phone settings > Aromemo.',
+    'カメラがオフになっています。本体の設定 > Aromemoでカメラをオンにしてください。',
+  ),
+  PhotoPickStatus.failed => tr(
+    '사진을 읽지 못했어요. 다른 사진을 선택해 주세요.',
+    "Couldn't read this photo. Please choose another.",
+    '写真を読み込めませんでした。別の写真を選んでください。',
+  ),
+};
 
 class PhotoPickResult {
   const PhotoPickResult(this.status, {this.base64});
@@ -53,7 +76,14 @@ Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
       imageQuality: 72,
     );
     if (file == null) return const PhotoPickResult(PhotoPickStatus.cancelled);
-    return await processPickedPhotoBytes(await file.readAsBytes());
+    final bytes = await file.readAsBytes();
+    unawaited(clearTempCopies(picked: file.path));
+    return await processPickedPhotoBytes(bytes);
+  } on PlatformException catch (e) {
+    // 카메라 권한을 거절했거나(denied) 사용이 제한된(restricted) 폰.
+    return PhotoPickResult(
+      e.code.startsWith('camera_access_') ? PhotoPickStatus.cameraDenied : PhotoPickStatus.failed,
+    );
   } catch (_) {
     return const PhotoPickResult(PhotoPickStatus.failed);
   }

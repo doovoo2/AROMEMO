@@ -53,6 +53,9 @@ String tr(String ko, String en, [String? ja]) {
 /// 영어 개수 표현: 1이면 단수, 아니면 복수("1 log", "3 logs"). 한국어·일본어 문구에는 쓰지 않습니다.
 String enCount(num n, String one, [String? many]) => '$n ${n == 1 ? one : (many ?? '${one}s')}';
 
+/// 영어 소유격. 기본 별명('나')은 영어로 'Me'라서 "Me's" 대신 'My'를 씁니다.
+String enOwner(String nickname) => nickname == '나' ? 'My' : "${trData(nickname)}'s";
+
 /// 기록·카탈로그에 한국어로 저장된 값(태그, 노트, 장소, 계열 등)을 화면에 보일 때 씁니다.
 /// 저장값은 그대로 두고 표시만 바꿉니다. 사전에 없으면 원문을 보여 줍니다.
 String trData(String ko) {

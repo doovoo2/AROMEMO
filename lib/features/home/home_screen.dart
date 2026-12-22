@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -64,6 +65,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  Set<String>? _pickCollection;
+  Map<String, Perfume>? _pickById;
+  WeatherSnapshot? _pickWeather;
+  AppLang? _pickLang;
+  List<WeatherPerfumePick> _picks = const [];
+  bool _picksOwned = false;
+
+  /// 날씨 추천을 조건(컬렉션·향수 목록·날씨·언어)이 바뀔 때만 다시 계산합니다. 컬렉션이 비면 전체 향수를
+  /// 채점하므로, 화면이 다시 그려질 때마다 하지 않게 합니다. 언어는 화면을 그릴 때 정해지므로
+  /// (app.dart) Provider에 두지 않고 여기서 함께 비교합니다.
+  void _ensurePicks(Set<String> collection, Map<String, Perfume> byId, WeatherSnapshot weather) {
+    if (identical(_pickCollection, collection) &&
+        identical(_pickById, byId) &&
+        identical(_pickWeather, weather) &&
+        _pickLang == L.current) {
+      return;
+    }
+    final owned = [for (final id in collection) ?byId[id]];
+    _picksOwned = owned.isNotEmpty;
+    _picks = recommendTop3ByWeather(_picksOwned ? owned : byId.values.toList(), weather);
+    _pickCollection = collection;
+    _pickById = byId;
+    _pickWeather = weather;
+    _pickLang = L.current;
+  }
+
   /// 자정을 넘기거나 다음 날 앱으로 돌아오면 '오늘'을 새 날짜로 다시 그립니다.
   void _rollDay() {
     if (!mounted) return;
@@ -87,11 +114,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final savedAvatar = ref.watch(avatarProvider);
     final displayAvatar = savedAvatar ?? const Avatar();
     final weather = ref.watch(weatherProvider);
-    final ownedPerfumes = [for (final id in collection) ?byId[id]];
-    final weatherPicks = recommendTop3ByWeather(
-      ownedPerfumes.isNotEmpty ? ownedPerfumes : byId.values.toList(),
-      weather,
-    );
+    _ensurePicks(collection, byId, weather);
+    final weatherPicks = _picks;
     final now = _shownAt = DateTime.now();
     final today = [
       for (final l in logs)
@@ -193,7 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 status: ref.watch(weatherStatusProvider),
                 autoLocation: ref.watch(weatherCityProvider) == null,
                 picks: weatherPicks,
-                isOwnedPool: ownedPerfumes.isNotEmpty,
+                isOwnedPool: _picksOwned,
                 onRefresh: () => ref.read(weatherProvider.notifier).refresh(),
                 onPickLocation: () => showWeatherLocationSheet(context, ref),
                 onTapPerfume: (p) => showRecordSheet(context, initial: p),
@@ -447,7 +471,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                           Text(
                             tr(
                               '${trData(avatar.nickname)}의 향기로운 오늘',
-                              "${trData(avatar.nickname)}'s fragrant day",
+                              '${enOwner(avatar.nickname)} fragrant day',
                               '${trData(avatar.nickname)}の香る今日',
                             ),
                             maxLines: 1,
@@ -506,18 +530,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                           SizedBox(
                             width: double.infinity,
                             height: 38,
-                            child: FilledButton.icon(
-                              onPressed: widget.onSprayNow,
-                              style: FilledButton.styleFrom(
-                                shape: const StadiumBorder(),
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
-                                textStyle: theme.textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              icon: const Icon(Icons.water_drop_rounded, size: 16),
-                              label: Text(tr('지금 향수 뿌리기', 'Spray perfume now')),
-                            ),
+                            child: _SprayNowButton(onPressed: widget.onSprayNow),
                           ),
                         ],
                       ),
@@ -529,6 +542,45 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// '지금 향수 뿌리기' 버튼. 높이가 정해져 있어, 휴대폰 글자를 크게 쓰면 두 줄째가 잘리지 않게
+/// 한 줄로 두고 칸에 맞춥니다. 자리가 좁으면 물방울 그림을 빼고 글자를 더 크게 둡니다.
+class _SprayNowButton extends StatelessWidget {
+  const _SprayNowButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final label = tr('지금 향수 뿌리기', 'Spray perfume now');
+    ButtonStyle style(double side) => FilledButton.styleFrom(
+      shape: const StadiumBorder(),
+      padding: EdgeInsets.symmetric(horizontal: side),
+      textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+    );
+    if (scale <= 1) {
+      return FilledButton.icon(
+        onPressed: onPressed,
+        style: style(14),
+        icon: const Icon(Icons.water_drop_rounded, size: 16),
+        label: Text(label),
+      );
+    }
+    final fitted = FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
+    return LayoutBuilder(
+      builder: (context, box) => scale <= 1.3 && box.maxWidth >= 150
+          ? FilledButton.icon(
+              onPressed: onPressed,
+              style: style(14),
+              icon: const Icon(Icons.water_drop_rounded, size: 16),
+              label: fitted,
+            )
+          : FilledButton(onPressed: onPressed, style: style(10), child: fitted),
     );
   }
 }
@@ -571,7 +623,7 @@ class _CountRing extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    tr('회', 'sprays'),
+                    tr('회', v.round() == 1 ? 'spray' : 'sprays'),
                     style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
                   ),
                 ],
@@ -628,6 +680,54 @@ class _RingPainter extends CustomPainter {
       old.progress != progress || old.color != color || old.track != track;
 }
 
+/// 작은 칩을 보이는 크기 그대로 두고 둘레(위아래로 48까지)도 눌리게 합니다. 칩을 품은 넓은 영역을
+/// [builder]로 그리고, 칩에는 받은 키를 답니다. 영역 안의 다른 버튼은 그 버튼이 먼저 받습니다.
+class _NearChipTap extends StatefulWidget {
+  const _NearChipTap({required this.onTap, required this.builder});
+
+  final VoidCallback onTap;
+  final Widget Function(Key chipKey) builder;
+
+  @override
+  State<_NearChipTap> createState() => _NearChipTapState();
+}
+
+class _NearChipTapState extends State<_NearChipTap> {
+  final GlobalKey _chipKey = GlobalKey();
+
+  bool _nearChip(Offset global) {
+    final box = _chipKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final grow = math.max(0.0, (48 - box.size.height) / 2);
+    final area = Rect.fromLTRB(-6, -grow, box.size.width + 6, box.size.height + grow);
+    return area.contains(box.globalToLocal(global));
+  }
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    behavior: HitTestBehavior.translucent,
+    excludeFromSemantics: true,
+    gestures: {
+      _NearTapRecognizer: GestureRecognizerFactoryWithHandlers<_NearTapRecognizer>(
+        () => _NearTapRecognizer(_nearChip, debugOwner: this),
+        (r) => r.onTap = widget.onTap,
+      ),
+    },
+    child: widget.builder(_chipKey),
+  );
+}
+
+/// [near]인 자리에서 시작한 손가락만 봅니다. 다른 곳의 탭과 스크롤에는 끼어들지 않습니다.
+class _NearTapRecognizer extends TapGestureRecognizer {
+  _NearTapRecognizer(this.near, {super.debugOwner});
+
+  final bool Function(Offset global) near;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      near(event.position) && super.isPointerAllowed(event);
+}
+
 class _WeatherTop3Card extends StatelessWidget {
   const _WeatherTop3Card({
     required this.weather,
@@ -645,7 +745,7 @@ class _WeatherTop3Card extends StatelessWidget {
   final bool autoLocation;
   final List<WeatherPerfumePick> picks;
   final bool isOwnedPool;
-  final Future<bool> Function() onRefresh;
+  final Future<bool?> Function() onRefresh;
   final VoidCallback onPickLocation;
   final ValueChanged<Perfume> onTapPerfume;
 
@@ -670,6 +770,13 @@ class _WeatherTop3Card extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
+    return _NearChipTap(
+      onTap: onPickLocation,
+      builder: (chipKey) => _card(theme, accent, muted, chipKey),
+    );
+  }
+
+  Widget _card(ThemeData theme, Color accent, Color muted, Key chipKey) {
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
@@ -703,6 +810,7 @@ class _WeatherTop3Card extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: InkWell(
+                            key: chipKey,
                             onTap: onPickLocation,
                             borderRadius: BorderRadius.circular(AppRadii.chip),
                             child: Container(
@@ -753,6 +861,7 @@ class _WeatherTop3Card extends StatelessWidget {
               ),
               _WeatherRefreshButton(
                 live: weather.isLiveLocation,
+                autoLocation: autoLocation,
                 accent: accent,
                 onRefresh: onRefresh,
               ),
@@ -1073,14 +1182,20 @@ class _EmptyToday extends StatelessWidget {
   }
 }
 
-/// 날씨 Top3의 위치·새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돌고,
-/// 끝나면 어느 위치로 바뀌었는지(또는 실패) 토스트로 알려 줍니다.
+/// 날씨 Top3의 새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돌고,
+/// 끝나면 어느 위치의 날씨인지(또는 실패) 토스트로 알려 줍니다. 다른 조회에 밀렸으면 조용히 끝냅니다.
 class _WeatherRefreshButton extends ConsumerStatefulWidget {
-  const _WeatherRefreshButton({required this.live, required this.accent, required this.onRefresh});
+  const _WeatherRefreshButton({
+    required this.live,
+    required this.autoLocation,
+    required this.accent,
+    required this.onRefresh,
+  });
 
   final bool live;
+  final bool autoLocation;
   final Color accent;
-  final Future<bool> Function() onRefresh;
+  final Future<bool?> Function() onRefresh;
 
   @override
   ConsumerState<_WeatherRefreshButton> createState() => _WeatherRefreshButtonState();
@@ -1096,17 +1211,25 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
     final ok = await widget.onRefresh();
     if (!mounted) return;
     setState(() => _busy = false);
+    if (ok == null) return;
     final w = ref.read(weatherProvider);
+    final place = trData(w.locationName);
+    // 자동 위치인데 위치를 얻지 못했으면(권한 거부 등) 왜 서울인지 함께 알려 줍니다.
+    final unknown = widget.autoLocation && !w.isLiveLocation;
     showAppToast(
       context,
-      ok
+      !ok
+          ? tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon")
+          : unknown
           ? tr(
-              '${w.locationName} 날씨로 새로 고쳤어요',
-              'Weather updated for ${w.locationName}',
-              '${w.locationName}の天気に更新しました',
+              '위치를 찾지 못해 $place 날씨로 새로 고쳤어요',
+              'Location not found, so this is the weather for $place',
+              '位置が分からないため、$placeの天気に更新しました',
             )
-          : tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon"),
-      icon: ok ? Icons.my_location_rounded : Icons.cloud_off_rounded,
+          : tr('$place 날씨로 새로 고쳤어요', 'Weather updated for $place', '$placeの天気に更新しました'),
+      icon: !ok
+          ? Icons.cloud_off_rounded
+          : (unknown ? Icons.location_off_outlined : Icons.my_location_rounded),
     );
   }
 
@@ -1114,7 +1237,7 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
   Widget build(BuildContext context) {
     final accent = widget.accent;
     return Tooltip(
-      message: tr('위치 변경 · 날씨 새로고침', 'Change location · Refresh weather'),
+      message: tr('날씨 새로고침', 'Refresh weather', '天気を更新'),
       child: Material(
         color: accent.withValues(alpha: _busy ? 0.18 : 0.1),
         shape: const CircleBorder(),

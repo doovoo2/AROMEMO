@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -12,6 +13,8 @@ import '../catalog/catalog_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../record/record_sheet.dart';
+import '../settings/diary_file_buttons_stub.dart'
+    if (dart.library.io) '../settings/diary_file_buttons.dart';
 
 /// 하단 글래스 탭 바(오늘 · 향수 · 기록) + 오른쪽 '뿌리기' 물방울 버튼.
 class AppShell extends ConsumerStatefulWidget {
@@ -27,6 +30,15 @@ class _AppShellState extends ConsumerState<AppShell> {
   int _tab = 0;
   final Set<int> _visited = {0};
   bool _fallbackNoticeClosed = false;
+  bool _backupInterrupted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    takeInterruptedBackup().then((interrupted) {
+      if (interrupted && mounted) setState(() => _backupInterrupted = true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +90,20 @@ class _AppShellState extends ConsumerState<AppShell> {
                     icon: Icons.error_outline_rounded,
                     color: colors.errorContainer,
                     ink: colors.onErrorContainer,
-                    text: tr(
-                      '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
-                      "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
-                      '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
-                    ),
+                    text: [
+                      tr(
+                        '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
+                        "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
+                        '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
+                      ),
+                      // 임시 저장소는 앱 설정과 같은 자리라, iPhone에서는 기기 백업에서 빠지지 않습니다.
+                      if (defaultTargetPlatform == TargetPlatform.iOS)
+                        tr(
+                          '지금 적는 내용은 iCloud 기기 백업에 들어갈 수 있어요.',
+                          'What you write now may be included in iCloud device backups.',
+                          '今書いた内容はiCloudの端末バックアップに含まれる場合があります。',
+                        ),
+                    ].join(L.isJa ? '' : ' '),
                     action: tr('확인', 'OK', 'OK'),
                     onAction: () => setState(() => _fallbackNoticeClosed = true),
                   );
@@ -99,6 +120,20 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
                     action: tr('다시 시도', 'Retry', '再試行'),
                     onAction: store.retryFailedWrites,
+                  );
+                }
+                if (_backupInterrupted) {
+                  return _ShellNotice(
+                    icon: Icons.error_outline_rounded,
+                    color: colors.errorContainer,
+                    ink: colors.onErrorContainer,
+                    text: tr(
+                      '백업 파일을 저장하지 못했어요. 저장 위치를 고르는 동안 앱이 꺼졌어요. 설정에서 다시 저장해 주세요.',
+                      "Your backup file wasn't saved. The app was closed while you were choosing where to save it. Please save it again in Settings.",
+                      'バックアップファイルを保存できませんでした。保存先を選んでいる間にアプリが終了しました。設定からもう一度保存してください。',
+                    ),
+                    action: tr('확인', 'OK', 'OK'),
+                    onAction: () => setState(() => _backupInterrupted = false),
                   );
                 }
                 if (released > 0) {

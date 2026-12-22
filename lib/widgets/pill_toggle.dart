@@ -11,6 +11,7 @@ class PillToggle extends StatelessWidget {
     required this.onChanged,
     this.width = 200,
     this.height = 40,
+    this.tapPadding = EdgeInsets.zero,
   });
 
   final List<String> labels;
@@ -18,6 +19,17 @@ class PillToggle extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final double width;
   final double height;
+
+  /// 보이는 알약 바깥으로 더 눌리게 할 여백. 그만큼 자리를 차지하므로 옆 간격에서 덜어 냅니다.
+  final EdgeInsets tapPadding;
+
+  /// 글자 칸 바깥(알약의 테두리와 [tapPadding])을 누르면 가까운 쪽을 고릅니다.
+  void _tapEdge(BuildContext context, TapUpDetails d) {
+    final w = (context.size?.width ?? 0) - tapPadding.horizontal;
+    if (w <= 0 || labels.isEmpty) return;
+    final i = ((d.localPosition.dx - tapPadding.left) / w * labels.length).floor();
+    onChanged(i.clamp(0, labels.length - 1));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +39,7 @@ class PillToggle extends StatelessWidget {
     final selected = index < 0 ? 0 : (index >= n ? n - 1 : index);
     final x = n <= 1 ? 0.0 : -1 + 2 * selected / (n - 1);
 
-    return Container(
+    final pill = Container(
       width: width,
       height: height,
       padding: const EdgeInsets.all(3),
@@ -63,23 +75,28 @@ class PillToggle extends StatelessWidget {
             children: [
               for (var i = 0; i < n; i++)
                 Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onChanged(i),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 200),
-                            style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
-                              fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: i == selected ? 0.95 : 0.55,
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    selected: i == selected,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onChanged(i),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 200),
+                              style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
+                                fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: i == selected ? 0.95 : 0.55,
+                                ),
                               ),
+                              child: Text(labels[i], maxLines: 1),
                             ),
-                            child: Text(labels[i], maxLines: 1),
                           ),
                         ),
                       ),
@@ -90,6 +107,12 @@ class PillToggle extends StatelessWidget {
           ),
         ],
       ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTapUp: (d) => _tapEdge(context, d),
+      child: Padding(padding: tapPadding, child: pill),
     );
   }
 }

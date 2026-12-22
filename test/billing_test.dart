@@ -10,6 +10,7 @@ import 'package:fragrance_diary/core/billing/billing_service.dart';
 import 'package:fragrance_diary/core/secure_storage_codec.dart';
 import 'package:fragrance_diary/data/auth_user.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' as rc;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,7 +70,8 @@ void main() {
   int requests = 0;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // 게스트로 이미 시작한 기기가 기본이다. 새로 설치한 기기는 이 값을 지우고 시작한다.
+    SharedPreferences.setMockInitialValues({AuthController.onboardingKey: true});
     prefs = await SharedPreferences.getInstance();
     cache = BillingCache(prefs, testStore: true);
     service = FakeBilling();
@@ -165,6 +167,101 @@ void main() {
     expect(service.configured.length, 1);
   });
 
+  group('새 폰·재설치에서 PRO가 계정에서 떨어지지 않는다', () {
+    test('로그인 화면에 있는 동안 결제를 켜지 않고, 로그인하면 처음부터 계정으로 연결한다', () async {
+      await prefs.remove(AuthController.onboardingKey);
+      service.current = paid;
+      start();
+      await tick();
+      await controller.refresh();
+      expect(service.configured, isEmpty, reason: '게스트로 먼저 켜면 구매가 게스트로 옮겨 간다');
+      auth.emit(a);
+      await tick();
+      expect(service.configured, [first]);
+      expect(service.logins, isEmpty);
+      expect(container.read(isProProvider), isTrue);
+      expect(service.syncs, 0);
+    });
+
+    test('게스트로 시작을 고르면 그때 게스트로 연결한다', () async {
+      await prefs.remove(AuthController.onboardingKey);
+      start();
+      await tick();
+      expect(service.configured, isEmpty);
+      container.read(authProvider.notifier).continueAsGuest();
+      await tick();
+      expect(service.configured, [null]);
+      expect(container.read(billingProvider).connection, BillingConnection.connected);
+    });
+
+    test('계정 ID를 받지 못하면 게스트로 켜지 않고 다시 시도한다', () async {
+      auth.current = a;
+      String? response;
+      start(ids: (_) async => response);
+      await controller.refresh();
+      expect(service.configured, isEmpty);
+      expect(container.read(billingProvider).connection, BillingConnection.retry);
+      response = first;
+      await controller.refresh();
+      expect(service.configured, [first]);
+      expect(container.read(billingProvider).connection, BillingConnection.connected);
+    });
+
+    test('게스트 PRO가 로그인할 때 구매가 옮겨지지 않으면 무료로 확정하기 전에 한 번 맞춘다', () async {
+      final ids = [for (final p in sampleCatalog.take(8)) p.id];
+      await prefs.setStringList(PrefsDiaryStore.collectionKey, ids);
+      service
+        ..current = paid
+        ..loginKeepsPurchase = false
+        ..syncResult = paid;
+      start();
+      container.listen(collectionLimitProvider, (_, _) {});
+      await tick();
+      expect(container.read(isProProvider), isTrue);
+      final seen = <bool>[];
+      container.listen(proProvider, (_, pro) => seen.add(pro.isConfirmedFree));
+      auth.emit(a);
+      await tick();
+      await controller.refresh();
+      expect(service.logins, [first]);
+      expect(service.syncs, 1);
+      expect(service.restores, 0);
+      expect(container.read(isProProvider), isTrue);
+      expect(seen, isNot(contains(true)), reason: '중간에 무료로 확정하면 컬렉션이 5개로 줄어든다');
+      expect(container.read(collectionProvider).toList(), ids);
+    });
+
+    test('맞추기에 실패하면 무료로 확정하지 않고 다음 확인 때 다시 맞춘다', () async {
+      service
+        ..current = paid
+        ..loginKeepsPurchase = false
+        ..syncFails = true
+        ..syncResult = paid;
+      start();
+      await tick();
+      auth.emit(a);
+      await tick();
+      expect(container.read(proProvider).isConfirmedFree, isFalse);
+      expect(container.read(billingProvider).connection, BillingConnection.retry);
+      service.syncFails = false;
+      await controller.refresh();
+      expect(service.syncs, 2);
+      expect(container.read(isProProvider), isTrue);
+    });
+
+    test('무료 게스트가 로그인하거나 다른 계정으로 바꿀 때는 구매를 옮기지 않는다', () async {
+      service.loginKeepsPurchase = false;
+      start();
+      await tick();
+      auth.emit(a);
+      await tick();
+      auth.emit(b);
+      await tick();
+      expect(service.logins, [first, second]);
+      expect(service.syncs, 0);
+    });
+  });
+
   test('기기에 이전 SDK 계정이 남아 있어도 게스트에 이전 구매를 주지 않는다', () async {
     service.user = first;
     service.current = paid;
@@ -175,9 +272,10 @@ void main() {
   });
 
   test('형식이 틀린 ID와 실패한 로그인은 구매와 복원을 막고 다시 시도한다', () async {
-    auth.current = a;
     String? response = 'am_bad';
     start(ids: (_) async => response);
+    await tick();
+    auth.emit(a);
     await controller.refresh(paywall: true);
     expect(await controller.purchase(ProPlan.annual), BillingResult.network);
     expect(service.logins, isEmpty);
@@ -196,8 +294,9 @@ void main() {
 
   test('요청 도중 계정이 바뀌면 이전 응답을 무시한다', () async {
     final delayed = Completer<String>();
-    auth.current = a;
     start(ids: (uid) async => uid == a.uid ? delayed.future : second);
+    await tick();
+    auth.emit(a);
     await tick();
     auth.emit(null);
     auth.emit(b);
@@ -206,6 +305,21 @@ void main() {
     await tick();
     expect(service.logins.length, 1);
     expect(service.logins.single == second && cache.idFor(b.uid) == second, isTrue);
+  });
+
+  test('처음 연결하기 전에 계정이 바뀌면 이전 계정으로 연결하지 않는다', () async {
+    final delayed = Completer<String>();
+    auth.current = a;
+    start(ids: (uid) async => uid == a.uid ? delayed.future : second);
+    await tick();
+    auth.emit(null);
+    auth.emit(b);
+    await tick();
+    delayed.complete(first);
+    await tick();
+    expect(service.configured, [second]);
+    expect(service.logins, isEmpty);
+    expect(cache.idFor(b.uid) == second, isTrue);
   });
 
   test('중복 결제와 로그아웃 직전 시작한 구매 결과를 차단한다', () async {
@@ -297,7 +411,7 @@ void main() {
     ('활성 상태인데 이미 지난 만료일', _info(expiry: '2020-01-01T00:00:00Z')),
   ]) {
     test('$reason 시 컬렉션과 캐시를 보존하고 이후 무료 확정과 재구독을 반영한다', () async {
-      final ids = List.generate(8, (i) => 'perfume_$i');
+      final ids = [for (final p in sampleCatalog.take(8)) p.id];
       await prefs.setStringList(PrefsDiaryStore.collectionKey, ids);
       service.current = paid;
       start();

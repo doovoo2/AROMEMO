@@ -146,7 +146,7 @@ class LogTile extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    tr('회', 'sprays'),
+                    tr('회', log.total == 1 ? 'spray' : 'sprays'),
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                 ],
@@ -209,7 +209,10 @@ class LogTile extends ConsumerWidget {
                       child: Image(
                         image: ResizeImage(
                           photo,
-                          width: (58 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(64, 240),
+                          width: (58 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+                            64,
+                            240,
+                          ),
                         ),
                         width: 58,
                         height: 58,

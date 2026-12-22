@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/bottle_art.dart';
+import '../../widgets/discard_guard.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
@@ -63,6 +64,8 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
   final TextEditingController _brand = TextEditingController();
   final TextEditingController _year = TextEditingController();
   final TextEditingController _memo = TextEditingController();
+  // 노트 칸(TOP·MIDDLE·BASE). 추가를 누르지 않은 글자도 등록할 때 봐야 해서 화면이 가지고 있습니다.
+  final _noteInputs = [for (var i = 0; i < 3; i++) TextEditingController()];
   Concentration _concentration = Concentration.edp;
   String? _family;
   List<String> _top = [];
@@ -82,11 +85,39 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
-    _brand.dispose();
-    _year.dispose();
-    _memo.dispose();
+    for (final c in _inputs) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  List<TextEditingController> get _inputs => [_name, _brand, _year, _memo, ..._noteInputs];
+
+  /// 열었을 때와 달라진 것이 있는지(검색어로 미리 채운 이름은 바뀐 것으로 보지 않음).
+  bool get _dirty =>
+      _name.text != widget.initialName ||
+      _inputs.any((c) => c != _name && c.text.trim().isNotEmpty) ||
+      _concentration != Concentration.edp ||
+      _family != null ||
+      _top.isNotEmpty ||
+      _middle.isNotEmpty ||
+      _base.isNotEmpty ||
+      _color != 0 ||
+      _shape != BottleShape.classic;
+
+  static bool _validYear(int year) => year >= 1700 && year <= 2100;
+
+  /// 노트 칸에 적고 추가를 누르지 않은 글자도 노트로 넣습니다(개수·중복 규칙은 추가할 때와 같음).
+  void _commitNotes() {
+    if (_noteInputs.every((c) => c.text.trim().isEmpty)) return;
+    setState(() {
+      _top = _withNotes(_top, _noteInputs[0].text);
+      _middle = _withNotes(_middle, _noteInputs[1].text);
+      _base = _withNotes(_base, _noteInputs[2].text);
+    });
+    for (final c in _noteInputs) {
+      c.clear();
+    }
   }
 
   Perfume _buildPerfume(String id) {
@@ -102,7 +133,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       concentration: _concentration,
       year: () {
         final y = int.tryParse(_year.text.trim()) ?? 0;
-        return (y >= 1700 && y <= 2100) ? y : 0;
+        return _validYear(y) ? y : 0;
       }(),
       family: _family ?? '직접 등록',
       top: _top,
@@ -115,15 +146,29 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     );
   }
 
-  Future<void> _save() async {
+  /// 등록하기 전에 고쳐야 할 것(없으면 null).
+  String? _inputProblem() {
     if (_name.text.trim().isEmpty) {
-      showAppToast(
-        context,
-        tr('향수 이름을 적어 주세요', 'Please enter the perfume name'),
-        icon: Icons.error_outline_rounded,
+      return tr('향수 이름을 적어 주세요', 'Please enter the perfume name');
+    }
+    final year = _year.text.trim();
+    if (year.isNotEmpty && !_validYear(int.tryParse(year) ?? 0)) {
+      return tr(
+        '출시 연도를 확인해 주세요. 모르면 비워 두세요',
+        "Check the release year. Leave it blank if you don't know",
+        '発売年を確認してください。わからなければ空欄にしてください',
       );
+    }
+    return null;
+  }
+
+  Future<void> _save() async {
+    final problem = _inputProblem();
+    if (problem != null) {
+      showAppToast(context, problem, icon: Icons.error_outline_rounded);
       return;
     }
+    _commitNotes();
     final perfume = _buildPerfume('custom-${DateTime.now().microsecondsSinceEpoch}');
     final pro = ref.read(proProvider);
     final current = ref.read(collectionProvider);
@@ -162,7 +207,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       ),
     );
 
-    return SubPage(
+    final page = SubPage(
       title: tr('직접 등록', 'Add it myself'),
       tint: _bottleColors[_color],
       bottom: SizedBox(
@@ -259,16 +304,19 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
               children: [
                 _NoteInput(
                   label: tr('TOP · 첫 향', 'TOP · first scent'),
+                  controller: _noteInputs[0],
                   notes: _top,
                   onChanged: (v) => setState(() => _top = v),
                 ),
                 _NoteInput(
                   label: tr('MIDDLE · 중간 향', 'MIDDLE · heart'),
+                  controller: _noteInputs[1],
                   notes: _middle,
                   onChanged: (v) => setState(() => _middle = v),
                 ),
                 _NoteInput(
                   label: tr('BASE · 잔향', 'BASE · dry-down'),
+                  controller: _noteInputs[2],
                   notes: _base,
                   onChanged: (v) => setState(() => _base = v),
                 ),
@@ -341,6 +389,16 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
         ],
       ),
     );
+    return ListenableBuilder(
+      listenable: Listenable.merge(_inputs),
+      builder: (_, child) => DiscardGuard(
+        dirty: _dirty,
+        title: tr('적던 내용을 버릴까요?', 'Discard this perfume?', '入力した内容を破棄しますか？'),
+        message: tr('아직 등록하지 않은 향수예요.', "This perfume hasn't been added yet.", 'この香水はまだ登録されていません。'),
+        child: child!,
+      ),
+      child: page,
+    );
   }
 
   Perfume _buildPerfumeWithShape(BottleShape shape) {
@@ -365,11 +423,34 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
   }
 }
 
+const _maxNotesPerTier = 20;
+const _maxNoteChars = 30;
+
+/// [notes] 뒤에 [raw]의 노트를 쉼표 등으로 나눠 더한 목록. 이미 있는 노트와 개수 한도를 넘는 노트는 뺍니다.
+List<String> _withNotes(List<String> notes, String raw) {
+  final next = [...notes];
+  for (final s in raw.split(RegExp(r'[,，、/\n]'))) {
+    if (next.length >= _maxNotesPerTier) break;
+    final trimmed = s.trim();
+    final note = trimmed.characters.length > _maxNoteChars
+        ? trimmed.characters.take(_maxNoteChars).toString()
+        : trimmed;
+    if (note.isNotEmpty && !next.contains(note)) next.add(note);
+  }
+  return next;
+}
+
 /// 노트 칩 입력: 사전에 있는 노트를 추천하고, 그림을 붙여 보여 줍니다.
 class _NoteInput extends StatefulWidget {
-  const _NoteInput({required this.label, required this.notes, required this.onChanged});
+  const _NoteInput({
+    required this.label,
+    required this.controller,
+    required this.notes,
+    required this.onChanged,
+  });
 
   final String label;
+  final TextEditingController controller;
   final List<String> notes;
   final ValueChanged<List<String>> onChanged;
 
@@ -378,37 +459,15 @@ class _NoteInput extends StatefulWidget {
 }
 
 class _NoteInputState extends State<_NoteInput> {
-  final TextEditingController _controller = TextEditingController();
-  String _text = '';
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  static const _maxNotesPerTier = 20;
-  static const _maxNoteChars = 30;
-
   void _add(String raw) {
-    final next = [...widget.notes];
-    for (final s in raw.split(RegExp(r'[,，、/\n]'))) {
-      if (next.length >= _maxNotesPerTier) break;
-      final trimmed = s.trim();
-      final note = trimmed.characters.length > _maxNoteChars
-          ? trimmed.characters.take(_maxNoteChars).toString()
-          : trimmed;
-      if (note.isNotEmpty && !next.contains(note)) next.add(note);
-    }
-    widget.onChanged(next);
-    _controller.clear();
-    setState(() => _text = '');
+    widget.onChanged(_withNotes(widget.notes, raw));
+    widget.controller.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final q = searchKey(_text);
+    final q = searchKey(widget.controller.text);
     final suggestions = q.isEmpty
         ? const <String>[]
         : [
@@ -448,13 +507,13 @@ class _NoteInputState extends State<_NoteInput> {
               ),
             ),
           TextField(
-            controller: _controller,
+            controller: widget.controller,
             inputFormatters: [LengthLimitingTextInputFormatter(_maxNoteChars)],
             onChanged: (v) {
               if (v.contains(',') || v.contains('，')) {
                 _add(v);
               } else {
-                setState(() => _text = v);
+                setState(() {});
               }
             },
             onSubmitted: _add,
@@ -471,7 +530,7 @@ class _NoteInputState extends State<_NoteInput> {
               suffixIcon: IconButton(
                 icon: const Icon(Icons.add_rounded),
                 tooltip: tr('노트 추가', 'Add note'),
-                onPressed: () => _add(_controller.text),
+                onPressed: () => _add(widget.controller.text),
               ),
             ),
           ),

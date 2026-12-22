@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -32,6 +33,25 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   static const double _collapsed = 56;
   static const double _expanded = 178;
+  static const double _titleSize = 34;
+  static const double _bottomGap = 18;
+
+  static const double _titleHeight = 1.1;
+  static const double _subtitleGap = 4;
+
+  /// 펼친 상태에서 앱 이름 줄의 자리.
+  static const double _brandTop = 20;
+  static const double _brandHeight = 54;
+
+  /// 펼친 상태에서 앱 이름 줄 아래로 날짜·제목이 쓸 수 있는 높이.
+  static const double _textRoom = _expanded - _bottomGap - _brandTop - _brandHeight;
+
+  /// 펼친 상태에서 날짜·제목 글자의 높이(둘 사이 간격은 뺌).
+  double _textHeight(TextStyle? subtitleStyle, TextScaler scaler) =>
+      (subtitle == null
+          ? 0
+          : scaler.scale(subtitleStyle?.fontSize ?? 14) * (subtitleStyle?.height ?? 1.43)) +
+      scaler.scale(_titleSize) * _titleHeight;
 
   @override
   double get minExtent => topPadding + _collapsed;
@@ -45,9 +65,27 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     final dark = theme.brightness == Brightness.dark;
     final t = clamp01(shrinkOffset / (maxExtent - minExtent));
     final barOpacity = Curves.easeIn.transform(clamp01((t - 0.55) / 0.45));
-    final titleSize = lerpDouble(34, 19, Curves.easeOut.transform(t))!;
+    final titleSize = lerpDouble(_titleSize, 19, Curves.easeOut.transform(t))!;
     final subtitleOpacity = clamp01(1 - t * 2.2);
-    final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * 2.4));
+
+    // 휴대폰 글자를 크게 쓰면 날짜 줄이 위로 자라 앱 이름과 겹칩니다. 펼친 상태에서 겹치지 않을 만큼만
+    // 글자를 줄이고(접히면 원래 배율), 간격이 좁아진 만큼 앱 이름을 더 일찍 지웁니다.
+    // 기본 글자 크기에서는 fit 1, 속도 2.4로 전과 같습니다.
+    final scaler = MediaQuery.textScalerOf(context);
+    var fit = 1.0;
+    var brandFade = 2.4;
+    if (showBrandHeader) {
+      const minGap = 4.0;
+      final subtitleStyle = theme.textTheme.titleSmall;
+      final room = _textRoom - (subtitle == null ? 0 : _subtitleGap);
+      final height = _textHeight(subtitleStyle, scaler);
+      if (height > room - minGap) fit = lerpDouble((room - minGap) / height, 1, t)!;
+      final normalGap = room - _textHeight(subtitleStyle, TextScaler.noScaling);
+      brandFade *= (normalGap / math.max(minGap, room - height)).clamp(1.0, 6.0);
+    }
+    TextScaler? fitted(double fontSize) =>
+        fit == 1 ? null : TextScaler.linear(scaler.scale(fontSize) / fontSize * fit);
+    final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * brandFade));
 
     final quality = appSheetQuality(context);
     final maxBlur = quality == GlassQuality.minimal ? 0.0 : 10.0;
@@ -83,7 +121,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
           Positioned(
             left: 20,
             right: 20,
-            top: topPadding + lerpDouble(20, 4, t)!,
+            top: topPadding + lerpDouble(_brandTop, 4, t)!,
             child: IgnorePointer(
               child: Opacity(
                 opacity: brandOpacity,
@@ -92,8 +130,8 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 54,
-                      height: 54,
+                      width: _brandHeight,
+                      height: _brandHeight,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(
@@ -120,71 +158,79 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                     ),
                     const SizedBox(width: 14),
                     Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: IntrinsicWidth(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Text(
-                                'AROMEMO',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w500,
-                                  letterSpacing: 5.4,
-                                  height: 1.12,
-                                  color: dark
-                                      ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
-                                      : const Color(0xFF2B2428).withValues(alpha: 0.90),
+                      // 넓은 화면에서 글자를 키워도 아이콘보다 높아져 날짜를 밀지 않게 합니다.
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: _brandHeight),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: IntrinsicWidth(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'AROMEMO',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 5.4,
+                                    height: 1.12,
+                                    color: dark
+                                        ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
+                                        : const Color(0xFF2B2428).withValues(alpha: 0.90),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 1),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 22,
-                                    child: Container(
-                                      height: 0.9,
-                                      margin: const EdgeInsets.only(right: 8),
-                                      color:
-                                          (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70))
-                                              .withValues(alpha: 0.58),
+                                const SizedBox(height: 1),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 22,
+                                      child: Container(
+                                        height: 0.9,
+                                        margin: const EdgeInsets.only(right: 8),
+                                        color:
+                                            (dark
+                                                    ? const Color(0xFFE8B8AC)
+                                                    : const Color(0xFFB97D70))
+                                                .withValues(alpha: 0.58),
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    'My Fragrance Diary',
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontFamily: 'Allura',
-                                      fontSize: 23,
-                                      fontWeight: FontWeight.w400,
-                                      letterSpacing: 0.4,
-                                      height: 1.0,
-                                      color: dark
-                                          ? const Color(0xFFE8B8AC)
-                                          : const Color(0xFFB5786B),
+                                    Text(
+                                      'My Fragrance Diary',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontFamily: 'Allura',
+                                        fontSize: 23,
+                                        fontWeight: FontWeight.w400,
+                                        letterSpacing: 0.4,
+                                        height: 1.0,
+                                        color: dark
+                                            ? const Color(0xFFE8B8AC)
+                                            : const Color(0xFFB5786B),
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(
-                                    width: 22,
-                                    child: Container(
-                                      height: 0.9,
-                                      margin: const EdgeInsets.only(left: 8),
-                                      color:
-                                          (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70))
-                                              .withValues(alpha: 0.58),
+                                    SizedBox(
+                                      width: 22,
+                                      child: Container(
+                                        height: 0.9,
+                                        margin: const EdgeInsets.only(left: 8),
+                                        color:
+                                            (dark
+                                                    ? const Color(0xFFE8B8AC)
+                                                    : const Color(0xFFB97D70))
+                                                .withValues(alpha: 0.58),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -197,7 +243,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
         Positioned(
           left: 20,
           right: trailing == null ? 20 : trailingWidth + 32,
-          bottom: lerpDouble(18, 15, t),
+          bottom: lerpDouble(_bottomGap, 15, t),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -206,9 +252,10 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                 Opacity(
                   opacity: subtitleOpacity,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: _subtitleGap),
                     child: Text(
                       subtitle!,
+                      textScaler: fitted(theme.textTheme.titleSmall?.fontSize ?? 14),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
@@ -219,9 +266,13 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                 ),
               Text(
                 title,
+                textScaler: fitted(titleSize),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineLarge?.copyWith(fontSize: titleSize, height: 1.1),
+                style: theme.textTheme.headlineLarge?.copyWith(
+                  fontSize: titleSize,
+                  height: _titleHeight,
+                ),
               ),
             ],
           ),

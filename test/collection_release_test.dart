@@ -53,7 +53,10 @@ void main() {
   }
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'ko'});
+    SharedPreferences.setMockInitialValues({
+      AppLangController.storageKey: 'ko',
+      AuthController.onboardingKey: true,
+    });
     prefs = await SharedPreferences.getInstance();
     billing = FakeBilling()..current = paid;
     auth = FakeAuthBackend();

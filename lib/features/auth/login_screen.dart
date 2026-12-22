@@ -91,10 +91,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (ref.read(authProvider).busyProvider != null) return;
     if (!ref.read(age14ConfirmedProvider)) {
       final confirmed = await _confirmAge14();
-      if (!mounted) return;
-      // 창 밖을 눌러 닫은 것은 답변이 아니므로 저장하지 않습니다.
-      if (confirmed != null) unawaited(ref.read(under14Provider.notifier).set(!confirmed));
-      if (confirmed != true) {
+      // 창 밖을 눌러 닫은 것은 답변이 아니므로 저장하지도, 이용할 수 없다고 알리지도 않습니다.
+      if (!mounted || confirmed == null) return;
+      unawaited(ref.read(under14Provider.notifier).set(!confirmed));
+      if (!confirmed) {
         showAppToast(
           context,
           tr(
@@ -182,6 +182,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final muted = ink.withValues(alpha: 0.62);
     final gold = isDark ? const Color(0xFFD8B878) : const Color(0xFF9C7B3E);
     final showDivider = !kIsWeb && (!authReady || providers.isNotEmpty);
+    // 언어 단추의 누르는 영역이 위아래로 8씩 넓으므로, 닫기 단추가 없을 때는 그만큼 여백을 줄여
+    // 보이는 자리를 지킵니다(닫기 단추가 있으면 줄 높이가 이미 48).
+    final barInset = widget.popOnComplete ? 0.0 : _LangQuickSwitch.tapInset;
 
     return Scaffold(
       backgroundColor: palette.bgTop,
@@ -198,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(26, 16, 26, 28),
+                padding: EdgeInsets.fromLTRB(26, 16 - barInset, 26, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -213,17 +216,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           )
                         else
                           const SizedBox(width: 8),
-                        const Spacer(),
-                        _LangQuickSwitch(
-                          current: lang,
-                          onSelected: (next) {
-                            HapticFeedback.selectionClick();
-                            ref.read(appLangProvider.notifier).select(next);
-                          },
+                        // 좁은 폰에서 글자를 크게 쓰면 줄여서 한 줄에 다 보여 줍니다.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _LangQuickSwitch(
+                                current: lang,
+                                onSelected: (next) {
+                                  HapticFeedback.selectionClick();
+                                  ref.read(appLangProvider.notifier).select(next);
+                                },
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22 - barInset),
 
                     // 브랜드 아이콘 (B2) + Style 06 워드마크
                     Center(
@@ -375,9 +386,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
 
-                    // 개인정보처리방침 · 이용약관 링크
+                    // 개인정보처리방침 · 이용약관 링크(위아래 여백은 단추의 누르는 영역에 들어 있음)
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -389,9 +399,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           color: muted,
                           onPressed: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
                         ),
-                        Text(
-                          '·',
-                          style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
+                        Padding(
+                          padding: _LegalLinkButton.offCenter,
+                          child: Text(
+                            '·',
+                            style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
+                          ),
                         ),
                         _LegalLinkButton(
                           key: const Key('login_link_terms'),
@@ -564,15 +577,18 @@ class _LegalLinkButton extends StatelessWidget {
   final Color color;
   final VoidCallback onPressed;
 
+  /// 누르는 높이는 48이지만 위쪽에는 여백이 8뿐이라, 글자를 가운데보다 6만큼 위에 둡니다(보이는 자리는 그대로).
+  static const offCenter = EdgeInsets.only(bottom: 12);
+
   @override
   Widget build(BuildContext context) {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        minimumSize: const Size(0, 28),
+        padding: offCenter + const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        minimumSize: const Size(0, 48),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        visualDensity: VisualDensity.standard,
         foregroundColor: color,
       ),
       child: Text(
@@ -765,46 +781,68 @@ class _LangQuickSwitch extends StatelessWidget {
   final AppLang current;
   final ValueChanged<AppLang> onSelected;
 
+  /// 보이는 알약 위아래로 더 눌리는 높이.
+  static const tapInset = 8.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final ink = theme.colorScheme.onSurface;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: ink.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final l in AppLang.values)
-            GestureDetector(
-              onTap: () => onSelected(l),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: current == l ? accent : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  switch (l) {
-                    AppLang.ko => '한국어',
-                    AppLang.en => 'EN',
-                    AppLang.ja => '日本語',
-                  },
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: current == l ? Colors.white : ink.withValues(alpha: 0.68),
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: tapInset,
+          bottom: tapInset,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ink.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final l in AppLang.values)
+                Semantics(
+                  container: true,
+                  button: true,
+                  selected: current == l,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelected(l),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: tapInset + 3),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: current == l ? accent : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          switch (l) {
+                            AppLang.ko => '한국어',
+                            AppLang.en => 'EN',
+                            AppLang.ja => '日本語',
+                          },
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: current == l ? Colors.white : ink.withValues(alpha: 0.68),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

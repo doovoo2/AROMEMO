@@ -96,7 +96,8 @@ struct DiaryTransfer {
       !sourceIsCache || info.st_nlink == 1, info.st_size > 0
     else { throw badSource }
     guard info.st_size <= limit else { throw sourceIsCache ? Failure.invalid : Failure.size }
-    let magic = Data("AROMEMO1".utf8)
+    // 뒤의 한 자리는 형식 버전입니다. 새 앱이 만든 파일이면 Dart가 업데이트하라고 안내합니다.
+    let magic = Data("AROMEMO".utf8)
     guard try input.read(upToCount: magic.count) == magic else {
       throw target == nil ? Failure.io : Failure.invalid
     }

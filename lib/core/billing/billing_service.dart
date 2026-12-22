@@ -131,6 +131,9 @@ abstract interface class BillingService {
   Future<Map<ProPlan, BillingOffer>> offerings();
   Future<ProState> purchase(BillingOffer offer);
   Future<ProState> restore();
+
+  /// 이 기기의 스토어 구매를 지금 계정에 맞춘다. 복원과 달리 로그인 창이 뜨지 않는다.
+  Future<ProState> sync();
 }
 
 class RevenueCatBilling implements BillingService {
@@ -206,4 +209,8 @@ class RevenueCatBilling implements BillingService {
 
   @override
   Future<ProState> restore() async => proFromCustomer(await rc.Purchases.restorePurchases());
+
+  @override
+  Future<ProState> sync() async =>
+      proFromCustomer((await rc.Purchases.syncPurchasesForResult()).customerInfo);
 }

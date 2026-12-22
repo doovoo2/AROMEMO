@@ -52,6 +52,10 @@ class BillingController extends Notifier<BillingState> {
   bool _wantsOffers = false;
   String? _uid;
 
+  // 게스트가 PRO인 채로 로그인했다. 계정이 이미 다른 게스트 ID와 이어져 있으면 RevenueCat은 구매를
+  // 옮기지 않으므로, 무료로 확정하기 전에 이 기기의 스토어 구매를 계정에 한 번 맞춘다.
+  bool _guestWasPro = false;
+
   // SDK 계정 변경, 조회, 결제를 직렬화한다. 계정이 바뀌면 이전 응답은 폐기한다.
   int _session = 0;
   Future<void> _tail = Future.value();
@@ -74,6 +78,10 @@ class BillingController extends Notifier<BillingState> {
     });
     ref.listen(authProvider.select((s) => s.account?.uid), (_, next) {
       if (ready && next != _uid) _changeAccount(next);
+    });
+    // 로그인 화면에서 게스트로 시작하면 이때 처음 연결한다. 로그인은 위의 계정 변경이 처리한다.
+    ref.listen(authProvider.select((s) => s.onboardingDone), (_, done) {
+      if (done && _uid == null) unawaited(refresh());
     });
     _uid = ready ? ref.read(authProvider).account?.uid : null;
     if (!_service.enabled) return const BillingState(connection: BillingConnection.disabled);
@@ -99,6 +107,7 @@ class BillingController extends Notifier<BillingState> {
     // 게스트로 산 PRO는 새 계정에 연결하는 동안 유지합니다. 무료였다면 '무료 확정'을 물려받지 않고
     // 새 계정 확인을 기다립니다(기존 PRO 사용자가 로그인할 때 광고 SDK가 먼저 켜지지 않게).
     final keepGuestPro = !signedOut && !initial && state.pro.isPro;
+    _guestWasPro = keepGuestPro;
     state = BillingState(pro: keepGuestPro ? state.pro : _initialPro());
     unawaited(refresh());
   }
@@ -141,8 +150,18 @@ class BillingController extends Notifier<BillingState> {
   Future<bool> _connect(int session) async {
     if (!_current(session)) return false;
     final uid = _uid;
+    // 새로 설치해 로그인 화면에 있는 동안 게스트로 먼저 연결하면, SDK가 스토어의 구매를 찾아 원래 계정에서
+    // 게스트로 옮겨 버린다. 로그인하거나 게스트로 시작할 때까지 기다린다.
+    if (uid == null && !_configured && !ref.read(authProvider).onboardingDone) return false;
     try {
       String? id = uid == null ? null : _cache.idFor(uid);
+      // 같은 이유로 계정 ID를 받은 다음에 처음 연결한다.
+      if (uid != null && id == null) {
+        id = await ref.read(billingIdSourceProvider)(uid);
+        if (!_current(session)) return false;
+        if (id == null || !BillingCache.validId(id)) throw const FormatException();
+        unawaited(_cache.saveId(uid, id));
+      }
       if (!_configured) {
         await _service.configure(id);
         _configured = true;
@@ -162,18 +181,19 @@ class BillingController extends Notifier<BillingState> {
           if (!await _service.isAnonymous) throw StateError('Guest unavailable');
         }
       } else {
-        if (id == null) {
-          id = await ref.read(billingIdSourceProvider)(uid);
-          if (!_current(session)) return false;
-          if (id == null || !BillingCache.validId(id)) throw const FormatException();
-          unawaited(_cache.saveId(uid, id));
-        }
+        ProState? linked;
         if (await _service.appUserId != id) {
           if (!_current(session)) return false;
-          final linked = await _service.logIn(id);
+          linked = await _service.logIn(id!);
           if (await _service.appUserId != id) throw StateError('Account unavailable');
-          _accept(session, linked);
         }
+        if (!_current(session)) return false;
+        if (_guestWasPro) {
+          if (linked?.isPro != true) linked = await _service.sync();
+          if (!_current(session)) return false;
+          _guestWasPro = false;
+        }
+        if (linked != null) _accept(session, linked);
       }
       if (!_current(session)) return false;
       state = state.copyWith(connection: BillingConnection.connected);

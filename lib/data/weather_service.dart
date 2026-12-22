@@ -115,8 +115,9 @@ class WeatherController extends Notifier<WeatherSnapshot> {
     }
   }
 
-  /// 날씨를 다시 받습니다. 성공하면 true(버튼이 결과를 알려 줄 수 있게).
-  Future<bool> refresh() async {
+  /// 날씨를 다시 받습니다. 받았으면 true, 못 받았으면 false(버튼이 결과를 알려 줄 수 있게).
+  /// 그사이 새 조회가 시작돼 이 조회의 결과를 쓰지 않으면 null입니다(성공도 실패도 아님).
+  Future<bool?> refresh() async {
     final seq = ++_seq;
     _inFlight++;
     final status = ref.read(weatherStatusProvider.notifier);
@@ -125,7 +126,7 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       final city = ref.read(weatherCityProvider);
       final cityId = city?.id;
       final apiKey = await ref.read(openWeatherApiKeyProvider.future);
-      if (!ref.mounted || seq != _seq) return false;
+      if (!ref.mounted || seq != _seq) return null;
       if (apiKey == null) {
         // 키를 못 받았으면 다음 새로고침(앱 복귀·버튼) 때 다시 받아 봅니다.
         ref.invalidate(openWeatherApiKeyProvider);
@@ -141,10 +142,12 @@ class WeatherController extends Notifier<WeatherSnapshot> {
         },
       );
       // 그사이 새 조회가 시작됐으면 그 결과를 따릅니다.
-      if (!ref.mounted || seq != _seq) return false;
-      if (next == null || ref.read(weatherCityProvider)?.id != cityId) {
+      if (!ref.mounted || seq != _seq) return null;
+      final cityChanged = ref.read(weatherCityProvider)?.id != cityId;
+      if (next == null || cityChanged) {
         status.set(WeatherFetchStatus.failed);
-        return false;
+        // 도시를 바꾸면 그 도시로 새로 조회하므로, 이 조회의 실패로 알리지 않습니다.
+        return cityChanged ? null : false;
       }
       final attributed = next.withCityId(cityId);
       latest = attributed;
@@ -152,7 +155,8 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       status.set(WeatherFetchStatus.ready);
       return true;
     } catch (_) {
-      if (ref.mounted && seq == _seq) status.set(WeatherFetchStatus.failed);
+      if (!ref.mounted || seq != _seq) return null;
+      status.set(WeatherFetchStatus.failed);
       return false;
     } finally {
       _inFlight--;

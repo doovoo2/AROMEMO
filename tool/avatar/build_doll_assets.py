@@ -70,7 +70,7 @@ HAIR_OVERRIDES = {
 
 
 def save(src, dst):
-    """src PNG를 dst WebP(무손실)로. 파일이 없거나(짧은 머리의 front_behind) 완전히 투명하면 만들지 않고 False."""
+    """src PNG를 dst WebP로. 파일이 없거나(짧은 머리의 front_behind) 완전히 투명하면 만들지 않고 False."""
     if not os.path.exists(src):
         return False
     im = Image.open(src).convert('RGBA')
@@ -79,7 +79,12 @@ def save(src, dst):
     if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
         return True  # 이미 만든 것(원본이 그대로면 다시 굽지 않음)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    im.save(dst, 'WEBP', lossless=True, quality=100, method=6, exact=False)
+    # 의상 그림은 눈에 안 띄는 만큼만 줄여 저장(2026-12-22, 22MB → 8.5MB). 투명도는 그대로 두고,
+    # 가리는 모양(_hide)과 베이스·머리는 무손실.
+    if 'garments' in os.path.normpath(dst).split(os.sep) and not dst.endswith('_hide.webp'):
+        im.save(dst, 'WEBP', quality=90, alpha_quality=100, method=6, exact=False)
+    else:
+        im.save(dst, 'WEBP', lossless=True, quality=100, method=6, exact=False)
     return True
 
 

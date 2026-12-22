@@ -8,9 +8,36 @@ import '../bottle_supply.dart';
 import '../layering_combo.dart';
 import '../models.dart';
 
-/// 모든 사진을 담을 수 없으면 부분 백업 대신 사진 제외 백업으로 전환합니다.
+/// 백업에 온전히 담을 수 없을 때 던집니다. 말없이 빼고 저장하지 않습니다.
 class BackupPhotosUnavailable implements Exception {
-  const BackupPhotosUnavailable();
+  const BackupPhotosUnavailable([this.gaps]);
+
+  /// 담을 수 없는 것. null이면 저장되지 않은 변경이 있거나 저장하는 동안 사진이 바뀐 경우입니다.
+  final BackupGaps? gaps;
+}
+
+/// 파일 백업에 담을 수 없는 것. 무엇이 빠지는지 보여 주고 사용자가 "빼고 저장"을 고르게 합니다.
+class BackupGaps {
+  const BackupGaps({
+    this.photoLogs = const [],
+    this.bottlePhotos = 0,
+    this.logs = 0,
+    this.others = 0,
+  });
+
+  /// 사진을 찾거나 읽지 못한 기록(글과 횟수는 담깁니다).
+  final List<SprayLog> photoLogs;
+
+  /// 읽지 못한 '내 병 사진' 수.
+  final int bottlePhotos;
+
+  /// 읽지 못한 기록 수.
+  final int logs;
+
+  /// 읽지 못한 직접 등록 향수·조합·병 설정 수.
+  final int others;
+
+  bool get isEmpty => photoLogs.isEmpty && bottlePhotos == 0 && logs == 0 && others == 0;
 }
 
 /// 다이어리 데이터(기록·사진·컬렉션·직접 등록 향수·조합·병 설정)를 읽고 쓰는 자리.
@@ -54,8 +81,14 @@ abstract class DiaryStore {
   /// 뒤에서 쓰다가 난 마지막 오류(없으면 null).
   Object? get lastWriteError => null;
 
+  /// 아직 기기에 쓰지 못한 변경이 있는지. [flush] 뒤에도 그사이 새 변경이 들어오면 true일 수 있습니다.
+  bool get hasUnsavedWrites => false;
+
   /// 기기의 일기 저장소를 열지 못해 이번 실행만 임시로 쓰는 저장소인지.
   bool get isFallback => false;
+
+  /// 저장소에는 있지만 이 앱이 읽지 못해 화면과 백업에서 빠진 기록 수.
+  int get unreadableLogCount => 0;
 
   /// 저장 오류가 바뀔 때 알립니다.
   Listenable get writeErrorListenable => _noWriteErrorChanges;
@@ -142,6 +175,12 @@ class PrefsDiaryStore implements DiaryStore {
 
   @override
   final bool isFallback;
+
+  @override
+  bool get hasUnsavedWrites => false;
+
+  @override
+  int get unreadableLogCount => 0;
 
   static const logsKey = 'spray_logs_v1';
 
