@@ -25,7 +25,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['자몽', '인센스', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_chanel_bleu',
+    bottleKey: 'b24_bleu_night',
   ),
   Perfume(
     id: 'chanel_no5_edp',
@@ -63,7 +63,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['자몽', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chanel_chance_tendre',
+    bottleKey: 'b24_chance2',
   ),
   Perfume(
     id: 'chanel_coco_mademoiselle',
@@ -82,7 +82,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지', '장미', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_coco_mademoiselle',
+    bottleKey: 'b24_coco_mad',
   ),
   Perfume(
     id: 'chanel_gabrielle',
@@ -120,7 +120,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['레몬', '자스민', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_chanel_fraiche',
+    bottleKey: 'b24_chance5',
   ),
   Perfume(
     id: 'chanel_allure_sport',
@@ -139,7 +139,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지', '네롤리', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_chanel_allure_matte',
+    bottleKey: 'b24_chanel_allure_matte',
   ),
   Perfume(
     id: 'chanel_no19_poudre',
@@ -158,7 +158,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b19_chanel_poudre',
+    bottleKey: 'b24_chanel_poudre',
   ),
   Perfume(
     id: 'chanel_paris_deauville',
@@ -196,7 +196,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['화이트 머스크', '아이리스', '오렌지 블로썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_chanel_ex_clear',
+    bottleKey: 'b24_chx_clear',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -219,7 +219,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['자스민', '복숭아', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_miss_dior',
+    bottleKey: 'b25_missdior_parfum',
   ),
   Perfume(
     id: 'dior_sauvage_edt',
@@ -257,7 +257,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자스민', '서양배', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'dior_jador_edp',
+    bottleKey: 'b24_jado_edp',
   ),
   Perfume(
     id: 'dior_blooming_bouquet',
@@ -276,7 +276,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['작약', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b23_dior_blooming_bouquet',
+    bottleKey: 'b24_blooming_l',
   ),
   Perfume(
     id: 'dior_gris_dior',
@@ -295,7 +295,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '오크모스', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_prive_pink',
+    bottleKey: 'b24_dpr_gris',
   ),
   Perfume(
     id: 'dior_lucky',
@@ -314,7 +314,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['은방울꽃', '화이트 머스크', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_prive_mist',
+    bottleKey: 'b24_dpr_lucky',
   ),
   Perfume(
     id: 'dior_sakura',
@@ -333,7 +333,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '자스민', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_prive_sakura',
+    bottleKey: 'b24_dpr_sakura',
   ),
   Perfume(
     id: 'dior_homme_intense',
@@ -352,7 +352,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b23_dior_homme_intense',
+    bottleKey: 'b24_dh_intense',
   ),
   Perfume(
     id: 'dior_addict_edp',
@@ -371,7 +371,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바닐라', '자스민', '오렌지 블로썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_dior_addict_navy',
+    bottleKey: 'b24_addict_slim',
   ),
   Perfume(
     id: 'dior_hypnotic_poison',
@@ -390,7 +390,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['아몬드', '바닐라', '자스민'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_poison',
+    bottleKey: 'b25_po_hyp',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -413,7 +413,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '작약', '프리지아'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chloe_edp',
+    bottleKey: 'b24_chloe3_edp',
   ),
   Perfume(
     id: 'chloe_nomade_edp',
@@ -432,7 +432,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['복숭아', '프리지아', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_nomade',
+    bottleKey: 'b24_nomade2_edp',
   ),
   Perfume(
     id: 'chloe_roses_de_chloe',
@@ -451,7 +451,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chloe_edp',
+    bottleKey: 'b24_chloe3_roses',
   ),
   Perfume(
     id: 'chloe_love_story',
@@ -470,7 +470,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지 블로썸', '네롤리', '서양배'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chloe_edp',
+    bottleKey: 'b25_lovestory',
   ),
   Perfume(
     id: 'chloe_atelier_cedrus',
@@ -489,7 +489,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['시더우드', '카다멈', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b19_chloe_atelier',
+    bottleKey: 'b24_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_magnolia_alba',
@@ -508,7 +508,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레몬', '자스민', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b19_chloe_atelier',
+    bottleKey: 'b24_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_rosa_damascena',
@@ -527,7 +527,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '베르가못', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b19_chloe_atelier',
+    bottleKey: 'b24_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_atelier_jasminum',
@@ -546,7 +546,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자스민', '네롤리', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b19_chloe_atelier',
+    bottleKey: 'b24_chloe_atelier',
   ),
   Perfume(
     id: 'chloe_naturelle',
@@ -565,7 +565,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '네롤리', '블랙커런트'],
     brandTier: BrandTier.designer,
-    bottleKey: 'chloe_edp',
+    bottleKey: 'b24_chloe3_nat',
   ),
   Perfume(
     id: 'chloe_nomade_jasmin',
@@ -584,7 +584,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['자스민', '바닐라', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_nomade_yellow',
+    bottleKey: 'b24_nomade2_jas',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -645,7 +645,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['오렌지 블로썸', '샌달우드', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_twilly',
+    bottleKey: 'b25_tw_edp',
   ),
   Perfume(
     id: 'hermes_jardin_toit',
@@ -683,7 +683,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['아몬드', '레몬', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_jardin_cythere',
+    bottleKey: 'b24_jardin_cythere',
   ),
   Perfume(
     id: 'hermes_eau_merveilles',
@@ -702,7 +702,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['오렌지', '앰버', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_hermes_merveilles',
+    bottleKey: 'b24_merveilles',
   ),
   Perfume(
     id: 'hermes_jardin_lagune',
@@ -721,7 +721,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['씨 솔트', '자스민', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_jardin_lagune',
+    bottleKey: 'b24_jardin_lagune',
   ),
   Perfume(
     id: 'hermes_h24_edp',
@@ -740,7 +740,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['세이지', '오크모스', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_hermes_h24',
+    bottleKey: 'b24_h24_2edp',
   ),
   Perfume(
     id: 'hermes_barenia',
@@ -759,7 +759,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['베르가못', '패출리', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_hermes_barenia',
+    bottleKey: 'b24_hermes_barenia',
   ),
   Perfume(
     id: 'hermes_rose_ikebana',
@@ -778,7 +778,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '자몽', '블랙커런트'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_hermes_essence',
+    bottleKey: 'b24_hermes_ikebana',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -801,7 +801,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['베르가못', '카다멈', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'guerlain_aqua_allegoria',
+    bottleKey: 'b24_alleg2_berg',
   ),
   Perfume(
     id: 'guerlain_mon_guerlain',
@@ -820,7 +820,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['라벤더', '바닐라', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_monguer',
+    bottleKey: 'b24_monguer2',
   ),
   Perfume(
     id: 'guerlain_shalimar',
@@ -839,7 +839,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['바닐라', '인센스', '베르가못'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_shalimar',
+    bottleKey: 'b24_shalimar',
   ),
   Perfume(
     id: 'guerlain_pera_granita',
@@ -858,7 +858,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['서양배', '자몽', '오렌지 블로썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b3_goutal_pink',
+    bottleKey: 'b24_alleg2_pera',
   ),
   Perfume(
     id: 'guerlain_mandarine_basilic',
@@ -877,7 +877,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['오렌지', '바질', '카모마일'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_allegoria_peach',
+    bottleKey: 'b24_alleg2_mand',
   ),
   Perfume(
     id: 'guerlain_rose_cherie',
@@ -896,7 +896,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '아몬드', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guer_art',
+    bottleKey: 'b25_gu_rose_cherie',
   ),
   Perfume(
     id: 'guerlain_angelique_noire',
@@ -915,7 +915,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '서양배', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guer_art',
+    bottleKey: 'b25_gu_angelique_noire',
   ),
   Perfume(
     id: 'guerlain_double_vanille',
@@ -934,7 +934,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '인센스', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guer_art_amber',
+    bottleKey: 'b25_gu_double_vanille',
   ),
   Perfume(
     id: 'guerlain_petite_robe_noire',
@@ -953,7 +953,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['블랙체리', '아몬드', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_guer_heart',
+    bottleKey: 'b24_guer_prn2',
   ),
   Perfume(
     id: 'guerlain_lhomme_ideal',
@@ -972,7 +972,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아몬드', '블랙체리', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guer_brown',
+    bottleKey: 'b25_gi_edp',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1109,7 +1109,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['카다멈', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_lhomme_nuit',
+    bottleKey: 'b24_lh_nuit',
   ),
   Perfume(
     id: 'ysl_libre_le_parfum',
@@ -1147,7 +1147,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['패출리', '바닐라', '앰버그리스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_ysl_tuxedo',
+    bottleKey: 'b24_ysl_tuxedo',
   ),
   Perfume(
     id: 'ysl_babycat',
@@ -1166,7 +1166,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '사프란', '인센스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_ysl_vestiaire',
+    bottleKey: 'b24_ysl_vestiaire',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1189,7 +1189,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['오렌지 블로썸', '서양배', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_paradoxe_beige',
+    bottleKey: 'b25_paradoxe_edp',
   ),
   Perfume(
     id: 'prada_infusion_diris',
@@ -1208,7 +1208,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_infusion_iris',
+    bottleKey: 'b24_infusion_iris',
   ),
   Perfume(
     id: 'prada_paradoxe_intense',
@@ -1227,7 +1227,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['자스민', '바닐라', '오크모스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'prada_paradoxe',
+    bottleKey: 'b25_paradoxe_int',
   ),
   Perfume(
     id: 'prada_candy',
@@ -1246,7 +1246,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['바닐라', '머스크', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_prada_candy',
+    bottleKey: 'b24_prada_candy',
   ),
   Perfume(
     id: 'prada_paradoxe_virtual',
@@ -1265,7 +1265,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['자스민', '네롤리', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_paradoxe_white',
+    bottleKey: 'b25_paradoxe_virtual',
   ),
   Perfume(
     id: 'prada_lhomme',
@@ -1284,7 +1284,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_prada_h',
+    bottleKey: 'b24_lhomme2',
   ),
   Perfume(
     id: 'prada_luna_rossa_black',
@@ -1303,7 +1303,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['앰버', '통카빈', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_luna_black',
+    bottleKey: 'b25_luna_black',
   ),
   Perfume(
     id: 'prada_luna_rossa_carbon',
@@ -1322,7 +1322,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['라벤더', '베르가못', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_luna',
+    bottleKey: 'b25_luna_carbon',
   ),
   Perfume(
     id: 'prada_infusion_damande',
@@ -1341,7 +1341,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아몬드', '통카빈', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_infusion_amande',
+    bottleKey: 'b24_infusion_amande',
   ),
   Perfume(
     id: 'prada_infusion_de_rose',
@@ -1360,7 +1360,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '네롤리', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_infusion_rose',
+    bottleKey: 'b24_infusion_rose',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1383,7 +1383,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['샌달우드', '바닐라', '핑크 페퍼'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_clear',
+    bottleKey: 'b24_lw_clear2',
   ),
   Perfume(
     id: 'loewe_001_man',
@@ -1402,7 +1402,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['카다멈', '시더우드', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_man',
+    bottleKey: 'b24_lw_001_man2',
   ),
   Perfume(
     id: 'loewe_aire_sutileza',
@@ -1421,7 +1421,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['서양배', '은방울꽃', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_aire',
+    bottleKey: 'b24_lw_sutileza2',
   ),
   Perfume(
     id: 'loewe_agua_ella',
@@ -1440,7 +1440,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['레몬', '장미', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_lilac',
+    bottleKey: 'b24_lw_ella2',
   ),
   Perfume(
     id: 'loewe_esencia_edp',
@@ -1459,7 +1459,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['베티버', '오크모스', '가죽'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_green',
+    bottleKey: 'b24_lw_esencia2',
   ),
   Perfume(
     id: 'loewe_solo_ella',
@@ -1478,7 +1478,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['복숭아', '서양배', '오렌지 블로썸'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_orange',
+    bottleKey: 'b24_lw_orange2',
   ),
   Perfume(
     id: 'loewe_7_cobalt',
@@ -1497,7 +1497,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['인센스', '블랙커런트', '세이지'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_blue',
+    bottleKey: 'b24_lw_cobalt2',
   ),
   Perfume(
     id: 'loewe_earth',
@@ -1516,7 +1516,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['서양배', '장미', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_purple',
+    bottleKey: 'b24_lw_earth2',
   ),
   Perfume(
     id: 'loewe_paulas_ibiza',
@@ -1535,7 +1535,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['만다린', '앰버그리스', '바닐라'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_loewe_ibiza',
+    bottleKey: 'b24_paula_w',
   ),
   Perfume(
     id: 'loewe_aire_anthesis',
@@ -1554,7 +1554,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['서양배', '작약', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_loewe_aqua',
+    bottleKey: 'b24_lw_aire2',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1577,7 +1577,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['자스민', '아이리스', '장미'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_bloom',
+    bottleKey: 'b24_bloom_b',
   ),
   Perfume(
     id: 'gucci_flora_gardenia',
@@ -1596,7 +1596,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['서양배', '자스민', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_flora_pink',
+    bottleKey: 'b25_gf_gar',
   ),
   Perfume(
     id: 'gucci_flora_jasmine',
@@ -1615,7 +1615,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['자스민', '만다린', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_flora_mint',
+    bottleKey: 'b25_gf_jas',
   ),
   Perfume(
     id: 'gucci_flora_magnolia',
@@ -1634,7 +1634,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['블랙커런트', '자스민', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_flora_purple',
+    bottleKey: 'b25_gf_mag',
   ),
   Perfume(
     id: 'gucci_guilty_femme',
@@ -1653,7 +1653,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['핑크 페퍼', '장미', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guilty',
+    bottleKey: 'b25_guiltyf',
   ),
   Perfume(
     id: 'gucci_memoire',
@@ -1672,7 +1672,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['카모마일', '아몬드', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_gucci_memoire',
+    bottleKey: 'b24_gucci_memoire',
   ),
   Perfume(
     id: 'gucci_guilty_homme',
@@ -1691,7 +1691,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.classic,
     signature: ['장미', '라벤더', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_guilty_black',
+    bottleKey: 'b24_guilty2_black',
   ),
   Perfume(
     id: 'gucci_bloom_intense',
@@ -1710,7 +1710,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['자스민', '오렌지 블로썸', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b16_bloom_black',
+    bottleKey: 'b24_bloom_intense',
   ),
   Perfume(
     id: 'gucci_rush',
@@ -1729,7 +1729,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['복숭아', '프리지아', '패출리'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_bloom',
+    bottleKey: 'b24_gucci_rush_box',
   ),
   Perfume(
     id: 'gucci_alchemist_rose',
@@ -1748,7 +1748,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['장미', '머스크', '시더우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_gucci_flora_mint',
+    bottleKey: 'b24_gucci_song2',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1771,7 +1771,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['블랙커런트', '바닐라', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_burberry_her_pale',
+    bottleKey: 'b25_her_edp',
   ),
   Perfume(
     id: 'burberry_goddess',
@@ -1790,7 +1790,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '라벤더', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b15_goddess_pale',
+    bottleKey: 'b24_goddess2',
   ),
   Perfume(
     id: 'burberry_her_elixir',
@@ -1809,7 +1809,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '샌달우드', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b25_her_elixir',
   ),
   Perfume(
     id: 'burberry_brit_sheer',
@@ -1828,7 +1828,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['작약', '복숭아', '화이트 머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b24_britsheer2',
   ),
   Perfume(
     id: 'burberry_my_burberry_blush',
@@ -1847,7 +1847,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['장미', '레몬', '자스민'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b24_burberry_blush',
   ),
   Perfume(
     id: 'burberry_weekend',
@@ -1866,7 +1866,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.round,
     signature: ['복숭아', '아이리스', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_goddess',
+    bottleKey: 'b24_weekend_v',
   ),
   Perfume(
     id: 'burberry_hero_edp',
@@ -1885,7 +1885,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['시더우드', '인센스', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b17_burberry_hero',
+    bottleKey: 'b24_hero_edp',
   ),
   Perfume(
     id: 'burberry_london',
@@ -1904,7 +1904,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['자스민', '작약', '샌달우드'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_goddess',
+    bottleKey: 'b24_burberry_london',
   ),
   Perfume(
     id: 'burberry_her_london_dream',
@@ -1923,7 +1923,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['레몬', '작약', '머스크'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_her',
+    bottleKey: 'b25_her_london',
   ),
   Perfume(
     id: 'burberry_touch_men',
@@ -1942,6 +1942,6 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.tall,
     signature: ['화이트 머스크', '시더우드', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b5_burberry_hero',
+    bottleKey: 'b25_touch',
   ),
 ];
