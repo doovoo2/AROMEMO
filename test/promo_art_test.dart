@@ -30,22 +30,36 @@ import 'support/fake_billing.dart';
 ///
 /// 언어마다 따로 실행합니다(`PROMO_LANG=ko|en|ja`, 기본 ko). 한 번에 여러 언어를 그리면
 /// 같은 글꼴 이름에 한글·일본어 글꼴이 겹쳐 올라가 글자가 빠집니다.
+/// `PROMO_DEVICE=ipad`를 주면 13형 아이패드 그림만 만듭니다(기본은 휴대폰 그림).
+/// 다 만든 뒤에는 `tool\flatten_store_png.ps1`로 투명 채널을 없앱니다.
 ///
-/// 1단계: 실제 앱 화면을 390×844(3배 해상도)로 그려 `screens/`에 저장.
-/// 2단계: 그 화면을 문구·배경과 합쳐 App Store(1290×2796)·Play(1080×1920) 크기로 저장.
+/// 1단계: 실제 앱 화면을 폰 390×844(3배)·아이패드 1032×1376(2배)으로 그림. 폰 화면은 `screens/`에 저장.
+/// 2단계: 그 화면을 문구·배경과 합쳐 App Store(1290×2796, 2064×2752)·Play(1080×1920) 크기로 저장.
 ///
 /// 화면 속 향수는 카탈로그의 실제 향수입니다(2026-12-08 사용자 결정). 타사 상표가 광고에
 /// 나오므로, 스토어 심사나 상표권자 요청이 있으면 `_promoIds`를 바꿔 다시 만듭니다.
 final _outDir = Platform.environment['PROMO_DIR'];
 final _onlyLang = Platform.environment['PROMO_LANG'] ?? 'ko';
+final _ipad = Platform.environment['PROMO_DEVICE'] == 'ipad';
 
+/// 언어마다 그 나라 사람에게 익숙한 도시의 맑은 겨울 아침.
 class _StaticWeather extends WeatherController {
   @override
-  WeatherSnapshot build() =>
-      WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 5, 9), placeholder: false);
+  WeatherSnapshot build() => WeatherSnapshot(
+    locationName: _t(L.current, '서울', 'New York', '東京'),
+    tempC: 4,
+    humidity: 44,
+    windKmh: 9,
+    kind: WeatherKind.clear,
+    isLiveLocation: true,
+    fetchedAt: DateTime(2026, 12, 5, 9),
+  );
 }
 
 const _winFonts = 'C:/Windows/Fonts';
+final _materialFonts =
+    '${Platform.environment['FLUTTER_ROOT'] ?? 'C:/Users/youni/dev/flutter'}'
+    '/bin/cache/artifacts/material_fonts';
 
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
@@ -58,10 +72,15 @@ Future<void> _loadFont(String family, List<String> paths) async {
 
 /// 앱 기본 글꼴(테스트에서는 'Roboto' 자리)에 한글·일본어가 있는 글꼴을 넣습니다.
 Future<void> _loadFonts(AppLang lang) async {
-  // 한국어·영어: Noto Sans KR(SIL OFL). 일본어: PC에 OFL 일본어 글꼴이 없어 Yu Gothic.
-  final body = lang == AppLang.ja
-      ? ['$_winFonts/YuGothM.ttc', '$_winFonts/YuGothB.ttc']
-      : ['$_winFonts/NotoSansKR-VF.ttf'];
+  // 한국어: Noto Sans KR(SIL OFL). 영어: 안드로이드 기본 글꼴 Roboto(Noto Sans KR의 영문은 더 넓어
+  // 실제 폰보다 글자가 많이 잘려 보임). 일본어: PC에 OFL 일본어 글꼴이 없어 Yu Gothic.
+  final body = switch (lang) {
+    AppLang.ko => ['$_winFonts/NotoSansKR-VF.ttf'],
+    AppLang.en => [
+      for (final w in ['regular', 'medium', 'bold', 'black']) '$_materialFonts/roboto-$w.ttf',
+    ],
+    AppLang.ja => ['$_winFonts/YuGothM.ttc', '$_winFonts/YuGothB.ttc'],
+  };
   // 앱이 글꼴 이름 없이 그리는 글자(테스트 기본 글꼴 자리)와 글래스 위젯의 쿠퍼티노 글꼴 자리까지 채웁니다.
   for (final family in const [
     'Roboto',
@@ -86,24 +105,36 @@ Future<void> _loadFonts(AppLang lang) async {
   await _loadFont('Montserrat', ['assets/fonts/Montserrat-Variable.ttf']);
   await _loadFont(_emojiFamily, ['$_winFonts/seguiemj.ttf']);
   await _loadFont('Allura', ['assets/fonts/Allura-Regular.ttf']);
-  await _loadFont('MaterialIcons', [
-    '${Platform.environment['FLUTTER_ROOT'] ?? 'C:/Users/youni/dev/flutter'}'
-        '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  ]);
+  await _loadFont('MaterialIcons', ['$_materialFonts/MaterialIcons-Regular.otf']);
 }
 
 /// 테스트 화면에는 글자를 다른 글꼴로 대신 찾는 기능이 꺼져 있어 이모지가 ☒로 나옵니다.
 /// 찍기 직전에 화면의 모든 글자에 이모지 글꼴을 예비 글꼴로 붙입니다.
 const _emojiFamily = 'PromoEmoji';
+final _sunLike = RegExp('[\u2600-\u26FF]\uFE0F?');
 
 /// 글꼴을 따로 정하지 않은 안쪽 글자는 바깥 글꼴을 물려받으므로 건드리지 않습니다
 /// (예비 글꼴만 붙이면 숫자까지 이모지 글꼴로 그려져 네모로 나옵니다).
+///
+/// ☀처럼 본문 글꼴에도 흑백 글자가 있는 이모지는 예비 글꼴까지 가지 않으므로, 그 글자만 떼어 이모지 글꼴로 그립니다.
 InlineSpan _withEmoji(InlineSpan span) {
   if (span is! TextSpan) return span;
   final style = span.style;
+  final text = span.text;
+  final sun = text == null ? null : _sunLike.firstMatch(text);
   return TextSpan(
-    text: span.text,
-    children: span.children?.map(_withEmoji).toList(),
+    text: sun == null ? text : null,
+    children: [
+      if (sun != null) ...[
+        TextSpan(text: text!.substring(0, sun.start)),
+        TextSpan(
+          text: sun[0],
+          style: const TextStyle(fontFamily: _emojiFamily),
+        ),
+        TextSpan(text: text.substring(sun.end)),
+      ],
+      ...?span.children?.map(_withEmoji),
+    ],
     style: style?.fontFamily == null
         ? style
         : style!.copyWith(fontFamilyFallback: [...?style.fontFamilyFallback, _emojiFamily]),
@@ -208,7 +239,8 @@ void main() {
   for (final lang in AppLang.values) {
     testWidgets('홍보 이미지 ${lang.name}', (tester) async {
       final out = Directory('${_outDir!}/${lang.name}')..createSync(recursive: true);
-      final screensDir = Directory('${out.path}/screens')..createSync(recursive: true);
+      final screensDir = Directory('${out.path}/screens');
+      if (!_ipad) screensDir.createSync(recursive: true);
       await tester.runAsync(() => _loadFonts(lang));
 
       final now = DateTime.now();
@@ -223,11 +255,14 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       L.current = lang;
 
-      // 390×844 논리 픽셀, 3배 해상도(1170×2532).
-      tester.view.physicalSize = const Size(1170, 2532);
-      tester.view.devicePixelRatio = 3;
-      tester.view.padding = const FakeViewPadding(top: 141, bottom: 60);
-      tester.view.viewPadding = const FakeViewPadding(top: 141, bottom: 60);
+      final app = (_ipad ? PromoTarget.ipad : PromoTarget.appstore).phone;
+      final ratio = _ipad ? 2.0 : 3.0;
+      tester.view.physicalSize = app * ratio;
+      tester.view.devicePixelRatio = ratio;
+      tester.view.padding = _ipad
+          ? const FakeViewPadding(top: 48, bottom: 40)
+          : const FakeViewPadding(top: 141, bottom: 60);
+      tester.view.viewPadding = tester.view.padding;
       addTearDown(tester.view.reset);
 
       final container = ProviderContainer(
@@ -280,11 +315,11 @@ void main() {
         final boundary = shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         late Uint8List bytes;
         await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 3);
+          final image = await boundary.toImage(pixelRatio: ratio);
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
           bytes = data!.buffer.asUint8List();
         });
-        File('${screensDir.path}/$name.png').writeAsBytesSync(bytes);
+        if (!_ipad) File('${screensDir.path}/$name.png').writeAsBytesSync(bytes);
         return bytes;
       }
 
@@ -304,7 +339,7 @@ void main() {
       // 영어처럼 칩이 길면 화면 밖에 있으므로 먼저 보이게 밀어 줍니다.
       final chip = find.text(Occasion.goingOut.label).first;
       final chipAt = tester.getCenter(chip);
-      if (chipAt.dx > 320) {
+      if (chipAt.dx > app.width - 70) {
         await tester.dragFrom(Offset(200, chipAt.dy), Offset(250 - chipAt.dx, 0));
         await tester.pump(const Duration(milliseconds: 400));
       }
@@ -339,6 +374,12 @@ void main() {
       await tester.tap(find.text(tr('통계', 'Stats')).first);
       await settle();
       await tester.tap(find.text(StatsRange.lastWeek.label).last);
+      await settle();
+      // 날짜별 목록 아래의 향조 DNA·자주 쓴 향수·착향 패턴이 보이게 끝까지 내립니다.
+      for (var i = 0; i < 3; i++) {
+        await tester.dragFrom(Offset(app.width / 2, 700), const Offset(0, -500));
+        await settle();
+      }
       screens['stats'] = await shot('stats');
       await back();
 
@@ -356,30 +397,43 @@ void main() {
       await settle();
       screens['collection'] = await shot('collection');
 
-      // 7) 향수 상세(노트 피라미드)
-      final detail = sampleCatalog.firstWhere((p) => p.id == _promoIds.first);
-      final detailCard = find
-          .textContaining(RegExp('${RegExp.escape(detail.brand)}|${RegExp.escape(detail.brandKo)}'))
-          .first;
-      // 컬렉션에서 둘째 줄에 있는 카드는 언어에 따라 화면 아래로 밀리므로 먼저 보이게 합니다.
-      await tester.ensureVisible(detailCard);
-      await settle();
-      await tester.tap(detailCard);
-      screens['detail_top'] = await shot('detail_top');
-      await tester.dragFrom(const Offset(195, 600), const Offset(0, -296));
-      screens['detail'] = await shot('detail');
-      await back();
+      // 7) 향수 상세(노트 피라미드). 아이패드는 다른 회사의 리뷰 사이트 이름이 함께 보여 쓰지 않습니다.
+      if (!_ipad) {
+        final detail = sampleCatalog.firstWhere((p) => p.id == _promoIds.first);
+        final detailCard = find
+            .textContaining(
+              RegExp('${RegExp.escape(detail.brand)}|${RegExp.escape(detail.brandKo)}'),
+            )
+            .first;
+        // 컬렉션에서 둘째 줄에 있는 카드는 언어에 따라 화면 아래로 밀리므로 먼저 보이게 합니다.
+        await tester.ensureVisible(detailCard);
+        await settle();
+        await tester.tap(detailCard);
+        await shot('detail_top');
+        // 뜬 '이 향수 뿌리기' 단추가 노트 그림을 가리지 않게, 단추 아래에 'MIDDLE' 줄이 오도록 내립니다.
+        // 향수 설명의 길이가 언어마다 달라 자리를 재서 맞춥니다.
+        final middle = find.textContaining('MIDDLE').first;
+        final position = Scrollable.of(tester.element(middle)).position;
+        for (var i = 0; i < 2; i++) {
+          position.jumpTo(position.pixels + tester.getRect(middle).center.dy - 778);
+          await settle();
+        }
+        screens['detail'] = await shot('detail');
+        await back();
+      }
 
       // 합성
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
       for (final target in PromoTarget.values) {
+        if ((target == PromoTarget.ipad) != _ipad) continue;
         tester.view.physicalSize = target.size;
         tester.view.devicePixelRatio = 1;
         tester.view.padding = FakeViewPadding.zero;
         tester.view.viewPadding = FakeViewPadding.zero;
         final made = <Uint8List>[];
         for (final design in promoDesigns) {
+          if (!design.crops.containsKey(target)) continue;
           final key = GlobalKey();
           await tester.pumpWidget(
             RepaintBoundary(
@@ -399,11 +453,11 @@ void main() {
             final data = await image.toByteData(format: ui.ImageByteFormat.png);
             final bytes = data!.buffer.asUint8List();
             made.add(bytes);
-            File('${out.path}/${target.name}_${design.id}_${lang.name}.png')
+            File('${out.path}/${target.file}_${design.id}_${lang.name}.png')
                 .writeAsBytesSync(bytes);
           });
         }
-        // 여섯 장을 한 줄로 줄여 붙인 모아보기.
+        // 만든 그림을 한 줄로 줄여 붙인 모아보기.
         final sheetKey = GlobalKey();
         final cell = Size(360, 360 * target.size.height / target.size.width);
         tester.view.physicalSize = Size(
@@ -439,11 +493,16 @@ void main() {
               await (sheetKey.currentContext!.findRenderObject()! as RenderRepaintBoundary)
                   .toImage();
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('${out.path}/overview_${target.name}_${lang.name}.png')
+          File('${out.path}/overview_${target.file}_${lang.name}.png')
               .writeAsBytesSync(data!.buffer.asUint8List());
         });
       }
       // Google Play 그래픽 이미지(1024×500)
+      if (_ipad) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+        return;
+      }
       tester.view.physicalSize = PromoFeature.size;
       final featureKey = GlobalKey();
       await tester.pumpWidget(

@@ -7,14 +7,47 @@ import 'package:material_ui/material_ui.dart';
 /// 홍보 이미지 본문 글꼴 이름(테스트에서 한글·일본어 글꼴을 이 이름으로 올립니다).
 const promoBodyFamily = 'PromoBody';
 
-/// 만들 크기. App Store 6.9형 아이폰 세로(1290×2796), Google Play 세로 9:16(1080×1920).
+/// 만들 크기. App Store 6.9형 아이폰(1290×2796), 13형 아이패드(2064×2752), Google Play 세로 9:16(1080×1920).
+///
+/// 앱이 iPad에서도 돌아가므로 App Store는 13형 아이패드 그림을 꼭 요구합니다(2026-12-23 확인).
 enum PromoTarget {
-  appstore(Size(1290, 2796)),
-  play(Size(1080, 1920));
+  appstore('appstore', Size(1290, 2796), textBlock: 52, phone: Size(390, 844)),
+  play('play', Size(1080, 1920), textBlock: 46, phone: Size(390, 844)),
+  ipad('appstore_ipad', Size(2064, 2752), textBlock: 48, unit: 0.72, phone: Size(1032, 1376));
 
-  const PromoTarget(this.size);
+  const PromoTarget(
+    this.file,
+    this.size, {
+    required this.textBlock,
+    required this.phone,
+    this.unit = 1,
+  });
+
+  /// 파일 이름 앞부분.
+  final String file;
   final Size size;
+
+  /// 로고·문구 칸의 높이([u]의 배수).
+  final double textBlock;
+
+  /// 폭의 1%에 곱하는 값. 넓은 아이패드에서 글자가 너무 커지지 않게 합니다.
+  final double unit;
+
+  /// 찍은 앱 화면의 논리 크기.
+  final Size phone;
+
+  double get u => size.width / 100 * unit;
 }
+
+/// 기기를 어디서 자를지. [y]는 앱 화면의 논리 좌표로, 그림 가장자리에 오는 곳입니다.
+/// 단추나 글자가 반쯤 잘리지 않게 화면마다 카드 사이의 빈 곳을 고릅니다.
+typedef PromoCrop = ({bool deviceOnTop, double y});
+
+/// 문구가 위, 기기는 아래(아래쪽이 [y]에서 잘림).
+PromoCrop _textFirst(double y) => (deviceOnTop: false, y: y);
+
+/// 기기가 위(위쪽이 [y]에서 잘림), 문구는 아래.
+PromoCrop _deviceFirst(double y) => (deviceOnTop: true, y: y);
 
 class PromoDesign {
   const PromoDesign({
@@ -26,13 +59,13 @@ class PromoDesign {
     required this.ink,
     required this.accent,
     required this.notes,
-    this.phoneOnTop = false,
+    required this.crops,
     this.tilt = 0,
   });
 
   final String id;
 
-  /// 쓸 앱 화면(record · avatar · diary · detail · stats · collection).
+  /// 쓸 앱 화면(record · avatar · diary · home · detail · collection · stats).
   final String screen;
   final Map<AppLang, String> headline;
   final Map<AppLang, String> caption;
@@ -45,14 +78,14 @@ class PromoDesign {
   /// 배경에 흩뿌리는 노트 그림(assets/notes/…).
   final List<String> notes;
 
-  /// true면 폰이 위, 문구가 아래.
-  final bool phoneOnTop;
+  /// 크기마다 자를 곳. 없는 크기는 만들지 않습니다.
+  final Map<PromoTarget, PromoCrop> crops;
 
   /// 폰 기울기(도).
   final double tilt;
 }
 
-const promoDesigns = <PromoDesign>[
+final promoDesigns = <PromoDesign>[
   PromoDesign(
     id: '1_spray_map',
     screen: 'record',
@@ -70,6 +103,11 @@ const promoDesigns = <PromoDesign>[
     ink: Color(0xFF4A2334),
     accent: Color(0xFFC0527A),
     notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
+    crops: {
+      PromoTarget.appstore: _textFirst(730),
+      PromoTarget.play: _textFirst(690),
+      PromoTarget.ipad: _textFirst(1188),
+    },
   ),
   PromoDesign(
     id: '2_avatar',
@@ -88,6 +126,11 @@ const promoDesigns = <PromoDesign>[
     ink: Color(0xFF1F3F3B),
     accent: Color(0xFF3A877D),
     notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
+    crops: {
+      PromoTarget.appstore: _textFirst(753),
+      PromoTarget.play: _textFirst(753),
+      PromoTarget.ipad: _textFirst(1286),
+    },
   ),
   PromoDesign(
     id: '3_diary',
@@ -106,10 +149,37 @@ const promoDesigns = <PromoDesign>[
     ink: Color(0xFF4B3323),
     accent: Color(0xFFB7793F),
     notes: ['nb_vanilla_pod', 'nb_sandalwood', 'nb_bergamot'],
-    phoneOnTop: true,
+    crops: {
+      PromoTarget.appstore: _deviceFirst(48),
+      PromoTarget.play: _deviceFirst(222),
+      PromoTarget.ipad: _textFirst(1264),
+    },
   ),
   PromoDesign(
-    id: '4_notes',
+    id: '4_weather',
+    screen: 'home',
+    headline: {
+      AppLang.ko: '오늘 날씨에\n어울리는 향수는?',
+      AppLang.en: 'A perfume for\ntoday’s weather',
+      AppLang.ja: '今日の天気に\n合う香水は？',
+    },
+    caption: {
+      AppLang.ko: '내 컬렉션에서 날씨에 맞춰 추천',
+      AppLang.en: 'Picked from your own collection',
+      AppLang.ja: 'マイコレクションから天気に合わせて提案',
+    },
+    colors: [Color(0xFFEAF4FB), Color(0xFFC6DDF0)],
+    ink: Color(0xFF22384D),
+    accent: Color(0xFF4F86B8),
+    notes: ['nb_lemon', 'nb_orange_blossom', 'nb_musk_cotton'],
+    crops: {
+      PromoTarget.appstore: _textFirst(741),
+      PromoTarget.play: _textFirst(741),
+      PromoTarget.ipad: _textFirst(1228),
+    },
+  ),
+  PromoDesign(
+    id: '5_notes',
     screen: 'detail',
     headline: {
       AppLang.ko: '탑·미들·베이스,\n향의 결을 그림으로',
@@ -121,36 +191,21 @@ const promoDesigns = <PromoDesign>[
       AppLang.en: 'Note pyramid and main accords at a glance',
       AppLang.ja: 'ノートピラミッドとメインアコードをひと目で',
     },
-    colors: [Color(0xFFEAF4FB), Color(0xFFC6DDF0)],
-    ink: Color(0xFF22384D),
-    accent: Color(0xFF4F86B8),
-    notes: ['nb_bergamot', 'nb_jasmine', 'nb_musk_cotton'],
-    tilt: -4,
-  ),
-  PromoDesign(
-    id: '5_stats',
-    screen: 'stats',
-    headline: {
-      AppLang.ko: '내 향기 취향을\n한눈에',
-      AppLang.en: 'See your scent taste\nat a glance',
-      AppLang.ja: 'わたしの香りの好みが\nひと目でわかる',
+    colors: [Color(0xFFFFF0E9), Color(0xFFF6CDB9)],
+    ink: Color(0xFF4C2A1F),
+    accent: Color(0xFFBC6243),
+    notes: ['nb_saffron', 'nb_jasmine', 'nb_amber_resin'],
+    crops: {
+      // 한국어는 브랜드 줄 위, 영어·일본어는 향수 이름 바로 위(설명이 한 줄 길어 그만큼 더 내려가 있음).
+      PromoTarget.appstore: _deviceFirst(128),
+      PromoTarget.play: _deviceFirst(128),
     },
-    caption: {
-      AppLang.ko: '최근 1주일의 향수·날씨·무드를 한 번에',
-      AppLang.en: 'Your week in perfume, weather and mood',
-      AppLang.ja: '直近1週間の香水・天気・ムードをまとめて',
-    },
-    colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
-    ink: Color(0xFF32264D),
-    accent: Color(0xFF7A5FB5),
-    notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
-    phoneOnTop: true,
   ),
   PromoDesign(
     id: '6_collection',
     screen: 'collection',
     headline: {
-      AppLang.ko: '내 향수 컬렉션,\n남은 양까지 한곳에',
+      AppLang.ko: '내 향수 컬렉션,\n한곳에 모아 보기',
       AppLang.en: 'Your perfume shelf,\nall in one place',
       AppLang.ja: 'マイ香水コレクションを\nひとつにまとめて',
     },
@@ -163,7 +218,27 @@ const promoDesigns = <PromoDesign>[
     ink: Color(0xFF2B3F27),
     accent: Color(0xFF5E8E4E),
     notes: ['nb_fig', 'nb_tea', 'nb_cedarwood'],
-    tilt: 4,
+    crops: {PromoTarget.appstore: _textFirst(735), PromoTarget.play: _textFirst(735)},
+    tilt: 3,
+  ),
+  PromoDesign(
+    id: '7_stats',
+    screen: 'stats',
+    headline: {
+      AppLang.ko: '내 향기 취향을\n한눈에',
+      AppLang.en: 'See your scent taste\nat a glance',
+      AppLang.ja: 'わたしの香りの好みが\nひと目でわかる',
+    },
+    caption: {
+      AppLang.ko: '최근 1주일의 향조와 자주 쓴 향수까지',
+      AppLang.en: 'Your week in scent families and favorites',
+      AppLang.ja: '直近1週間の香調とよく使った香水まで',
+    },
+    colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
+    ink: Color(0xFF32264D),
+    accent: Color(0xFF7A5FB5),
+    notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
+    crops: {PromoTarget.appstore: _deviceFirst(90), PromoTarget.play: _deviceFirst(150)},
   ),
 ];
 
@@ -183,16 +258,18 @@ class PromoPoster extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = target.size;
-    final w = size.width;
-    final h = size.height;
-    final u = w / 100; // 폭의 1%
+    final Size(width: w, height: h) = target.size;
+    final u = target.u;
     final headlineFamily = lang == AppLang.en ? 'Montserrat' : promoBodyFamily;
+    final (:deviceOnTop, y: cropY) = design.crops[target]!;
 
-    // 폰: 화면 비율 390:844
-    final phoneW = w * (target == PromoTarget.play ? 0.66 : 0.74);
-    final phoneH = phoneW * 844 / 390;
-    final textBlockH = u * (target == PromoTarget.play ? 46 : 52);
+    // 자를 곳([cropY])이 그림 가장자리에 정확히 오도록 기기 크기를 정합니다.
+    final textBlock = target.textBlock;
+    final textBlockH = u * textBlock;
+    final deviceRoom = h - textBlockH - u * 12;
+    final app = target.phone;
+    final shown = deviceOnTop ? app.height - cropY : cropY;
+    final scale = deviceRoom / (shown + app.width * _Device.bezelShare);
 
     final text = Column(
       mainAxisSize: MainAxisSize.min,
@@ -244,13 +321,15 @@ class PromoPoster extends StatelessWidget {
 
     final phone = Transform.rotate(
       angle: design.tilt * math.pi / 180,
-      child: _Phone(width: phoneW, height: phoneH, screen: screen, u: u),
+      child: _Device(app: app, scale: scale, screen: screen, u: u),
     );
+    final phoneW = _Device.widthOf(app, scale);
+    final phoneH = _Device.heightOf(app, scale);
 
     return Directionality(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
-        data: MediaQueryData(size: size),
+        data: MediaQueryData(size: target.size),
         child: SizedBox(
           width: w,
           height: h,
@@ -288,50 +367,38 @@ class PromoPoster extends StatelessWidget {
                   size: u * 76,
                   color: Colors.white.withValues(alpha: 0.4),
                 ),
-                // 노트 그림 장식
+                // 노트 그림 장식: 로고 양옆과 문구 아래 왼쪽. 긴 제목·설명은 폭을 거의 다 쓰므로 그 줄은 비켜 갑니다.
                 for (var i = 0; i < design.notes.length; i++)
                   Positioned(
-                    left: design.phoneOnTop
-                        ? [u * 3.5, u * 80, u * 1.0][i]
-                        : [u * 3.5, u * 80, u * 6][i],
-                    top: design.phoneOnTop
-                        ? [h * 0.63, h * 0.60, h * 0.925][i]
-                        : [h * 0.035, h * 0.30, h * 0.33][i],
+                    left: [u * 4, w - u * 17, u * 1.5][i],
+                    top: deviceOnTop
+                        ? h - u * [textBlock + 5.5, textBlock + 6, 20][i]
+                        : u * [6.5, 7.5, 45][i],
                     child: Transform.rotate(
                       angle: [-0.25, 0.3, 0.18][i],
                       child: Opacity(
                         opacity: 0.9,
                         child: Image.asset(
                           'assets/notes/${design.notes[i]}.webp',
-                          width: u * [15, 16, design.phoneOnTop ? 10.5 : 12][i],
+                          width: u * [14, 13, 10.5][i],
                           errorBuilder: (_, _, _) => const SizedBox(),
                         ),
                       ),
                     ),
                   ),
-                if (design.phoneOnTop) ...[
-                  Positioned(
-                    left: (w - phoneW) / 2,
-                    top: h - textBlockH - u * 14 - phoneH,
-                    child: phone,
-                  ),
-                  Positioned(
-                    left: u * 6,
-                    right: u * 6,
-                    bottom: u * 9,
-                    height: textBlockH,
-                    child: Center(child: text),
-                  ),
-                ] else ...[
-                  Positioned(
-                    left: u * 6,
-                    right: u * 6,
-                    top: u * 9,
-                    height: textBlockH,
-                    child: Center(child: text),
-                  ),
-                  Positioned(left: (w - phoneW) / 2, top: textBlockH + u * 14, child: phone),
-                ],
+                Positioned(
+                  left: u * 6,
+                  right: u * 6,
+                  top: deviceOnTop ? null : u * 8,
+                  bottom: deviceOnTop ? u * 8 : null,
+                  height: textBlockH,
+                  child: Center(child: text),
+                ),
+                Positioned(
+                  left: (w - phoneW) / 2,
+                  top: deviceOnTop ? deviceRoom - phoneH : h - deviceRoom,
+                  child: phone,
+                ),
               ],
             ),
           ),
@@ -422,21 +489,30 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _Phone extends StatelessWidget {
-  const _Phone({required this.width, required this.height, required this.screen, required this.u});
+/// 검은 테두리를 두른 앱 화면. 특정 기기를 닮지 않게 둥근 테두리만 그립니다.
+class _Device extends StatelessWidget {
+  const _Device({required this.app, required this.scale, required this.screen, required this.u});
 
-  final double width;
-  final double height;
+  /// 앱 화면 폭에 대한 테두리 두께의 비율.
+  static const bezelShare = 0.024;
+
+  static double widthOf(Size app, double scale) => app.width * scale * (1 + 2 * bezelShare);
+  static double heightOf(Size app, double scale) =>
+      (app.height + 2 * app.width * bezelShare) * scale;
+
+  /// 앱 화면의 논리 크기와, 그것을 몇 배로 그릴지.
+  final Size app;
+  final double scale;
   final Uint8List screen;
   final double u;
 
   @override
   Widget build(BuildContext context) {
-    final bezel = width * 0.022;
-    final radius = width * 0.13;
+    final bezel = app.width * scale * bezelShare;
+    final radius = app.shortestSide * scale * (app.width > 600 ? 0.05 : 0.13);
     return Container(
-      width: width,
-      height: height,
+      width: widthOf(app, scale),
+      height: heightOf(app, scale),
       padding: EdgeInsets.all(bezel),
       decoration: BoxDecoration(
         color: const Color(0xFF1E1A1D),
@@ -501,8 +577,8 @@ class PromoFeature extends StatelessWidget {
   Widget build(BuildContext context) {
     const ink = Color(0xFF4A2334);
     const accent = Color(0xFFC0527A);
-    const phoneW = 232.0;
-    const phoneH = phoneW * 844 / 390;
+    const app = Size(390, 844);
+    const scale = 0.57;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
@@ -575,7 +651,7 @@ class PromoFeature extends StatelessWidget {
                   top: 96,
                   child: Transform.rotate(
                     angle: -6 * math.pi / 180,
-                    child: _Phone(width: phoneW, height: phoneH, screen: back, u: 6),
+                    child: _Device(app: app, scale: scale, screen: back, u: 6),
                   ),
                 ),
                 Positioned(
@@ -583,7 +659,7 @@ class PromoFeature extends StatelessWidget {
                   top: 44,
                   child: Transform.rotate(
                     angle: 5 * math.pi / 180,
-                    child: _Phone(width: phoneW, height: phoneH, screen: front, u: 6),
+                    child: _Device(app: app, scale: scale, screen: front, u: 6),
                   ),
                 ),
               ],

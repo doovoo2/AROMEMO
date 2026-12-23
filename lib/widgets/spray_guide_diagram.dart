@@ -290,6 +290,7 @@ class _FigurePane extends StatelessWidget {
                         focusedSpotIndex: focusedSpotIndex,
                         dark: dark,
                         textColor: theme.colorScheme.onSurface,
+                        fontFamily: theme.textTheme.labelLarge?.fontFamily,
                       ),
                     ),
                   ),
@@ -476,6 +477,7 @@ class _GuideCalloutPainter extends CustomPainter {
     required this.focusedSpotIndex,
     required this.dark,
     required this.textColor,
+    required this.fontFamily,
   });
 
   final Avatar avatar;
@@ -485,6 +487,7 @@ class _GuideCalloutPainter extends CustomPainter {
   final int? focusedSpotIndex;
   final bool dark;
   final Color textColor;
+  final String? fontFamily;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -536,6 +539,7 @@ class _GuideCalloutPainter extends CustomPainter {
         text: TextSpan(
           text: item.label,
           style: TextStyle(
+            fontFamily: fontFamily,
             fontSize: 11,
             fontWeight: item.emphasized ? FontWeight.w700 : FontWeight.w500,
             color: item.emphasized ? accent : textColor.withValues(alpha: 0.55),
@@ -593,7 +597,8 @@ class _GuideCalloutPainter extends CustomPainter {
       old.accent != accent ||
       old.focusedSpotIndex != focusedSpotIndex ||
       old.dark != dark ||
-      old.textColor != textColor;
+      old.textColor != textColor ||
+      old.fontFamily != fontFamily;
 }
 
 class _ExtraBadge extends StatelessWidget {

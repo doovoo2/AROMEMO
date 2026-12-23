@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/features/catalog/catalog_screen.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
@@ -220,6 +221,9 @@ void main() {
   testWidgets('첫 화면: "지금 향수 뿌리기"가 글자를 키워도 다 보인다', (tester) async {
     for (final width in [320.0, 360.0, 412.0]) {
       for (final (scale, lang, label) in [
+        (1.0, AppLang.ko, '지금 향수 뿌리기'),
+        (1.0, AppLang.en, 'Spray perfume now'),
+        (1.0, AppLang.ja, null),
         (1.3, AppLang.ko, '지금 향수 뿌리기'),
         (2.0, AppLang.ko, '지금 향수 뿌리기'),
         (2.0, AppLang.en, 'Spray perfume now'),
@@ -251,6 +255,42 @@ void main() {
         if (lang != AppLang.en) {
           expect(tester.getRect(text).height, greaterThanOrEqualTo(14.5), reason: where);
         }
+        await closeScreen(tester);
+      }
+    }
+  });
+
+  testWidgets('첫 화면: 기본 글자 크기에서 오늘 기록 줄이 말줄임 없이 다 보인다', (tester) async {
+    for (final width in [320.0, 360.0, 390.0]) {
+      for (final (lang, line) in [
+        (AppLang.ko, '1번 기록 · 총 3회'),
+        (AppLang.en, '1 log · 3 sprays'),
+        (AppLang.ja, '1回記録 · 合計3回'),
+      ]) {
+        final c = await bootScreen(
+          tester,
+          const Scaffold(body: HomeScreen()),
+          lang: lang,
+          collection: {ownedPerfume},
+          pro: paid,
+          size: Size(width, 800),
+        );
+        c
+            .read(logsProvider.notifier)
+            .add(
+              SprayLog(
+                id: 'a',
+                perfumeId: ownedPerfume,
+                sprayedAt: DateTime.now(),
+                occasion: Occasion.custom,
+                points: const {BodyPart.chest: 3},
+              ),
+            );
+        await settle(tester, 3);
+        final text = shown(line);
+        expect(text, findsOneWidget, reason: '$width $lang');
+        expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse);
+        expect(tester.getRect(text).right, lessThanOrEqualTo(width - 16 - 16 + 0.5));
         await closeScreen(tester);
       }
     }

@@ -497,19 +497,14 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    _TodayCountLine(
                                       widget.sessions == 0
                                           ? tr('아직 기록이 없어요', 'No logs yet')
                                           : tr(
                                               '${widget.sessions}번 기록 · 총 ${widget.total}회',
-                                              '${enCount(widget.sessions, 'log')} · ${enCount(widget.total, 'spray')} in total',
+                                              '${enCount(widget.sessions, 'log')} · ${enCount(widget.total, 'spray')}',
                                               '${widget.sessions}回記録 · 合計${widget.total}回',
                                             ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
@@ -565,8 +560,29 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
   }
 }
 
-/// '지금 향수 뿌리기' 버튼. 담은 향수가 없으면([addFirst]) '내 향수 담기'로 바뀝니다. 높이가 정해져 있어, 휴대폰 글자를 크게 쓰면 두 줄째가 잘리지 않게
-/// 한 줄로 두고 칸에 맞춥니다. 자리가 좁으면 물방울 그림을 빼고 글자를 더 크게 둡니다.
+/// 오늘 기록 줄('1번 기록 · 총 3회'). 폭이 좁은 폰에서도 말줄임 없이 칸에 맞춥니다.
+/// 글자를 크게 쓰는 사람에게는 줄이지 않고, 옆의 링이 횟수를 크게 보여 주므로 뒤를 말줄임합니다.
+class _TodayCountLine extends StatelessWidget {
+  const _TodayCountLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+    );
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.2) return line;
+    return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line);
+  }
+}
+
+/// '지금 향수 뿌리기' 버튼. 담은 향수가 없으면([addFirst]) '내 향수 담기'로 바뀝니다.
+/// 높이가 한 줄 몫으로 정해져 있어, 폭이 좁거나 글자가 길어도(폭 360의 영어·일본어) 두 줄이 되어 잘리지 않게
+/// 한 줄로 두고 칸에 맞춥니다. 자리가 모자라면 앞 그림을 빼고 글자를 더 크게 둡니다.
 class _SprayNowButton extends StatelessWidget {
   const _SprayNowButton({required this.addFirst, required this.onPressed});
 
@@ -575,29 +591,36 @@ class _SprayNowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final textStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
     final label = addFirst
         ? tr('내 향수 담기', 'Add my perfume', '香水を追加')
         : tr('지금 향수 뿌리기', 'Spray perfume now');
-    final icon = Icon(addFirst ? Icons.bookmark_add_rounded : Icons.water_drop_rounded, size: 16);
+    final measure = TextPainter(
+      text: TextSpan(text: label, style: textStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    // 앞 그림 16 + 글자와의 사이 8 + 양옆 14씩.
+    final widthWithIcon = measure.width + 16 + 8 + 14 * 2;
+    measure.dispose();
     ButtonStyle style(double side) => FilledButton.styleFrom(
       shape: const StadiumBorder(),
       padding: EdgeInsets.symmetric(horizontal: side),
-      textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      textStyle: textStyle,
     );
-    if (scale <= 1) {
-      return FilledButton.icon(
-        onPressed: onPressed,
-        style: style(14),
-        icon: icon,
-        label: Text(label),
-      );
-    }
     final fitted = FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
     return LayoutBuilder(
-      builder: (context, box) => scale <= 1.3 && box.maxWidth >= 150
-          ? FilledButton.icon(onPressed: onPressed, style: style(14), icon: icon, label: fitted)
+      builder: (context, box) => widthWithIcon <= box.maxWidth
+          ? FilledButton.icon(
+              onPressed: onPressed,
+              style: style(14),
+              icon: Icon(
+                addFirst ? Icons.bookmark_add_rounded : Icons.water_drop_rounded,
+                size: 16,
+              ),
+              label: fitted,
+            )
           : FilledButton(onPressed: onPressed, style: style(10), child: fitted),
     );
   }
@@ -816,8 +839,8 @@ class _WeatherTop3Card extends StatelessWidget {
                         Flexible(
                           child: Text(
                             isOwnedPool
-                                ? tr('오늘 날씨 맞춤 Top 3', 'My weather Top 3')
-                                : tr('오늘 날씨 추천 Top 3', 'Weather Top 3'),
+                                ? tr('날씨 맞춤 Top 3', 'My weather Top 3')
+                                : tr('날씨 추천 Top 3', 'Weather Top 3'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
