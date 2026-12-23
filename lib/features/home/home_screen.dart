@@ -790,7 +790,8 @@ class _WeatherTop3Card extends StatelessWidget {
   final VoidCallback onPickLocation;
   final ValueChanged<Perfume> onTapPerfume;
 
-  /// 위치·날씨 칩 글자. 아직 받지 못한 날씨를 실제 값처럼 보여 주지 않습니다.
+  /// 날씨·위치 칩 글자. 좁은 폰에서는 뒤가 말줄임되므로 기온을 앞에 둡니다.
+  /// 아직 받지 못한 날씨를 실제 값처럼 보여 주지 않습니다.
   String get _placeLabel {
     if (weather.isPlaceholder) {
       return status == WeatherFetchStatus.failed
@@ -802,7 +803,7 @@ class _WeatherTop3Card extends StatelessWidget {
     final place = autoLocation && !weather.isLiveLocation
         ? tr('$name(기본)', '$name (default)', '$name（既定）')
         : name;
-    return '$place · ${weather.tempC.round()}° ${weather.kind.label}';
+    return '${weather.tempC.round()}° ${weather.kind.label} · $place';
   }
 
   @override

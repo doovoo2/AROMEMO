@@ -133,7 +133,7 @@ void main() {
   testWidgets('홈: 받지 못한 날씨를 실제 값처럼 보여 주지 않는다', (tester) async {
     await pump(tester, const HomeScreen());
     expect(find.text('날씨를 받지 못했어요'), findsOneWidget);
-    expect(find.textContaining('서울 ·'), findsNothing);
+    expect(find.textContaining('서울'), findsNothing);
     expect(find.textContaining('습도'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
@@ -141,7 +141,8 @@ void main() {
 
   testWidgets('홈: 위치를 몰라 서울로 조회했으면 기본 위치라고 표시한다', (tester) async {
     await pump(tester, const HomeScreen(), result: _weather(name: '서울'));
-    expect(find.text('서울(기본) · 6° 구름 조금'), findsOneWidget);
+    // 좁은 폰에서는 뒤가 말줄임되므로 기온이 앞에 옵니다.
+    expect(find.text('6° 구름 조금 · 서울(기본)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
