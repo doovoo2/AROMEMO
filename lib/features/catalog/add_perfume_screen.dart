@@ -107,6 +107,19 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                       ),
                     ),
                   ),
+                  // 첫 향수를 고르는 중이면 고른 다음 어떻게 되는지 미리 알려 줍니다.
+                  if (q.isEmpty && widget.pickMode && collection.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, left: 4, right: 4),
+                      child: Text(
+                        tr(
+                          '고르면 내 컬렉션에 담고 바로 기록해요.',
+                          'Pick one to add it and log it right away.',
+                          '選ぶとマイコレクションに追加し、すぐに記録します。',
+                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.4),
+                      ),
+                    ),
                   if (q.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 10, left: 4),

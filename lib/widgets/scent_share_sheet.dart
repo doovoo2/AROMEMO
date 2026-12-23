@@ -826,9 +826,9 @@ class _StatsPoster9x16 extends StatelessWidget {
                                         ),
                                         Text(
                                           tr(
-                                            '${top3[i].wearCount}회',
-                                            '${top3[i].wearCount}×',
-                                            '${top3[i].wearCount}回',
+                                            '${top3[i].sprayCount}회',
+                                            enCount(top3[i].sprayCount, 'spray'),
+                                            '${top3[i].sprayCount}回',
                                           ),
                                           style: TextStyle(
                                             fontSize: 9,

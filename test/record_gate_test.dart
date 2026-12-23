@@ -8,7 +8,6 @@ import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
-import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -80,10 +79,10 @@ void main() {
     ),
   );
 
-  testWidgets('향수 상세에서 뿌리기: 담지 않은 향수는 먼저 담을지 묻고, 담으면 기록 시트가 열린다', (tester) async {
+  testWidgets('추천에서 바로 뿌리기: 담지 않은 향수는 먼저 담을지 묻고, 담으면 기록 시트가 열린다', (tester) async {
     final c = scope({_owned});
-    await pump(tester, c, PerfumeDetailScreen(perfume: other));
-    await tester.tap(find.text('이 향수 뿌리기'));
+    await pump(tester, c, opener(other));
+    await tester.tap(find.text('open'));
     await settle(tester);
     expect(find.text('컬렉션에 담을까요?'), findsOneWidget);
     expect(find.textContaining('1/5개'), findsOneWidget);
@@ -94,7 +93,7 @@ void main() {
     expect(c.read(collectionProvider), {_owned});
     expect(find.byType(RecordSheet), findsNothing);
 
-    await tester.tap(find.text('이 향수 뿌리기'));
+    await tester.tap(find.text('open'));
     await settle(tester);
     await tester.tap(find.text('담고 뿌리기'));
     await settle(tester);

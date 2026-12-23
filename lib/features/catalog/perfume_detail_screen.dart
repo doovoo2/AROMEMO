@@ -26,6 +26,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
+import '../../widgets/record_gate.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
 import '../../widgets/visible_ticker.dart';
@@ -121,7 +122,9 @@ class PerfumeDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final logs = ref.watch(logsProvider);
-    final owned = ref.watch(collectionProvider).contains(perfume.id);
+    final collection = ref.watch(collectionProvider);
+    final owned = collection.contains(perfume.id);
+    final canRecord = ref.watch(proProvider).canRecord(collection, perfume.id);
     final quality = ref.watch(glassQualityProvider);
     // 목록에서 지우고 기록용으로만 보관 중인 직접 등록 향수(되살리기 전엔 담기·뿌리기 숨김).
     final archived =
@@ -134,10 +137,16 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final tag = heroTag;
     if (tag != null) bottle = Hero(tag: tag, child: bottle);
 
+    // 무료는 담은 향수만 기록할 수 있으므로, 담기 전에는 큰 버튼이 담기입니다. PRO는 늘 뿌리기입니다.
+    final mainLabel = canRecord
+        ? tr('이 향수 뿌리기', 'Spray this perfume')
+        : tr('컬렉션에 담기', 'Add to collection', 'コレクションに追加');
+
     final title = _TitleBlock(perfume: perfume);
     final accords = _MainAccordsCard(perfume: perfume);
     final pyramid = _NotesPyramid(perfume: perfume);
-    final supply = (!archived || stat.count > 0) ? _SupplyCard(perfume: perfume) : null;
+    // 가진 적 없는 향수에 '약 1,000회 남음'이 보이지 않게, 담았거나 뿌린 적이 있을 때만 둡니다.
+    final supply = ((owned && !archived) || stat.count > 0) ? _SupplyCard(perfume: perfume) : null;
     final guideCard = _GuideCard(perfume: perfume, guide: guide, stat: stat);
     final rating = _RatingPanel(perfume: perfume);
     final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
@@ -290,13 +299,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                     }
                     final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
                     if (!context.mounted) return;
-                    showAppToast(
-                      context,
-                      added
-                          ? tr('내 컬렉션에 담았어요', 'Added to my collection')
-                          : tr('컬렉션에서 뺐어요', 'Removed from collection'),
-                      icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
-                    );
+                    _toastCollection(context, added: added);
                   },
                 ),
               ),
@@ -310,24 +313,29 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 child: _SettledGlass(
                   quality: quality,
                   builder: (quality) => GlassButton.custom(
-                    onTap: () => showRecordSheet(context, initial: perfume),
+                    onTap: canRecord
+                        ? () => showRecordSheet(context, initial: perfume)
+                        : () => _addToCollection(context, ref),
                     width: 232,
                     height: 58,
                     useOwnLayer: true,
                     quality: quality,
-                    label: tr('이 향수 뿌리기', 'Spray this perfume'),
+                    label: mainLabel,
                     shape: const LiquidRoundedSuperellipse(borderRadius: 29),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.water_drop_rounded, color: theme.colorScheme.primary),
+                        Icon(
+                          canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
                         const SizedBox(width: 8),
                         // 버튼 폭이 정해져 있어 큰 글씨·영어에서는 살짝 줄여 한 줄로 둡니다.
                         Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              tr('이 향수 뿌리기', 'Spray this perfume'),
+                              mainLabel,
                               maxLines: 1,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
@@ -345,6 +353,25 @@ class PerfumeDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// 아래쪽 큰 버튼으로 담기. 가득 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 줍니다.
+  Future<void> _addToCollection(BuildContext context, WidgetRef ref) async {
+    HapticFeedback.lightImpact();
+    if (!ref.read(proProvider).canAddToCollection(ref.read(collectionProvider), perfume.id)) {
+      await ensureCanRecord(context, perfume);
+      return;
+    }
+    ref.read(collectionProvider.notifier).add(perfume.id);
+    _toastCollection(context, added: true);
+  }
+
+  static void _toastCollection(BuildContext context, {required bool added}) => showAppToast(
+    context,
+    added
+        ? tr('내 컬렉션에 담았어요', 'Added to my collection')
+        : tr('컬렉션에서 뺐어요', 'Removed from collection'),
+    icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
+  );
 
   static List<Widget> _spaced(List<Widget> children) => [
     for (final c in children) ...[const SizedBox(height: AppSpace.lg), c],

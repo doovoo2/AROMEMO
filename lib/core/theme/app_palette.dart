@@ -58,10 +58,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color paper;
   final Color paperLine;
   final Color ink;
+
+  /// 덜 중요한 작은 글자. 종이 위에서 대비 4.5 이상을 지킵니다(`test/first_run_and_contrast_test.dart`).
   final Color inkSoft;
 
   /// 마스킹 테이프 색(3가지).
   final List<Color> tapes;
+
+  /// 날씨 추천 순위(1·2·3위)의 배지와 작은 글자 색. 밝은 화면에선 진하게, 어두운 화면에선 밝게 둡니다.
+  Color rankInk(int rank, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return switch (rank) {
+      1 => Color.lerp(accent, ink, 0.3)!,
+      2 => dark ? const Color(0xFFB9A8DE) : const Color(0xFF6B5C8A),
+      _ => dark ? const Color(0xFF93BFA9) : const Color(0xFF4C685B),
+    };
+  }
 
   static AppPalette of(BuildContext context) =>
       Theme.of(context).extension<AppPalette>() ??
@@ -117,7 +129,7 @@ const _lightPalettes = <AppPreset, AppPalette>{
     paper: Color(0xFFFFFAF6),
     paperLine: Color(0xFFF2D8DF),
     ink: Color(0xFF5B3848),
-    inkSoft: Color(0xFF9D7285),
+    inkSoft: Color(0xFF8B6174),
     tapes: [Color(0xFFF6BFCF), Color(0xFFCDE7D9), Color(0xFFFBE2B4)],
   ),
   // 스카이·아쿠아·페리윙클 + 레몬 한 방울: 시원하고 산뜻한 여름 바람
@@ -131,7 +143,7 @@ const _lightPalettes = <AppPreset, AppPalette>{
     paper: Color(0xFFFAFDFF),
     paperLine: Color(0xFFD3E4F2),
     ink: Color(0xFF23446A),
-    inkSoft: Color(0xFF6787A8),
+    inkSoft: Color(0xFF527190),
     tapes: [Color(0xFFBEDFF7), Color(0xFFF5ECAE), Color(0xFFCBEEE7)],
   ),
   // 앰버·테라코타·세이지: 낙엽 진 숲처럼 중성적이고 따뜻한 가을
@@ -145,7 +157,7 @@ const _lightPalettes = <AppPreset, AppPalette>{
     paper: Color(0xFFFBF5EA),
     paperLine: Color(0xFFE7D7C0),
     ink: Color(0xFF4A3222),
-    inkSoft: Color(0xFF8C6F58),
+    inkSoft: Color(0xFF7F6550),
     tapes: [Color(0xFFE8C298), Color(0xFFC8CEA0), Color(0xFFE8B39F)],
   ),
   // 아이스 블루·실버 라일락·펄: 첫눈처럼 하얗고 깨끗한 겨울
@@ -159,7 +171,7 @@ const _lightPalettes = <AppPreset, AppPalette>{
     paper: Color(0xFFFFFFFF),
     paperLine: Color(0xFFE2E7EF),
     ink: Color(0xFF3A4558),
-    inkSoft: Color(0xFF8590A4),
+    inkSoft: Color(0xFF667389),
     tapes: [Color(0xFFDAE5F2), Color(0xFFEBE4F5), Color(0xFFF0EAE2)],
   ),
 };

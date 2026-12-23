@@ -16,6 +16,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/surface_card.dart';
 import '../record/newest_per_key.dart';
+import '../record/record_sheet.dart';
 import 'diary_book.dart';
 import 'diary_entry_card.dart';
 import 'scent_stats_sheet.dart';
@@ -1046,22 +1047,57 @@ class _DiaryPage extends StatelessWidget {
   }
 }
 
-/// 기록이 없을 때의 빈 다이어리.
+/// 기록이 없을 때의 빈 다이어리. 첫 기록을 바로 시작할 수 있게 합니다.
 class _EmptyBook extends ConsumerWidget {
   const _EmptyBook();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Align(
-      alignment: Alignment.topCenter,
+    final addFirst = ref.watch(collectionProvider.select((c) => c.isEmpty));
+    return SingleChildScrollView(
       child: SurfaceCard(
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(Icons.auto_stories_outlined, size: 34, color: theme.colorScheme.primary),
+            const SizedBox(height: 10),
             Text(
               tr('아직 기록이 없어요', 'No logs yet'),
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              addFirst
+                  ? tr(
+                      '가진 향수를 하나 담으면\n뿌린 순간이 이곳에 한 장씩 쌓여요.',
+                      'Add a perfume you own,\nand each spray becomes a page here.',
+                      'お持ちの香水を1本追加すると、\nまとった瞬間がここに1枚ずつ残ります。',
+                    )
+                  : tr(
+                      '향수를 뿌린 순간을 남기면\n이곳에 한 장씩 쌓여요.',
+                      'Each spray you log becomes a page here.',
+                      '香水をまとった瞬間を残すと、\nここに1枚ずつ増えていきます。',
+                    ),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => showRecordSheet(context),
+              icon: Icon(
+                addFirst ? Icons.bookmark_add_rounded : Icons.water_drop_rounded,
+                size: 18,
+              ),
+              label: Text(
+                addFirst
+                    ? tr('내 향수 담기', 'Add my perfume', '香水を追加')
+                    : tr('첫 기록 남기기', 'Make my first log', '最初の記録を残す'),
+              ),
             ),
             if (showSampleTools) ...[
               const SizedBox(height: 8),

@@ -4,6 +4,7 @@ import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/features/catalog/catalog_screen.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
+import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/large_title_header.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -135,16 +136,21 @@ void main() {
         {ownedPerfume, 'byredo_blanche'},
         <String>{},
       ]) {
-        await bootScreen(
+        // 담은 향수가 없으면 시트 대신 향수 찾기가 열리므로, 연 뒤에 비워 빈 칸을 봅니다.
+        final c = await bootScreen(
           tester,
           recordOpener(perfume: null),
           lang: lang,
-          collection: collection,
+          collection: {ownedPerfume, ...collection},
           pro: paid,
           size: const Size(360, 740),
           text: scale,
         );
         await openRecordSheet(tester);
+        if (collection.isEmpty) {
+          c.read(collectionProvider.notifier).remove(ownedPerfume);
+          await settle(tester, 4);
+        }
         final where = '$scale $lang ${collection.length}';
         if (collection.isNotEmpty) {
           await tester.tap(_type('_RecordSortChip').at(1));

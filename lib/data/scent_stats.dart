@@ -51,8 +51,14 @@ class PerfumeWearStat {
   });
 
   final Perfume perfume;
+
+  /// 이 향수가 들어간 기록 수.
   final int wearCount;
+
+  /// 뿌린 횟수. 화면에 '회'로 보이는 값입니다.
   final int sprayCount;
+
+  /// 전체 뿌린 횟수에서 차지하는 비율.
   final double share;
 }
 
@@ -266,12 +272,14 @@ ScentStatsReport computeScentStats({
     }
   }
 
-  final totalWears = wearByPerfume.values.fold<int>(0, (a, b) => a + b);
+  // '가장 많이 뿌린 향수'는 뿌린 횟수로 줄을 세웁니다(총 분사·일별 목록의 '회'와 같은 뜻).
+  // 횟수가 같으면 더 여러 번 기록한 향수가 앞입니다.
+  int spraysOf(String id) => sprayByPerfume[id] ?? wearByPerfume[id] ?? 0;
+  final totalPerfumeSprays = wearByPerfume.keys.fold<int>(0, (sum, id) => sum + spraysOf(id));
   final sortedPerfumes = wearByPerfume.entries.toList()
     ..sort((a, b) {
-      final cmp = b.value.compareTo(a.value);
-      if (cmp != 0) return cmp;
-      return (sprayByPerfume[b.key] ?? 0).compareTo(sprayByPerfume[a.key] ?? 0);
+      final cmp = spraysOf(b.key).compareTo(spraysOf(a.key));
+      return cmp != 0 ? cmp : b.value.compareTo(a.value);
     });
   final topPerfumes = <PerfumeWearStat>[
     for (final e in sortedPerfumes)
@@ -279,8 +287,8 @@ ScentStatsReport computeScentStats({
         PerfumeWearStat(
           perfume: catalogById[e.key]!,
           wearCount: e.value,
-          sprayCount: sprayByPerfume[e.key] ?? e.value,
-          share: totalWears > 0 ? e.value / totalWears : 0,
+          sprayCount: spraysOf(e.key),
+          share: totalPerfumeSprays > 0 ? spraysOf(e.key) / totalPerfumeSprays : 0,
         ),
   ].take(5).toList();
 

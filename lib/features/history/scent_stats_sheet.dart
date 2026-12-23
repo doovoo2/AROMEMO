@@ -326,7 +326,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Worn Perfumes', 'よく使った香水 TOP 5'),
+                    tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Sprayed Perfumes', 'よく使った香水 TOP 5'),
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
@@ -363,7 +363,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                                 borderRadius: BorderRadius.circular(999),
                                 child: LinearProgressIndicator(
                                   value:
-                                      (stat.wearCount / displayReport.topPerfumes.first.wearCount)
+                                      (stat.sprayCount / displayReport.topPerfumes.first.sprayCount)
                                           .clamp(0.08, 1.0),
                                   minHeight: 6,
                                   backgroundColor: accent.withValues(alpha: 0.12),
@@ -377,11 +377,23 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              tr('${stat.wearCount}회', '${stat.wearCount}×', '${stat.wearCount}回'),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: accent,
+                            // 영어('12 sprays')는 길어서, 좁은 화면·큰 글씨에서는 줄여 한 줄로 둡니다.
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 84),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  tr(
+                                    '${stat.sprayCount}회',
+                                    enCount(stat.sprayCount, 'spray'),
+                                    '${stat.sprayCount}回',
+                                  ),
+                                  maxLines: 1,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: accent,
+                                  ),
+                                ),
                               ),
                             ),
                             Text(

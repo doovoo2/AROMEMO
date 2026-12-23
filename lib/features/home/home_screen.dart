@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
 import '../../data/diary_place.dart';
@@ -191,6 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 sessions: today.length,
                 last: lastToday,
                 lastPerfume: lastPerfume,
+                collectionEmpty: collection.isEmpty,
                 onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
                 // 컬렉션에서 뺀 향수면 다시 담으라고 묻지 않고 빈 시트로 엽니다.
                 onSprayNow: () => showRecordSheet(
@@ -244,6 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
               child: _EmptyToday(
                 hasAnyLogs: logs.isNotEmpty,
+                collectionEmpty: collection.isEmpty,
                 onDemo: () => ref.read(logsProvider.notifier).addDemoData(),
               ),
             ),
@@ -278,6 +281,7 @@ class _AvatarHeroCard extends StatefulWidget {
     required this.sessions,
     required this.last,
     required this.lastPerfume,
+    required this.collectionEmpty,
     required this.onEditAvatar,
     required this.onSprayNow,
   });
@@ -288,6 +292,9 @@ class _AvatarHeroCard extends StatefulWidget {
   final int sessions;
   final SprayLog? last;
   final Perfume? lastPerfume;
+
+  /// 담은 향수가 없으면 기록할 수 없으므로, 큰 버튼이 향수 담기부터 안내합니다.
+  final bool collectionEmpty;
   final VoidCallback onEditAvatar;
   final VoidCallback onSprayNow;
 
@@ -507,7 +514,16 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                     const SizedBox(height: 3),
                                     Text(
                                       p == null || lastLog == null
-                                          ? tr('오늘의 첫 향을 뿌려 보세요.', "Spray today's first scent.")
+                                          ? widget.collectionEmpty
+                                                ? tr(
+                                                    '가진 향수를 담고 시작해요.',
+                                                    'Start with a perfume you own.',
+                                                    'お持ちの香水を追加して始めましょう。',
+                                                  )
+                                                : tr(
+                                                    '오늘의 첫 향을 뿌려 보세요.',
+                                                    "Spray today's first scent.",
+                                                  )
                                           : '${p.nameLocal} · ${formatTime(lastLog.sprayedAt)}',
                                       // 글자를 크게 쓰면 카드 높이가 모자라 두 줄, 가장 크게(1.8배 초과) 쓰면 한 줄만 둡니다.
                                       maxLines: switch (MediaQuery.textScalerOf(context).scale(1)) {
@@ -530,7 +546,10 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                           SizedBox(
                             width: double.infinity,
                             height: 38,
-                            child: _SprayNowButton(onPressed: widget.onSprayNow),
+                            child: _SprayNowButton(
+                              addFirst: widget.collectionEmpty,
+                              onPressed: widget.onSprayNow,
+                            ),
                           ),
                         ],
                       ),
@@ -546,18 +565,22 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
   }
 }
 
-/// '지금 향수 뿌리기' 버튼. 높이가 정해져 있어, 휴대폰 글자를 크게 쓰면 두 줄째가 잘리지 않게
+/// '지금 향수 뿌리기' 버튼. 담은 향수가 없으면([addFirst]) '내 향수 담기'로 바뀝니다. 높이가 정해져 있어, 휴대폰 글자를 크게 쓰면 두 줄째가 잘리지 않게
 /// 한 줄로 두고 칸에 맞춥니다. 자리가 좁으면 물방울 그림을 빼고 글자를 더 크게 둡니다.
 class _SprayNowButton extends StatelessWidget {
-  const _SprayNowButton({required this.onPressed});
+  const _SprayNowButton({required this.addFirst, required this.onPressed});
 
+  final bool addFirst;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final label = tr('지금 향수 뿌리기', 'Spray perfume now');
+    final label = addFirst
+        ? tr('내 향수 담기', 'Add my perfume', '香水を追加')
+        : tr('지금 향수 뿌리기', 'Spray perfume now');
+    final icon = Icon(addFirst ? Icons.bookmark_add_rounded : Icons.water_drop_rounded, size: 16);
     ButtonStyle style(double side) => FilledButton.styleFrom(
       shape: const StadiumBorder(),
       padding: EdgeInsets.symmetric(horizontal: side),
@@ -567,19 +590,14 @@ class _SprayNowButton extends StatelessWidget {
       return FilledButton.icon(
         onPressed: onPressed,
         style: style(14),
-        icon: const Icon(Icons.water_drop_rounded, size: 16),
+        icon: icon,
         label: Text(label),
       );
     }
     final fitted = FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
     return LayoutBuilder(
       builder: (context, box) => scale <= 1.3 && box.maxWidth >= 150
-          ? FilledButton.icon(
-              onPressed: onPressed,
-              style: style(14),
-              icon: const Icon(Icons.water_drop_rounded, size: 16),
-              label: fitted,
-            )
+          ? FilledButton.icon(onPressed: onPressed, style: style(14), icon: icon, label: fitted)
           : FilledButton(onPressed: onPressed, style: style(10), child: fitted),
     );
   }
@@ -908,11 +926,8 @@ class _WeatherPickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isFirst = pick.rank == 1;
-    final rankColor = switch (pick.rank) {
-      1 => accent,
-      2 => const Color(0xFF7B6B9B),
-      _ => const Color(0xFF6A8A7B),
-    };
+    final palette = AppPalette.of(context);
+    final rankColor = palette.rankInk(pick.rank, theme.brightness);
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -944,7 +959,8 @@ class _WeatherPickTile extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      // 어두운 화면에선 배지가 밝으므로 글자를 어둡게 둡니다.
+                      color: theme.brightness == Brightness.dark ? palette.paper : Colors.white,
                     ),
                   ),
                 ),
@@ -1131,9 +1147,14 @@ class _EmptyCollection extends StatelessWidget {
 }
 
 class _EmptyToday extends StatelessWidget {
-  const _EmptyToday({required this.hasAnyLogs, required this.onDemo});
+  const _EmptyToday({
+    required this.hasAnyLogs,
+    required this.collectionEmpty,
+    required this.onDemo,
+  });
 
   final bool hasAnyLogs;
+  final bool collectionEmpty;
   final VoidCallback onDemo;
 
   @override
@@ -1163,10 +1184,16 @@ class _EmptyToday extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  tr(
-                    '위의 ‘지금 향수 뿌리기’나 물방울 버튼으로 기록해 보세요.',
-                    "Log it with 'Spray perfume now' above or the drop button.",
-                  ),
+                  collectionEmpty
+                      ? tr(
+                          '향수를 하나 담으면 바로 첫 기록을 남길 수 있어요.',
+                          'Add one perfume and you can make your first log.',
+                          '香水を1本追加すると、すぐに最初の記録を残せます。',
+                        )
+                      : tr(
+                          '위의 ‘지금 향수 뿌리기’나 물방울 버튼으로 기록해 보세요.',
+                          "Log it with 'Spray perfume now' above or the drop button.",
+                        ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),

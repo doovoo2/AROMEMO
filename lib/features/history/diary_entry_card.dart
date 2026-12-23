@@ -166,15 +166,12 @@ class DiaryEntryCard extends ConsumerWidget {
           ],
         );
 
-        final bottomSection = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            memoWidget,
-            if (tagsWidget != null) ...[const SizedBox(height: 6), tagsWidget],
-            const SizedBox(height: 8),
-            perfumeRow,
-          ],
+        // 노트 줄은 글자 사이 빈칸에만 긋습니다. 글자 뒤로 지나가면 취소선처럼 보입니다.
+        Widget inset(Widget child) =>
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: child);
+        final ruledScene = CustomPaint(
+          painter: _RuledPaper(line: palette.paperLine),
+          child: inset(sceneBox),
         );
 
         return Stack(
@@ -188,83 +185,91 @@ class DiaryEntryCard extends ConsumerWidget {
               child: InkWell(
                 onTap: p == null ? null : () => Navigator.of(context).push(perfumeDetailRoute(p)),
                 child: CustomPaint(
-                  painter: _RuledPaper(line: palette.paperLine, margin: palette.tapes.first),
+                  painter: _MarginLine(palette.tapes.first),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: boundedH ? MainAxisSize.max : MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Row(
+                        inset(
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Transform.rotate(
+                                        angle: -0.025,
+                                        child: Text(
+                                          formatTime(log.sprayedAt),
+                                          style: hand.copyWith(fontSize: 23),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      OccasionBadge(occasion: log.occasion),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              // 장소, 그 아래에 기록할 때 저장된 날씨와 지역(없으면 비워 둡니다).
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.42),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Transform.rotate(
-                                      angle: -0.025,
-                                      child: Text(
-                                        formatTime(log.sprayedAt),
-                                        style: hand.copyWith(fontSize: 23),
-                                      ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.place_outlined, size: 14, color: placeColor),
+                                        const SizedBox(width: 2),
+                                        Flexible(
+                                          child: Text(
+                                            place.label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.labelSmall?.copyWith(
+                                              color: placeColor,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 6),
-                                    OccasionBadge(occasion: log.occasion),
+                                    if (weather != null)
+                                      Text(
+                                        '${weather.emoji}${tempC == null ? '' : ' ${tempC.round()}°'}$weatherPlace',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        semanticsLabel:
+                                            '${weather.label}${tempC == null ? '' : ' ${tempC.round()}°C'}$weatherPlace',
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: palette.inkSoft,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            // 장소, 그 아래에 기록할 때 저장된 날씨와 지역(없으면 비워 둡니다).
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.42),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.place_outlined, size: 14, color: placeColor),
-                                      const SizedBox(width: 2),
-                                      Flexible(
-                                        child: Text(
-                                          place.label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.labelSmall?.copyWith(
-                                            color: placeColor,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (weather != null)
-                                    Text(
-                                      '${weather.emoji}${tempC == null ? '' : ' ${tempC.round()}°'}$weatherPlace',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      semanticsLabel:
-                                          '${weather.label}${tempC == null ? '' : ' ${tempC.round()}°C'}$weatherPlace',
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: palette.inkSoft,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        if (boundedH) Expanded(child: sceneBox) else sceneBox,
+                        _RuledGap(height: 8, line: palette.paperLine),
+                        if (boundedH) Expanded(child: ruledScene) else ruledScene,
                         const SizedBox(height: 10),
-                        bottomSection,
+                        inset(Align(alignment: Alignment.centerLeft, child: memoWidget)),
+                        if (tagsWidget != null) ...[
+                          _RuledGap(height: 6, line: palette.paperLine),
+                          inset(tagsWidget),
+                        ],
+                        _RuledGap(height: 8, line: palette.paperLine),
+                        inset(perfumeRow),
                       ],
                     ),
                   ),
@@ -299,32 +304,62 @@ class DiaryEntryCard extends ConsumerWidget {
   }
 }
 
-/// 노트 줄과 왼쪽 여백선.
+/// 장면 양옆으로 살짝 보이는 노트 줄.
 class _RuledPaper extends CustomPainter {
-  _RuledPaper({required this.line, required this.margin});
+  _RuledPaper({required this.line});
 
   final Color line;
-  final Color margin;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = line
       ..strokeWidth = 1;
-    for (var y = 42.0; y < size.height - 6; y += 26) {
+    for (var y = 22.0; y < size.height; y += 26) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
-    canvas.drawLine(
-      const Offset(8, 0),
-      Offset(8, size.height),
-      Paint()
-        ..color = margin.withValues(alpha: 0.5)
-        ..strokeWidth = 1.2,
-    );
   }
 
   @override
-  bool shouldRepaint(_RuledPaper old) => old.line != line || old.margin != margin;
+  bool shouldRepaint(_RuledPaper old) => old.line != line;
+}
+
+/// 줄과 줄 사이의 빈칸. 가운데에 노트 줄이 하나 지나갑니다.
+class _RuledGap extends StatelessWidget {
+  const _RuledGap({required this.height, required this.line});
+
+  final double height;
+  final Color line;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Center(
+      child: ColoredBox(
+        color: line,
+        child: const SizedBox(width: double.infinity, height: 1),
+      ),
+    ),
+  );
+}
+
+/// 왼쪽 세로 여백선.
+class _MarginLine extends CustomPainter {
+  _MarginLine(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawLine(
+    const Offset(8, 0),
+    Offset(8, size.height),
+    Paint()
+      ..color = color.withValues(alpha: 0.5)
+      ..strokeWidth = 1.2,
+  );
+
+  @override
+  bool shouldRepaint(_MarginLine old) => old.color != color;
 }
 
 /// 고무도장처럼 찍힌 뿌린 횟수.

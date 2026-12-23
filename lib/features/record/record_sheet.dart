@@ -45,7 +45,16 @@ import 'record_weather_row.dart';
 /// '뿌리기' 글래스 시트: 향수 → 시점 → 내 아바타 위 부위·횟수 → 저장.
 ///
 /// [initial]을 주면 그 향수로 엽니다. 무료인데 컬렉션에 없는 향수면 먼저 담을지 묻습니다.
+/// 담은 향수가 하나도 없으면 고를 것이 없는 시트 대신 향수 찾기부터 열고, 고르면 그 향수로 이어 갑니다.
 Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) async {
+  if (initial == null) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (container.read(collectionProvider).isEmpty) {
+      final id = await Navigator.of(context).push(AddPerfumeScreen.route(pickMode: true));
+      if (id == null || !context.mounted) return;
+      initial = container.read(catalogByIdProvider)[id];
+    }
+  }
   if (initial != null && !await ensureCanRecord(context, initial)) return;
   if (!context.mounted) return;
   HapticFeedback.mediumImpact();
