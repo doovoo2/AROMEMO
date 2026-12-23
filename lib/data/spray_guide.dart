@@ -75,7 +75,10 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
   if (month >= 6 && month <= 8) {
     min = math.max(1, min - 1);
     max = math.max(1, max - 1);
-    note = tr('여름엔 향이 크게 퍼져 1회 줄였어요.', 'Scent spreads more in summer, so one spray less.');
+    // 진한 향수는 이미 1회라 줄일 것이 없습니다.
+    note = max == 1
+        ? tr('여름엔 향이 크게 퍼지니 1회면 충분해요.', 'Scent spreads more in summer, so one spray is enough.')
+        : tr('여름엔 향이 크게 퍼져 1회 줄였어요.', 'Scent spreads more in summer, so one spray less.');
   } else if (month == 12 || month <= 2) {
     if (p.concentration == Concentration.extrait) {
       max += 1;

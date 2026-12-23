@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/open_link.dart';
 import '../../core/photo_picker.dart';
@@ -1182,9 +1183,34 @@ class _SupplyCard extends ConsumerStatefulWidget {
 class _SupplyCardState extends ConsumerState<_SupplyCard> {
   bool _editing = false;
 
+  String _day(DateTime d, DateTime now) =>
+      d.year == now.year ? formatMonthDay(d) : formatDateYear(d);
+
   String _times(double v) {
     final s = v.toStringAsFixed(1);
     return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  }
+
+  /// 병 설정을 바꾸고, 바꾸기 전으로 되돌리는 버튼이 달린 알림을 띄웁니다.
+  void _change(BottleSetting next, String message) {
+    HapticFeedback.selectionClick();
+    final id = widget.perfume.id;
+    // 알림은 화면을 떠난 뒤에도 남으므로 ref 대신 컨테이너를 씁니다.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final settings = container.read(bottleSettingsProvider.notifier);
+    final before = container.read(bottleSettingsProvider)[id];
+    settings.set(id, next);
+    showAppToast(
+      context,
+      message,
+      icon: Icons.water_drop_rounded,
+      actionLabel: tr('되돌리기', 'Undo', '元に戻す'),
+      onAction: () {
+        // 그사이 향수를 지웠으면 병 설정도 함께 지워졌으니 다시 만들지 않습니다.
+        if (!container.read(bottleSettingsProvider).containsKey(id)) return;
+        before == null ? settings.remove(id) : settings.set(id, before);
+      },
+    );
   }
 
   @override
@@ -1194,6 +1220,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final id = widget.perfume.id;
     final supply = ref.watch(bottleSupplyProvider(id));
+    final openedAt = supply.openedAt;
     final setting = supply.setting;
     final now = DateTime.now();
     final perDay = supply.perDay;
@@ -1206,8 +1233,8 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     final String forecast;
     if (supply.empty) {
       forecast = tr(
-        '기록상으로는 다 썼어요! 새 병을 열었다면 아래에서 바꿔 주세요.',
-        "According to your logs, it's used up! If you opened a new bottle, change it below.",
+        '기록상으로는 다 썼어요! 새 병을 열었다면 아래 버튼을 눌러 주세요.',
+        "According to your logs, it's used up! If you opened a new bottle, tap the button below.",
       );
     } else if (runOut != null) {
       forecast = tr(
@@ -1253,6 +1280,19 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
             },
           ),
       ],
+    );
+
+    final newBottleButton = FilledButton.tonalIcon(
+      onPressed: () => _change(
+        setting.newBottle(DateTime.now()),
+        tr(
+          '새 병으로 바꿨어요 · 이제부터 새로 셀게요',
+          'New bottle set · counting starts now',
+          '新しいボトルにしました · ここから数え直します',
+        ),
+      ),
+      icon: const Icon(Icons.water_drop_rounded, size: 18),
+      label: Text(tr('새 병 열었어요', 'I opened a new bottle', '新しいボトルを開けました')),
     );
 
     return StaggerIn(
@@ -1355,7 +1395,17 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                 Expanded(child: Text(forecast, style: theme.textTheme.bodyMedium)),
               ],
             ),
+            if (supply.empty) ...[const SizedBox(height: 8), newBottleButton],
             const SizedBox(height: 6),
+            if (openedAt != null)
+              Text(
+                tr(
+                  '${_day(openedAt, now)}에 연 병의 기록만 세고 있어요.',
+                  'Counting only what you logged since opening this bottle on ${_day(openedAt, now)}.',
+                  '${_day(openedAt, now)}に開けたボトルの記録だけを数えています。',
+                ),
+                style: theme.textTheme.labelSmall?.copyWith(color: muted),
+              ),
             Text(
               tr(
                 '1회 ${mlPerSpray}ml 기준이에요. 분사구에 따라 조금씩 달라요.',
@@ -1393,7 +1443,13 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                         ]),
                         const SizedBox(height: 12),
                         Text(
-                          tr('기록을 시작할 때 남아 있던 양', 'Amount left when you started logging'),
+                          openedAt == null
+                              ? tr('기록을 시작할 때 남아 있던 양', 'Amount left when you started logging')
+                              : tr(
+                                  '이 병을 열 때 들어 있던 양',
+                                  'Amount in this bottle when opened',
+                                  '開けたときの残量',
+                                ),
                           style: theme.textTheme.labelLarge,
                         ),
                         const SizedBox(height: 6),
@@ -1405,6 +1461,28 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                               setting.copyWith(startLevel: level),
                             ),
                         ]),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            if (!supply.empty) newBottleButton,
+                            if (openedAt != null)
+                              TextButton(
+                                onPressed: () => _change(
+                                  setting.countingAllLogs(),
+                                  tr(
+                                    '처음 기록부터 다시 셌어요',
+                                    'Counting from your first log again',
+                                    '最初の記録から数え直しました',
+                                  ),
+                                ),
+                                child: Text(
+                                  tr('처음 기록부터 세기', 'Count from my first log', '最初の記録から数える'),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
             ),

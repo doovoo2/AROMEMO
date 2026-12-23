@@ -195,18 +195,21 @@ typedef _WeatherProfile = ({
 final Expando<_WeatherProfile> _weatherProfileCache = Expando<_WeatherProfile>('weatherProfile');
 
 const _kWarmDeepKws = ['우디', '오드', '앰버', '바닐라', '통카', '스파이시', '가죽', '샌달우드', '체리', '인센스'];
-const _kFreshCitrusKws = ['시트러스', '레몬', '베르가못', '씨 솔트', '아로마틱', '그린', '무화과', '배', '파인애플', '세이지'];
+const _kFreshCitrusKws = ['시트러스', '레몬', '베르가못', '씨 솔트', '아로마틱', '그린', '무화과', '파인애플', '세이지'];
 const _kCleanMuskKws = ['머스크', '알데하이드', '비누', '린넨', '화이트', '아이리스', '코튼'];
 const _kFloralKws = ['플로럴', '장미', '프리지아', '자스민', '라벤더', '바이올렛', '꽃'];
 const _kRainyWoodyKws = ['우디', '샌달우드', '오드', '자작나무'];
 const _kHeavySweetKws = ['바닐라', '체리'];
 
+/// 과일 배. 담배·여배우·'배어나는'에도 들어 있는 글자라, 노트에 따로 적힌 낱말일 때만 셉니다.
+final _pearNote = RegExp('(?<![가-힣])(서양)?배(꽃|나무)?(?![가-힣])');
+
 _WeatherProfile _profileOf(Perfume p) => _weatherProfileCache[p] ??= (() {
-  final text =
-      '${p.family} ${p.top.join(' ')} ${p.middle.join(' ')} ${p.base.join(' ')} ${p.description}';
+  final notes = [...p.top, ...p.middle, ...p.base];
+  final text = '${p.family} ${notes.join(' ')} ${p.description}';
   return (
     isWarmDeep: _kWarmDeepKws.any(text.contains),
-    isFreshCitrus: _kFreshCitrusKws.any(text.contains),
+    isFreshCitrus: _kFreshCitrusKws.any(text.contains) || notes.any(_pearNote.hasMatch),
     isCleanMusk: _kCleanMuskKws.any(text.contains),
     isFloral: _kFloralKws.any(text.contains),
     isRainyWoody: _kRainyWoodyKws.any(text.contains),
