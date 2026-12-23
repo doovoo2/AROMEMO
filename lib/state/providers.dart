@@ -59,6 +59,12 @@ class LogsController extends Notifier<List<SprayLog>> {
 
   void remove(String id) => _save(state.where((l) => l.id != id));
 
+  /// 번호가 같은 기록을 [log]로 바꿉니다. 그 사이 지운 기록이면 되살리지 않습니다.
+  void update(SprayLog log) {
+    if (state.every((l) => l.id != log.id)) return;
+    _save([for (final l in state) l.id == log.id ? log : l]);
+  }
+
   void clear() => _save(const []);
 
   /// 아바타가 남아 있지 않은 기록을 [avatar] 모습으로 굳힙니다(아바타를 바꾸기 직전에 부름).

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,6 +10,16 @@ ImageProvider? localFileImage(String path) {
   if (trimmed.isEmpty) return null;
   if (trimmed.split(RegExp(r'[\\/]')).contains('..')) return null;
   return FileImage(File(trimmed));
+}
+
+/// 기기에 저장된 사진 파일의 내용(없거나 읽지 못하면 null).
+Future<Uint8List?> readLocalFile(String path) async {
+  try {
+    final bytes = await File(path).readAsBytes();
+    return bytes.isEmpty ? null : bytes;
+  } catch (_) {
+    return null;
+  }
 }
 
 /// 사진을 고를 때 image_picker가 남긴 사본([picked]와 앱 캐시의 파일)을 지웁니다.

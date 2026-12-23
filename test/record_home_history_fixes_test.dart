@@ -457,7 +457,7 @@ void main() {
       );
       await openRecordSheet(tester);
       Finder chip(Occasion o) => find.byWidgetPredicate(
-        (w) => w.runtimeType.toString() == '_OccasionChip' && (w as dynamic).occasion == o,
+        (w) => w.runtimeType.toString() == 'OccasionChip' && (w as dynamic).occasion == o,
       );
       Future<void> pick(Occasion o, int ms) async {
         (tester.widget(chip(o)) as dynamic).onTap();

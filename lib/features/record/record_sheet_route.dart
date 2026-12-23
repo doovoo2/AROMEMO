@@ -10,17 +10,21 @@ import '../../widgets/discard_guard.dart';
 /// `show`는 바깥을 누르거나 끌어내리면 `Navigator.pop`을 바로 불러 [PopScope]로 막을 수 없습니다. 그래서
 /// 같은 시트([GlassModalSheetScaffold])를 우리 경로에 직접 올립니다. `test/record_sheet_discard_test.dart`가
 /// 여닫는 위치·배경색이 `show`와 같은지 비교하므로, 패키지를 올릴 때 달라지면 그 테스트가 알려 줍니다.
-Future<void> pushRecordSheet(
+///
+/// [discardTitle]·[discardMessage]는 닫기 전에 묻는 말입니다. 시트가 `Navigator.pop`에 넘긴 값을 돌려줍니다.
+Future<T?> pushRecordSheet<T>(
   BuildContext context, {
   required GlassQuality quality,
   required Widget Function(ValueNotifier<bool> hasDraft) builder,
+  String? discardTitle,
+  String? discardMessage,
 }) {
   final style = (GlassTheme.maybeOf(context)?.data ?? GlassThemeData.fallback()).style;
   final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
   // 반으로 접은 폴더블에서는 접힌 선의 한쪽에만 엽니다.
   final side = _foldSide(context);
   return Navigator.of(context).push(
-    RawDialogRoute<void>(
+    RawDialogRoute<T>(
       anchorPoint: side?.center,
       barrierLabel: tr('닫기', 'Close'),
       barrierColor: style == GlassStyle.classic
@@ -37,7 +41,12 @@ Future<void> pushRecordSheet(
         child: child,
       ),
       pageBuilder: (context, _, _) {
-        final host = _RecordSheetHost(quality: quality, builder: builder);
+        final host = _RecordSheetHost(
+          quality: quality,
+          builder: builder,
+          discardTitle: discardTitle,
+          discardMessage: discardMessage,
+        );
         if (side == null) return host;
         return MediaQuery(
           data: MediaQuery.of(context).removeDisplayFeatures(side).copyWith(size: side.size),
@@ -60,10 +69,17 @@ Rect? _foldSide(BuildContext context) {
 }
 
 class _RecordSheetHost extends StatefulWidget {
-  const _RecordSheetHost({required this.quality, required this.builder});
+  const _RecordSheetHost({
+    required this.quality,
+    required this.builder,
+    required this.discardTitle,
+    required this.discardMessage,
+  });
 
   final GlassQuality quality;
   final Widget Function(ValueNotifier<bool> hasDraft) builder;
+  final String? discardTitle;
+  final String? discardMessage;
 
   @override
   State<_RecordSheetHost> createState() => _RecordSheetHostState();
@@ -99,8 +115,10 @@ class _RecordSheetHostState extends State<_RecordSheetHost> {
     child: _sheet,
     builder: (context, dirty, sheet) => DiscardGuard(
       dirty: dirty,
-      title: tr('적던 내용을 버릴까요?', 'Discard this log?', '入力中の記録を破棄しますか？'),
-      message: tr('저장하지 않은 기록은 사라져요.', "What you've added won't be saved.", '保存していない内容は消えます。'),
+      title: widget.discardTitle ?? tr('적던 내용을 버릴까요?', 'Discard this log?', '入力中の記録を破棄しますか？'),
+      message:
+          widget.discardMessage ??
+          tr('저장하지 않은 기록은 사라져요.', "What you've added won't be saved.", '保存していない内容は消えます。'),
       child: GlassModalSheetScaffold(
         controller: _controller,
         initialState: GlassSheetState.full,

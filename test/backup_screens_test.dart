@@ -33,13 +33,13 @@ const _native = MethodChannel('com.fragrancediary/native');
 const _paths = MethodChannel('plugins.flutter.io/path_provider');
 const _password = 'long enough password';
 
-SprayLog _log(int i, {String? photo, DateTime? at}) => SprayLog(
+SprayLog _log(int i, {String? photo, DateTime? at, String? memo}) => SprayLog(
   id: 'log-$i',
   perfumeId: 'byredo_blanche',
   sprayedAt: at ?? DateTime(2026, 12, i, 9),
   occasion: Occasion.beforeWork,
   points: const {BodyPart.neckL: 1},
-  memo: '메모 $i',
+  memo: memo ?? '메모 $i',
   photoBase64: photo,
 );
 
@@ -284,16 +284,31 @@ void main() {
 
     final old = backup(at: '2026-09-01T10:30:00.000');
     expect(await textOf(AppLang.ko, old, [_log(9), _log(1)]), contains('백업한 날: 2026년 9월 1일'));
-    for (final (lang, lost, kept, unknown, noPhotos) in [
-      (AppLang.ko, '이 휴대폰에만 있는 기록 1건이 사라져요.', '모두 이 백업에 있어요', '알 수 없음', '이 백업에는 사진이 없어요'),
+    for (final (lang, lost, changed, kept, unknown, noPhotos) in [
+      (
+        AppLang.ko,
+        '이 휴대폰에만 있는 기록 1건이 사라져요.',
+        '내용이 다른 기록 1건은 백업에 있는 내용으로 바뀌어요.',
+        '모두 이 백업에 있어요',
+        '알 수 없음',
+        '이 백업에는 사진이 없어요',
+      ),
       (
         AppLang.en,
         '1 log that is only on this phone',
+        '1 log that differs will change to what is in the backup.',
         'Every log on this phone',
         'unknown',
         'no photos',
       ),
-      (AppLang.ja, 'この端末にだけある記録1件が消えます', 'すべてこのバックアップにあります', '不明', '写真はありません'),
+      (
+        AppLang.ja,
+        'この端末にだけある記録1件が消えます',
+        '内容が違う記録1件はバックアップの内容に変わります。',
+        'すべてこのバックアップにあります',
+        '不明',
+        '写真はありません',
+      ),
     ]) {
       final first = await textOf(lang, old, [_log(9), _log(1)]);
       expect(first, contains(lost), reason: lang.name);
@@ -305,7 +320,16 @@ void main() {
         reason: lang.name,
       );
       expect(await textOf(lang, old, const []), isNot(contains(kept)), reason: '빈 휴대폰');
-      if (lang != AppLang.ko) expect(korean.hasMatch(first + second), isFalse, reason: lang.name);
+      final edited = await textOf(lang, old, [_log(1, memo: '고친 한 줄')]);
+      expect(edited, allOf(contains(changed), isNot(contains(kept))), reason: '백업한 뒤 고친 기록');
+      expect(edited, isNot(contains(lost)), reason: lang.name);
+      final both = await textOf(lang, old, [_log(9), _log(1, photo: 'QUJD')]);
+      expect(both, allOf(contains(lost), contains(changed)), reason: '사진을 붙인 기록');
+      final noPhoto = await textOf(lang, backup(photos: false), [_log(1, photo: 'QUJD')]);
+      expect(noPhoto, contains(kept), reason: '사진 없는 백업은 휴대폰 사진을 그대로 둔다');
+      if (lang != AppLang.ko) {
+        expect(korean.hasMatch(first + second + both), isFalse, reason: lang.name);
+      }
     }
   });
 

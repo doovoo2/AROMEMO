@@ -645,6 +645,43 @@ class SprayLog {
           avatar: value,
         );
 
+  /// 고친 기록. 기록 번호와 그때의 아바타는 그대로 둡니다.
+  ///
+  /// [keepPhoto]면 붙어 있던 사진을 그대로 두고, 아니면 [photoBase64]로 바꿉니다(null이면 사진 없음).
+  /// 다른 날로 옮기면 그날의 날씨를 알 수 없어 날씨를 비웁니다.
+  SprayLog edited({
+    required String perfumeId,
+    required List<String> layeredPerfumeIds,
+    required Map<BodyPart, int> points,
+    required Map<String, Map<BodyPart, int>> perfumePoints,
+    required DateTime sprayedAt,
+    required Occasion occasion,
+    required List<String> tags,
+    required String? memo,
+    required bool keepPhoto,
+    String? photoBase64,
+  }) {
+    final sameDay = isSameDay(sprayedAt, this.sprayedAt);
+    return SprayLog(
+      id: id,
+      perfumeId: perfumeId,
+      sprayedAt: sprayedAt,
+      occasion: occasion,
+      points: points,
+      layeredPerfumeIds: layeredPerfumeIds,
+      perfumePoints: perfumePoints,
+      tags: tags,
+      memo: memo,
+      photoBase64: keepPhoto ? this.photoBase64 : photoBase64,
+      photoAsset: keepPhoto ? photoAsset : null,
+      photoFile: keepPhoto ? photoFile : null,
+      weatherKind: sameDay ? weatherKind : null,
+      weatherTempC: sameDay ? weatherTempC : null,
+      weatherPlace: sameDay ? weatherPlace : null,
+      avatar: avatar,
+    );
+  }
+
   int get total => points.values.fold(0, (sum, v) => sum + v);
 
   String get partsSummary => summaryOf(points);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
@@ -56,8 +57,12 @@ class RestoreNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final inBackup = {for (final log in backup.logs) log.id};
-    final lost = current.where((log) => !inBackup.contains(log.id)).length;
+    final inBackup = {for (final log in backup.logs) log.id: log};
+    final lost = current.where((log) => !inBackup.containsKey(log.id)).length;
+    final changed = current.where((log) {
+      final saved = inBackup[log.id];
+      return saved != null && _differs(log, saved);
+    }).length;
     final made = backup.exportedAt;
     final lines = [
       summary,
@@ -84,27 +89,35 @@ class RestoreNotice extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (current.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              lost > 0
-                  ? tr(
-                      '이 휴대폰에만 있는 기록 $lost건이 사라져요.',
-                      '${enCount(lost, 'log')} that ${lost == 1 ? 'is' : 'are'} only on this phone will be lost.',
-                      'この端末にだけある記録$lost件が消えます。',
-                    )
-                  : tr(
-                      '지금 휴대폰의 기록은 모두 이 백업에 있어요.',
-                      'Every log on this phone is in this backup.',
-                      '今の端末の記録はすべてこのバックアップにあります。',
-                    ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: lost > 0 ? theme.colorScheme.error : theme.colorScheme.primary,
-              ),
+        if (lost > 0)
+          _headline(
+            theme,
+            tr(
+              '이 휴대폰에만 있는 기록 $lost건이 사라져요.',
+              '${enCount(lost, 'log')} that ${lost == 1 ? 'is' : 'are'} only on this phone will be lost.',
+              'この端末にだけある記録$lost件が消えます。',
             ),
           ),
+        if (changed > 0)
+          _headline(
+            theme,
+            tr(
+              '내용이 다른 기록 $changed건은 백업에 있는 내용으로 바뀌어요.',
+              '${enCount(changed, 'log')} that ${changed == 1 ? 'differs' : 'differ'} will change to what is in the backup.',
+              '内容が違う記録$changed件はバックアップの内容に変わります。',
+            ),
+          ),
+        if (current.isNotEmpty && lost == 0 && changed == 0)
+          _headline(
+            theme,
+            tr(
+              '지금 휴대폰의 기록은 모두 이 백업에 있어요.',
+              'Every log on this phone is in this backup.',
+              '今の端末の記録はすべてこのバックアップにあります。',
+            ),
+            warning: false,
+          ),
+        if (current.isNotEmpty) const SizedBox(height: 6),
         for (final line in lines)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
@@ -122,4 +135,30 @@ class RestoreNotice extends StatelessWidget {
       ],
     );
   }
+
+  Widget _headline(ThemeData theme, String text, {bool warning = true}) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: warning ? theme.colorScheme.error : theme.colorScheme.primary,
+      ),
+    ),
+  );
+
+  /// 같은 기록인데 고쳐서 백업과 달라졌는지. 사진은 있고 없음만 봅니다(다른 사진으로 바꾼 것은 모름).
+  /// 아바타는 고치는 것이 아니라 나중에 굳는 값이라 보지 않습니다.
+  bool _differs(SprayLog now, SprayLog saved) =>
+      now.sprayedAt != saved.sprayedAt ||
+      now.occasion != saved.occasion ||
+      (now.memo ?? '').trim() != (saved.memo ?? '').trim() ||
+      !listEquals(now.tags, saved.tags) ||
+      !listEquals(now.allPerfumeIds, saved.allPerfumeIds) ||
+      !mapEquals(now.points, saved.points) ||
+      now.allPerfumeIds.any((id) => !mapEquals(now.pointsFor(id), saved.pointsFor(id))) ||
+      (backup.photosIncluded && _hasPhoto(now) != _hasPhoto(saved));
+
+  static bool _hasPhoto(SprayLog log) =>
+      log.photoFile != null || log.photoBase64 != null || log.photoAsset != null;
 }

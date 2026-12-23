@@ -60,6 +60,10 @@ String formatDateLong(DateTime d) {
       : '${d.month}월 ${d.day}일 ${weekdayShort(d)}요일';
 }
 
+/// [formatDateLong]과 같되, [now]와 다른 해면 연도를 붙입니다. 예: 2025년 12월 1일 (월)
+String formatDateFull(DateTime d, DateTime now) =>
+    d.year == now.year ? formatDateLong(d) : '${formatDateYear(d)} (${weekdayShort(d)})';
+
 /// 예: 오전 7:40 / 7:40 AM / 午前 7:40
 String formatTime(DateTime d) {
   final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
@@ -42,6 +43,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   int? _preferredTurns;
   int _lastCount = -1;
 
+  /// 펼친 장의 기록 번호. 날짜를 고쳐 차례가 바뀌어도 보던 기록을 그대로 펼쳐 둡니다.
+  String? _openId;
+
+  /// 장들의 차례가 바뀔 때마다 올라갑니다.
+  int _order = 0;
+
   // 페이지 넘김 때마다 전체 로그 정렬·그루핑·한 줄 문구 생성을 반복하지 않도록 캐시합니다.
   List<SprayLog>? _cachedLogsRef;
   Map<String, Perfume>? _cachedByIdRef;
@@ -60,6 +67,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     _cachedByIdRef = byId;
     _cachedLang = L.current;
     final pages = [...logs]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt));
+    if (!listEquals([for (final l in pages) l.id], [for (final l in _cachedPages) l.id])) _order++;
     final groups = <DateTime, List<SprayLog>>{};
     final monthCounts = <(int, int), int>{};
     for (final l in pages) {
@@ -185,14 +193,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final now = DateTime.now();
 
     // 장은 오래된 순서, 새 기록이 생기면 가장 최근 장을 펼칩니다.
+    final order = _order;
     _ensureHistoryCache(logs, byId);
     final pages = _cachedPages;
     if (logs.length > _lastCount && _lastCount >= 0) {
       _page = null;
       _visibleMonday = null;
+    } else if (logs.length == _lastCount && order != _order) {
+      final moved = pages.indexWhere((l) => l.id == _openId);
+      if (moved >= 0) {
+        _page = moved;
+        _visibleMonday = null;
+      }
     }
     _lastCount = logs.length;
     final index = pages.isEmpty ? 0 : (_page ?? pages.length - 1).clamp(0, pages.length - 1);
+    _openId = pages.isEmpty ? null : pages[index].id;
 
     final phrases = _cachedPhrases;
     final today = _dayOf(now);
@@ -275,6 +291,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     child: DiaryBook(
                       itemCount: pages.length,
                       index: index,
+                      order: _order,
                       preferredTurns: _preferredTurns,
                       onIndexChanged: (i) => setState(() {
                         _page = i;
@@ -290,6 +307,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         onPrevPage: i > 0 ? () => _turnTo(i - 1) : null,
                         onNextPage: i + 1 < pages.length ? () => _turnTo(i + 1) : null,
                         onShare: () => showLogShareCardSheet(context, log: pages[i]),
+                        onEdit: ({bool memo = false}) =>
+                            showEditLogSheet(context, pages[i], focusMemo: memo),
                         onDelete: () => _confirmDelete(pages[i]),
                       ),
                     ),
@@ -430,6 +449,7 @@ class _DiaryPage extends StatelessWidget {
     required this.onPrevPage,
     required this.onNextPage,
     required this.onShare,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -441,6 +461,9 @@ class _DiaryPage extends StatelessWidget {
   final VoidCallback? onPrevPage;
   final VoidCallback? onNextPage;
   final VoidCallback onShare;
+
+  /// 고치기. `memo`면 한 줄 칸에 바로 적을 수 있게 엽니다.
+  final void Function({bool memo}) onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -474,7 +497,7 @@ class _DiaryPage extends StatelessWidget {
             BoxShadow(color: Color(0x1F2A1F25), blurRadius: 8, offset: Offset(0, 3)),
           ],
         ),
-        child: DiaryEntryCard(log: log),
+        child: DiaryEntryCard(log: log, onAddMemo: () => onEdit(memo: true)),
       ),
     );
     return Padding(
@@ -528,7 +551,7 @@ class _DiaryPage extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
                   icon: Icon(Icons.ios_share_rounded, size: 19, color: accent),
                 ),
-                _PageMenu(color: palette.inkSoft, onDelete: onDelete),
+                _PageMenu(color: palette.inkSoft, onEdit: onEdit, onDelete: onDelete),
               ],
             ),
           ),
@@ -570,17 +593,40 @@ class _DiaryPage extends StatelessWidget {
   }
 }
 
-/// 자주 쓰지 않는 일(지우기)을 넣어 둔 ⋯ 단추. 공유 옆에서 잘못 누르지 않게 한 번 더 열어야 보입니다.
+/// 고치기와 지우기를 넣어 둔 ⋯ 단추. 공유 옆에서 잘못 누르지 않게 한 번 더 열어야 보입니다.
 class _PageMenu extends StatelessWidget {
-  const _PageMenu({required this.color, required this.onDelete});
+  const _PageMenu({required this.color, required this.onEdit, required this.onDelete});
 
   final Color color;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final error = theme.colorScheme.error;
+    PopupMenuItem<VoidCallback> item(
+      IconData icon,
+      String label,
+      Color color,
+      VoidCallback action,
+    ) => PopupMenuItem(
+      value: action,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     return SizedBox(
       width: 36,
       height: 44,
@@ -592,23 +638,17 @@ class _PageMenu extends StatelessWidget {
         icon: Icon(Icons.more_horiz_rounded, size: 22, color: color),
         onSelected: (action) => action(),
         itemBuilder: (_) => [
-          PopupMenuItem(
-            value: onDelete,
-            child: Row(
-              children: [
-                Icon(Icons.delete_outline_rounded, size: 20, color: error),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    tr('이 기록 지우기', 'Delete this log'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          item(
+            Icons.edit_outlined,
+            tr('이 기록 고치기', 'Edit this log', 'この記録を編集'),
+            theme.colorScheme.onSurface,
+            onEdit,
+          ),
+          item(
+            Icons.delete_outline_rounded,
+            tr('이 기록 지우기', 'Delete this log'),
+            theme.colorScheme.error,
+            onDelete,
           ),
         ],
       ),

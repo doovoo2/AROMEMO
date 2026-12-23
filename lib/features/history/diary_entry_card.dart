@@ -24,9 +24,12 @@ import '../catalog/perfume_detail_screen.dart';
 /// 다이어리 한 장(단일 화면 맞춤): 마스킹 테이프, 시각·장소, 내 아바타 장면,
 /// 왼쪽 아래 2배 확대 폴라로이드 사진, 오른쪽 손글씨 한 줄·해시태그·향수 정보.
 class DiaryEntryCard extends ConsumerWidget {
-  const DiaryEntryCard({super.key, required this.log});
+  const DiaryEntryCard({super.key, required this.log, this.onAddMemo});
 
   final SprayLog log;
+
+  /// 한 줄이 비어 있는 기록에 '한 줄 적기'를 보이고, 누르면 부릅니다. null이면 보이지 않습니다.
+  final VoidCallback? onAddMemo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -104,18 +107,71 @@ class DiaryEntryCard extends ConsumerWidget {
       ],
     );
 
-    final memoWidget = memo.isNotEmpty
-        ? HandwrittenText(memo, fontSize: 19, maxLines: 2, color: palette.ink)
-        : Text(
-            tr(
-              '${p?.nameKo ?? '향수'} 뿌린 날',
-              "The day I wore ${p?.nameLocal ?? 'perfume'}",
-              '${p?.nameLocal ?? '香水'}をまとった日',
+    // 장면과 한 줄 사이의 빈칸. '한 줄 적기'는 이 칸까지 함께 눌립니다.
+    const memoGap = 10.0;
+    final dayTitle = Text(
+      tr(
+        '${p?.nameKo ?? '향수'} 뿌린 날',
+        "The day I wore ${p?.nameLocal ?? 'perfume'}",
+        '${p?.nameLocal ?? '香水'}をまとった日',
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: hand.copyWith(fontSize: 19, color: palette.inkSoft),
+    );
+    final Widget memoWidget;
+    if (memo.isEmpty && onAddMemo != null) {
+      memoWidget = Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onAddMemo,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.only(top: memoGap),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                Expanded(child: dayTitle),
+                const SizedBox(width: 8),
+                // 글자를 크게 써도 왼쪽 글이 남도록, 너무 길어지면 줄입니다.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 15, color: theme.colorScheme.primary),
+                        const SizedBox(width: 3),
+                        Text(
+                          tr('한 줄 적기', 'Add a line', 'ひとこと書く'),
+                          maxLines: 1,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: hand.copyWith(fontSize: 19, color: palette.inkSoft),
-          );
+          ),
+        ),
+      );
+    } else {
+      memoWidget = Padding(
+        padding: const EdgeInsets.only(top: memoGap),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: memo.isEmpty
+              ? dayTitle
+              : HandwrittenText(memo, fontSize: 19, maxLines: 2, color: palette.ink),
+        ),
+      );
+    }
 
     final tagsWidget = log.tags.isEmpty
         ? null
@@ -263,8 +319,7 @@ class DiaryEntryCard extends ConsumerWidget {
                         ),
                         _RuledGap(height: 8, line: palette.paperLine),
                         if (boundedH) Expanded(child: ruledScene) else ruledScene,
-                        const SizedBox(height: 10),
-                        inset(Align(alignment: Alignment.centerLeft, child: memoWidget)),
+                        inset(memoWidget),
                         if (tagsWidget != null) ...[
                           _RuledGap(height: 6, line: palette.paperLine),
                           inset(tagsWidget),

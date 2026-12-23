@@ -17,6 +17,7 @@ class DiaryBook extends StatefulWidget {
     required this.index,
     required this.onIndexChanged,
     this.preferredTurns,
+    this.order,
   });
 
   final int itemCount;
@@ -29,6 +30,9 @@ class DiaryBook extends StatefulWidget {
   /// 날짜·주차 이동 시 원하는 총 넘김 횟수(null이면 기본 장 수 기준).
   /// 예: 하루 이동은 1회, 주차 이동은 2일에 1페이지씩.
   final int? preferredTurns;
+
+  /// 장들의 차례. 값이 바뀌면(기록의 날짜를 고쳐 다른 자리로 옮김) 넘기지 않고 [index] 장을 바로 펼칩니다.
+  final Object? order;
 
   @override
   State<DiaryBook> createState() => DiaryBookState();
@@ -63,8 +67,8 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
     super.didUpdateWidget(oldWidget);
     final maxIdx = math.max(0, widget.itemCount - 1);
     final target = widget.index.clamp(0, maxIdx);
-    if (widget.itemCount != oldWidget.itemCount) {
-      // 장 수가 바뀐 경우(기록 삭제·추가 등) 진행 중인 넘김을 안전하게 무효화해 인덱스 범위를 지킵니다.
+    if (widget.itemCount != oldWidget.itemCount || widget.order != oldWidget.order) {
+      // 장 수나 차례가 바뀐 경우(기록 삭제·추가 등) 진행 중인 넘김을 안전하게 무효화해 인덱스 범위를 지킵니다.
       _epoch++;
       _turn.stop();
       _turn.value = 0;

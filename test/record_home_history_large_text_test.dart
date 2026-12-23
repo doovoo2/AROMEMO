@@ -187,7 +187,7 @@ void main() {
           await settle(tester, 4);
         }
         final where = '$scale $lang ${collection.length}';
-        _expectNotCut(tester, _type('_OccasionChip'), where);
+        _expectNotCut(tester, _type('OccasionChip'), where);
         _expectNotCut(tester, _type('_SaveButton'), where);
         // 담은 향수가 있으면 맨 위의 '추가'로 더하므로, 빈 칸 안내 옆에만 있습니다.
         expect(_type('_AddPerfumeTile'), collection.isEmpty ? findsOneWidget : findsNothing);
