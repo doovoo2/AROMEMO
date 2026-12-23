@@ -942,45 +942,52 @@ class _LiveStudioStage extends StatelessWidget {
                             tapPadding: const EdgeInsets.only(top: 6, bottom: 8),
                             onTap: onUndo,
                           ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface.withValues(alpha: 0.84),
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: theme.colorScheme.onSurface.withValues(alpha: 0.07),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              LookName(
-                                activePreset.label,
-                                textAlign: TextAlign.start,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontSize: 10.2,
-                                  height: 1.2,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  tr('✂️ ${_hairName(draft)}', "✂️ ${_hairName(draft)}"),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 9.4,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w700,
-                                    color: tint,
+                        // 이름이 여러 줄이어도 위 단추와 겹치지 않게, 자리가 모자라면 이 칸만 조금 줄입니다.
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.bottomCenter,
+                            child: SizedBox(
+                              width: rightRailW,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surface.withValues(alpha: 0.84),
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.07),
                                   ),
                                 ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    LookName(
+                                      activePreset.label,
+                                      maxLines: 3,
+                                      textAlign: TextAlign.start,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10.2,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    LookName(
+                                      // 가위 그림만 첫 줄에 남지 않게 끊기지 않는 빈칸으로 잇습니다.
+                                      '✂️\u00A0${_hairName(draft)}',
+                                      maxLines: 3,
+                                      textAlign: TextAlign.start,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 9.4,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w700,
+                                        color: tint,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -1374,21 +1381,15 @@ class _WcHairCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             SizedBox(
-              height: 18,
+              height: LookName.cardHeight,
               child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    hair?.label ?? _hairName(draft.copyWith(wcHairId: null)),
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10.2,
-                      height: 1.15,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? accent : theme.colorScheme.onSurfaceVariant,
-                    ),
+                child: LookName(
+                  hair?.label ?? _hairName(draft.copyWith(wcHairId: null)),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10.2,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

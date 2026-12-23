@@ -348,7 +348,7 @@ void main() {
 
       await tester.tap(find.text('긴 S컬'));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('✂️ 긴 S컬'), findsOneWidget);
+      expect(find.text('✂️\u00A0긴 S컬'), findsOneWidget);
 
       await tester.tap(find.text('얼굴·피부'));
       await tester.pump(const Duration(milliseconds: 250));
