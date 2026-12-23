@@ -15,6 +15,9 @@ import 'support/screen_boot.dart';
 /// 향수 탭 새 배치(12-23 결정): 첫 화면부터 향수가 보이고, 카드에서 바로 담고 뺀다.
 void main() {
   setUpAll(loadKoreanFont);
+  // 누른 자리가 빗나가면 검사가 뜻 없이 통과하므로, 경고로 끝내지 않고 실패로 처리합니다.
+  setUp(() => WidgetController.hitTestWarningShouldBeFatal = true);
+  tearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
 
   final cards = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PerfumeCard');
   final bookmarks = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_BookmarkButton');
@@ -114,10 +117,12 @@ void main() {
     await tester.tap(find.text('내 컬렉션').first);
     await settle(tester, 2);
     await tester.tap(bookmarks.first);
-    await settle(tester, 1);
+    await settle(tester, 3); // 알림이 다 내려온 뒤에 눌러야 합니다.
+    expect(container.read(collectionProvider), hasLength(kFreeCollectionLimit - 1));
     container.read(collectionProvider.notifier).add('byredo_blanche');
     await tester.tap(find.text('되돌리기'));
-    await settle(tester, 2);
+    await settle(tester, 3);
+    expect(find.text('되돌리기'), findsNothing, reason: '되돌리기가 눌리지 않았다');
     expect(container.read(collectionProvider), hasLength(kFreeCollectionLimit));
     expect(container.read(collectionProvider), contains('byredo_blanche'));
     await closeScreen(tester);
@@ -171,8 +176,10 @@ void main() {
         await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SortButton'));
         await settle(tester, 3);
         expect(tester.takeException(), isNull);
-        await tester.tapAt(const Offset(10, 10));
+        // 글자를 두 배로 키우면 창이 화면을 다 덮으므로 바깥이 아니라 뒤로 가기로 닫습니다.
+        Navigator.of(tester.element(find.byType(BottomSheet))).pop();
         await settle(tester, 3);
+        expect(find.byType(BottomSheet), findsNothing);
         await tester.tap(find.byIcon(Icons.view_list_rounded));
         await settle(tester, 3);
         expect(tester.takeException(), isNull);
