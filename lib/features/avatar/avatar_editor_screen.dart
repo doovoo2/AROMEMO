@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../data/paper_doll_manifest.dart';
 import '../../widgets/gentle_loop.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/look_name.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -954,18 +955,13 @@ class _LiveStudioStage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  activePreset.label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 10.2,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              LookName(
+                                activePreset.label,
+                                textAlign: TextAlign.start,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10.2,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -1309,21 +1305,15 @@ class _WcPresetCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             SizedBox(
-              height: 18,
+              height: LookName.cardHeight,
               child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    preset.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10.2,
-                      height: 1.15,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? accent : theme.colorScheme.onSurfaceVariant,
-                    ),
+                child: LookName(
+                  preset.label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10.2,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
