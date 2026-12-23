@@ -58,7 +58,6 @@ Color browColorFor(Color hair) {
 class PaperDollSpec {
   const PaperDollSpec({
     required this.garment,
-    required this.male,
     required this.skin,
     required this.hair,
     required this.face,
@@ -70,7 +69,6 @@ class PaperDollSpec {
   });
 
   final String garment;
-  final bool male;
   final Color skin;
   final String hair;
   final String face;
@@ -86,11 +84,6 @@ class PaperDollSpec {
 
   static const _dir = 'assets/avatars/doll';
 
-  /// 남성 실루엣 기본 헤어(남성 전용 댄디컷).
-  static const maleDefaultHair = 'dandy_short';
-
-  /// 여성 실루엣 기본 헤어(목록에 기본값이 없을 때).
-  static const femaleDefaultHair = 'layered_ccurl';
   static const femaleDefaultFace = 'classic';
   static const maleDefaultFace = 'clean';
 
@@ -100,8 +93,7 @@ class PaperDollSpec {
   factory PaperDollSpec.of(Avatar a, BodyView view) {
     final preset = WcStylePreset.byId(a.wcStyleId);
     final set = SignatureWatercolorLayerSet.of(a);
-    final id = dollGarments.containsKey(set.id) ? set.id : 'rose';
-    final g = dollGarments[id]!;
+    final g = dollGarments[set.id]!;
     final hairs = g.male ? dollHairsMale : dollHairsFemale;
     String? pick(String? h) {
       if (h == null) return null;
@@ -112,16 +104,14 @@ class PaperDollSpec {
     final hair =
         pick(a.wcHairId) ??
         pick(preset?.pairedHairId) ??
-        pick(set.defaultHairId) ??
-        pick(dollDefaultHairs[id]) ??
-        (g.male ? maleDefaultHair : femaleDefaultHair);
+        set.defaultHairId ??
+        dollDefaultHairs[set.id]!;
     final faces = g.male ? dollFacesMale : dollFacesFemale;
     final face = faces.containsKey(a.faceId)
         ? a.faceId!
         : (g.male ? maleDefaultFace : femaleDefaultFace);
     return PaperDollSpec(
-      garment: id,
-      male: g.male,
+      garment: set.id,
       skin: a.skin,
       hair: hair,
       face: face,
@@ -133,6 +123,7 @@ class PaperDollSpec {
     );
   }
 
+  bool get male => dollGarments[garment]!.male;
   bool get back => view == BodyView.back;
   String get gender => male ? 'male' : 'female';
   String get _v => back ? 'back' : 'front';
@@ -164,7 +155,6 @@ class PaperDollSpec {
   bool operator ==(Object other) =>
       other is PaperDollSpec &&
       other.garment == garment &&
-      other.male == male &&
       other.skin == skin &&
       other.hair == hair &&
       other.face == face &&
@@ -326,23 +316,12 @@ abstract final class _DollImages {
 
 /// 회색 명도 레이어(straight RGBA)를 [color]로 물들여 premultiplied RGBA로 돌려줍니다.
 ///
-/// 기준 밝기 m([mid], 없으면 불투명 픽셀 평균)이 고른 색 C가 되도록:
+/// 기준 밝기 m([mid])이 고른 색 C가 되도록:
 /// - g ≤ m: C × g/m (주름·잉크 선은 같은 비율로 어둡게)
 /// - g > m: C에서 흰색 쪽으로 (g − m)/(1 − m) × lift. 어두운 색일수록 하이라이트를 덜 올려 물빠짐을 막습니다.
 @visibleForTesting
-Uint8List recolorLayer(Uint8List straight, Color color, {double? mid}) {
-  final n = straight.length ~/ 4;
-  var m = mid;
-  if (m == null) {
-    var sum = 0.0, count = 0;
-    for (var i = 0; i < n; i++) {
-      if (straight[i * 4 + 3] < 200) continue;
-      sum += straight[i * 4];
-      count++;
-    }
-    m = count == 0 ? 0.5 : sum / count / 255;
-  }
-  m = m.clamp(0.05, 0.95);
+Uint8List recolorLayer(Uint8List straight, Color color, {required double mid}) {
+  final m = mid.clamp(0.05, 0.95);
   final cr = color.r, cg = color.g, cb = color.b;
   final lift = 0.35 + 0.5 * _lum(cr, cg, cb);
   // 명도(0~255)마다 결과 색을 미리 계산해 둡니다(픽셀마다 계산할 때보다 약 4.5배 빠르고 결과는 같음).
@@ -629,7 +608,3 @@ class _DollPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DollPainter old) => old.frame != frame;
 }
-
-/// 테스트·도구용: 남은 레이어 캐시 개수.
-@visibleForTesting
-int get paperDollCacheSize => _DollImages._cache.length;

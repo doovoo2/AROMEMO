@@ -18,12 +18,10 @@ import 'ios_backup_exclusion.dart';
 Future<DiaryStore> openDiaryStore(
   SharedPreferences prefs, {
   void Function(Object error, StackTrace stack)? onOpenFailed,
-  Future<void> Function()? ensureBackupExcluded,
 }) async {
   DiaryDatabase? db;
-  final excludeBackup = ensureBackupExcluded ?? excludeIosDiaryFromBackup;
   try {
-    await excludeBackup();
+    await excludeIosDiaryFromBackup();
     final dir = await getApplicationSupportDirectory();
     db = DiaryDatabase(
       driftDatabase(
@@ -35,9 +33,9 @@ Future<DiaryStore> openDiaryStore(
       db: db,
       photoDir: Directory('${dir.path}${Platform.pathSeparator}photos'),
       legacyPrefs: prefs,
-      onStorageDirReady: excludeBackup,
+      onStorageDirReady: excludeIosDiaryFromBackup,
     );
-    await excludeBackup();
+    await excludeIosDiaryFromBackup();
     return store;
   } catch (e, st) {
     if (kDebugMode) debugPrint('SQLite 저장소를 열지 못해 예전 방식으로 씁니다: $e\n$st');

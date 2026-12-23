@@ -7,7 +7,7 @@ import '../../data/day_phrase.dart';
 import '../../widgets/app_text.dart';
 import 'day_dot.dart';
 
-/// 2026년 12월 / December 2026 / 2026年12月
+/// 2026년 12월 / Dec 2026 / 2026年12月
 String formatYearMonth(DateTime month) {
   if (L.isEn) return '${monthShortEn(month.month)} ${month.year}';
   return L.isJa ? '${month.year}年${month.month}月' : '${month.year}년 ${month.month}월';
@@ -52,26 +52,18 @@ class MonthCalendar extends StatefulWidget {
 class _MonthCalendarState extends State<MonthCalendar> {
   late DateTime _month = DateTime(widget.month.year, widget.month.month);
 
-  // 첫 기록이 있는 달부터 이번 달(기기 시계가 바뀌어 더 뒤의 기록이 있으면 그 달)까지 봅니다.
-  late final DateTime _first = _edge((a, b) => a.isBefore(b));
-  late final DateTime _last = _edge((a, b) => a.isAfter(b));
-
-  /// 첫 기록이 있는 날. 그 전의 날은 빈 날로 표시하지 않습니다.
+  // 첫 기록이 있는 날(_start)의 달부터 오늘(기기 시계가 바뀌어 더 뒤의 기록이 있으면 그날, _end)의 달까지
+  // 봅니다. _start 전의 날은 빈 날로 표시하지 않습니다.
   late final DateTime _start = widget.phrases.keys.fold(
     widget.today,
     (best, day) => day.isBefore(best) ? day : best,
   );
+  late final DateTime _end = widget.phrases.keys.fold(
+    widget.today,
+    (best, day) => day.isAfter(best) ? day : best,
+  );
 
   bool _outside(DateTime day) => day.isAfter(widget.today) || day.isBefore(_start);
-
-  DateTime _edge(bool Function(DateTime a, DateTime b) better) {
-    var best = DateTime(widget.today.year, widget.today.month);
-    for (final day in widget.phrases.keys) {
-      final month = DateTime(day.year, day.month);
-      if (better(month, best)) best = month;
-    }
-    return best;
-  }
 
   void _move(int months) {
     HapticFeedback.selectionClick();
@@ -97,7 +89,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
             Row(
               children: [
                 IconButton(
-                  onPressed: _month.isAfter(_first) ? () => _move(-1) : null,
+                  onPressed: _month.isAfter(_start) ? () => _move(-1) : null,
                   icon: const Icon(Icons.chevron_left_rounded),
                   color: theme.colorScheme.primary,
                   tooltip: tr('이전 달', 'Previous month', '前の月'),
@@ -113,7 +105,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
                   ),
                 ),
                 IconButton(
-                  onPressed: _month.isBefore(_last) ? () => _move(1) : null,
+                  onPressed: DateTime(_month.year, _month.month + 1).isAfter(_end)
+                      ? null
+                      : () => _move(1),
                   icon: const Icon(Icons.chevron_right_rounded),
                   color: theme.colorScheme.primary,
                   tooltip: tr('다음 달', 'Next month', '次の月'),

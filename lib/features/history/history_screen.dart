@@ -50,22 +50,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   int _order = 0;
 
   // 페이지 넘김 때마다 전체 로그 정렬·그루핑·한 줄 문구 생성을 반복하지 않도록 캐시합니다.
-  List<SprayLog>? _cachedLogsRef;
-  Map<String, Perfume>? _cachedByIdRef;
-  AppLang? _cachedLang;
+  Object? _cacheKey;
   List<SprayLog> _cachedPages = const [];
   Map<DateTime, DayPhrase?> _cachedPhrases = const {};
   Map<(int, int), int> _cachedMonthCounts = const {};
 
   void _ensureHistoryCache(List<SprayLog> logs, Map<String, Perfume> byId) {
-    if (identical(_cachedLogsRef, logs) &&
-        identical(_cachedByIdRef, byId) &&
-        _cachedLang == L.current) {
-      return;
-    }
-    _cachedLogsRef = logs;
-    _cachedByIdRef = byId;
-    _cachedLang = L.current;
+    final key = (logs, byId, L.current);
+    if (_cacheKey == key) return;
+    _cacheKey = key;
     final pages = [...logs]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt));
     if (!listEquals([for (final l in pages) l.id], [for (final l in _cachedPages) l.id])) _order++;
     final groups = <DateTime, List<SprayLog>>{};
@@ -82,12 +75,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     _cachedPhrases = phrases;
   }
 
-  /// 하루 이동은 1페이지, 주차 이동은 2일에 1페이지씩 넘기도록 횟수를 계산합니다.
-  static int turnsForDayDelta(int dayDiff, {bool isWeekOrMonthJump = false}) {
-    if (!isWeekOrMonthJump && dayDiff <= 1) return 1;
-    if (dayDiff <= 2) return 1;
-    return (dayDiff / 2).ceil().clamp(1, 4);
-  }
+  /// 책장을 몇 번 넘기는지: 이틀까지는 한 번, 그 뒤로는 이틀에 한 번씩 네 번까지.
+  static int _turnsBetween(DateTime a, DateTime b) =>
+      (a.difference(b).inDays.abs() / 2).ceil().clamp(1, 4);
 
   Future<void> _confirmDelete(SprayLog log) async {
     final ok = await showDialog<bool>(
@@ -120,32 +110,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   /// 주간 줄을 밀어 다른 주에 멈췄을 때.
-  void _goWeek(DateTime nextMonday, List<SprayLog> pages) {
-    final nextSunday = DateTime(nextMonday.year, nextMonday.month, nextMonday.day + 6);
+  void _goWeek(DateTime nextMonday, DateTime from, List<SprayLog> pages) {
     HapticFeedback.selectionClick();
-    // 그 주에 기록이 있으면 가장 최근 기록 페이지로 자동 이동!
-    int? targetPage;
-    for (var i = pages.length - 1; i >= 0; i--) {
-      final d = _dayOf(pages[i].sprayedAt);
-      if (!d.isBefore(nextMonday) && !d.isAfter(nextSunday)) {
-        targetPage = i;
-        break;
-      }
-    }
-    final currentDay = pages.isEmpty
-        ? nextMonday
-        : _dayOf(pages[(_page ?? pages.length - 1).clamp(0, pages.length - 1)].sprayedAt);
-    final int? turns = targetPage == null
-        ? null
-        : turnsForDayDelta(
-            _dayOf(pages[targetPage].sprayedAt).difference(currentDay).inDays.abs(),
-            isWeekOrMonthJump: true,
-          );
+    // 그 주에 기록이 있으면 가장 최근 기록을 펼칩니다.
+    final page = pages.lastIndexWhere((l) => mondayOf(l.sprayedAt) == nextMonday);
     setState(() {
       _visibleMonday = nextMonday;
-      if (targetPage != null) {
-        _preferredTurns = turns;
-        _page = targetPage;
+      if (page >= 0) {
+        _preferredTurns = _turnsBetween(_dayOf(pages[page].sprayedAt), from);
+        _page = page;
       }
     });
   }
@@ -156,7 +129,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (i < 0) return;
     HapticFeedback.selectionClick();
     setState(() {
-      _preferredTurns = turnsForDayDelta(day.difference(from).inDays.abs());
+      _preferredTurns = _turnsBetween(day, from);
       _page = i;
       _visibleMonday = mondayOf(day);
     });
@@ -268,7 +241,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   monday: monday,
                   first: firstMonday.isBefore(thisMonday) ? firstMonday : thisMonday,
                   last: lastMonday.isAfter(thisMonday) ? lastMonday : thisMonday,
-                  onWeekChanged: (next) => _goWeek(next, pages),
+                  onWeekChanged: (next) => _goWeek(next, selectedDay, pages),
                   dayBuilder: (day) => DayDot(
                     day: day,
                     phrase: phrases[day],
@@ -474,7 +447,7 @@ class _DiaryPage extends StatelessWidget {
     // 플립 커버처럼 아주 낮은 화면(320 미만)에선 한 화면 배치 대신 카드 높이를 정해 두고 스크롤합니다.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cramped = constraints.hasBoundedHeight && constraints.maxHeight < 320;
+        final cramped = constraints.maxHeight < 320;
         final page = _page(context, palette, accent, hand, cramped);
         return cramped ? SingleChildScrollView(child: page) : page;
       },
@@ -555,7 +528,6 @@ class _DiaryPage extends StatelessWidget {
               ],
             ),
           ),
-          // 위·아래 스크롤 없이 한 화면에 장면 + 2배 사진 + 메모·태그·향수 정보 모두 표시!
           if (cramped)
             SizedBox(height: 420, child: card)
           else

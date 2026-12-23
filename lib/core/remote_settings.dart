@@ -3,6 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'firebase_startup.dart';
 
+Future<FirebaseRemoteConfig> connectRemoteConfig() async {
+  await firebaseApp;
+  return FirebaseRemoteConfig.instance;
+}
+
+/// 오래 기다리지 않고, 받은 값은 1시간 동안 다시 받지 않습니다.
+final remoteConfigSettings = RemoteConfigSettings(
+  fetchTimeout: const Duration(seconds: 5),
+  minimumFetchInterval: const Duration(hours: 1),
+);
+
 /// OpenWeather API 키 공급자.
 ///
 /// 운영 환경에서는 Firebase Remote Config에서 읽고, 테스트에서는 가짜 구현으로 교체합니다.
@@ -17,19 +28,12 @@ class FirebaseWeatherKeySource implements WeatherKeySource {
   FirebaseWeatherKeySource({
     Future<FirebaseRemoteConfig> Function()? connect,
     bool Function()? isSupported,
-  }) : _connect = connect ?? _defaultConnect,
-       _isSupported = isSupported ?? _defaultSupported;
+  }) : _connect = connect ?? connectRemoteConfig,
+       _isSupported = isSupported ?? (() => supportsNativeFirebase);
 
   static const openWeatherApiKeyParam = 'openweather_api_key';
 
   static final _keyPattern = RegExp(r'^[A-Za-z0-9]{16,64}$');
-
-  static bool _defaultSupported() => supportsNativeFirebase;
-
-  static Future<FirebaseRemoteConfig> _defaultConnect() async {
-    await firebaseApp;
-    return FirebaseRemoteConfig.instance;
-  }
 
   /// 앞뒤 공백을 제거한 뒤 허용된 OpenWeather 키 형식(`^[A-Za-z0-9]{16,64}$`)일 때만 반환합니다.
   static String? normalizeKey(String? raw) {
@@ -55,12 +59,7 @@ class FirebaseWeatherKeySource implements WeatherKeySource {
     try {
       final rc = await _connect();
       await rc.ensureInitialized();
-      await rc.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: const Duration(seconds: 5),
-          minimumFetchInterval: const Duration(hours: 1),
-        ),
-      );
+      await rc.setConfigSettings(remoteConfigSettings);
       await rc.setDefaults(const {openWeatherApiKeyParam: ''});
       try {
         await rc.fetchAndActivate();

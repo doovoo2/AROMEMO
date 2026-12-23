@@ -35,15 +35,13 @@ void main() {
   group('실제 향수병 이미지 & 내 병 사진', () {
     test('샘플 카탈로그 16종 모두 실제 투명 향수병 PNG 파일이 존재한다', () {
       for (final p in sampleCatalog) {
-        final asset = bottleAssetPathFor(p.id);
+        final asset = bottleAssetPathFor(p);
         expect(asset, isNotNull, reason: p.id);
         expect(File(asset!).existsSync(), isTrue, reason: asset);
       }
     });
 
-    testWidgets('카탈로그 향수는 실제 병 PNG, 커스텀 향수는 일러스트, 내 사진을 넣으면 내 사진으로 바뀐다', (
-      tester,
-    ) async {
+    testWidgets('카탈로그 향수는 실제 병 PNG, 커스텀 향수는 일러스트, 내 사진을 넣으면 내 사진으로 바뀐다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);

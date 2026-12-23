@@ -84,12 +84,8 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: ListenableBuilder(
               listenable: store.writeErrorListenable,
               builder: (context, _) {
-                final colors = Theme.of(context).colorScheme;
                 if (store.isFallback && !_fallbackNoticeClosed) {
                   return _ShellNotice(
-                    icon: Icons.error_outline_rounded,
-                    color: colors.errorContainer,
-                    ink: colors.onErrorContainer,
                     text: [
                       tr(
                         '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
@@ -110,9 +106,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                 }
                 if (store.lastWriteError != null) {
                   return _ShellNotice(
-                    icon: Icons.error_outline_rounded,
-                    color: colors.errorContainer,
-                    ink: colors.onErrorContainer,
                     text: tr(
                       '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
                       'Some changes could not be saved. Please try again.',
@@ -124,9 +117,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                 }
                 if (_backupInterrupted) {
                   return _ShellNotice(
-                    icon: Icons.error_outline_rounded,
-                    color: colors.errorContainer,
-                    ink: colors.onErrorContainer,
                     text: tr(
                       '백업 파일을 저장하지 못했어요. 저장 위치를 고르는 동안 앱이 꺼졌어요. 설정에서 다시 저장해 주세요.',
                       "Your backup file wasn't saved. The app was closed while you were choosing where to save it. Please save it again in Settings.",
@@ -138,9 +128,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 }
                 if (released > 0) {
                   return _ShellNotice(
-                    icon: Icons.bookmark_remove_outlined,
-                    color: colors.secondaryContainer,
-                    ink: colors.onSecondaryContainer,
+                    error: false,
                     text: tr(
                       '지금은 무료 버전이라 최근에 담은 $kFreeCollectionLimit개만 컬렉션에 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
                       "You're on the free version now, so your collection keeps the $kFreeCollectionLimit perfumes you added last. The other $released come back when you use PRO again. Your past logs are unchanged.",
@@ -200,42 +188,44 @@ class _AppShellState extends ConsumerState<AppShell> {
 /// 화면 위쪽에 떠 있는 안내. 사용자가 버튼을 누를 때까지 남습니다.
 class _ShellNotice extends StatelessWidget {
   const _ShellNotice({
-    required this.icon,
-    required this.color,
-    required this.ink,
     required this.text,
     required this.action,
     required this.onAction,
+    this.error = true,
   });
 
-  final IconData icon;
-  final Color color;
-  final Color ink;
   final String text;
   final String action;
   final VoidCallback onAction;
 
+  /// 문제를 알리는 안내인지(아니면 컬렉션이 줄었다는 안내).
+  final bool error;
+
   @override
-  Widget build(BuildContext context) => Material(
-    color: color,
-    elevation: 8,
-    borderRadius: BorderRadius.circular(16),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          Icon(icon, color: ink),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: ink, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final ink = error ? colors.onErrorContainer : colors.onSecondaryContainer;
+    return Material(
+      color: error ? colors.errorContainer : colors.secondaryContainer,
+      elevation: 8,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(error ? Icons.error_outline_rounded : Icons.bookmark_remove_outlined, color: ink),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(color: ink, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
-          TextButton(onPressed: onAction, child: Text(action)),
-        ],
+            TextButton(onPressed: onAction, child: Text(action)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

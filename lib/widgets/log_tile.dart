@@ -15,6 +15,15 @@ import 'handwritten_text.dart';
 import 'scent_share_sheet.dart';
 import 'surface_card.dart';
 
+/// 어디에 몇 번 뿌렸는지. 레이어링이면 향수마다 한 줄씩입니다.
+List<String> sprayedPartLines(SprayLog log, Map<String, Perfume> byId) => log.hasPerfumeBreakdown
+    ? [
+        for (final id in log.allPerfumeIds)
+          if (log.totalFor(id) > 0)
+            '${byId[id]?.nameLocal ?? tr('알 수 없는 향수', 'Unknown perfume')} · ${log.partsSummaryFor(id)}',
+      ]
+    : [log.partsSummary];
+
 /// 분사 기록 한 줄: 시각 · 시점 · 향수 · 부위별 횟수 · 해시태그 · 한 줄 메모 · 첨부 사진 · 총 횟수.
 class LogTile extends ConsumerWidget {
   const LogTile({super.key, required this.log});
@@ -26,10 +35,7 @@ class LogTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final byId = ref.watch(catalogByIdProvider);
     final p = byId[log.perfumeId];
-    final layered = [
-      for (final lid in log.layeredPerfumeIds)
-        if (byId[lid] != null) byId[lid]!,
-    ];
+    final layered = [for (final id in log.layeredPerfumeIds) ?byId[id]];
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.58);
     final photo = sprayPhotoImage(log);
     final hasExtra = log.tags.isNotEmpty || (log.memo?.isNotEmpty ?? false) || photo != null;
@@ -111,23 +117,10 @@ class LogTile extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 2),
-                    if (log.hasPerfumeBreakdown)
-                      // 레이어링: 향수마다 어디에 몇 번 뿌렸는지 한 줄씩.
-                      for (final pid in log.allPerfumeIds)
-                        if (log.totalFor(pid) > 0)
-                          Text(
-                            '${byId[pid]?.nameLocal ?? tr('알 수 없는 향수', 'Unknown perfume')} · '
-                            '${log.partsSummaryFor(pid)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                          )
-                        else
-                          const SizedBox.shrink()
-                    else
+                    for (final line in sprayedPartLines(log, byId))
                       Text(
-                        log.partsSummary,
-                        maxLines: 2,
+                        line,
+                        maxLines: log.hasPerfumeBreakdown ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),

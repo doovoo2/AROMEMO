@@ -19,7 +19,6 @@ class SprayGuideDiagram extends StatefulWidget {
     required this.guide,
     required this.accent,
     this.focusedSpotIndex,
-    this.focusTrigger = 0,
   });
 
   final Avatar avatar;
@@ -28,9 +27,6 @@ class SprayGuideDiagram extends StatefulWidget {
 
   /// 특정 추천 부위 칩을 탭했을 때 강조할 인덱스(null이면 전체 균등 표시).
   final int? focusedSpotIndex;
-
-  /// 같은 부위 태그를 다시 탭해도 2회 점멸 애니메이션을 재생하기 위한 트리거 카운터.
-  final int focusTrigger;
 
   @override
   State<SprayGuideDiagram> createState() => _SprayGuideDiagramState();
@@ -49,21 +45,17 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with SingleTicker
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 화면에 보일 때만, '동작 줄이기'가 꺼져 있을 때만 움직입니다.
-    _pulse.setEnabled(
-      TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
-    );
+    _pulse.follow(context);
   }
 
   @override
   void didUpdateWidget(SprayGuideDiagram oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.focusedSpotIndex != null &&
-        (widget.focusedSpotIndex != oldWidget.focusedSpotIndex ||
-            widget.focusTrigger != oldWidget.focusTrigger)) {
-      _blink.forward(from: 0);
-    } else if (widget.focusedSpotIndex == null) {
+    if (widget.focusedSpotIndex == null) {
       _blink.stop();
       _blink.value = 1;
+    } else if (widget.focusedSpotIndex != oldWidget.focusedSpotIndex) {
+      _blink.forward(from: 0);
     }
   }
 
@@ -99,25 +91,12 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with SingleTicker
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final showFront = widget.guide.hasFrontParts || !widget.guide.hasBackParts;
-    final showBack = widget.guide.hasBackParts;
-    final dual = showFront && showBack;
+    // 앞쪽 부위는 모든 가이드에 있고, 목덜미처럼 뒤쪽 부위도 있으면 앞뒤를 나란히 보여 줍니다.
+    final both = widget.guide.hasBackParts;
     final extraSpots = [
-      for (var i = 0; i < widget.guide.spots.length; i++)
-        if (widget.guide.spots[i].isExtra) (index: i, spot: widget.guide.spots[i]),
+      for (final (i, spot) in widget.guide.spots.indexed)
+        if (spot.isExtra) (index: i, spot: spot),
     ];
-    // 신체 그림은 별도 RepaintBoundary에 두어 마커 펄스 프레임마다 다시 그리지 않게 합니다.
-    Widget figure(BodyView view) => RepaintBoundary(
-      child: AvatarView(
-        avatar: widget.avatar,
-        view: view,
-        viewport: AvatarViewport.upper,
-        fadeBottom: true,
-      ),
-    );
-    final frontFigure = showFront ? figure(BodyView.front) : null;
-    final backFigure = showBack ? figure(BodyView.back) : null;
 
     return Container(
       height: 232,
@@ -139,62 +118,19 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with SingleTicker
         children: [
           Positioned.fill(
             // 펄스·점멸 애니메이션이 CustomPainter repaint 리스너로만 동작해 위젯 트리 재빌드가 0회입니다.
-            child: dual
+            child: both
                 ? Row(
                     children: [
-                      Expanded(
-                        child: _FigurePane(
-                          avatar: widget.avatar,
-                          figure: frontFigure!,
-                          view: BodyView.front,
-                          badge: tr('앞모습', 'Front'),
-                          guide: widget.guide,
-                          accent: widget.accent,
-                          focusedSpotIndex: widget.focusedSpotIndex,
-                          repaint: _repaint,
-                          pulseValue: () =>
-                              reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
-                          blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
-                          showCallouts: false,
-                        ),
-                      ),
+                      Expanded(child: _pane(BodyView.front, tr('앞모습', 'Front'))),
                       Container(
                         width: 1,
                         margin: const EdgeInsets.symmetric(vertical: 20),
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
                       ),
-                      Expanded(
-                        child: _FigurePane(
-                          avatar: widget.avatar,
-                          figure: backFigure!,
-                          view: BodyView.back,
-                          badge: tr('뒷모습', 'Back'),
-                          guide: widget.guide,
-                          accent: widget.accent,
-                          focusedSpotIndex: widget.focusedSpotIndex,
-                          repaint: _repaint,
-                          pulseValue: () =>
-                              reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
-                          blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
-                          showCallouts: false,
-                        ),
-                      ),
+                      Expanded(child: _pane(BodyView.back, tr('뒷모습', 'Back'))),
                     ],
                   )
-                : _FigurePane(
-                    avatar: widget.avatar,
-                    figure: (showFront ? frontFigure : backFigure)!,
-                    view: showFront ? BodyView.front : BodyView.back,
-                    badge: showFront ? tr('앞모습 기준', 'Front view') : tr('뒷모습 기준', 'Back view'),
-                    guide: widget.guide,
-                    accent: widget.accent,
-                    focusedSpotIndex: widget.focusedSpotIndex,
-                    repaint: _repaint,
-                    pulseValue: () =>
-                        reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
-                    blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
-                    showCallouts: true,
-                  ),
+                : _pane(BodyView.front, tr('앞모습 기준', 'Front view'), callouts: true),
           ),
           if (extraSpots.isNotEmpty)
             Positioned(
@@ -220,41 +156,12 @@ class _SprayGuideDiagramState extends State<SprayGuideDiagram> with SingleTicker
       ),
     );
   }
-}
 
-class _FigurePane extends StatelessWidget {
-  const _FigurePane({
-    required this.avatar,
-    required this.figure,
-    required this.view,
-    required this.badge,
-    required this.guide,
-    required this.accent,
-    required this.focusedSpotIndex,
-    required this.repaint,
-    required this.pulseValue,
-    required this.blinkValue,
-    required this.showCallouts,
-  });
-
-  final Avatar avatar;
-
-  /// 미리 만들어 둔 신체 그림(매 프레임 같은 위젯이라 다시 만들거나 그리지 않음).
-  final Widget figure;
-  final BodyView view;
-  final String badge;
-  final SprayGuide guide;
-  final Color accent;
-  final int? focusedSpotIndex;
-  final Listenable repaint;
-  final double Function() pulseValue;
-  final double Function() blinkValue;
-  final bool showCallouts;
-
-  @override
-  Widget build(BuildContext context) {
+  /// 앞모습이나 뒷모습 하나: 신체 그림 위에 부위 동그라미, [callouts]면 이름표까지.
+  Widget _pane(BodyView view, String badge, {bool callouts = false}) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Stack(
       children: [
         Positioned.fill(
@@ -263,31 +170,40 @@ class _FigurePane extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                figure,
+                // 신체 그림은 따로 두어 마커가 움직일 때마다 다시 그리지 않게 합니다.
+                RepaintBoundary(
+                  child: AvatarView(
+                    avatar: widget.avatar,
+                    view: view,
+                    viewport: AvatarViewport.upper,
+                    fadeBottom: true,
+                  ),
+                ),
                 RepaintBoundary(
                   child: CustomPaint(
                     painter: _GuideTargetPainter(
-                      repaint: repaint,
-                      avatar: avatar,
+                      repaint: _repaint,
+                      avatar: widget.avatar,
                       view: view,
-                      guide: guide,
-                      accent: accent,
-                      focusedSpotIndex: focusedSpotIndex,
-                      pulseValue: pulseValue,
-                      blinkValue: blinkValue,
+                      guide: widget.guide,
+                      accent: widget.accent,
+                      focusedSpotIndex: widget.focusedSpotIndex,
+                      pulseValue: () =>
+                          reduceMotion ? 0.35 : Curves.easeInOut.transform(_pulse.value),
+                      blinkValue: () => reduceMotion ? 1.0 : _blinkIntensity,
                       dark: dark,
                     ),
                   ),
                 ),
-                if (showCallouts)
+                if (callouts)
                   RepaintBoundary(
                     child: CustomPaint(
                       painter: _GuideCalloutPainter(
-                        avatar: avatar,
+                        avatar: widget.avatar,
                         view: view,
-                        guide: guide,
-                        accent: accent,
-                        focusedSpotIndex: focusedSpotIndex,
+                        guide: widget.guide,
+                        accent: widget.accent,
+                        focusedSpotIndex: widget.focusedSpotIndex,
                         dark: dark,
                         textColor: theme.colorScheme.onSurface,
                         fontFamily: theme.textTheme.labelLarge?.fontFamily,
@@ -347,8 +263,7 @@ class _GuideTargetPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final geometry = AvatarGeometry.of(avatar);
-    final viewport = AvatarViewport.upperFor(avatar);
-    final fit = fitViewport(size, viewport);
+    final fit = fitViewport(size, AvatarViewport.upper);
     final pulse = pulseValue();
     final blink = blinkValue();
 
@@ -493,8 +408,7 @@ class _GuideCalloutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final geometry = AvatarGeometry.of(avatar);
-    final viewport = AvatarViewport.upperFor(avatar);
-    final fit = fitViewport(size, viewport);
+    final fit = fitViewport(size, AvatarViewport.upper);
 
     final items = <({Offset anchor, String label, bool left, bool emphasized})>[];
     for (var sIdx = 0; sIdx < guide.spots.length; sIdx++) {

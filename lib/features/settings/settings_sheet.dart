@@ -21,6 +21,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/surface_card.dart';
@@ -78,85 +79,54 @@ class _ManageSubscription extends ConsumerWidget {
 Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   final account = ref.read(authProvider).account;
   if (account == null) return;
-  final theme = Theme.of(context);
-  final disconnectLine = switch (account.provider) {
-    SocialProvider.kakao => tr(
-      '· 카카오 계정과 Aromemo의 연결도 함께 끊어요.\n',
-      '· Your Kakao account will also be disconnected from Aromemo.\n',
-      '· KakaoアカウントとAromemoの連携もあわせて解除されます。\n',
-    ),
-    SocialProvider.line => tr(
-      '· LINE 계정과 Aromemo의 연결(권한)도 함께 해제해요.\n',
-      '· Your LINE account connection (permissions) with Aromemo will also be revoked.\n',
-      '· LINEアカウントとAromemoの連携（権限）もあわせて解除されます。\n',
-    ),
-    SocialProvider.google => tr(
-      '· Google 계정과 Aromemo의 연결도 함께 끊어요.\n',
-      '· Your Google account will also be disconnected from Aromemo.\n',
-      '· GoogleアカウントとAromemoの連携もあわせて解除されます。\n',
-    ),
-    SocialProvider.apple => tr(
-      '· Apple 계정과 Aromemo의 연결도 함께 끊어요.\n',
-      '· Your Apple account will also be disconnected from Aromemo.\n',
-      '· AppleアカウントとAromemoの連携もあわせて解除されます。\n',
-    ),
-    SocialProvider.naver => tr(
-      '· 네이버 계정과 Aromemo의 연결도 함께 끊어요.\n',
-      '· Your Naver account will also be disconnected from Aromemo.\n',
-      '· NaverアカウントとAromemoの連携もあわせて解除されます。\n',
-    ),
-  };
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(tr('계정을 삭제할까요?', 'Delete your account?', 'アカウントを削除しますか？')),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            tr(
-              'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
-                  '$disconnectLine'
-                  '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
-                  '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
-                  'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
-                  '삭제한 계정은 되돌릴 수 없어요.',
-              'Sign in again with the same account to delete your Aromemo account.\n\n'
-                  '$disconnectLine'
-                  '· Your logs, photos and collection will stay on this device.\n'
-                  '· An active subscription keeps billing after the account is deleted. '
-                  'Cancel it in Google Play or App Store subscriptions.\n\n'
-                  'A deleted account cannot be restored.',
-              'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
-                  '$disconnectLine'
-                  '· この端末の記録・写真・コレクションは残ります。\n'
-                  '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
-                  'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
-                  '削除したアカウントは元に戻せません。',
-            ),
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+  final label = account.provider.label;
+  final disconnectLine = account.provider == SocialProvider.line
+      ? tr(
+          '· LINE 계정과 Aromemo의 연결(권한)도 함께 해제해요.\n',
+          '· Your LINE account connection (permissions) with Aromemo will also be revoked.\n',
+          '· LINEアカウントとAromemoの連携（権限）もあわせて解除されます。\n',
+        )
+      : tr(
+          '· $label 계정과 Aromemo의 연결도 함께 끊어요.\n',
+          '· Your $label account will also be disconnected from Aromemo.\n',
+          '· $labelアカウントとAromemoの連携もあわせて解除されます。\n',
+        );
+  final ok = await confirmDialog(
+    context,
+    title: tr('계정을 삭제할까요?', 'Delete your account?', 'アカウントを削除しますか？'),
+    action: tr('계정 삭제', 'Delete account', 'アカウントを削除'),
+    danger: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          tr(
+            'Aromemo 계정을 삭제하려면 같은 계정으로 다시 로그인해 주세요.\n\n'
+                '$disconnectLine'
+                '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
+                '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
+                'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
+                '삭제한 계정은 되돌릴 수 없어요.',
+            'Sign in again with the same account to delete your Aromemo account.\n\n'
+                '$disconnectLine'
+                '· Your logs, photos and collection will stay on this device.\n'
+                '· An active subscription keeps billing after the account is deleted. '
+                'Cancel it in Google Play or App Store subscriptions.\n\n'
+                'A deleted account cannot be restored.',
+            'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
+                '$disconnectLine'
+                '· この端末の記録・写真・コレクションは残ります。\n'
+                '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
+                'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
+                '削除したアカウントは元に戻せません。',
           ),
-          const _ManageSubscription(),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(tr('취소', 'Cancel', 'キャンセル')),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error,
-            foregroundColor: theme.colorScheme.onError,
-          ),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(tr('계정 삭제', 'Delete account', 'アカウントを削除')),
-        ),
+        const _ManageSubscription(),
       ],
     ),
   );
-  if (ok != true || !context.mounted || ref.read(authProvider).account != account) return;
+  if (!ok || !context.mounted || ref.read(authProvider).account != account) return;
   final outcome = await ref.read(authProvider.notifier).deleteAccount();
   if (!context.mounted) return;
   final message = switch (outcome) {
@@ -190,35 +160,23 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 Future<void> _signOut(BuildContext context, WidgetRef ref) async {
   // PRO는 계정에 묶여 있어, 로그아웃하면 컬렉션이 무료 한도로 줄어듭니다. 그때만 먼저 묻습니다.
   if (ref.read(proProvider).isPro) {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: Text(tr('로그아웃할까요?', 'Sign out?', 'ログアウトしますか？')),
-        content: Text(
-          tr(
-            'PRO는 지금 계정에서만 쓸 수 있어요. 로그아웃하면 컬렉션에는 최근에 담은 $kFreeCollectionLimit개만 남고, '
-                '같은 계정으로 다시 로그인하면 돌아와요. 일기는 휴대폰에 그대로 있어요.',
-            'PRO works only with this account. If you sign out, your collection keeps the $kFreeCollectionLimit '
-                'perfumes you added last. The rest come back when you sign in to the same account. '
-                'Your diary stays on this phone.',
-            'PROはこのアカウントでのみ使えます。ログアウトするとコレクションは最後に追加した$kFreeCollectionLimit本だけになり、'
-                '同じアカウントで再ログインすると元に戻ります。日記は端末に残ります。',
-          ),
+    final ok = await confirmDialog(
+      context,
+      title: tr('로그아웃할까요?', 'Sign out?', 'ログアウトしますか？'),
+      action: tr('로그아웃', 'Sign out', 'ログアウト'),
+      content: Text(
+        tr(
+          'PRO는 지금 계정에서만 쓸 수 있어요. 로그아웃하면 컬렉션에는 최근에 담은 $kFreeCollectionLimit개만 남고, '
+              '같은 계정으로 다시 로그인하면 돌아와요. 일기는 휴대폰에 그대로 있어요.',
+          'PRO works only with this account. If you sign out, your collection keeps the $kFreeCollectionLimit '
+              'perfumes you added last. The rest come back when you sign in to the same account. '
+              'Your diary stays on this phone.',
+          'PROはこのアカウントでのみ使えます。ログアウトするとコレクションは最後に追加した$kFreeCollectionLimit本だけになり、'
+              '同じアカウントで再ログインすると元に戻ります。日記は端末に残ります。',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(tr('취소', 'Cancel', 'キャンセル')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
-          ),
-        ],
       ),
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
   }
   final result = await ref.read(authProvider.notifier).signOut();
   if (!context.mounted || result == AuthOutcome.canceled) return;
@@ -783,35 +741,20 @@ class _SettingsBody extends ConsumerWidget {
   }
 
   Future<void> _confirmClearAllLogs(BuildContext context, WidgetRef ref) async {
-    final theme = Theme.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('모든 기록을 지울까요?', 'Delete all logs?', 'すべての記録を削除しますか？')),
-        content: Text(
-          tr(
-            '이 기기의 모든 분사 기록과 첨부 사진이 지워져요. 되돌릴 수 없어요.',
-            'All spray logs and attached photos on this device will be permanently deleted.',
-            'この端末のすべてのスプレー記録と添付写真が削除されます。元に戻せません。',
-          ),
+    final ok = await confirmDialog(
+      context,
+      title: tr('모든 기록을 지울까요?', 'Delete all logs?', 'すべての記録を削除しますか？'),
+      action: tr('지우기', 'Delete', '削除'),
+      danger: true,
+      content: Text(
+        tr(
+          '이 기기의 모든 분사 기록과 첨부 사진이 지워져요. 되돌릴 수 없어요.',
+          'All spray logs and attached photos on this device will be permanently deleted.',
+          'この端末のすべてのスプレー記録と添付写真が削除されます。元に戻せません。',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(tr('취소', 'Cancel', 'キャンセル')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.error,
-              foregroundColor: theme.colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(tr('지우기', 'Delete', '削除')),
-          ),
-        ],
       ),
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     ref.read(logsProvider.notifier).clear();
     showAppToast(
       context,

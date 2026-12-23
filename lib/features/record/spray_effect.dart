@@ -24,15 +24,9 @@ class SprayEffect {
       );
     }
     final infos = [for (final n in perfume.signatureNotes) noteInfo(n)];
-    final sprites = <String>[];
-    final kinds = <NoteKind>[];
-    for (final i in infos) {
-      if (!sprites.contains(i.assetPath)) sprites.add(i.assetPath);
-      if (!kinds.contains(i.kind)) kinds.add(i.kind);
-    }
     return SprayEffect(
-      sprites: sprites.take(3).toList(),
-      kinds: kinds.take(3).toList(),
+      sprites: {for (final i in infos) i.assetPath}.toList(),
+      kinds: {for (final i in infos) i.kind}.toList(),
       tint: perfume.color,
     );
   }
@@ -48,8 +42,7 @@ class NoteBurst extends StatefulWidget {
     required this.effect,
     required this.seed,
     required this.onDone,
-    this.intensity = 1,
-    this.debugFreezeAt,
+    required this.intensity,
   });
 
   final SprayEffect effect;
@@ -58,10 +51,6 @@ class NoteBurst extends StatefulWidget {
 
   /// 같은 부위에 여러 번 뿌릴수록(1~4) 더 화려해지는 강도.
   final int intensity;
-
-  /// 테스트용: 이 시점(0~1)에 멈춘 그림을 그립니다(애니메이션을 돌리지 않음).
-  @visibleForTesting
-  final double? debugFreezeAt;
 
   static const Size size = Size(280, 280);
 
@@ -84,11 +73,7 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) widget.onDone();
     });
-    if (widget.debugFreezeAt case final t?) {
-      _controller.value = t;
-    } else {
-      _controller.forward();
-    }
+    _controller.forward();
   }
 
   @override
@@ -119,7 +104,7 @@ class _NoteBurstState extends State<NoteBurst> with SingleTickerProviderStateMix
                 ),
               ),
             ),
-            for (var i = 0; i < sprites.length; i++) _sprite(sprites[i], i, sprites.length, t),
+            for (final (i, sprite) in sprites.indexed) _sprite(sprite, i, sprites.length, t),
           ],
         );
       },
@@ -382,6 +367,15 @@ class _EffectPainter extends CustomPainter {
     }
   }
 
+  /// 가운데가 오목한 4각 별. [x]·[y]는 가운데에서 끝까지의 길이.
+  static Path _star(double x, double y) => Path()
+    ..moveTo(0, -y)
+    ..quadraticBezierTo(0, 0, x, 0)
+    ..quadraticBezierTo(0, 0, 0, y)
+    ..quadraticBezierTo(0, 0, -x, 0)
+    ..quadraticBezierTo(0, 0, 0, -y)
+    ..close();
+
   /// 4각 다이아몬드 별빛 반짝임(시트러스·플로럴·머스크·기타).
   void _diamondSparkles(Canvas canvas, Offset o, math.Random rnd, Color c, {int count = 10}) {
     final e = Curves.easeOutCubic.transform(t);
@@ -399,17 +393,10 @@ class _EffectPainter extends CustomPainter {
       canvas.save();
       canvas.translate(p.dx, p.dy);
       canvas.rotate(t * 2.4 + i);
-      final star = Path()
-        ..moveTo(0, -s * 1.25)
-        ..quadraticBezierTo(0, 0, s, 0)
-        ..quadraticBezierTo(0, 0, 0, s * 1.25)
-        ..quadraticBezierTo(0, 0, -s, 0)
-        ..quadraticBezierTo(0, 0, 0, -s * 1.25)
-        ..close();
       // 별빛 글로우(MaskFilter.blur 대신 RadialGradient로 GPU 블러 패스 절감)
       _softGlowCircle(canvas, Offset.zero, s * 1.4, c, 0.34 * (1 - t));
       canvas.drawPath(
-        star,
+        _star(s, s * 1.25),
         Paint()
           ..color = Color.lerp(c, Colors.white, 0.45)!.withValues(alpha: 0.96 * (1 - t * 0.85)),
       );
@@ -591,7 +578,7 @@ class _EffectPainter extends CustomPainter {
   }
 
   /// 우디·앰버·스파이시: 부채꼴로 퍼지는 따뜻한 황금빛 햇살 줄기.
-  void _sunburstRays(Canvas canvas, Offset o, Color c, {double alphaScale = 0.8}) {
+  void _sunburstRays(Canvas canvas, Offset o, Color c, {required double alphaScale}) {
     final e = Curves.easeOutCubic.transform(t);
     final fade = math.sin(math.pi * clamp01(t * 1.05)) * alphaScale;
     if (fade <= 0) return;
@@ -699,14 +686,7 @@ class _EffectPainter extends CustomPainter {
         canvas.drawPath(heart, Paint()..color = col.withValues(alpha: alpha));
       } else {
         // 4각 별빛
-        final star = Path()
-          ..moveTo(0, -s)
-          ..quadraticBezierTo(0, 0, s * 0.85, 0)
-          ..quadraticBezierTo(0, 0, 0, s)
-          ..quadraticBezierTo(0, 0, -s * 0.85, 0)
-          ..quadraticBezierTo(0, 0, 0, -s)
-          ..close();
-        canvas.drawPath(star, Paint()..color = col.withValues(alpha: alpha));
+        canvas.drawPath(_star(s * 0.85, s), Paint()..color = col.withValues(alpha: alpha));
       }
       canvas.restore();
     }

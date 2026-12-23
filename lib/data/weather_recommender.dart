@@ -143,40 +143,20 @@ class WeatherSnapshot {
   }
 
   /// 오프라인/권한 거부 시 계절에 맞춘 자연스러운 기본 날씨.
-  factory WeatherSnapshot.seasonalFallback(DateTime now, {bool placeholder = true}) {
-    final m = now.month;
-    if (m == 12 || m <= 2) {
-      return WeatherSnapshot(
-        locationName: '서울',
-        tempC: 4.0,
-        humidity: 44,
-        windKmh: 9.0,
-        kind: WeatherKind.clear,
-        isLiveLocation: false,
-        isPlaceholder: placeholder,
-        fetchedAt: now,
-      );
-    }
-    if (m >= 6 && m <= 8) {
-      return WeatherSnapshot(
-        locationName: '서울',
-        tempC: 27.0,
-        humidity: 68,
-        windKmh: 7.0,
-        kind: WeatherKind.partlyCloudy,
-        isLiveLocation: false,
-        isPlaceholder: placeholder,
-        fetchedAt: now,
-      );
-    }
+  factory WeatherSnapshot.seasonalFallback(DateTime now) {
+    final (tempC, humidity, windKmh, kind) = switch (now.month) {
+      12 || 1 || 2 => (4.0, 44, 9.0, WeatherKind.clear),
+      6 || 7 || 8 => (27.0, 68, 7.0, WeatherKind.partlyCloudy),
+      _ => (16.0, 52, 8.0, WeatherKind.clear),
+    };
     return WeatherSnapshot(
       locationName: '서울',
-      tempC: 16.0,
-      humidity: 52,
-      windKmh: 8.0,
-      kind: WeatherKind.clear,
+      tempC: tempC,
+      humidity: humidity,
+      windKmh: windKmh,
+      kind: kind,
       isLiveLocation: false,
-      isPlaceholder: placeholder,
+      isPlaceholder: true,
       fetchedAt: now,
     );
   }
@@ -185,12 +165,6 @@ class WeatherSnapshot {
   bool get isHot => tempC >= 23.0;
   bool get isHumid => humidity >= 70 || kind == WeatherKind.rain || kind == WeatherKind.storm;
   bool get isDry => humidity <= 45;
-
-  String get summaryBadge => tr(
-    '${tempC.round()}° · ${kind.label} · 습도 $humidity%',
-    '${tempC.round()}° · ${kind.label} · humidity $humidity%',
-    '${tempC.round()}° · ${kind.label} · 湿度$humidity%',
-  );
 }
 
 /// 날씨 기반 보유 향수 추천 결과 1건.
@@ -198,35 +172,25 @@ class WeatherPerfumePick {
   const WeatherPerfumePick({
     required this.perfume,
     required this.rank,
-    required this.score,
     required this.tag,
     required this.reason,
   });
 
   final Perfume perfume;
   final int rank;
-  final double score;
   final String tag;
   final String reason;
 }
 
-class _WeatherProfile {
-  const _WeatherProfile({
-    required this.isWarmDeep,
-    required this.isFreshCitrus,
-    required this.isCleanMusk,
-    required this.isFloral,
-    required this.isRainyWoody,
-    required this.isHeavySweet,
-  });
-
-  final bool isWarmDeep;
-  final bool isFreshCitrus;
-  final bool isCleanMusk;
-  final bool isFloral;
-  final bool isRainyWoody;
-  final bool isHeavySweet;
-}
+/// 향수의 성격(계열·노트·설명에 나온 말로 정합니다).
+typedef _WeatherProfile = ({
+  bool isWarmDeep,
+  bool isFreshCitrus,
+  bool isCleanMusk,
+  bool isFloral,
+  bool isRainyWoody,
+  bool isHeavySweet,
+});
 
 final Expando<_WeatherProfile> _weatherProfileCache = Expando<_WeatherProfile>('weatherProfile');
 
@@ -240,7 +204,7 @@ const _kHeavySweetKws = ['바닐라', '체리'];
 _WeatherProfile _profileOf(Perfume p) => _weatherProfileCache[p] ??= (() {
   final text =
       '${p.family} ${p.top.join(' ')} ${p.middle.join(' ')} ${p.base.join(' ')} ${p.description}';
-  return _WeatherProfile(
+  return (
     isWarmDeep: _kWarmDeepKws.any(text.contains),
     isFreshCitrus: _kFreshCitrusKws.any(text.contains),
     isCleanMusk: _kCleanMuskKws.any(text.contains),
@@ -256,15 +220,11 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
 
   final scored = <(Perfume, double, String, String)>[];
   for (final p in owned) {
-    final profile = _profileOf(p);
+    final (:isWarmDeep, :isFreshCitrus, :isCleanMusk, :isFloral, :isRainyWoody, :isHeavySweet) =
+        _profileOf(p);
     var score = 50.0;
     var tag = tr('오늘의 무드', "Today's mood");
     var reason = tr('오늘 날씨와 밸런스가 좋아요', "A good balance with today's weather");
-
-    final isWarmDeep = profile.isWarmDeep;
-    final isFreshCitrus = profile.isFreshCitrus;
-    final isCleanMusk = profile.isCleanMusk;
-    final isFloral = profile.isFloral;
 
     // 1) 기온별 농도(부향률) + 향조 매칭
     if (weather.isCold) {
@@ -362,7 +322,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
           '습한 비 오는 날, 눅눅함을 덜어 주는 깔끔한 향이에요',
           'A clean scent that lifts the damp on a humid, rainy day',
         );
-      } else if (profile.isRainyWoody) {
+      } else if (isRainyWoody) {
         score += 10;
         tag = tr('비 오는 우디', 'Rainy woods');
         reason = tr(
@@ -381,7 +341,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       }
     } else if (weather.isHumid) {
       if (isCleanMusk || isFreshCitrus) score += 8;
-      if (profile.isHeavySweet) score -= 6;
+      if (isHeavySweet) score -= 6;
     } else if (weather.isDry) {
       if (isWarmDeep || isFloral) score += 5;
     }
@@ -397,7 +357,6 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       WeatherPerfumePick(
         perfume: scored[i].$1,
         rank: i + 1,
-        score: scored[i].$2,
         tag: scored[i].$3,
         reason: scored[i].$4,
       ),

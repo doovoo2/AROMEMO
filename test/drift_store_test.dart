@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
@@ -267,7 +268,7 @@ void main() {
     c.dispose();
     await prefs.setString('avatar_v1', '{"nickname":"테스터"}');
     await prefs.setString('app_lang_v1', 'ja');
-    expect(prefs.getString(LogsController.photoKeyFor('a')), _photoA);
+    expect(prefs.getString(PrefsDiaryStore.photoKeyFor('a')), _photoA);
 
     final store = await open(prefs: prefs);
     addTearDown(store.close);

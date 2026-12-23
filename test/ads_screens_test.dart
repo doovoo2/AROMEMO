@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/ads/ads_service.dart';
 import 'package:fragrance_diary/core/i18n.dart';

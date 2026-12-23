@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../widgets/discard_guard.dart';
+import '../../widgets/glass_sheet_style.dart';
 
 /// 기록 시트를 띄웁니다. 모양·움직임은 `GlassModalSheet.show(initialState: full, detents: {large})`와 같고,
 /// 적던 내용이 있으면(builder가 받는 값이 true) 닫기 전에 한 번 묻는 것만 다릅니다.
@@ -14,13 +15,13 @@ import '../../widgets/discard_guard.dart';
 /// [discardTitle]·[discardMessage]는 닫기 전에 묻는 말입니다. 시트가 `Navigator.pop`에 넘긴 값을 돌려줍니다.
 Future<T?> pushRecordSheet<T>(
   BuildContext context, {
-  required GlassQuality quality,
   required Widget Function(ValueNotifier<bool> hasDraft) builder,
   String? discardTitle,
   String? discardMessage,
 }) {
   final style = (GlassTheme.maybeOf(context)?.data ?? GlassThemeData.fallback()).style;
   final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
+  final quality = appSheetQuality(context);
   // 반으로 접은 폴더블에서는 접힌 선의 한쪽에만 엽니다.
   final side = _foldSide(context);
   return Navigator.of(context).push(
@@ -90,7 +91,7 @@ class _RecordSheetHostState extends State<_RecordSheetHost> {
   final _hasDraft = ValueNotifier(false);
 
   // 같은 위젯을 계속 넘겨, 물을지가 바뀔 때 기록 시트 안쪽까지 다시 만들지 않습니다.
-  late final Widget _sheet = widget.builder(_hasDraft);
+  late final Widget _sheet = RepaintBoundary(child: widget.builder(_hasDraft));
 
   @override
   void dispose() {

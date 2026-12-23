@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/models.dart';

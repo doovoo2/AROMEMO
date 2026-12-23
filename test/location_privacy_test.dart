@@ -109,14 +109,6 @@ void main() {
     }
   });
 
-  test('운영자 서버용 코드에는 좌표도, 보내는 코드도 없다', () {
-    final repo = sources['lib/data/remote_catalog_repository.dart']!;
-    final code = repo.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');
-    expect(code, isNot(contains('HttpClient')));
-    expect(code, isNot(contains('http.')));
-    expect(RegExp(r'\b(lat|lon|latitude|longitude)\b').hasMatch(code), isFalse);
-  });
-
   test('서버 함수는 위치 좌표 키를 쓰지 않는다', () {
     final files = Directory('functions/src').listSync(recursive: true).whereType<File>();
     expect(files, isNotEmpty);

@@ -16,6 +16,7 @@ import '../../data/store/diary_store.dart';
 import '../../data/store/drift_diary_store.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/confirm_dialog.dart';
 import 'restore_notice.dart';
 import 'settings_rows.dart';
 
@@ -304,23 +305,8 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
     tr('사진 없이 저장', 'Save without photos', '写真なしで保存'),
   );
 
-  Future<bool> _confirm(String title, String message, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          scrollable: true,
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(tr('취소', 'Cancel', 'キャンセル')),
-            ),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirm(String title, String message, String action) =>
+      confirmDialog(context, title: title, content: Text(message), action: action);
 
   Future<void> _showMessage(String title, String message) => showDialog<void>(
     context: context,

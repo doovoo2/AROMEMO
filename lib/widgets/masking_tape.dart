@@ -7,22 +7,14 @@ import 'package:material_ui/material_ui.dart';
 /// 양 끝은 뜯긴 자리처럼 들쭉날쭉하고 종이 심이 하얗게 드러나며, 붙일 때 생긴 잔주름과 옅은 그림자가 있습니다.
 /// 모양은 [seed]로만 정해져, 같은 기록에는 늘 같은 조각이 붙습니다.
 class MaskingTape extends StatelessWidget {
-  const MaskingTape({
-    super.key,
-    required this.color,
-    required this.seed,
-    this.width = 92,
-    this.height = 24,
-  });
+  const MaskingTape({super.key, required this.color, required this.seed});
 
   final Color color;
   final int seed;
-  final double width;
-  final double height;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    size: Size(width, height),
+    size: const Size(92, 24),
     painter: _TapePainter(
       color: color,
       seed: seed,

@@ -110,11 +110,18 @@ void main() {
   });
 
   test('화면 파일은 모두 앱 Text를 쓴다', () {
+    // 나눠 둔 파일(part)은 본 파일이 가져온 Text를 씁니다.
+    String importsOf(File f, String source) {
+      final main = RegExp(r"^part of '(.+)';", multiLine: true).firstMatch(source)?.group(1);
+      return main == null ? source : File('${f.parent.path}/$main').readAsStringSync();
+    }
+
     final missing = [
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
         if (f.path.endsWith('.dart') && !f.path.endsWith('app_text.dart'))
-          if (RegExp(r'\bText\(').hasMatch(f.readAsStringSync()) &&
-              !f.readAsStringSync().contains('app_text.dart'))
+          if (f.readAsStringSync() case final source
+              when RegExp(r'\bText\(').hasMatch(source) &&
+                  !importsOf(f, source).contains('app_text.dart'))
             f.path,
     ];
     expect(missing, isEmpty);

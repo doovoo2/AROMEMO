@@ -72,7 +72,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _scroll = ScrollController();
   final _showToTop = ValueNotifier(false);
 
-  // 1,253종 필터·정렬·그룹핑 결과를 입력 키 기준으로 메모이제이션해 카드↔목록 전환·스크롤 리빌드 비용 제거
+  // 같은 조건이면 거르고 묶은 결과를 다시 씁니다(카드↔목록 전환·스크롤 때 다시 계산하지 않음).
   Object? _cachedKey;
   late _CatalogComputed _cached;
 
@@ -388,7 +388,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   _PagedChipRows(
                     resetKey: (_filter, _tierFilter, _sort, _ascending, _query),
                     chips: [
-                      _FilterChipSpec(
+                      _SubFilterPill(
                         label: _sort.allGroupsLabel,
                         selected: activeCategory == null,
                         onTap: () {
@@ -397,7 +397,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         },
                       ),
                       for (final f in subFilters)
-                        _FilterChipSpec(
+                        _SubFilterPill(
                           label: f.label,
                           selected: activeCategory == f.key,
                           onTap: () {
@@ -426,7 +426,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           )
         else
           for (var gIdx = 0; gIdx < groups.length; gIdx++) ...[
-            if (_sort.isGrouped && groups[gIdx].title.isNotEmpty)
+            if (groups[gIdx].title.isNotEmpty)
               SliverToBoxAdapter(
                 child: _GroupHeader(
                   title: groups[gIdx].title,
@@ -516,7 +516,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 final index = start + i;
                 final perfume = items[index];
                 final card = _PerfumeCard(perfume: perfume, owned: collection.contains(perfume.id));
-                // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지 750종 스크롤 구간은 즉시 렌더링해 60fps 유지
+                // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지는 바로 그려 스크롤이 끊기지 않게 합니다
                 return firstGroup && index < 8 ? StaggerIn(index: index, child: card) : card;
               },
             ),
@@ -830,21 +830,12 @@ class _SubFilterPill extends StatelessWidget {
   }
 }
 
-/// 2차 필터 칩 한 개의 내용.
-class _FilterChipSpec {
-  const _FilterChipSpec({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-}
-
-/// 칩이 많을 때(브랜드 48개 등) 가로로 길게 끄는 대신 화면 폭 안에 두 줄씩 채워 보여 주고,
+/// 칩이 많을 때(브랜드 등) 가로로 길게 끄는 대신 화면 폭 안에 두 줄씩 채워 보여 주고,
 /// 넘치면 아래 페이지 버튼(▲ 1 2 3 … ▼)으로 다음 두 줄을 띄웁니다.
 class _PagedChipRows extends StatefulWidget {
   const _PagedChipRows({required this.chips, required this.resetKey});
 
-  final List<_FilterChipSpec> chips;
+  final List<_SubFilterPill> chips;
 
   /// 범위·정렬·검색어가 바뀌면 첫 페이지로 돌아갑니다.
   final Object resetKey;
@@ -912,14 +903,7 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
           children: [
             for (final (n, i) in indexes.indexed) ...[
               if (n > 0) const SizedBox(width: _gap),
-              SizedBox(
-                height: _rowHeight,
-                child: _SubFilterPill(
-                  label: widget.chips[i].label,
-                  selected: widget.chips[i].selected,
-                  onTap: widget.chips[i].onTap,
-                ),
-              ),
+              SizedBox(height: _rowHeight, child: widget.chips[i]),
             ],
           ],
         ),
@@ -1219,10 +1203,7 @@ class _SearchField extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.07)
             : Colors.white.withValues(alpha: 0.72),
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.chip),
-          borderSide: BorderSide.none,
-        ),
+        border: softInputBorder(AppRadii.chip),
       ),
     );
   }

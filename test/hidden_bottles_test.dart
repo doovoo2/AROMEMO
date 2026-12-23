@@ -35,10 +35,10 @@ void main() {
 
   test('향수 id 또는 병 그림 키 어느 쪽으로도 숨길 수 있다', () {
     final p = sampleCatalog.firstWhere((p) => p.bottleKey != null && p.bottleKey != p.id);
-    expect(isBottleHidden(const {}, p.id, bottleKey: p.bottleKey), isFalse);
-    expect(isBottleHidden({p.id}, p.id, bottleKey: p.bottleKey), isTrue);
-    expect(isBottleHidden({p.bottleKey!}, p.id, bottleKey: p.bottleKey), isTrue);
-    expect(isBottleHidden({'other_id'}, p.id, bottleKey: p.bottleKey), isFalse);
+    expect(isBottleHidden(const {}, p), isFalse);
+    expect(isBottleHidden({p.id}, p), isTrue);
+    expect(isBottleHidden({p.bottleKey!}, p), isTrue);
+    expect(isBottleHidden({'other_id'}, p), isFalse);
   });
 
   Future<void> pumpImage(WidgetTester tester, Set<String> hidden) async {

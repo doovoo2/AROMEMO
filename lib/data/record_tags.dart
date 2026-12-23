@@ -4,7 +4,7 @@ import '../core/i18n.dart';
 
 /// 뿌리기 기록 해시태그 분류(기분·목적·장소).
 enum RecordTagCategory {
-  mood('기분', 'Mood', Icons.auto_awesome_rounded, Color(0xFFD96D8E), [
+  mood('기분', 'Mood', Color(0xFFD96D8E), [
     '설레임',
     '행복함',
     '차분함',
@@ -15,7 +15,7 @@ enum RecordTagCategory {
     '외로움',
     '피곤함',
   ]),
-  purpose('목적', 'Purpose', Icons.favorite_outline_rounded, Color(0xFF8C74CC), [
+  purpose('목적', 'Purpose', Color(0xFF8C74CC), [
     '데이트',
     '친구들 모임',
     '가족 모임',
@@ -26,7 +26,7 @@ enum RecordTagCategory {
     '여행',
     '기념일',
   ]),
-  place('장소', 'Place', Icons.place_outlined, Color(0xFF569D90), [
+  place('장소', 'Place', Color(0xFF569D90), [
     '카페',
     '공원',
     '야구장',
@@ -44,12 +44,11 @@ enum RecordTagCategory {
     '공연장·극장',
   ]);
 
-  const RecordTagCategory(this.labelKo, this.labelEn, this.icon, this.color, this.presets);
+  const RecordTagCategory(this.labelKo, this.labelEn, this.color, this.presets);
 
   final String labelKo;
   final String labelEn;
   String get label => tr(labelKo, labelEn);
-  final IconData icon;
   final Color color;
   final List<String> presets;
 }

@@ -31,7 +31,7 @@ WeatherSnapshot _weather(double temp, WeatherKind kind, {int humidity = 50}) => 
 );
 
 List<Object> _flat(List<WeatherPerfumePick> picks) => [
-  for (final p in picks) (p.perfume.id, p.rank, p.score, p.tag, p.reason),
+  for (final p in picks) (p.perfume.id, p.rank, p.tag, p.reason),
 ];
 
 /// 첫 화면의 추천 카드가 받은 추천.

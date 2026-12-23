@@ -4,30 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import '../core/hidden_bottles.dart';
 import '../core/i18n.dart';
 import '../data/models.dart';
-import '../data/sample_catalog.dart';
 import '../state/providers.dart';
 import 'bottle_art.dart';
 
 /// 앱에 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 에셋 목록.
 /// 모든 이미지는 브랜드 상표·공식 사진을 무단 복제하지 않은 자체 제작 스튜디오 일러스트입니다.
 const bundledBottleIds = <String>{
-  // ── 신규 35개 브랜드 라인별 나노바나나 스튜디오 보틀 80종 ──
   'b1_diptyque_edt',
   'b1_mfk_amber',
   'b1_mfk_clear',
   'b3_dior_sauvage',
   'b6_lattafa_fakhar',
-  // ── 750종 확장 신규 디자이너·니치·중동·K-니치 고해상도(360×480) 나노바나나 보틀 17종 ──
   'b9_jpg_lemale',
   'b9_mj_daisy',
   'b9_mugler_alien',
-  // ── 1000종 고품격 실물 유사도 업그레이드 보틀 18종 ──
   'b11_azzaro_wanted',
   'b12_ysl_libre',
   'b12_ysl_black_opium',
-  // ── 12-17: 새 브랜드 20개와, 다른 브랜드 병을 빌려 쓰던 28개 브랜드의 병 72종 ──
   'b13_moschino_black',
-  // ── 12-17 2차: 병 하나를 같이 쓰던 브랜드를 라인·부향률별로 나눈 병 59종(Astra 생성) ──
   'b14_jpg_red',
   'b14_mugler_blue',
   'b14_mugler_rose',
@@ -134,7 +128,6 @@ const bundledBottleIds = <String>{
   'b20_jm_scarlet',
   'b20_marly_ivory',
   'b20_montale_steel',
-  // ── 2026-12-19 b21: 1,500종 확장 새 병 그림 + 라반 1 Million 금괴형 ──
   'b21_afnan_supremacy',
   'b21_ariana_ari',
   'b21_ariana_candy',
@@ -1335,21 +1328,17 @@ const bundledBottleIds = <String>{
   'b25_yuqawam',
 };
 
-final Map<String, String> _bottleKeyByPerfumeId = {
-  for (final p in sampleCatalog) p.id: p.bottleKey ?? p.id,
-};
+/// 병 그림 파일 이름. 여러 향수가 같은 병을 쓰면 [Perfume.bottleKey]가 있습니다.
+String _bottleKeyOf(Perfume p) => p.bottleKey ?? p.id;
 
-String? bottleAssetPathFor(String perfumeId, {String? bottleKey}) {
-  final key = bottleKey ?? _bottleKeyByPerfumeId[perfumeId] ?? perfumeId;
+String? bottleAssetPathFor(Perfume p) {
+  final key = _bottleKeyOf(p);
   return bundledBottleIds.contains(key) ? 'assets/bottles/$key.webp' : null;
 }
 
 /// 원격 숨김 목록(`hidden_bottles`)에 향수 id나 병 그림 키가 있으면 true.
-bool isBottleHidden(Set<String> hidden, String perfumeId, {String? bottleKey}) {
-  if (hidden.isEmpty) return false;
-  final key = bottleKey ?? _bottleKeyByPerfumeId[perfumeId] ?? perfumeId;
-  return hidden.contains(perfumeId) || hidden.contains(key);
-}
+bool isBottleHidden(Set<String> hidden, Perfume p) =>
+    hidden.contains(p.id) || hidden.contains(_bottleKeyOf(p));
 
 /// 향수 병 이미지:
 /// 1) 사용자가 직접 등록한 '내 병 사진'이 있으면 우선 표시
@@ -1408,9 +1397,7 @@ class PerfumeImage extends ConsumerWidget {
 
     // 2) 나노바나나 스튜디오 향수병 투명 이미지(권리자 요청 등으로 원격에서 숨긴 그림은 제외)
     final hidden = ref.watch(hiddenBottlesProvider).value ?? const <String>{};
-    final asset = isBottleHidden(hidden, perfume.id, bottleKey: perfume.bottleKey)
-        ? null
-        : bottleAssetPathFor(perfume.id, bottleKey: perfume.bottleKey);
+    final asset = isBottleHidden(hidden, perfume) ? null : bottleAssetPathFor(perfume);
     if (asset != null) {
       return SizedBox(
         width: width,

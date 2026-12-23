@@ -23,7 +23,6 @@ abstract interface class AdBannerHandle {
 /// PRO 사용자나 지원하지 않는 환경에서는 어떤 메서드도 호출하지 않습니다.
 abstract interface class AdsService {
   bool get enabled;
-  String? get bannerAdUnitId;
 
   /// UMP 동의 정보 갱신. 성공 시 true, 실패 시 false(오류 원문은 버립니다).
   /// [under14]는 이용자가 나이 확인 창에서 만 14세 미만이라고 답한 기기입니다.
@@ -73,9 +72,6 @@ class DisabledAdsService implements AdsService {
   bool get enabled => false;
 
   @override
-  String? get bannerAdUnitId => null;
-
-  @override
   Future<bool> requestConsentInfoUpdate({required bool under14}) async => false;
 
   @override
@@ -107,11 +103,12 @@ class DisabledAdsService implements AdsService {
     required bool under14,
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
-  }) => const _DisabledBannerHandle();
+  }) => const NoAdBannerHandle();
 }
 
-class _DisabledBannerHandle implements AdBannerHandle {
-  const _DisabledBannerHandle();
+/// 아무것도 보여 주지 않는 배너.
+class NoAdBannerHandle implements AdBannerHandle {
+  const NoAdBannerHandle();
 
   @override
   Widget buildWidget() => const SizedBox.shrink();

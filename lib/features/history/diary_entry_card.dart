@@ -21,8 +21,8 @@ import '../../widgets/masking_tape.dart';
 import '../../widgets/perfume_image.dart';
 import '../catalog/perfume_detail_screen.dart';
 
-/// 다이어리 한 장(단일 화면 맞춤): 마스킹 테이프, 시각·장소, 내 아바타 장면,
-/// 왼쪽 아래 2배 확대 폴라로이드 사진, 오른쪽 손글씨 한 줄·해시태그·향수 정보.
+/// 다이어리 한 장: 마스킹 테이프, 시각·장소·날씨, 그날의 사진(없으면 내 아바타 장면),
+/// 손글씨 한 줄·해시태그·향수 정보. 높이가 정해진 자리에 놓고, 사진 칸이 남는 높이를 채웁니다.
 class DiaryEntryCard extends ConsumerWidget {
   const DiaryEntryCard({super.key, required this.log, this.onAddMemo});
 
@@ -37,10 +37,7 @@ class DiaryEntryCard extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final byId = ref.watch(catalogByIdProvider);
     final p = byId[log.perfumeId];
-    final layered = [
-      for (final lid in log.layeredPerfumeIds)
-        if (byId[lid] != null) byId[lid]!,
-    ];
+    final layered = [for (final id in log.layeredPerfumeIds) ?byId[id]];
     final avatar = log.avatar ?? ref.watch(avatarProvider) ?? const Avatar();
     final photo = sprayPhotoImage(log);
     final place = DiaryPlace.fromTags(log.tags, occasion: log.occasion);
@@ -80,22 +77,9 @@ class DiaryEntryCard extends ConsumerWidget {
                   color: palette.ink,
                 ),
               ),
-              if (log.hasPerfumeBreakdown)
-                // 레이어링: 향수마다 어디에 몇 번 뿌렸는지 한 줄씩.
-                for (final pid in log.allPerfumeIds)
-                  if (log.totalFor(pid) > 0)
-                    Text(
-                      '${byId[pid]?.nameLocal ?? tr('알 수 없는 향수', 'Unknown perfume')} · '
-                      '${log.partsSummaryFor(pid)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
-                    )
-                  else
-                    const SizedBox.shrink()
-              else
+              for (final line in sprayedPartLines(log, byId))
                 Text(
-                  log.partsSummary,
+                  line,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
@@ -189,26 +173,18 @@ class DiaryEntryCard extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final boundedH = constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
-
         // 그날 올린 사진이 있으면 사진이 메인, 없을 때만 아바타와 배경 장면을 그립니다.
         final Widget mainVisual = photo != null
             ? _PhotoHero(
                 photo: photo,
                 paper: palette.paper,
-                expand: boundedH,
                 onTap: () =>
                     showSprayPhotoDialog(context, photo, title: p?.displayName, memo: log.memo),
               )
-            : DiarySceneView(
-                log: log,
-                avatar: avatar,
-                perfumeColor: p?.color ?? theme.colorScheme.primary,
-                expand: boundedH,
-              );
+            : DiarySceneView(log: log, avatar: avatar);
 
         Widget sceneBox = Stack(
-          fit: boundedH ? StackFit.expand : StackFit.loose,
+          fit: StackFit.expand,
           children: [
             ClipRRect(borderRadius: BorderRadius.circular(12), child: mainVisual),
             Positioned(
@@ -247,7 +223,6 @@ class DiaryEntryCard extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: boundedH ? MainAxisSize.max : MainAxisSize.min,
                       children: [
                         inset(
                           Row(
@@ -318,7 +293,7 @@ class DiaryEntryCard extends ConsumerWidget {
                           ),
                         ),
                         _RuledGap(height: 8, line: palette.paperLine),
-                        if (boundedH) Expanded(child: ruledScene) else ruledScene,
+                        Expanded(child: ruledScene),
                         inset(memoWidget),
                         if (tagsWidget != null) ...[
                           _RuledGap(height: 6, line: palette.paperLine),
@@ -450,58 +425,51 @@ class _CountStamp extends StatelessWidget {
 /// 기록 카드의 메인 사진. 원본 비율 그대로 잘리지 않게 담고(원본 해상도로 그려 화질 유지),
 /// 빈 곳은 같은 사진을 아주 작게 읽어 흐릿하게 늘린 배경에 종이색을 덮어 사진에 눈이 가게 합니다.
 class _PhotoHero extends StatelessWidget {
-  const _PhotoHero({
-    required this.photo,
-    required this.paper,
-    required this.expand,
-    required this.onTap,
-  });
+  const _PhotoHero({required this.photo, required this.paper, required this.onTap});
 
   final ImageProvider photo;
   final Color paper;
-  final bool expand;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final hero = RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 흐림 배경: 24px로 읽어 늘리면 블러 연산 없이도 부드럽게 번집니다(페이지 넘김이 가벼움).
-          Image(
-            image: ResizeImage(photo, width: 24, policy: ResizeImagePolicy.fit),
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.medium,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => ColoredBox(color: paper),
-          ),
-          ColoredBox(color: paper.withValues(alpha: 0.55)),
-          Padding(
-            padding: const EdgeInsets.all(6),
-            child: Image(
-              image: photo,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => Center(
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  size: 24,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
     return Semantics(
       button: true,
       label: tr('첨부 사진 크게 보기', 'View attached photo larger'),
       child: GestureDetector(
         onTap: onTap,
-        child: expand ? hero : AspectRatio(aspectRatio: 4 / 3, child: hero),
+        child: RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // 흐림 배경: 24px로 읽어 늘리면 블러 연산 없이도 부드럽게 번집니다(페이지 넘김이 가벼움).
+              Image(
+                image: ResizeImage(photo, width: 24, policy: ResizeImagePolicy.fit),
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => ColoredBox(color: paper),
+              ),
+              ColoredBox(color: paper.withValues(alpha: 0.55)),
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Image(
+                  image: photo,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      size: 24,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

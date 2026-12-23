@@ -22,14 +22,11 @@ class SprayGuide {
   final List<SprayGuideSpot> spots;
   final String note;
 
-  List<String> get parts => [for (final s in spots) s.label];
-
   /// 신체 모형 위에 동그라미로 표시할 모든 부위.
   List<BodyPart> get highlightedParts => [for (final s in spots) ...s.bodyParts];
 
   bool get hasFrontParts => highlightedParts.any((p) => p.view == BodyView.front);
   bool get hasBackParts => highlightedParts.any((p) => p.view == BodyView.back);
-  bool get hasExtraParts => spots.any((s) => s.isExtra);
 
   String get rangeLabel => min == max
       ? tr('$min회', '$min ${min == 1 ? 'spray' : 'sprays'}', '$min回')
@@ -50,56 +47,27 @@ class SprayGuide {
     };
     return [for (final s in spots.take(2)) shorten(s.label)].join('·');
   }
-
-  /// 예: '손목·귀뒤 · 1~2회'
-  String get compactSummary => '$compactParts · $rangeLabel';
 }
+
+const _wrists = SprayGuideSpot(label: '손목 안쪽', bodyParts: [BodyPart.wristL, BodyPart.wristR]);
+const _ears = SprayGuideSpot(label: '귀 뒤', bodyParts: [BodyPart.earL, BodyPart.earR]);
+const _nape = SprayGuideSpot(label: '목 뒤', bodyParts: [BodyPart.nape]);
+const _neck = SprayGuideSpot(label: '목 옆', bodyParts: [BodyPart.neckL, BodyPart.neckR]);
+const _collarbones = SprayGuideSpot(
+  label: '쇄골',
+  bodyParts: [BodyPart.collarboneL, BodyPart.collarboneR],
+);
+const _chest = SprayGuideSpot(label: '가슴', bodyParts: [BodyPart.chest]);
+const _clothes = SprayGuideSpot(label: '옷', bodyParts: [BodyPart.clothes], isExtra: true);
 
 /// 기획서 '분사 가이드 초기 규칙(안)': 농도로 기본 횟수·부위를 정하고 계절로 보정합니다.
 SprayGuide sprayGuideFor(Perfume p, DateTime now) {
   var (min, max, spots) = switch (p.concentration) {
-    Concentration.extrait => (
-      1,
-      1,
-      const [
-        SprayGuideSpot(label: '손목 안쪽', bodyParts: [BodyPart.wristL, BodyPart.wristR]),
-        SprayGuideSpot(label: '귀 뒤', bodyParts: [BodyPart.earL, BodyPart.earR]),
-      ],
-    ),
-    Concentration.parfum => (
-      1,
-      2,
-      const [
-        SprayGuideSpot(label: '손목 안쪽', bodyParts: [BodyPart.wristL, BodyPart.wristR]),
-        SprayGuideSpot(label: '목 뒤', bodyParts: [BodyPart.nape]),
-      ],
-    ),
-    Concentration.edp => (
-      2,
-      3,
-      const [
-        SprayGuideSpot(label: '목 옆', bodyParts: [BodyPart.neckL, BodyPart.neckR]),
-        SprayGuideSpot(label: '쇄골', bodyParts: [BodyPart.collarboneL, BodyPart.collarboneR]),
-      ],
-    ),
-    Concentration.edt => (
-      3,
-      4,
-      const [
-        SprayGuideSpot(label: '목 옆', bodyParts: [BodyPart.neckL, BodyPart.neckR]),
-        SprayGuideSpot(label: '쇄골', bodyParts: [BodyPart.collarboneL, BodyPart.collarboneR]),
-        SprayGuideSpot(label: '손목 안쪽', bodyParts: [BodyPart.wristL, BodyPart.wristR]),
-      ],
-    ),
-    Concentration.edc => (
-      4,
-      5,
-      const [
-        SprayGuideSpot(label: '쇄골', bodyParts: [BodyPart.collarboneL, BodyPart.collarboneR]),
-        SprayGuideSpot(label: '가슴', bodyParts: [BodyPart.chest]),
-        SprayGuideSpot(label: '옷', bodyParts: [BodyPart.clothes], isExtra: true),
-      ],
-    ),
+    Concentration.extrait => (1, 1, const [_wrists, _ears]),
+    Concentration.parfum => (1, 2, const [_wrists, _nape]),
+    Concentration.edp => (2, 3, const [_neck, _collarbones]),
+    Concentration.edt => (3, 4, const [_neck, _collarbones, _wrists]),
+    Concentration.edc => (4, 5, const [_collarbones, _chest, _clothes]),
   };
 
   final month = now.month;
@@ -125,16 +93,11 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
   }
 
   final citrus = p.family.contains('시트러스');
-  final finalSpots = [
-    ...spots,
-    if (citrus && !spots.any((s) => s.bodyParts.contains(BodyPart.clothes)))
-      const SprayGuideSpot(label: '옷', bodyParts: [BodyPart.clothes], isExtra: true),
-  ];
 
   return SprayGuide(
     min: min,
     max: max,
-    spots: finalSpots,
+    spots: [...spots, if (citrus && !spots.contains(_clothes)) _clothes],
     note: citrus
         ? tr(
             '$note 시트러스 계열은 옷에 1회 더하면 오래가요.',

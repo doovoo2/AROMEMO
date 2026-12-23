@@ -38,7 +38,6 @@ Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
 Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   required String? apiKey,
   WeatherCity? manualCity,
-  bool isEnglish = false,
   void Function()? onLateLocation,
 }) async {
   final key = FirebaseWeatherKeySource.normalizeKey(apiKey);

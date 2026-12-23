@@ -96,11 +96,6 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
   Listenable get writeErrorListenable => this;
 
   @override
-  void clearLastWriteError() {
-    if (!hasUnsavedWrites) _setWriteError(null);
-  }
-
-  @override
   bool get hasUnsavedWrites =>
       _dirtyLogs.isNotEmpty ||
       _dirtyPerfumeTables.isNotEmpty ||

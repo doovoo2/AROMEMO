@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/core/format.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
@@ -153,7 +154,6 @@ void main() {
         _log('mm_lazy_sunday', day.add(const Duration(hours: 3)), 5),
       ], _perfumeOf)!;
       expect(_byId['mm_lazy_sunday']!.signature, contains(p.note));
-      expect(p.mood, '행복함');
       expect(p.text, endsWith('행복한 하루'));
       expect(p.info.assetPath, startsWith('assets/notes/'));
     });

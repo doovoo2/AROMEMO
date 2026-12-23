@@ -183,7 +183,7 @@ void main() {
       final (prefs, _) = await _device();
       final backup = DiaryBackupData.fromPrefs(prefs).toJsonString(includePhotos: false);
       // 백업 뒤에 기록 하나를 더 남겼고, 그 기록에도 사진이 있다고 합시다(백업에는 없는 기록).
-      await prefs.setString(LogsController.photoKeyFor('log-new'), 'bmV3');
+      await prefs.setString(PrefsDiaryStore.photoKeyFor('log-new'), 'bmV3');
 
       await DiaryBackupData.parse(backup).restoreToPrefs(prefs);
       final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
@@ -193,7 +193,7 @@ void main() {
       expect(logs['log-a']!.photoBase64, 'cGhvdG9B'); // 기기 사진 유지
       expect(c.read(perfumePhotosProvider)['chanel_no5_edp'], 'Ym90dGxl');
       // 백업에 없는 기록의 사진 키는 정리합니다(주인 없는 사진이 남지 않게).
-      expect(prefs.getString(LogsController.photoKeyFor('log-new')), isNull);
+      expect(prefs.getString(PrefsDiaryStore.photoKeyFor('log-new')), isNull);
     });
 
     test('사진을 담은 백업(그리고 이 값이 없던 예전 백업)은 사진까지 백업 내용으로 바꾼다', () async {

@@ -36,40 +36,36 @@ class OccasionChip extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final fg = selected ? scheme.onPrimary : scheme.onSurface.withValues(alpha: 0.8);
-    return Semantics(
-      container: true,
-      button: true,
+    return PressableButton(
       selected: selected,
-      child: Pressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(AppRadii.chip),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(occasion.icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(
-                occasion.label,
-                style: theme.textTheme.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w600),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(AppRadii.chip),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(occasion.icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Text(
+              occasion.label,
+              style: theme.textTheme.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w600),
+            ),
+            if (suggested) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 12,
+                color: selected ? scheme.onPrimary : scheme.primary,
               ),
-              if (suggested) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 12,
-                  color: selected ? scheme.onPrimary : scheme.primary,
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

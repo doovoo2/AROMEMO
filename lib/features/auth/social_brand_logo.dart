@@ -7,6 +7,16 @@ import '../../core/i18n.dart';
 String socialLogoSemanticLabel(SocialProvider provider) =>
     tr('${provider.labelKo} 로고', '${provider.labelEn} logo', '${provider.labelJa}ロゴ');
 
+Widget _symbol(String file, double size, String semantic, {Color? tint}) => Image.asset(
+  'assets/brand/$file.png',
+  width: size,
+  height: size,
+  fit: BoxFit.contain,
+  color: tint,
+  colorBlendMode: tint == null ? null : BlendMode.srcIn,
+  semanticLabel: semantic,
+);
+
 /// 로그인 버튼 안에 들어가는 공식 브랜드 심볼(원본 비율 유지).
 class SocialBrandLogo extends StatelessWidget {
   const SocialBrandLogo({
@@ -24,28 +34,13 @@ class SocialBrandLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final semantic = socialLogoSemanticLabel(provider);
     return switch (provider) {
-      SocialProvider.google => Image.asset(
-        'assets/brand/google_g.png',
-        width: 20,
-        height: 20,
-        fit: BoxFit.contain,
-        semanticLabel: semantic,
-      ),
-      SocialProvider.kakao => Image.asset(
-        'assets/brand/kakao_symbol.png',
-        width: 38,
-        height: 38,
-        fit: BoxFit.contain,
-        semanticLabel: semantic,
-      ),
-      SocialProvider.line => Image.asset(
-        'assets/brand/line_symbol.png',
-        width: 30,
-        height: 30,
-        fit: BoxFit.contain,
-        color: disabled ? const Color(0x331E1E1E) : null,
-        colorBlendMode: disabled ? BlendMode.srcIn : null,
-        semanticLabel: semantic,
+      SocialProvider.google => _symbol('google_g', 20, semantic),
+      SocialProvider.kakao => _symbol('kakao_symbol', 38, semantic),
+      SocialProvider.line => _symbol(
+        'line_symbol',
+        30,
+        semantic,
+        tint: disabled ? const Color(0x331E1E1E) : null,
       ),
       SocialProvider.apple => Icon(
         Icons.apple_rounded,
@@ -53,13 +48,7 @@ class SocialBrandLogo extends StatelessWidget {
         color: isDark ? const Color(0xFF111111) : Colors.white,
         semanticLabel: semantic,
       ),
-      SocialProvider.naver => Image.asset(
-        'assets/brand/naver_symbol.png',
-        width: 48,
-        height: 48,
-        fit: BoxFit.contain,
-        semanticLabel: semantic,
-      ),
+      SocialProvider.naver => _symbol('naver_symbol', 48, semantic),
     };
   }
 }
@@ -88,38 +77,14 @@ class SocialProviderBadge extends StatelessWidget {
             ),
           ),
         ),
-        child: Center(
-          child: Image.asset(
-            'assets/brand/google_g.png',
-            width: 20,
-            height: 20,
-            fit: BoxFit.contain,
-            semanticLabel: semantic,
-          ),
-        ),
+        child: Center(child: _symbol('google_g', 20, semantic)),
       ),
-      SocialProvider.kakao => ClipOval(
-        child: Image.asset(
-          'assets/brand/kakao_symbol.png',
-          width: 40,
-          height: 40,
-          fit: BoxFit.contain,
-          semanticLabel: semantic,
-        ),
-      ),
+      SocialProvider.kakao => ClipOval(child: _symbol('kakao_symbol', 40, semantic)),
       SocialProvider.line => Container(
         width: 40,
         height: 40,
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF06C755)),
-        child: Center(
-          child: Image.asset(
-            'assets/brand/line_symbol.png',
-            width: 28,
-            height: 28,
-            fit: BoxFit.contain,
-            semanticLabel: semantic,
-          ),
-        ),
+        child: Center(child: _symbol('line_symbol', 28, semantic)),
       ),
       SocialProvider.apple => CircleAvatar(
         radius: 20,
@@ -131,15 +96,7 @@ class SocialProviderBadge extends StatelessWidget {
           semanticLabel: semantic,
         ),
       ),
-      SocialProvider.naver => ClipOval(
-        child: Image.asset(
-          'assets/brand/naver_symbol.png',
-          width: 40,
-          height: 40,
-          fit: BoxFit.contain,
-          semanticLabel: semantic,
-        ),
-      ),
+      SocialProvider.naver => ClipOval(child: _symbol('naver_symbol', 40, semantic)),
     };
   }
 }

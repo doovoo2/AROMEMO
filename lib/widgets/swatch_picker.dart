@@ -10,13 +10,13 @@ class SwatchPicker extends StatelessWidget {
     required this.colors,
     required this.index,
     required this.onChanged,
-    this.size = 36,
   });
 
   final List<Color> colors;
   final int index;
   final ValueChanged<int> onChanged;
-  final double size;
+
+  static const double _size = 36;
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +45,8 @@ class SwatchPicker extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
-                  width: size,
-                  height: size,
+                  width: _size,
+                  height: _size,
                   padding: EdgeInsets.all(i == index ? 3 : 0),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -66,7 +66,7 @@ class SwatchPicker extends StatelessWidget {
                     child: i == index
                         ? Icon(
                             Icons.check_rounded,
-                            size: size * 0.42,
+                            size: _size * 0.42,
                             color: colors[i].computeLuminance() > 0.55
                                 ? Colors.black54
                                 : Colors.white,

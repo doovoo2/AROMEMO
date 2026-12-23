@@ -122,7 +122,7 @@ void main() {
           final longest = WcStylePreset.all
               .where((p) => p.pairedHairId != null)
               .reduce((a, b) => b.label.length > a.label.length ? b : a);
-          final hair = longest.category.isMale ? WcHairstyle.buzzV2 : WcHairstyle.lowBun;
+          final hair = WcHairstyle.byId(longest.category.isMale ? 'buzz' : 'low_bun')!;
           final container = await bootScreen(
             tester,
             opener((c) => Navigator.of(c).push(AvatarEditorScreen.route())),

@@ -6,6 +6,5 @@ import 'weather_recommender.dart';
 Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   required String? apiKey,
   WeatherCity? manualCity,
-  bool isEnglish = false,
   void Function()? onLateLocation,
 }) async => null;

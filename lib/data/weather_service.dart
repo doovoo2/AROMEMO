@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/i18n.dart';
 import '../core/remote_settings.dart';
 import '../state/providers.dart';
 import 'weather_cities.dart';
@@ -71,11 +70,11 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   int _seq = 0;
   int _inFlight = 0;
   bool _scheduled = false;
-  AppLifecycleListener? _lifecycleListener;
 
   @override
   WeatherSnapshot build() {
-    _attachLifecycleListener();
+    final resumed = AppLifecycleListener(onResume: ensureFresh);
+    ref.onDispose(resumed.dispose);
     final city = ref.watch(weatherCityProvider);
     final lang = ref.watch(appLangProvider);
     final key = '${city?.id ?? 'auto'}|${lang.name}';
@@ -91,16 +90,6 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       }
     }
     return fallback;
-  }
-
-  void _attachLifecycleListener() {
-    if (_lifecycleListener != null) return;
-    final listener = AppLifecycleListener(onResume: ensureFresh);
-    _lifecycleListener = listener;
-    ref.onDispose(() {
-      listener.dispose();
-      if (identical(_lifecycleListener, listener)) _lifecycleListener = null;
-    });
   }
 
   /// 지금 고른 도시의 새 날씨가 없을 때만 다시 받습니다(앱으로 돌아왔을 때·기록 화면을 열 때).
@@ -136,7 +125,6 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       final next = await fetcher.fetchCurrentLocationWeather(
         apiKey: apiKey,
         manualCity: city,
-        isEnglish: L.isEn,
         onLateLocation: () {
           if (ref.mounted && ref.read(weatherCityProvider) == null) unawaited(refresh());
         },

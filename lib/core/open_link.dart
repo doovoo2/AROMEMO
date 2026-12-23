@@ -13,17 +13,18 @@ bool isSafeExternalUri(Uri uri) =>
     uri.scheme.toLowerCase() == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
 
 /// 외부 링크를 인앱 브라우저(Android Custom Tabs / iOS SFSafariViewController)로 엽니다.
-Future<void> openExternal(BuildContext context, Uri uri) async {
+Future<void> openExternal(BuildContext context, Uri uri) => openSafely(
+  context,
+  uri,
+  openExternalOverride ?? (uri) => launchUrl(uri, mode: LaunchMode.inAppBrowserView),
+);
+
+/// 안전한 링크만 [open]으로 열고, 열지 못하면 알려 줍니다.
+Future<void> openSafely(BuildContext context, Uri uri, Future<bool> Function(Uri uri) open) async {
   var ok = false;
-  if (isSafeExternalUri(uri)) {
-    try {
-      ok = openExternalOverride != null
-          ? await openExternalOverride!(uri)
-          : await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    } catch (_) {
-      ok = false;
-    }
-  }
+  try {
+    ok = isSafeExternalUri(uri) && await open(uri);
+  } catch (_) {}
   if (!ok && context.mounted) {
     showAppToast(
       context,

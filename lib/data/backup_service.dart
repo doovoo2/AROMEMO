@@ -12,6 +12,7 @@ import 'avatar.dart';
 import 'bottle_supply.dart';
 import 'layering_combo.dart';
 import 'models.dart';
+import 'sample_logs.dart';
 import 'store/diary_store.dart' show BackupPhotosUnavailable;
 
 /// 기기 변경·재설치 시 사용자의 다이어리 데이터를 안전하게 옮기기 위한 JSON 백업 모델.
@@ -318,51 +319,37 @@ class DiaryBackupData {
       skippedItemCount++;
     }
 
-    final customPerfumes = <Perfume>[];
-    final rawCustomPerfumes = decoded['custom_perfumes'];
-    if (rawCustomPerfumes is List) {
-      if (rawCustomPerfumes.length > maxCustomPerfumes) {
-        throw FormatException(
-          tr('백업 직접 등록 향수 수가 허용 한도를 넘었어요.', 'Backup custom perfume count exceeds the limit.'),
-        );
+    // 목록 하나를 [most]개까지 읽습니다. 읽지 못한 항목은 빼고 셉니다.
+    List<T> readList<T>(Object? raw, int most, T Function(Map<String, dynamic> json) read) {
+      final items = <T>[];
+      if (raw is! List) {
+        if (raw != null) skippedItemCount++;
+        return items;
       }
-      for (final item in rawCustomPerfumes) {
-        if (item is! Map) {
-          skippedItemCount++;
-          continue;
-        }
+      for (final item in raw) {
+        if (items.length >= most) break;
         try {
-          customPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(item)));
+          items.add(read(Map<String, dynamic>.from(item as Map)));
         } catch (_) {
           skippedItemCount++;
         }
       }
-    } else if (rawCustomPerfumes != null) {
-      skippedItemCount++;
+      return items;
     }
 
-    final archivedPerfumes = <Perfume>[];
-    final rawArchivedPerfumes = decoded['archived_perfumes'];
-    if (rawArchivedPerfumes is List) {
-      if (rawArchivedPerfumes.length > maxCustomPerfumes) {
-        throw FormatException(
-          tr('백업 보관 향수 수가 허용 한도를 넘었어요.', 'Backup archived perfume count exceeds the limit.'),
-        );
-      }
-      for (final item in rawArchivedPerfumes) {
-        if (item is! Map) {
-          skippedItemCount++;
-          continue;
-        }
-        try {
-          archivedPerfumes.add(Perfume.fromJson(Map<String, dynamic>.from(item)));
-        } catch (_) {
-          skippedItemCount++;
-        }
-      }
-    } else if (rawArchivedPerfumes != null) {
-      skippedItemCount++;
+    List<Perfume> readPerfumes(Object? raw, String tooMany) {
+      if (raw is List && raw.length > maxCustomPerfumes) throw FormatException(tooMany);
+      return readList(raw, maxCustomPerfumes, Perfume.fromJson);
     }
+
+    final customPerfumes = readPerfumes(
+      decoded['custom_perfumes'],
+      tr('백업 직접 등록 향수 수가 허용 한도를 넘었어요.', 'Backup custom perfume count exceeds the limit.'),
+    );
+    final archivedPerfumes = readPerfumes(
+      decoded['archived_perfumes'],
+      tr('백업 보관 향수 수가 허용 한도를 넘었어요.', 'Backup archived perfume count exceeds the limit.'),
+    );
 
     final perfumePhotos = <String, String>{};
     final rawPerfumePhotos = decoded['perfume_photos'];
@@ -386,24 +373,7 @@ class DiaryBackupData {
       skippedItemCount++;
     }
 
-    final layeringCombos = <LayeringCombo>[];
-    final rawLayeringCombos = decoded['layering_combos'];
-    if (rawLayeringCombos is List) {
-      for (final item in rawLayeringCombos) {
-        if (layeringCombos.length >= maxCombos) break;
-        if (item is! Map) {
-          skippedItemCount++;
-          continue;
-        }
-        try {
-          layeringCombos.add(LayeringCombo.fromJson(Map<String, dynamic>.from(item)));
-        } catch (_) {
-          skippedItemCount++;
-        }
-      }
-    } else if (rawLayeringCombos != null) {
-      skippedItemCount++;
-    }
+    final layeringCombos = readList(decoded['layering_combos'], maxCombos, LayeringCombo.fromJson);
 
     Avatar? avatar;
     final rawAvatar = decoded['avatar'];

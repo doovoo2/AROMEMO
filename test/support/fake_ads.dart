@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:fragrance_diary/core/ads/ad_config.dart';
 import 'package:fragrance_diary/core/ads/ads_service.dart';
 
 class FakeBannerRequest {
@@ -53,9 +52,6 @@ class FakeBannerHandle implements AdBannerHandle {
 class FakeAdsService implements AdsService {
   @override
   bool enabled = true;
-
-  @override
-  String? bannerAdUnitId = kTestAndroidBannerAdUnitId;
 
   bool updateSucceeds = true;
   bool canRequest = true;

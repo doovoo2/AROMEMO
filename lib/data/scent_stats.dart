@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/i18n.dart';
 import 'diary_place.dart';
 import 'models.dart';
@@ -66,26 +67,17 @@ class FamilyDnaStat {
   const FamilyDnaStat({
     required this.keyKo,
     required this.labelEn,
-    required this.count,
     required this.share,
     required this.color,
   });
 
   final String keyKo;
   final String labelEn;
-  final int count;
   final double share;
   final Color color;
 
   String get label => tr(keyKo, labelEn);
 }
-
-/// 통계 결과를 같은 날짜에서만 재사용할 수 있는지 비교합니다.
-bool isSameScentStatsCacheDay(DateTime? cachedAt, DateTime now) =>
-    cachedAt != null &&
-    cachedAt.year == now.year &&
-    cachedAt.month == now.month &&
-    cachedAt.day == now.day;
 
 class ScentStatsReport {
   const ScentStatsReport({
@@ -125,7 +117,7 @@ class ScentStatsReport {
       StatsRange.lastWeek => _weeklyTitle(),
       StatsRange.thisMonth => tr(
         '${anchorDate.year}년 ${anchorDate.month}월 향기 결산',
-        '${_enMonth(anchorDate.month)} ${anchorDate.year} Scent Recap',
+        '${monthShortEn(anchorDate.month)} ${anchorDate.year} Scent Recap',
         '${anchorDate.year}年${anchorDate.month}月の香りレポート',
       ),
       StatsRange.last3Months => tr('최근 3개월 향기 결산', '3-Month Scent Recap'),
@@ -138,28 +130,13 @@ class ScentStatsReport {
     final start = DateTime(anchorDate.year, anchorDate.month, anchorDate.day - 6);
     return tr(
       '최근 1주일 결산 (${start.month}/${start.day}–${end.month}/${end.day})',
-      'Weekly Recap (${_enMonth(start.month)} ${start.day}–${_enMonth(end.month)} ${end.day})',
+      'Weekly Recap (${monthShortEn(start.month)} ${start.day}–${monthShortEn(end.month)} ${end.day})',
       '直近1週間のレポート (${start.month}/${start.day}–${end.month}/${end.day})',
     );
   }
-
-  static String _enMonth(int m) => const [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ][(m - 1).clamp(0, 11)];
 }
 
-/// 향수 계열 문자열을 대표 DNA 7축으로 정규화합니다.
+/// 향수 계열 문자열을 대표 DNA 축으로 정규화합니다.
 (String, String, Color) classifyFamilyDna(String family) {
   final f = family.toLowerCase();
   if (f.contains('플로럴') || f.contains('로즈') || f.contains('floral') || f.contains('rose')) {
@@ -299,7 +276,6 @@ ScentStatsReport computeScentStats({
       FamilyDnaStat(
         keyKo: e.key,
         labelEn: familyMeta[e.key]!.$1,
-        count: e.value,
         share: totalFamily > 0 ? e.value / totalFamily : 0,
         color: familyMeta[e.key]!.$2,
       ),

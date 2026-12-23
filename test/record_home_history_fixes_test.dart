@@ -181,11 +181,7 @@ void main() {
         await bootScreen(
           tester,
           Center(
-            child: DiarySceneView(
-              log: log('a', 1, DateTime(2026, 12, 5, 9)),
-              avatar: avatar,
-              perfumeColor: Colors.amber,
-            ),
+            child: DiarySceneView(log: log('a', 1, DateTime(2026, 12, 5, 9)), avatar: avatar),
           ),
           lang: AppLang.en,
         );
@@ -479,7 +475,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final now = tester.widget<SceneBackdrop>(backdrops());
       await pick(Occasion.goingOut, 1200);
-      expect(tester.widget<SceneBackdrop>(backdrops()).spec.key, now.spec.key);
+      expect(tester.widget<SceneBackdrop>(backdrops()).spec, now.spec);
       await closeScreen(tester);
     });
 

@@ -68,9 +68,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
   final _noteInputs = [for (var i = 0; i < 3; i++) TextEditingController()];
   Concentration _concentration = Concentration.edp;
   String? _family;
-  List<String> _top = [];
-  List<String> _middle = [];
-  List<String> _base = [];
+  final _notes = [for (var i = 0; i < 3; i++) const <String>[]];
   int _color = 0;
   BottleShape _shape = BottleShape.classic;
 
@@ -99,9 +97,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       _inputs.any((c) => c != _name && c.text.trim().isNotEmpty) ||
       _concentration != Concentration.edp ||
       _family != null ||
-      _top.isNotEmpty ||
-      _middle.isNotEmpty ||
-      _base.isNotEmpty ||
+      _notes.any((tier) => tier.isNotEmpty) ||
       _color != 0 ||
       _shape != BottleShape.classic;
 
@@ -111,19 +107,20 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
   void _commitNotes() {
     if (_noteInputs.every((c) => c.text.trim().isEmpty)) return;
     setState(() {
-      _top = _withNotes(_top, _noteInputs[0].text);
-      _middle = _withNotes(_middle, _noteInputs[1].text);
-      _base = _withNotes(_base, _noteInputs[2].text);
+      for (final (i, c) in _noteInputs.indexed) {
+        _notes[i] = _withNotes(_notes[i], c.text);
+      }
     });
     for (final c in _noteInputs) {
       c.clear();
     }
   }
 
-  Perfume _buildPerfume(String id) {
+  Perfume _buildPerfume(String id, {BottleShape? shape}) {
     final name = _name.text.trim();
     final brand = _brand.text.trim();
     final memo = _memo.text.trim();
+    final year = int.tryParse(_year.text.trim()) ?? 0;
     return Perfume(
       id: id,
       brand: brand,
@@ -131,17 +128,14 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       name: name.isEmpty ? tr('이름 없는 향수', 'Unnamed perfume') : name,
       nameKo: name.isEmpty ? tr('이름 없는 향수', 'Unnamed perfume') : name,
       concentration: _concentration,
-      year: () {
-        final y = int.tryParse(_year.text.trim()) ?? 0;
-        return _validYear(y) ? y : 0;
-      }(),
+      year: _validYear(year) ? year : 0,
       family: _family ?? '직접 등록',
-      top: _top,
-      middle: _middle,
-      base: _base,
+      top: _notes[0],
+      middle: _notes[1],
+      base: _notes[2],
       description: memo.isEmpty ? Perfume.customDefaultDescription : memo,
       color: _bottleColors[_color],
-      shape: _shape,
+      shape: shape ?? _shape,
       isCustom: true,
     );
   }
@@ -197,16 +191,6 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final preview = _buildPerfume('preview');
 
-    InputDecoration field(String hint) => InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        borderSide: BorderSide.none,
-      ),
-    );
-
     final page = SubPage(
       title: tr('직접 등록', 'Add it myself'),
       tint: _bottleColors[_color],
@@ -258,7 +242,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
             child: TextField(
               controller: _name,
               inputFormatters: [LengthLimitingTextInputFormatter(40)],
-              decoration: field(tr('예: 레어 앰버 오 드 퍼퓸', 'e.g. Rare Amber Eau de Parfum')),
+              decoration: _field(context, tr('예: 레어 앰버 오 드 퍼퓸', 'e.g. Rare Amber Eau de Parfum')),
             ),
           ),
           FormSection(
@@ -266,7 +250,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
             child: TextField(
               controller: _brand,
               inputFormatters: [LengthLimitingTextInputFormatter(30)],
-              decoration: field(tr('예: 작은 니치 하우스', 'e.g. a small niche house')),
+              decoration: _field(context, tr('예: 작은 니치 하우스', 'e.g. a small niche house')),
             ),
           ),
           FormSection(
@@ -302,24 +286,17 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
             ),
             child: Column(
               children: [
-                _NoteInput(
-                  label: tr('TOP · 첫 향', 'TOP · first scent'),
-                  controller: _noteInputs[0],
-                  notes: _top,
-                  onChanged: (v) => setState(() => _top = v),
-                ),
-                _NoteInput(
-                  label: tr('MIDDLE · 중간 향', 'MIDDLE · heart'),
-                  controller: _noteInputs[1],
-                  notes: _middle,
-                  onChanged: (v) => setState(() => _middle = v),
-                ),
-                _NoteInput(
-                  label: tr('BASE · 잔향', 'BASE · dry-down'),
-                  controller: _noteInputs[2],
-                  notes: _base,
-                  onChanged: (v) => setState(() => _base = v),
-                ),
+                for (final (i, label) in [
+                  tr('TOP · 첫 향', 'TOP · first scent'),
+                  tr('MIDDLE · 중간 향', 'MIDDLE · heart'),
+                  tr('BASE · 잔향', 'BASE · dry-down'),
+                ].indexed)
+                  _NoteInput(
+                    label: label,
+                    controller: _noteInputs[i],
+                    notes: _notes[i],
+                    onChanged: (v) => setState(() => _notes[i] = v),
+                  ),
               ],
             ),
           ),
@@ -354,7 +331,10 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
                           ),
                         ),
                         child: Center(
-                          child: BottleArt(perfume: _buildPerfumeWithShape(s), size: 52),
+                          child: BottleArt(
+                            perfume: _buildPerfume('shape-${s.name}', shape: s),
+                            size: 52,
+                          ),
                         ),
                       ),
                     ),
@@ -371,7 +351,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(4),
               ],
-              decoration: field(tr('모르면 비워 두세요', "Leave blank if you don't know")),
+              decoration: _field(context, tr('모르면 비워 두세요', "Leave blank if you don't know")),
             ),
           ),
           FormSection(
@@ -381,7 +361,8 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
               inputFormatters: [LengthLimitingTextInputFormatter(200)],
               minLines: 2,
               maxLines: 4,
-              decoration: field(
+              decoration: _field(
+                context,
                 tr('어디서 샀는지, 어떤 느낌인지 등', 'Where you bought it, how it feels, etc.'),
               ),
             ),
@@ -400,28 +381,14 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       child: page,
     );
   }
-
-  Perfume _buildPerfumeWithShape(BottleShape shape) {
-    final p = _buildPerfume('shape-${shape.name}');
-    return Perfume(
-      id: p.id,
-      brand: p.brand,
-      brandKo: p.brandKo,
-      name: p.name,
-      nameKo: p.nameKo,
-      concentration: p.concentration,
-      year: p.year,
-      family: p.family,
-      top: p.top,
-      middle: p.middle,
-      base: p.base,
-      description: p.description,
-      color: p.color,
-      shape: shape,
-      isCustom: true,
-    );
-  }
 }
+
+InputDecoration _field(BuildContext context, String hint) => InputDecoration(
+  hintText: hint,
+  filled: true,
+  fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+  border: softInputBorder(AppRadii.tile),
+);
 
 const _maxNotesPerTier = 20;
 const _maxNoteChars = 30;
@@ -518,15 +485,8 @@ class _NoteInputState extends State<_NoteInput> {
             },
             onSubmitted: _add,
             textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
+            decoration: _field(context, tr('예: 레몬, 장미, 바닐라', 'e.g. lemon, rose, vanilla')).copyWith(
               isDense: true,
-              hintText: tr('예: 레몬, 장미, 바닐라', 'e.g. lemon, rose, vanilla'),
-              filled: true,
-              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.tile),
-                borderSide: BorderSide.none,
-              ),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.add_rounded),
                 tooltip: tr('노트 추가', 'Add note'),

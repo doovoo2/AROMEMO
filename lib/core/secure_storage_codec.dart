@@ -213,20 +213,6 @@ class SecureStorageCodec {
     return sha256(outer);
   }
 
-  /// HMAC-SHA256 결과를 소문자 16진수 문자열로 반환합니다(API 요청 서명용).
-  static String hmacSha256Hex(List<int> key, List<int> message) => _toHex(hmacSha256(key, message));
-
-  /// SHA-256 해시를 소문자 16진수 문자열로 반환합니다.
-  static String sha256Hex(String input) => _toHex(sha256(utf8.encode(input)));
-
-  static String _toHex(Uint8List bytes) {
-    final sb = StringBuffer();
-    for (final b in bytes) {
-      sb.write(b.toRadixString(16).padLeft(2, '0'));
-    }
-    return sb.toString();
-  }
-
   /// 순수 Dart SHA-256 (FIPS 180-4).
   static Uint8List sha256(List<int> data) {
     const k = <int>[

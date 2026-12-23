@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/core/photo_picker.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
@@ -102,15 +103,15 @@ void main() {
       logs.add(_log('p1', photo: _png));
       logs.add(_log('n1', day: 2));
       expect(prefs.getString(LogsController.storageKey), isNot(contains(_png)));
-      expect(prefs.getString(LogsController.photoKeyFor('p1')), _png);
-      expect(prefs.getString(LogsController.photoKeyFor('n1')), isNull);
+      expect(prefs.getString(PrefsDiaryStore.photoKeyFor('p1')), _png);
+      expect(prefs.getString(PrefsDiaryStore.photoKeyFor('n1')), isNull);
 
       final restored = _reopen(prefs).read(logsProvider);
       expect(restored.firstWhere((l) => l.id == 'p1').photoBase64, _png);
       expect(restored.firstWhere((l) => l.id == 'n1').photoBase64, isNull);
 
       logs.remove('p1');
-      expect(prefs.getString(LogsController.photoKeyFor('p1')), isNull);
+      expect(prefs.getString(PrefsDiaryStore.photoKeyFor('p1')), isNull);
       expect(_savedIds(prefs), ['n1']);
     });
 
@@ -120,7 +121,7 @@ void main() {
       final (c, prefs) = await _open({LogsController.storageKey: raw});
       expect(c.read(logsProvider).single.photoBase64, _png);
       expect(prefs.getString(LogsController.storageKey), isNot(contains(_png)));
-      expect(prefs.getString(LogsController.photoKeyFor('old')), _png);
+      expect(prefs.getString(PrefsDiaryStore.photoKeyFor('old')), _png);
     });
   });
 

@@ -101,10 +101,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                       filled: true,
                       fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.chip),
-                        borderSide: BorderSide.none,
-                      ),
+                      border: softInputBorder(AppRadii.chip),
                     ),
                   ),
                   // 첫 향수를 고르는 중이면 고른 다음 어떻게 되는지 미리 알려 줍니다.
@@ -136,7 +133,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
               ),
             ),
           ),
-          // 750종 전체를 한 번에 생성하지 않고 화면에 보이는 행만 지연 렌더링합니다.
+          // 화면에 보이는 줄만 그립니다.
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             sliver: SliverList.builder(

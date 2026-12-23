@@ -13,6 +13,7 @@ import 'core/i18n.dart';
 import 'core/local_file_image.dart';
 import 'core/mobile_secure_storage.dart';
 import 'core/secure_storage_codec.dart';
+import 'data/sample_logs.dart';
 import 'data/store/open_diary_store.dart';
 import 'state/providers.dart';
 
@@ -22,31 +23,30 @@ Future<void> main() async {
   unawaited(crashReporting);
   // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/licenses/fluentui_emoji_LICENSE.txt');
-    yield LicenseEntryWithLineBreaks([
-      tr('Fluent Emoji (Microsoft) · 노트 그림', 'Fluent Emoji (Microsoft) · note pictures'),
-    ], text);
-    final ofl = await rootBundle.loadString('assets/licenses/NanumPenScript_OFL.txt');
-    yield LicenseEntryWithLineBreaks([
-      tr('Nanum Pen Script · 다이어리 손글씨', 'Nanum Pen Script · diary handwriting'),
-    ], ofl);
     // 로고 글씨(Montserrat · Allura)도 SIL OFL이라 고지를 함께 올립니다.
-    for (final (name, file) in const [
-      ('Montserrat', 'Montserrat_OFL.txt'),
-      ('Allura', 'Allura_OFL.txt'),
-    ]) {
-      final fontLicense = await rootBundle.loadString('assets/licenses/$file');
-      yield LicenseEntryWithLineBreaks([
-        tr('$name · 로고 글씨', '$name · logo lettering', '$name · ロゴ文字'),
-      ], fontLicense);
-    }
-    final photos = await rootBundle.loadString('assets/licenses/sample_photos_CREDITS.txt');
-    yield LicenseEntryWithLineBreaks([
-      tr(
-        '예시 사진 (CC0 · Unsplash/Wikimedia Commons)',
-        'Sample photos (CC0 · Unsplash/Wikimedia Commons)',
+    for (final (title, file) in [
+      (
+        tr('Fluent Emoji (Microsoft) · 노트 그림', 'Fluent Emoji (Microsoft) · note pictures'),
+        'fluentui_emoji_LICENSE.txt',
       ),
-    ], photos);
+      (
+        tr('Nanum Pen Script · 다이어리 손글씨', 'Nanum Pen Script · diary handwriting'),
+        'NanumPenScript_OFL.txt',
+      ),
+      for (final font in ['Montserrat', 'Allura'])
+        (tr('$font · 로고 글씨', '$font · logo lettering', '$font · ロゴ文字'), '${font}_OFL.txt'),
+      (
+        tr(
+          '예시 사진 (CC0 · Unsplash/Wikimedia Commons)',
+          'Sample photos (CC0 · Unsplash/Wikimedia Commons)',
+        ),
+        'sample_photos_CREDITS.txt',
+      ),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        title,
+      ], await rootBundle.loadString('assets/licenses/$file'));
+    }
   });
   // 글래스 셰이더를 미리 데워 첫 화면에서 깜빡이지 않게 합니다.
   // 저장된 기록 읽기와는 서로 기다릴 필요가 없어 함께 진행하고, 화면을 만들기 전에 끝납니다.

@@ -9,18 +9,10 @@ import 'app_text.dart';
 
 /// 앱 실행 직후 2초간 플로럴 수채화 배경 위로 AROMEMO 브랜드 로고를 띄우는 스플래시 오버레이.
 class AppSplashOverlay extends StatefulWidget {
-  const AppSplashOverlay({
-    super.key,
-    required this.child,
-    this.enabled = true,
-    this.holdDuration = const Duration(milliseconds: 1580),
-    this.fadeDuration = const Duration(milliseconds: 420),
-  });
+  const AppSplashOverlay({super.key, required this.child, this.enabled = true});
 
   final Widget child;
   final bool enabled;
-  final Duration holdDuration;
-  final Duration fadeDuration;
 
   @override
   State<AppSplashOverlay> createState() => _AppSplashOverlayState();
@@ -43,13 +35,13 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-    _exitController = AnimationController(vsync: this, duration: widget.fadeDuration);
+    _exitController = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
     _exitCurve = CurvedAnimation(parent: _exitController, curve: Curves.easeInOutCubic);
     _exitOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(_exitCurve);
     _exitScale = Tween<double>(begin: 1.0, end: 1.035).animate(_exitCurve);
     if (widget.enabled) {
       _introController.forward();
-      _dismissTimer = Timer(widget.holdDuration, () async {
+      _dismissTimer = Timer(const Duration(milliseconds: 1580), () async {
         if (!mounted) return;
         setState(() => _exiting = true);
         await _exitController.forward();

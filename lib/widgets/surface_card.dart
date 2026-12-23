@@ -12,13 +12,11 @@ class SurfaceCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(AppSpace.lg),
     this.onTap,
-    this.radius = AppRadii.card,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +26,7 @@ class SurfaceCard extends StatelessWidget {
     final card = DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: palette.surfaceBorder),
         boxShadow: [
           BoxShadow(
@@ -47,18 +45,11 @@ class SurfaceCard extends StatelessWidget {
 
 /// 누르면 살짝 줄었다가 스프링처럼 튕겨 돌아오는 래퍼.
 class Pressable extends StatefulWidget {
-  const Pressable({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.onLongPress,
-    this.pressedScale = 0.96,
-  });
+  const Pressable({super.key, required this.child, this.onTap, this.onLongPress});
 
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final double pressedScale;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -86,7 +77,7 @@ class _PressableState extends State<Pressable> {
               widget.onLongPress!();
             },
       child: AnimatedScale(
-        scale: _down ? widget.pressedScale : 1,
+        scale: _down ? 0.96 : 1,
         duration: Duration(milliseconds: _down ? 90 : 340),
         curve: _down ? Curves.easeOut : Curves.easeOutBack,
         child: widget.child,
@@ -113,10 +104,9 @@ class PressableButton extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing});
+  const SectionTitle(this.text, {super.key});
 
   final String text;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -128,17 +118,7 @@ class SectionTitle extends StatelessWidget {
         AppSpace.screen,
         AppSpace.md,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          ?trailing,
-        ],
-      ),
+      child: Text(text, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../core/format.dart';
 import 'models.dart';
 
@@ -29,15 +31,12 @@ class LayeringCombo {
   final DateTime createdAt;
 
   String get mainId => perfumeIds.first;
-  List<String> get layeredIds => perfumeIds.sublist(1);
   bool get hasPattern => points.isNotEmpty;
   int get total =>
       points.values.fold(0, (sum, parts) => sum + parts.values.fold(0, (a, b) => a + b));
 
   /// 같은 향수 구성(순서까지 같음)인지.
-  bool samePerfumes(List<String> ids) =>
-      ids.length == perfumeIds.length &&
-      [for (var i = 0; i < ids.length; i++) ids[i] == perfumeIds[i]].every((same) => same);
+  bool samePerfumes(List<String> ids) => listEquals(ids, perfumeIds);
 
   LayeringCombo copyWith({String? name, Map<String, Map<BodyPart, int>>? points}) => LayeringCombo(
     id: id,
@@ -80,36 +79,16 @@ class LayeringCombo {
     }
     if (ids.length < 2) throw const FormatException('layering combo needs 2+ perfumes');
 
-    final points = <String, Map<BodyPart, int>>{};
-    final rawPoints = switch (json['points']) {
-      final Map raw when merged => withCurrentPerfumeIds({
-        for (final e in raw.entries) '${e.key}': e.value,
-      }),
-      final Map raw => raw,
-      _ => null,
+    final points = switch (json['points']) {
+      final Map raw => SprayLog.parsePerfumePoints(
+        merged ? withCurrentPerfumeIds({for (final e in raw.entries) '${e.key}': e.value}) : raw,
+        ids,
+      ),
+      _ => const <String, Map<BodyPart, int>>{},
     };
-    if (rawPoints != null) {
-      var budget = SprayLog.maxTotalSprays;
-      for (final pid in ids) {
-        final rawParts = rawPoints[pid];
-        if (rawParts is! Map) continue;
-        final parts = <BodyPart, int>{};
-        rawParts.forEach((key, value) {
-          if (budget <= 0) return;
-          final part = BodyPart.fromCode('$key');
-          if (part != null && value is num && value > 0) {
-            final n = value.toInt().clamp(1, budget);
-            parts[part] = n;
-            budget -= n;
-          }
-        });
-        if (parts.isNotEmpty) points[pid] = parts;
-      }
-    }
-    final safeName = trimGraphemes('${json['name'] ?? ''}', nameMaxLength);
     return LayeringCombo(
       id: '${json['id'] ?? 'combo-${ids.join('+')}'}',
-      name: safeName,
+      name: trimGraphemes('${json['name'] ?? ''}', nameMaxLength),
       perfumeIds: ids,
       points: points,
       createdAt: DateTime.tryParse('${json['created_at'] ?? ''}') ?? DateTime(2026),

@@ -226,7 +226,7 @@ void main() {
       for (final p in sampleCatalog) {
         final site = officialWebsiteFor(p);
         expect(site, isNotNull, reason: 'Missing official site for brand ${p.brand}');
-        expect(site!.uri.scheme, 'https');
+        expect(site!.scheme, 'https');
       }
     });
   });

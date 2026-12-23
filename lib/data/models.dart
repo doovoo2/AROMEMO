@@ -144,16 +144,7 @@ const _perfumeAliases = <String, List<String>>{
 enum BottleShape { classic, tall, round, square }
 
 /// 브랜드 구분 (국내 인기 35개 브랜드: 니치 20 · 디자이너 10 · 중동·아시아 5).
-enum BrandTier {
-  niche('니치', 'Niche'),
-  designer('디자이너', 'Designer'),
-  middleEastAsia('중동·아시아', 'Middle East · Asia');
-
-  const BrandTier(this.labelKo, this.labelEn);
-  final String labelKo;
-  final String labelEn;
-  String get label => tr(labelKo, labelEn);
-}
+enum BrandTier { niche, designer, middleEastAsia }
 
 class Perfume {
   const Perfume({
@@ -581,70 +572,34 @@ class SprayLog {
   String partsSummaryFor(String id) => summaryOf(pointsFor(id));
 
   /// 따로 저장된 첨부 사진을 붙인 기록(사진이 없으면 그대로).
-  SprayLog withPhoto(String? photo) => photo == null || photo.isEmpty
-      ? this
-      : SprayLog(
-          id: id,
-          perfumeId: perfumeId,
-          sprayedAt: sprayedAt,
-          occasion: occasion,
-          points: points,
-          layeredPerfumeIds: layeredPerfumeIds,
-          perfumePoints: perfumePoints,
-          tags: tags,
-          memo: memo,
-          photoBase64: photo,
-          photoAsset: photoAsset,
-          photoFile: photoFile,
-          weatherKind: weatherKind,
-          weatherTempC: weatherTempC,
-          weatherPlace: weatherPlace,
-          avatar: avatar,
-        );
+  SprayLog withPhoto(String? photo) =>
+      photo == null || photo.isEmpty ? this : _with(photoBase64: photo);
 
   /// 파일로 저장된 첨부 사진 경로를 붙인 기록(경로가 없으면 그대로).
-  SprayLog withPhotoFile(String? path) => path == null || path.isEmpty
-      ? this
-      : SprayLog(
-          id: id,
-          perfumeId: perfumeId,
-          sprayedAt: sprayedAt,
-          occasion: occasion,
-          points: points,
-          layeredPerfumeIds: layeredPerfumeIds,
-          perfumePoints: perfumePoints,
-          tags: tags,
-          memo: memo,
-          photoBase64: photoBase64,
-          photoAsset: photoAsset,
-          photoFile: path,
-          weatherKind: weatherKind,
-          weatherTempC: weatherTempC,
-          weatherPlace: weatherPlace,
-          avatar: avatar,
-        );
+  SprayLog withPhotoFile(String? path) =>
+      path == null || path.isEmpty ? this : _with(photoFile: path);
 
   /// 그때의 아바타를 남긴 기록(이미 남아 있으면 그대로).
-  SprayLog withAvatar(Avatar value) => avatar != null
-      ? this
-      : SprayLog(
-          id: id,
-          perfumeId: perfumeId,
-          sprayedAt: sprayedAt,
-          occasion: occasion,
-          points: points,
-          layeredPerfumeIds: layeredPerfumeIds,
-          perfumePoints: perfumePoints,
-          tags: tags,
-          memo: memo,
-          photoBase64: photoBase64,
-          photoAsset: photoAsset,
-          photoFile: photoFile,
-          weatherKind: weatherKind,
-          weatherTempC: weatherTempC,
-          weatherPlace: weatherPlace,
-          avatar: value,
-        );
+  SprayLog withAvatar(Avatar value) => avatar != null ? this : _with(avatar: value);
+
+  SprayLog _with({String? photoBase64, String? photoFile, Avatar? avatar}) => SprayLog(
+    id: id,
+    perfumeId: perfumeId,
+    sprayedAt: sprayedAt,
+    occasion: occasion,
+    points: points,
+    layeredPerfumeIds: layeredPerfumeIds,
+    perfumePoints: perfumePoints,
+    tags: tags,
+    memo: memo,
+    photoBase64: photoBase64 ?? this.photoBase64,
+    photoAsset: photoAsset,
+    photoFile: photoFile ?? this.photoFile,
+    weatherKind: weatherKind,
+    weatherTempC: weatherTempC,
+    weatherPlace: weatherPlace,
+    avatar: avatar ?? this.avatar,
+  );
 
   /// 고친 기록. 기록 번호와 그때의 아바타는 그대로 둡니다.
   ///
@@ -703,6 +658,34 @@ class SprayLog {
       if (e.value > 0) '${e.key.label} ${e.value}',
   ].join(' · ');
 
+  /// 저장본의 {부위 코드: 횟수}. 모르는 부위와 0 이하는 빼고, 합이 [budget]을 넘지 않게 자릅니다.
+  static Map<BodyPart, int> parsePoints(Map raw, [int budget = maxTotalSprays]) {
+    final points = <BodyPart, int>{};
+    raw.forEach((key, value) {
+      if (budget <= 0) return;
+      final part = BodyPart.fromCode('$key');
+      if (part != null && value is num && value > 0) {
+        budget -= points[part] = value.toInt().clamp(1, budget);
+      }
+    });
+    return points;
+  }
+
+  /// 저장본의 {향수 ID: {부위 코드: 횟수}}에서 [ids]의 것만 읽습니다. 한도는 향수를 모두 합쳐 셉니다.
+  static Map<String, Map<BodyPart, int>> parsePerfumePoints(Map raw, List<String> ids) {
+    final byPerfume = <String, Map<BodyPart, int>>{};
+    var budget = maxTotalSprays;
+    for (final id in ids) {
+      if (raw[id] case final Map rawParts) {
+        final parts = parsePoints(rawParts, budget);
+        if (parts.isEmpty) continue;
+        byPerfume[id] = parts;
+        budget -= parts.values.fold(0, (sum, n) => sum + n);
+      }
+    }
+    return byPerfume;
+  }
+
   Map<String, Object?> toJson() => {
     'id': id,
     'perfume_id': perfumeId,
@@ -726,18 +709,7 @@ class SprayLog {
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
-    final raw = (json['points'] as Map?) ?? const {};
-    final points = <BodyPart, int>{};
-    var remainingBudget = maxTotalSprays;
-    raw.forEach((key, value) {
-      if (remainingBudget <= 0) return;
-      final part = BodyPart.fromCode(key as String);
-      if (part != null && value is num && value > 0) {
-        final count = value.toInt().clamp(1, remainingBudget);
-        points[part] = count;
-        remainingBudget -= count;
-      }
-    });
+    final points = parsePoints((json['points'] as Map?) ?? const {});
     final rawTags = (json['tags'] as List?) ?? const [];
     final tags = <String>[];
     for (final t in rawTags) {
@@ -747,10 +719,7 @@ class SprayLog {
       if (tags.length >= maxTags) break;
     }
     final rawMemo = json['memo'] as String?;
-    String? memo;
-    if (rawMemo != null) {
-      memo = truncateGraphemes(rawMemo, memoMaxLength);
-    }
+    final memo = rawMemo == null ? null : truncateGraphemes(rawMemo, memoMaxLength);
     final rawPlace = json['weather_place'];
     final weatherPlace = rawPlace is String ? trimGraphemes(rawPlace, weatherPlaceMaxLength) : '';
     final rawPhoto = json['photo_base64'] as String?;
@@ -778,40 +747,19 @@ class SprayLog {
       }
     }
     // 향수별 횟수: 이 기록의 향수(메인·레이어링)만 받고, 있으면 합계(points)도 여기서 다시 셉니다.
-    final perfumePoints = <String, Map<BodyPart, int>>{};
-    final rawByPerfume = switch (json['perfume_points']) {
-      final Map raw => withCurrentPerfumeIds({for (final e in raw.entries) '${e.key}': e.value}),
-      _ => null,
+    final perfumePoints = switch (json['perfume_points']) {
+      final Map raw when layered.isNotEmpty => parsePerfumePoints(
+        withCurrentPerfumeIds({for (final e in raw.entries) '${e.key}': e.value}),
+        [primaryId, ...layered],
+      ),
+      _ => const <String, Map<BodyPart, int>>{},
     };
-    if (layered.isNotEmpty && rawByPerfume != null) {
-      var budget = maxTotalSprays;
-      for (final pid in [primaryId, ...layered]) {
-        final rawParts = rawByPerfume[pid];
-        if (rawParts is! Map) continue;
-        final parts = <BodyPart, int>{};
-        rawParts.forEach((key, value) {
-          if (budget <= 0) return;
-          final part = BodyPart.fromCode('$key');
-          if (part != null && value is num && value > 0) {
-            final count = value.toInt().clamp(1, budget);
-            parts[part] = count;
-            budget -= count;
-          }
-        });
-        if (parts.isNotEmpty) perfumePoints[pid] = parts;
-      }
-      if (perfumePoints.isNotEmpty) {
-        points
-          ..clear()
-          ..addAll(mergePerfumePoints(perfumePoints));
-      }
-    }
     return SprayLog(
       id: json['id'] as String,
       perfumeId: primaryId,
       sprayedAt: DateTime.parse(json['sprayed_at'] as String),
       occasion: Occasion.fromCode(json['occasion'] as String?),
-      points: points,
+      points: perfumePoints.isEmpty ? points : mergePerfumePoints(perfumePoints),
       layeredPerfumeIds: layered,
       perfumePoints: perfumePoints,
       tags: tags,

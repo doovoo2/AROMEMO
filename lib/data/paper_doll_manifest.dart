@@ -18,7 +18,6 @@ class DollGarmentView {
 
   bool get top => topMid != null;
   bool get bottom => bottomMid != null;
-  bool get onePiece => !bottom;
 }
 
 class DollGarment {

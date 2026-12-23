@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
@@ -184,9 +185,7 @@ void main() {
       const a = Avatar(
         nickname: '향기',
         silhouette: AvatarSilhouette.masculine,
-        build: AvatarBuild.sturdy,
         skinTone: 4,
-        hair: HairStyle.curly,
         hairColor: 3,
         outfit: AvatarOutfit.varsity,
         topColor: 5,
@@ -207,95 +206,19 @@ void main() {
         (BodyPart.ankleL, BodyPart.ankleR),
       ];
       for (final s in AvatarSilhouette.values) {
-        for (final b in AvatarBuild.values) {
-          final g = AvatarGeometry.of(Avatar(silhouette: s, build: b));
-          for (final (l, r) in pairs) {
-            final pl = g.anchorOf(l);
-            final pr = g.anchorOf(r);
-            expect(pl.dx + pr.dx, closeTo(100, 1e-9), reason: '$s/$b $l');
-            expect(pl.dy, closeTo(pr.dy, 1e-9));
-            expect(pl.dx, lessThan(50));
-          }
+        final g = AvatarGeometry.of(Avatar(silhouette: s));
+        for (final (l, r) in pairs) {
+          final pl = g.anchorOf(l);
+          final pr = g.anchorOf(r);
+          expect(pl.dx + pr.dx, closeTo(100, 1e-9), reason: '$s $l');
+          expect(pl.dy, closeTo(pr.dy, 1e-9));
+          expect(pl.dx, lessThan(50));
         }
       }
     });
 
-    test('도트 아바타는 체형이 넓을수록 손목 부위도 바깥으로 간다(종이인형은 마네킹 실측 고정)', () {
-      const px = Avatar(style: AvatarStyle.pixel);
-      final slim = AvatarGeometry.of(px.copyWith(build: AvatarBuild.slim));
-      final sturdy = AvatarGeometry.of(px.copyWith(build: AvatarBuild.sturdy));
-      expect(sturdy.anchorOf(BodyPart.wristR).dx, greaterThan(slim.anchorOf(BodyPart.wristR).dx));
-    });
-
-    test('나노바나나 고화질 아바타 4종(앞·뒤 8장) 파일 존재 및 좌표 대칭·간격 검증', () {
-      for (final preset in AvatarPreset.values) {
-        expect(File(preset.frontAsset).existsSync(), isTrue, reason: preset.frontAsset);
-        expect(File(preset.backAsset).existsSync(), isTrue, reason: preset.backAsset);
-
-        final a = Avatar(nickname: preset.label, style: AvatarStyle.preset, preset: preset);
-        expect(Avatar.fromJson(jsonDecode(jsonEncode(a.toJson())) as Map<String, dynamic>), a);
-
-        final g = AvatarGeometry.of(a);
-        final front = [
-          for (final p in BodyPart.values)
-            if (p.view == BodyView.front) g.anchorOf(p),
-        ];
-        for (var i = 0; i < front.length; i++) {
-          for (var j = i + 1; j < front.length; j++) {
-            expect(
-              (front[i] - front[j]).distance,
-              greaterThanOrEqualTo(9),
-              reason: '${preset.name} $i-$j',
-            );
-          }
-        }
-      }
-      // 도트 직접 꾸미기(preset: null) 모드도 JSON으로 저장·복원됩니다.
-      const custom = Avatar(style: AvatarStyle.pixel, preset: null, nickname: '도트');
-      expect(
-        Avatar.fromJson(jsonDecode(jsonEncode(custom.toJson())) as Map<String, dynamic>),
-        custom,
-      );
-    });
-
-    test('FFT 수채화 커스텀·도트 목 비율·슬림 기본값·실루엣 구분·배경 스타일 연동 검증', () {
-      const def = Avatar();
-      expect(def.build, AvatarBuild.slim);
-      expect(def.usesWatercolorScene, isTrue);
-
-      const wc = Avatar(
-        nickname: '수채화',
-        style: AvatarStyle.watercolor,
-        silhouette: AvatarSilhouette.feminine,
-        hair: HairStyle.bun,
-        outfit: AvatarOutfit.puffDress,
-      );
-      expect(wc.activePreset, isNull);
-      expect(wc.usesWatercolorScene, isTrue);
-      expect(Avatar.fromJson(jsonDecode(jsonEncode(wc.toJson())) as Map<String, dynamic>), wc);
-
-      const px = Avatar(style: AvatarStyle.pixel, silhouette: AvatarSilhouette.masculine);
-      expect(px.usesWatercolorScene, isFalse);
-      const honey = Avatar(style: AvatarStyle.preset, preset: AvatarPreset.honeyBob);
-      expect(honey.usesWatercolorScene, isFalse);
-      const lav = Avatar(style: AvatarStyle.preset, preset: AvatarPreset.lavenderMist);
-      expect(lav.usesWatercolorScene, isTrue);
-      // 새 사용자 기본은 종이인형 로즈 룩
-      expect(def.effectiveStyle, AvatarStyle.watercolor);
-      expect(def.wcStyleId, defaultWcStyleId);
-
-      // 도트 꾸미기 목이 기린처럼 길어지지 않고 꼬마 비율로 자연스럽게 이어짐
-      final pg = AvatarGeometry.pixelOf(px);
-      expect(pg.headCenter.dy, greaterThan(38));
-      expect(pg.neckBottom - pg.neckTop, lessThanOrEqualTo(12));
-
-      // 여성형 vs 남성형 실루엣 대비 확실
-      final fem = AvatarGeometry.watercolorOf(const Avatar(silhouette: AvatarSilhouette.feminine));
-      final masc = AvatarGeometry.watercolorOf(
-        const Avatar(silhouette: AvatarSilhouette.masculine),
-      );
-      expect(masc.shoulderHalf - fem.shoulderHalf, greaterThanOrEqualTo(8));
-      expect(masc.waistHalf - fem.waistHalf, greaterThanOrEqualTo(6));
+    test('새 사용자 기본은 종이인형 로즈 룩', () {
+      expect(const Avatar().wcStyleId, defaultWcStyleId);
     });
 
     testWidgets('아바타 에디터는 시그니처·도트·체형 없이 FFT 수채화 레이어 커스터마이징만 제공한다', (tester) async {
@@ -468,7 +391,7 @@ void main() {
         expect(g.seasons, isNotEmpty, reason: id);
       }
       for (final p in sampleCatalog) {
-        final bottleAsset = bottleAssetPathFor(p.id);
+        final bottleAsset = bottleAssetPathFor(p);
         expect(bottleAsset, isNotNull, reason: p.id);
         expect(File(bottleAsset!).existsSync(), isTrue, reason: '$bottleAsset (${p.id})');
       }
@@ -506,12 +429,7 @@ void main() {
     });
 
     test('wcStyleId·wcHairId JSON 저장·복원 및 날씨 Top 3 간략 분사 가이드가 정확하다', () {
-      const a = Avatar(
-        style: AvatarStyle.watercolor,
-        wcStyleId: 'gst_tweed_lav',
-        wcHairId: 'hippie_perm',
-        hairColor: 0,
-      );
+      const a = Avatar(wcStyleId: 'gst_tweed_lav', wcHairId: 'hippie_perm', hairColor: 0);
       final decoded = Avatar.fromJson(jsonDecode(jsonEncode(a.toJson())) as Map<String, dynamic>);
       expect(decoded, a);
       expect(decoded.wcStyleId, 'gst_tweed_lav');
@@ -519,7 +437,7 @@ void main() {
 
       final guide = sprayGuideFor(perfumeById('mfk_br540_extrait')!, DateTime(2026, 12, 4));
       expect(guide.compactParts, '손목·귀뒤');
-      expect(guide.compactSummary, '손목·귀뒤 · 1~2회');
+      expect(guide.rangeLabel, '1~2회');
     });
 
     test('날씨 기반 보유 향수 Top 3 추천이 기온·비 여부에 따라 보유 향수 중에서만 선별한다', () {
@@ -777,8 +695,11 @@ void main() {
 
       final parfum = perfumeById('dior_miss_dior_parfum')!;
       final parfumGuide = sprayGuideFor(parfum, DateTime(2026, 4, 1));
-      expect(parfumGuide.hasFrontParts, isTrue);
       expect(parfumGuide.hasBackParts, isTrue);
+      // 도식은 앞모습을 늘 그리므로, 어떤 향수든 앞쪽 부위가 있어야 합니다.
+      for (final p in sampleCatalog) {
+        expect(sprayGuideFor(p, DateTime(2026, 4, 1)).hasFrontParts, isTrue, reason: p.id);
+      }
     });
 
     testWidgets('SprayGuideDiagram이 앞모습 전용 및 앞·뒤 동시 가이드를 모두 그린다', (tester) async {

@@ -5,12 +5,10 @@ import 'package:fragrance_diary/core/i18n_ja.dart';
 import 'package:fragrance_diary/core/i18n_outfits_en.dart';
 import 'package:fragrance_diary/core/i18n_outfits_ja.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
-import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/notes.dart';
-import 'package:fragrance_diary/data/perfume_metadata.dart';
 import 'package:fragrance_diary/data/record_tags.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/weather_cities.dart';
@@ -40,7 +38,7 @@ void main() {
     expect(missing, isEmpty, reason: 'i18n_data_ja.dart에 없는 낱말: ${missing.take(20).join(', ')}');
   });
 
-  test('선택 항목 이름(부위·장소·정렬·아바타·도시 등)은 일본어가 있다', () {
+  test('선택 항목 이름(부위·장소·정렬·도시 등)은 일본어가 있다', () {
     final missing = <String>[];
     void check(String ko, String en) {
       if (kUiJa[ko] == null && kUiJa[en] == null) missing.add(ko);
@@ -50,34 +48,10 @@ void main() {
       check(v.labelKo, v.english);
       check(v.moodKo, v.moodEn);
     }
-    for (final v in AvatarStyle.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in AvatarSilhouette.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in AvatarBuild.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in AccessorySlot.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in AvatarAccessory.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in AvatarOutfit.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in HairStyle.values) {
-      check(v.labelKo, v.labelEn);
-    }
     for (final v in CatalogSort.values) {
       check(v.labelKo, v.labelEn);
     }
     for (final v in DiaryPlace.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in BrandTier.values) {
       check(v.labelKo, v.labelEn);
     }
     for (final v in Occasion.values) {
@@ -87,9 +61,6 @@ void main() {
       check(v.labelKo, v.labelEn);
     }
     for (final v in NoteKind.values) {
-      check(v.labelKo, v.labelEn);
-    }
-    for (final v in PerfumeGender.values) {
       check(v.labelKo, v.labelEn);
     }
     for (final v in RecordTagCategory.values) {
@@ -103,7 +74,6 @@ void main() {
     }
     for (final v in WeatherCity.all) {
       check(v.nameKo, v.nameEn);
-      check(v.regionKo, v.regionEn);
     }
     expect(missing, isEmpty, reason: 'i18n_ja.dart에 없는 이름: ${missing.take(20).join(', ')}');
   });

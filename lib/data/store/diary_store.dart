@@ -116,9 +116,6 @@ abstract class DiaryStore {
     writeCombos(layeringCombos);
     await flush();
   }
-
-  /// 오류는 모든 대기 항목이 저장된 뒤에만 지웁니다.
-  void clearLastWriteError() {}
 }
 
 /// 저장된 JSON 목록을 항목별로 읽습니다.
@@ -168,19 +165,13 @@ List<SprayLog> sortLogsNewestFirst(Iterable<SprayLog> logs) =>
 final _noWriteErrorChanges = ChangeNotifier();
 
 /// shared_preferences에 JSON으로 저장하는 예전 방식.
-class PrefsDiaryStore implements DiaryStore {
+class PrefsDiaryStore extends DiaryStore {
   PrefsDiaryStore(this.prefs, {this.isFallback = false});
 
   final SharedPreferences prefs;
 
   @override
   final bool isFallback;
-
-  @override
-  bool get hasUnsavedWrites => false;
-
-  @override
-  int get unreadableLogCount => 0;
 
   static const logsKey = 'spray_logs_v1';
 
@@ -325,15 +316,6 @@ class PrefsDiaryStore implements DiaryStore {
   Future<void> flush() async {}
 
   @override
-  Object? get lastWriteError => null;
-
-  @override
-  Listenable get writeErrorListenable => _noWriteErrorChanges;
-
-  @override
-  Future<void> retryFailedWrites() async {}
-
-  @override
   Future<void> replaceAllFromBackup({
     required List<SprayLog> logs,
     required Set<String> collection,
@@ -343,27 +325,25 @@ class PrefsDiaryStore implements DiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
-  }) async {
+  }) {
     final current = {for (final log in readLogs()) log.id: log};
-    final restoredLogs = [
-      for (final log in logs)
-        if (!photosIncluded && log.photoBase64 == null)
-          log.withPhoto(current[log.id]?.photoBase64)
-        else
-          log,
-    ];
-    writeLogs(restoredLogs);
-    writeCollection(collection);
-    writeBottleSettings(bottleSettings);
-    writePerfumes(customPerfumes, archived: false);
-    writePerfumes(archivedPerfumes, archived: true);
-    if (photosIncluded) writePerfumePhotos(perfumePhotos);
-    writeCombos(layeringCombos);
-    await flush();
+    return super.replaceAllFromBackup(
+      logs: [
+        for (final log in logs)
+          if (!photosIncluded && log.photoBase64 == null)
+            log.withPhoto(current[log.id]?.photoBase64)
+          else
+            log,
+      ],
+      collection: collection,
+      bottleSettings: bottleSettings,
+      customPerfumes: customPerfumes,
+      archivedPerfumes: archivedPerfumes,
+      perfumePhotos: perfumePhotos,
+      layeringCombos: layeringCombos,
+      photosIncluded: photosIncluded,
+    );
   }
-
-  @override
-  void clearLastWriteError() {}
 }
 
 /// 병 설정 JSON(향수 id → 설정)을 읽습니다.

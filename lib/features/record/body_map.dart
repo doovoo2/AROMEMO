@@ -44,18 +44,12 @@ class BodyMap extends StatefulWidget {
   State<BodyMap> createState() => _BodyMapState();
 }
 
-class _BurstEntry {
-  _BurstEntry(this.id, this.center, this.seed, this.intensity);
+typedef _BurstEntry = ({int id, Offset center, int seed, int intensity});
 
-  final int id;
-  final Offset center;
-  final int seed;
-  final int intensity;
-}
+/// 누른 동그라미가 커졌다 돌아오는 시간.
+const _popLife = Duration(milliseconds: 420);
 
 class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
-  static const _popLife = Duration(milliseconds: 420);
-
   late final Ticker _ticker;
   Duration _now = Duration.zero;
   final Map<BodyPart, Duration> _pops = {};
@@ -86,7 +80,7 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
     if (!_ticker.isActive) _ticker.start();
     setState(() {
       _seq++;
-      _bursts.add(_BurstEntry(_seq, center, _seq * 7919 + part.index, intensity));
+      _bursts.add((id: _seq, center: center, seed: _seq * 7919 + part.index, intensity: intensity));
       // 연달아 눌러도 화면이 가득 차지 않게 최근 6개만 남깁니다.
       if (_bursts.length > 6) _bursts.removeAt(0);
     });
@@ -106,10 +100,8 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : w * 2;
         final front = widget.view == BodyView.front;
-        final fit = fitViewport(
-          Size(w, h),
-          front ? AvatarViewport.upperFor(widget.avatar) : AvatarViewport.full,
-        );
+        final viewport = front ? AvatarViewport.upper : AvatarViewport.full;
+        final fit = fitViewport(Size(w, h), viewport);
         final geometry = AvatarGeometry.of(widget.avatar);
         Offset toLocal(Offset p) => fit.origin + p * fit.scale;
         final parts = [
@@ -181,7 +173,7 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     child: AvatarView(
                       avatar: widget.avatar,
                       view: widget.view,
-                      viewport: front ? AvatarViewport.upper : AvatarViewport.full,
+                      viewport: viewport,
                       fadeBottom: front,
                     ),
                   ),
@@ -202,7 +194,6 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                     fontFamily: theme.textTheme.labelLarge?.fontFamily,
                     pops: Map.of(_pops),
                     now: _now,
-                    popLife: _popLife,
                   ),
                 ),
                 // 화면 읽기 전용: 그리는 것도, 손가락을 받는 것도 없습니다.
@@ -271,7 +262,6 @@ class _BodyMapPainter extends CustomPainter {
     required this.fontFamily,
     required this.pops,
     required this.now,
-    required this.popLife,
   });
 
   final AvatarGeometry geometry;
@@ -289,7 +279,6 @@ class _BodyMapPainter extends CustomPainter {
   final String? fontFamily;
   final Map<BodyPart, Duration> pops;
   final Duration now;
-  final Duration popLife;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -298,13 +287,28 @@ class _BodyMapPainter extends CustomPainter {
     }
   }
 
+  /// 흰 숫자 하나. 다 그린 뒤 dispose합니다.
+  TextPainter _digits(int n, double fontSize) => TextPainter(
+    text: TextSpan(
+      text: '$n',
+      style: TextStyle(
+        color: Colors.white,
+        fontFamily: fontFamily,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w800,
+        height: 1,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
   void _paintSpot(Canvas canvas, BodyPart p) {
     final c = origin + geometry.anchorOf(p) * scale;
     final count = counts[p] ?? 0;
     var r = math.min(14.0, math.max(9.0, 4.6 * scale));
     final popStart = pops[p];
     if (popStart != null) {
-      final t = clamp01((now - popStart).inMicroseconds / popLife.inMicroseconds);
+      final t = clamp01((now - popStart).inMicroseconds / _popLife.inMicroseconds);
       r *= 1 + 0.38 * math.sin(t * math.pi);
     }
 
@@ -357,19 +361,7 @@ class _BodyMapPainter extends CustomPainter {
         ..shader = RadialGradient(colors: [Color.lerp(accent, Colors.white, 0.25)!, accent])
             .createShader(Rect.fromCircle(center: c, radius: r)),
     );
-    final tp = TextPainter(
-      text: TextSpan(
-        text: '$count',
-        style: TextStyle(
-          color: Colors.white,
-          fontFamily: fontFamily,
-          fontSize: count >= 10 ? r * 0.84 : r * 1.05,
-          fontWeight: FontWeight.w800,
-          height: 1,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = _digits(count, count >= 10 ? r * 0.84 : r * 1.05);
     tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     tp.dispose();
 
@@ -383,22 +375,7 @@ class _BodyMapPainter extends CustomPainter {
     const padX = 3.5;
     final fontSize = math.max(9.0, r * 0.78);
     final h = fontSize + 4;
-    final painters = [
-      for (final (_, n) in segments)
-        TextPainter(
-          text: TextSpan(
-            text: '$n',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: fontFamily,
-              fontSize: fontSize,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
+    final painters = [for (final (_, n) in segments) _digits(n, fontSize)];
     final widths = [for (final tp in painters) math.max(h, tp.width + padX * 2)];
     final total = widths.fold<double>(0, (s, w) => s + w) + gap * (widths.length - 1);
     var x = c.dx - total / 2;

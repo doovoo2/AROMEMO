@@ -73,25 +73,9 @@ String trData(String ko) {
 
 /// '우디 스모키 히노끼' 같은 향 계열 문구를 낱말마다 옮깁니다.
 String trFamily(String ko) {
-  if (L.isJa) {
-    final wholeJa = kDataJa[ko];
-    if (wholeJa != null) return wholeJa;
-    return ko
-        .split(' ')
-        .map((w) {
-          if (w.contains('·')) return w.split('·').map(trData).join('・');
-          return trData(w);
-        })
-        .join(' ');
-  }
-  if (!L.isEn) return ko;
-  final whole = kDataEn[ko];
+  if (L.current == AppLang.ko) return ko;
+  final whole = (L.isJa ? kDataJa : kDataEn)[ko];
   if (whole != null) return whole;
-  return ko
-      .split(' ')
-      .map((w) {
-        if (w.contains('·')) return w.split('·').map(trData).join('·');
-        return trData(w);
-      })
-      .join(' ');
+  final dot = L.isJa ? '・' : '·';
+  return ko.split(' ').map((word) => word.split('·').map(trData).join(dot)).join(' ');
 }

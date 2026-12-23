@@ -1,40 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
-import 'package:fragrance_diary/pixel/avatar_sprite.dart';
-import 'package:fragrance_diary/pixel/diary_scene.dart';
-import 'package:fragrance_diary/pixel/pixel_raster.dart';
+import 'package:fragrance_diary/data/paper_doll_manifest.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
-
-import 'support/png.dart';
-
-final _sheetDir = Platform.environment['PIXEL_SHEET_DIR'];
-
-/// 검수용: 배경 → 아바타(빛 색 곱하기) → 전경을 한 장으로 합칩니다.
-PixelImage _compose(DiarySceneSpec spec, Avatar avatar) {
-  final layers = buildDiaryScene(spec);
-  const d = sceneDensity;
-  final out = PixelImage(layers.back.width, layers.back.height);
-  out.pixels.setAll(0, layers.back.pixels);
-  final sprite = buildAvatarSprite(avatar, BodyView.front);
-  final ox = (sceneAvatarLeft * d).round();
-  final oy = (sceneAvatarTop * d).round();
-  for (var y = 0; y < sprite.height; y++) {
-    for (var x = 0; x < sprite.width; x++) {
-      final c = sprite.get(x, y);
-      if (c >>> 24 == 0) continue;
-      out.blend(ox + x, oy + y, multiplyArgb(c, layers.avatarTint, 1), (c >>> 24) / 255);
-    }
-  }
-  for (var i = 0; i < out.pixels.length; i++) {
-    final c = layers.front.pixels[i];
-    if (c >>> 24 != 0) out.blend(i % out.width, i ~/ out.width, c | 0xFF000000, (c >>> 24) / 255);
-  }
-  return out;
-}
+import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
 
 void main() {
   group('장소 해시태그', () {
@@ -70,15 +40,12 @@ void main() {
       expect(places, hasLength(Occasion.values.length));
     });
 
-    test('시간대와 계절', () {
+    test('시간대', () {
       expect(DayPhase.of(DateTime(2026, 5, 1, 7)), DayPhase.morning);
       expect(DayPhase.of(DateTime(2026, 5, 1, 13)), DayPhase.day);
       expect(DayPhase.of(DateTime(2026, 5, 1, 18, 30)), DayPhase.evening);
       expect(DayPhase.of(DateTime(2026, 5, 1, 23)), DayPhase.night);
       expect(DayPhase.of(DateTime(2026, 5, 1, 2)), DayPhase.night);
-      expect(Season.of(DateTime(2026, 4, 2)), Season.spring);
-      expect(Season.of(DateTime(2026, 12, 24)), Season.winter);
-      expect(Season.of(DateTime(2026, 7, 2), hint: '단풍 구경'), Season.autumn);
     });
   });
 
@@ -111,23 +78,42 @@ void main() {
       expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.hoodieWide);
     });
 
-    test('실루엣을 바꾸면 의상도 같은 자리의 그 실루엣 의상으로', () {
-      expect(
-        AvatarOutfit.athleisure.forSilhouette(AvatarSilhouette.masculine),
-        AvatarOutfit.leatherJacket,
-      );
-      expect(
-        AvatarOutfit.sweatJeans.forSilhouette(AvatarSilhouette.neutral),
-        AvatarOutfit.graphicCargo,
-      );
-      expect(
-        AvatarOutfit.blokecore.forSilhouette(AvatarSilhouette.neutral),
-        AvatarOutfit.blokecore,
-      );
-      expect(AvatarOutfit.values, hasLength(45));
+    test('도트·시그니처 그림체로 저장된 예전 아바타도 종이인형으로 나온다', () {
+      for (final style in ['pixel', 'preset', 'watercolor', null]) {
+        for (final outfit in AvatarOutfit.values) {
+          final old = Avatar.fromJson({
+            'nickname': '예전',
+            'avatar_style': ?style,
+            'preset': style == 'pixel' ? 'custom' : 'honeyBob',
+            'silhouette': outfit.silhouette.name,
+            'build': 'sturdy',
+            'skin_tone': 4,
+            'hair': 'buzz',
+            'hair_color': 3,
+            'outfit': outfit.name,
+            'top_color': 5,
+            'bottom_color': 6,
+            'accessories': ['beret', 'scarf'],
+          });
+          expect(old.nickname, '예전');
+          expect(old.outfit, outfit);
+          final spec = PaperDollSpec.of(old, BodyView.front);
+          expect(dollGarments, contains(spec.garment), reason: outfit.name);
+          expect(
+            spec.male,
+            outfit.silhouette == AvatarSilhouette.masculine,
+            reason: '${outfit.name} → ${spec.garment}',
+          );
+          expect(spec.skin, avatarSkinTones[4]);
+          expect(spec.hairColor, avatarHairColors[3]);
+          // 다시 저장하면 예전 버전 앱도 종이인형으로 읽습니다.
+          expect(old.toJson()['avatar_style'], 'watercolor');
+          expect(Avatar.fromJson(old.toJson()), old);
+        }
+      }
     });
 
-    test('꼬마 체형의 뿌림 점은 좌우 대칭이고 서로 겹치지 않는다', () {
+    test('뿌림 점은 좌우 대칭이고 서로 겹치지 않는다', () {
       for (final s in AvatarSilhouette.values) {
         final g = AvatarGeometry.of(Avatar(silhouette: s));
         final front = [
@@ -143,72 +129,5 @@ void main() {
         expect(g.anchorOf(BodyPart.wristL).dx + g.anchorOf(BodyPart.wristR).dx, closeTo(100, 0.01));
       }
     });
-  });
-
-  group('다이어리 장면', () {
-    test('장소 21곳 × 시간대 4 모두 비어 있지 않은 그림', () {
-      expect(DiaryPlace.values, hasLength(21));
-      for (final place in DiaryPlace.values) {
-        for (final phase in DayPhase.values) {
-          final layers = buildDiaryScene(
-            DiarySceneSpec(
-              place: place,
-              phase: phase,
-              season: Season.values[(place.index + phase.index) % 4],
-              perfume: 0xFFE8A0B4,
-              sparkles: const [(200.0, 110.0)],
-            ),
-          );
-          expect(layers.back.width, 192);
-          expect(layers.back.height, 120);
-          expect(layers.front.width, 192);
-          expect(layers.back.opaqueCount, 192 * 120, reason: '$place $phase 배경은 빈칸이 없어야 해요');
-          expect(layers.front.opaqueCount, greaterThan(0), reason: '$place $phase');
-        }
-      }
-    });
-
-    test('검수용 장면 PNG 쓰기', () {
-      final dir = Directory(_sheetDir!)..createSync(recursive: true);
-      for (final s in AvatarSilhouette.values) {
-        final avatar = Avatar(
-          silhouette: s,
-          outfit: AvatarOutfit.of(s)[s.index * 3],
-          hair: HairStyle.values[s.index * 3],
-          topColor: 3,
-          bottomColor: 6,
-        );
-        final places = [
-          for (final place in DiaryPlace.values)
-            _compose(
-              DiarySceneSpec(
-                place: place,
-                phase: DayPhase.values[place.index % 4],
-                season: Season.values[place.index % 4],
-                perfume: 0xFFE8A0B4,
-                sparkles: const [(200.0, 100.0), (186.0, 128.0)],
-              ),
-              avatar,
-            ),
-        ];
-        File('${dir.path}/scenes_${s.name}.png')
-            .writeAsBytesSync(encodePng(contactSheet(places, 3), scale: 3));
-      }
-      const avatar = Avatar(hair: HairStyle.long, topColor: 3, bottomColor: 6);
-      final phases = [
-        for (final place in [DiaryPlace.myRoom, DiaryPlace.park])
-          for (final phase in DayPhase.values)
-            _compose(
-              DiarySceneSpec(
-                place: place,
-                phase: phase,
-                season: Season.values[phase.index],
-                perfume: 0xFF9EC0DB,
-              ),
-              avatar,
-            ),
-      ];
-      File('${dir.path}/phases.png').writeAsBytesSync(encodePng(contactSheet(phases, 4), scale: 2));
-    }, skip: _sheetDir == null);
   });
 }

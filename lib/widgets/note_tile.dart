@@ -37,13 +37,13 @@ class NoteImage extends StatelessWidget {
 /// 이름은 단어 중간에서 끊지 않습니다. 칸에 여유가 있으면 [width]를 넓혀 한 줄로,
 /// 넓힐 수 없으면 단어 단위로 두 줄에 나누고, 한 단어가 칸보다 길면 글자를 조금 줄입니다.
 class NoteTile extends StatelessWidget {
-  const NoteTile({super.key, required this.note, this.size = 42, this.width});
+  const NoteTile({super.key, required this.note, required this.size, required this.width});
 
   final String note;
   final double size;
 
-  /// 타일 폭. 비우면 [baseWidth].
-  final double? width;
+  /// 타일 폭([baseWidth]~[maxWidth]).
+  final double width;
 
   static double baseWidth(double size) => size + 28;
 
@@ -106,16 +106,15 @@ class NoteTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final tileWidth = width ?? baseWidth(size);
     final style = _style(context);
-    final lines = _lines(context, trData(note), style, tileWidth);
+    final lines = _lines(context, trData(note), style, width);
     var widest = 0.0;
     for (final line in lines) {
       final w = _measure(context, line, style);
       if (w > widest) widest = w;
     }
     // 한 단어가 칸보다 길 때만 글자를 줄여, 단어가 쪼개지지 않게 합니다.
-    final scale = widest > tileWidth ? (tileWidth / widest).clamp(0.6, 1.0) : 1.0;
+    final scale = widest > width ? (width / widest).clamp(0.6, 1.0) : 1.0;
     final fontSize = style?.fontSize;
     return Semantics(
       button: true,
@@ -123,7 +122,7 @@ class NoteTile extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => showNoteGlassPopup(context, note),
         child: SizedBox(
-          width: tileWidth,
+          width: width,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

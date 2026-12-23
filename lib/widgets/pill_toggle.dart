@@ -26,7 +26,7 @@ class PillToggle extends StatelessWidget {
   /// 글자 칸 바깥(알약의 테두리와 [tapPadding])을 누르면 가까운 쪽을 고릅니다.
   void _tapEdge(BuildContext context, TapUpDetails d) {
     final w = (context.size?.width ?? 0) - tapPadding.horizontal;
-    if (w <= 0 || labels.isEmpty) return;
+    if (w <= 0) return;
     final i = ((d.localPosition.dx - tapPadding.left) / w * labels.length).floor();
     onChanged(i.clamp(0, labels.length - 1));
   }
@@ -36,8 +36,7 @@ class PillToggle extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final n = labels.length;
-    final selected = index < 0 ? 0 : (index >= n ? n - 1 : index);
-    final x = n <= 1 ? 0.0 : -1 + 2 * selected / (n - 1);
+    final x = -1 + 2 * index / (n - 1);
 
     final pill = Container(
       width: width,
@@ -78,7 +77,7 @@ class PillToggle extends StatelessWidget {
                   child: Semantics(
                     container: true,
                     button: true,
-                    selected: i == selected,
+                    selected: i == index,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onChanged(i),
@@ -90,9 +89,9 @@ class PillToggle extends StatelessWidget {
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 200),
                               style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
-                                fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
                                 color: theme.colorScheme.onSurface.withValues(
-                                  alpha: i == selected ? 0.95 : 0.55,
+                                  alpha: i == index ? 0.95 : 0.55,
                                 ),
                               ),
                               child: Text(labels[i], maxLines: 1),

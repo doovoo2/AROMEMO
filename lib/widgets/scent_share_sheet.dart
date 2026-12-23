@@ -133,6 +133,17 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
     final avatar = widget.log?.avatar ?? ref.watch(avatarProvider) ?? const Avatar();
     final byId = ref.watch(catalogByIdProvider);
     final isLog = widget.log != null;
+    final (posterSize, posterRatio, Widget poster) = isLog
+        ? (
+            _LogPoster9x16.designSize,
+            _LogPoster9x16.exportPixelRatio,
+            _LogPoster9x16(log: widget.log!, avatar: avatar, byId: byId, palette: palette),
+          )
+        : (
+            _StatsPoster9x16.designSize,
+            _StatsPoster9x16.exportPixelRatio,
+            _StatsPoster9x16(report: widget.report!, avatar: avatar, palette: palette),
+          );
 
     return SafeArea(
       child: Padding(
@@ -195,49 +206,20 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
-                        child: isLog
-                            // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
-                            // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
-                            ? FittedBox(
-                                child: SizedBox.fromSize(
-                                  size: _LogPoster9x16.designSize,
-                                  child: MediaQuery(
-                                    data: MediaQuery.of(context).copyWith(
-                                      textScaler: TextScaler.noScaling,
-                                      devicePixelRatio: _LogPoster9x16.exportPixelRatio,
-                                    ),
-                                    child: RepaintBoundary(
-                                      key: _cardKey,
-                                      child: _LogPoster9x16(
-                                        log: widget.log!,
-                                        avatar: avatar,
-                                        byId: byId,
-                                        palette: palette,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            // 결산 카드도 정해진 크기로 그려 작은 폰에서 넘치지 않게 합니다.
-                            : FittedBox(
-                                child: SizedBox.fromSize(
-                                  size: _StatsPoster9x16.designSize,
-                                  child: MediaQuery(
-                                    data: MediaQuery.of(context).copyWith(
-                                      textScaler: TextScaler.noScaling,
-                                      devicePixelRatio: _StatsPoster9x16.exportPixelRatio,
-                                    ),
-                                    child: RepaintBoundary(
-                                      key: _cardKey,
-                                      child: _StatsPoster9x16(
-                                        report: widget.report!,
-                                        avatar: avatar,
-                                        palette: palette,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                        // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
+                        // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
+                        child: FittedBox(
+                          child: SizedBox.fromSize(
+                            size: posterSize,
+                            child: MediaQuery(
+                              data: MediaQuery.of(context).copyWith(
+                                textScaler: TextScaler.noScaling,
+                                devicePixelRatio: posterRatio,
                               ),
+                              child: RepaintBoundary(key: _cardKey, child: poster),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -296,12 +278,8 @@ class _LogPoster9x16 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = byId[log.perfumeId];
-    final layered = [
-      for (final lid in log.layeredPerfumeIds)
-        if (byId[lid] != null) byId[lid]!,
-    ];
-    final accent = p?.color ?? palette.accent;
-    final spec = diarySceneSpecFor(log, avatar, accent);
+    final layered = [for (final id in log.layeredPerfumeIds) ?byId[id]];
+    final spec = diarySceneSpecFor(log);
     final memo = log.memo?.trim() ?? '';
     final photo = sprayPhotoImage(log);
     final glassInkShadows = [
@@ -319,9 +297,8 @@ class _LogPoster9x16 extends StatelessWidget {
         ),
       ),
     );
-    Widget backdrop() =>
-        SceneBackdrop(spec: spec, watercolor: avatar.usesWatercolorScene, radius: 0);
-    Widget scene() => DiarySceneView(log: log, avatar: avatar, perfumeColor: accent, expand: true);
+    Widget backdrop() => SceneBackdrop(spec: spec, radius: 0);
+    Widget scene() => DiarySceneView(log: log, avatar: avatar);
 
     return Stack(
       fit: StackFit.expand,
@@ -664,8 +641,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                           '${report.totalSprays}',
                           '${report.totalSprays}回',
                         ),
-                        ink: palette.ink,
-                        soft: palette.inkSoft,
+                        palette: palette,
                       ),
                       const SizedBox(height: 6),
                       _PosterKpi(
@@ -675,8 +651,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                           '${report.activeDays}d · ${enCount(report.totalLogs, 'log')}',
                           '${report.activeDays}日 · ${report.totalLogs}件',
                         ),
-                        ink: palette.ink,
-                        soft: palette.inkSoft,
+                        palette: palette,
                       ),
                       const SizedBox(height: 6),
                       _PosterKpi(
@@ -686,8 +661,7 @@ class _StatsPoster9x16 extends StatelessWidget {
                           '${report.uniquePerfumes} · ${report.layeredLogs} layered',
                           '${report.uniquePerfumes}種 · レイヤリング${report.layeredLogs}回',
                         ),
-                        ink: palette.ink,
-                        soft: palette.inkSoft,
+                        palette: palette,
                       ),
                     ],
                   ),
@@ -708,7 +682,9 @@ class _StatsPoster9x16 extends StatelessWidget {
                     SizedBox(
                       width: 64,
                       height: 64,
-                      child: CustomPaint(painter: _MiniDonutPainter(report.familyDna)),
+                      child: CustomPaint(
+                        painter: DnaDonutPainter(report.familyDna, thickness: 0.20),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -907,8 +883,6 @@ class _PosterGlassCard extends StatelessWidget {
       child: child,
     );
 
-    if (blur <= 0) return inner;
-
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -932,17 +906,11 @@ class _PosterGlassCard extends StatelessWidget {
 }
 
 class _PosterKpi extends StatelessWidget {
-  const _PosterKpi({
-    required this.label,
-    required this.value,
-    required this.ink,
-    required this.soft,
-  });
+  const _PosterKpi({required this.label, required this.value, required this.palette});
 
   final String label;
   final String value;
-  final Color ink;
-  final Color soft;
+  final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
@@ -951,43 +919,53 @@ class _PosterKpi extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: soft),
+          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: palette.inkSoft),
         ),
         Text(
           value,
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: ink),
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: palette.ink),
         ),
       ],
     );
   }
 }
 
-class _MiniDonutPainter extends CustomPainter {
-  _MiniDonutPainter(this.items);
+/// 향조 DNA 도넛(통계 화면과 결산 카드).
+class DnaDonutPainter extends CustomPainter {
+  DnaDonutPainter(this.items, {required this.thickness, this.track});
+
   final List<FamilyDnaStat> items;
+
+  /// 폭에 견준 고리 두께.
+  final double thickness;
+
+  /// 고리 뒤에 깔리는 옅은 색(없으면 null).
+  final Color? track;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.20;
+    final stroke = size.width * thickness;
     final rect = (Offset.zero & size).deflate(stroke / 2);
+    void arc(double start, double sweep, Color color) => canvas.drawArc(
+      rect,
+      start,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = color,
+    );
+    if (track case final track?) arc(0, math.pi * 2, track);
     var start = -math.pi / 2;
     for (final item in items) {
       final sweep = math.pi * 2 * item.share;
       if (sweep <= 0) continue;
-      canvas.drawArc(
-        rect,
-        start,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..color = item.color,
-      );
+      arc(start, sweep, item.color);
       start += sweep;
     }
   }
 
   @override
-  bool shouldRepaint(_MiniDonutPainter old) => old.items != items;
+  bool shouldRepaint(DnaDonutPainter old) => old.items != items || old.track != track;
 }

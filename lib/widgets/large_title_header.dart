@@ -96,29 +96,23 @@ class CompactTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.trailing != trailing;
 }
 
-/// One UI식 큰 제목. 위쪽을 넉넉히 비워 두었다가(보는 영역)
+/// One UI식 큰 제목. 위쪽을 넉넉히 비워 앱 아이콘과 `AROMEMO — My Fragrance Diary —`를 두었다가(보는 영역)
 /// 스크롤하면 작은 반투명 바로 접힙니다.
 class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
   LargeTitleHeaderDelegate({
     required this.title,
     required this.topPadding,
-    this.subtitle,
-    this.trailing,
-    this.trailingWidth = 44,
-    this.showBrandHeader = false,
+    required this.subtitle,
+    required this.trailing,
   });
 
   final String title;
-  final String? subtitle;
-  final Widget? trailing;
-
-  /// 오른쪽 버튼 묶음의 너비. 제목이 버튼 밑으로 들어가지 않게 비워 둡니다.
-  final double trailingWidth;
+  final String subtitle;
+  final Widget trailing;
   final double topPadding;
 
-  /// true이면 확장 상태 상단 여백에 앱 아이콘 + `AROMEMO — My Fragrance Diary —` 로고을 표시합니다.
-  final bool showBrandHeader;
-
+  /// 오른쪽 버튼 묶음(44짜리 두 개)의 너비. 제목이 버튼 밑으로 들어가지 않게 비워 둡니다.
+  static const double _trailingWidth = 96;
   static const double _collapsed = 56;
   static const double _expanded = 178;
   static const double _titleSize = 34;
@@ -136,9 +130,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   /// 펼친 상태에서 날짜·제목 글자의 높이(둘 사이 간격은 뺌).
   double _textHeight(TextStyle? subtitleStyle, TextScaler scaler) =>
-      (subtitle == null
-          ? 0
-          : scaler.scale(subtitleStyle?.fontSize ?? 14) * (subtitleStyle?.height ?? 1.43)) +
+      scaler.scale(subtitleStyle?.fontSize ?? 14) * (subtitleStyle?.height ?? 1.43) +
       scaler.scale(_titleSize) * _titleHeight;
 
   @override
@@ -160,26 +152,32 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     // 글자를 줄이고(접히면 원래 배율), 간격이 좁아진 만큼 앱 이름을 더 일찍 지웁니다.
     // 기본 글자 크기에서는 fit 1, 속도 2.4로 전과 같습니다.
     final scaler = MediaQuery.textScalerOf(context);
-    var fit = 1.0;
-    var brandFade = 2.4;
-    if (showBrandHeader) {
-      const minGap = 4.0;
-      final subtitleStyle = theme.textTheme.titleSmall;
-      final room = _textRoom - (subtitle == null ? 0 : _subtitleGap);
-      final height = _textHeight(subtitleStyle, scaler);
-      if (height > room - minGap) fit = lerpDouble((room - minGap) / height, 1, t)!;
-      final normalGap = room - _textHeight(subtitleStyle, TextScaler.noScaling);
-      brandFade *= (normalGap / math.max(minGap, room - height)).clamp(1.0, 6.0);
-    }
+    const minGap = 4.0;
+    const room = _textRoom - _subtitleGap;
+    final subtitleStyle = theme.textTheme.titleSmall;
+    final height = _textHeight(subtitleStyle, scaler);
+    final fit = height > room - minGap ? lerpDouble((room - minGap) / height, 1, t)! : 1.0;
+    final normalGap = room - _textHeight(subtitleStyle, TextScaler.noScaling);
+    final brandFade = 2.4 * (normalGap / math.max(minGap, room - height)).clamp(1.0, 6.0);
     TextScaler? fitted(double fontSize) =>
         fit == 1 ? null : TextScaler.linear(scaler.scale(fontSize) / fontSize * fit);
     final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * brandFade));
+
+    // 'My Fragrance Diary' 양옆의 가는 줄.
+    Widget rule(EdgeInsets margin) => SizedBox(
+      width: 22,
+      child: Container(
+        height: 0.9,
+        margin: margin,
+        color: (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70)).withValues(alpha: 0.58),
+      ),
+    );
 
     return Stack(
       fit: StackFit.expand,
       children: [
         if (barOpacity > 0) _HeaderBar(opacity: barOpacity),
-        if (showBrandHeader && brandOpacity > 0.01)
+        if (brandOpacity > 0.01)
           Positioned(
             left: 20,
             right: 20,
@@ -251,18 +249,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    SizedBox(
-                                      width: 22,
-                                      child: Container(
-                                        height: 0.9,
-                                        margin: const EdgeInsets.only(right: 8),
-                                        color:
-                                            (dark
-                                                    ? const Color(0xFFE8B8AC)
-                                                    : const Color(0xFFB97D70))
-                                                .withValues(alpha: 0.58),
-                                      ),
-                                    ),
+                                    rule(const EdgeInsets.only(right: 8)),
                                     Text(
                                       'My Fragrance Diary',
                                       maxLines: 1,
@@ -277,18 +264,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                                             : const Color(0xFFB5786B),
                                       ),
                                     ),
-                                    SizedBox(
-                                      width: 22,
-                                      child: Container(
-                                        height: 0.9,
-                                        margin: const EdgeInsets.only(left: 8),
-                                        color:
-                                            (dark
-                                                    ? const Color(0xFFE8B8AC)
-                                                    : const Color(0xFFB97D70))
-                                                .withValues(alpha: 0.58),
-                                      ),
-                                    ),
+                                    rule(const EdgeInsets.only(left: 8)),
                                   ],
                                 ),
                               ],
@@ -304,28 +280,27 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
         Positioned(
           left: 20,
-          right: trailing == null ? 20 : trailingWidth + 32,
+          right: _trailingWidth + 32,
           bottom: lerpDouble(_bottomGap, 15, t),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (subtitle != null)
-                Opacity(
-                  opacity: subtitleOpacity,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: _subtitleGap),
-                    child: Text(
-                      subtitle!,
-                      textScaler: fitted(theme.textTheme.titleSmall?.fontSize ?? 14),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
+              Opacity(
+                opacity: subtitleOpacity,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _subtitleGap),
+                  child: Text(
+                    subtitle,
+                    textScaler: fitted(subtitleStyle?.fontSize ?? 14),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: subtitleStyle?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
                 ),
+              ),
               Text(
                 title,
                 textScaler: fitted(titleSize),
@@ -339,7 +314,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
             ],
           ),
         ),
-        if (trailing != null) Positioned(right: 16, bottom: 6, child: trailing!),
+        Positioned(right: 16, bottom: 6, child: trailing),
       ],
     );
   }
@@ -349,7 +324,5 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.title != title ||
       oldDelegate.subtitle != subtitle ||
       oldDelegate.topPadding != topPadding ||
-      oldDelegate.trailingWidth != trailingWidth ||
-      oldDelegate.trailing != trailing ||
-      oldDelegate.showBrandHeader != showBrandHeader;
+      oldDelegate.trailing != trailing;
 }

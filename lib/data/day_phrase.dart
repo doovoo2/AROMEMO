@@ -5,16 +5,13 @@ import 'record_tags.dart';
 
 /// 그날의 한 줄: 그날 가장 많이 뿌린 향수의 대표 노트 + 기분 태그 → '파인애플처럼 상큼한 하루'.
 class DayPhrase {
-  const DayPhrase({required this.text, required this.note, required this.kind, this.mood});
+  const DayPhrase({required this.text, required this.note, required this.kind});
 
   final String text;
 
   /// 고른 노트 이름(그림은 [info]).
   final String note;
   final NoteKind kind;
-
-  /// 고른 기분 태그(없으면 null).
-  final String? mood;
 
   NoteInfo get info => noteInfo(note);
 }
@@ -134,33 +131,20 @@ DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfum
   final (adv, adj) = _kindWords[kind]![(seed ~/ 2) % 2];
 
   // 기분: 대표 기록의 기분 태그 → 그날 다른 기록의 기분 태그 순.
-  String? mood;
-  for (final l in [main, ...logs.where((l) => l != main)]) {
-    for (final t in l.tags) {
-      final tag = normalizeRecordTag(t);
-      if (categoryOfRecordTag(tag) == RecordTagCategory.mood) {
-        mood = tag;
-        break;
-      }
-    }
-    if (mood != null) break;
-  }
+  final mood = [main, ...logs.where((l) => l != main)]
+      .expand((l) => l.tags)
+      .map(normalizeRecordTag)
+      .where((tag) => categoryOfRecordTag(tag) == RecordTagCategory.mood)
+      .firstOrNull;
 
-  if (L.isJa) {
-    final word = _kindWordsJa[kind]![(seed ~/ 2) % 2];
-    final text = (_moodTemplatesJa[mood] ?? '{adj}{n}の一日')
+  if (L.current != AppLang.ko) {
+    final (words, templates, plain) = L.isJa
+        ? (_kindWordsJa, _moodTemplatesJa, '{adj}{n}の一日')
+        : (_kindWordsEn, _moodTemplatesEn, 'A {adj} day, like {n}');
+    final text = (templates[mood] ?? plain)
         .replaceAll('{n}', trData(note))
-        .replaceAll('{adj}', word);
-    return DayPhrase(text: text, note: note, kind: kind, mood: mood);
-  }
-
-  if (L.isEn) {
-    final word = _kindWordsEn[kind]![(seed ~/ 2) % 2];
-    final n = trData(note);
-    final text = (_moodTemplatesEn[mood] ?? 'A {adj} day, like {n}')
-        .replaceAll('{n}', n)
-        .replaceAll('{adj}', word);
-    return DayPhrase(text: text, note: note, kind: kind, mood: mood);
+        .replaceAll('{adj}', words[kind]![(seed ~/ 2) % 2]);
+    return DayPhrase(text: text, note: note, kind: kind);
   }
 
   final template = _moodTemplates[mood];
@@ -176,5 +160,5 @@ DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfum
         .replaceAll(sameRoot ? '{adv} ' : '{adv}', sameRoot ? '' : adv)
         .replaceAll('{adj}', adj);
   }
-  return DayPhrase(text: text, note: note, kind: kind, mood: mood);
+  return DayPhrase(text: text, note: note, kind: kind);
 }

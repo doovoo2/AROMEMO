@@ -10,8 +10,6 @@ import 'openweather_attribution.dart';
 /// GPS 자동 위치 조회 또는 국내·해외 주요 도시 선택 시트.
 Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
   final current = ref.read(weatherCityProvider);
-  final krCities = WeatherCity.all.where((c) => c.isKorea).toList();
-  final globalCities = WeatherCity.all.where((c) => !c.isKorea).toList();
 
   return showModalBottomSheet<void>(
     context: context,
@@ -87,24 +85,25 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
                       : null,
                   onTap: () => pick(null),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  tr('국내 주요 도시', 'South Korea'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [for (final c in krCities) cityChip(c)]),
-                const SizedBox(height: 16),
-                Text(
-                  tr('해외 주요 도시', 'Global cities'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [for (final c in globalCities) cityChip(c)],
-                ),
+                for (final (title, korea) in [
+                  (tr('국내 주요 도시', 'South Korea'), true),
+                  (tr('해외 주요 도시', 'Global cities'), false),
+                ]) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in WeatherCity.all)
+                        if (c.isKorea == korea) cityChip(c),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
                 const OpenWeatherAttribution(),
               ],

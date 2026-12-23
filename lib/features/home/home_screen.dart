@@ -17,7 +17,6 @@ import '../../data/models.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
-import '../../pixel/diary_scene.dart';
 import '../../state/providers.dart';
 import '../../widgets/gentle_loop.dart';
 import '../../widgets/ad_banner.dart';
@@ -66,10 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  Set<String>? _pickCollection;
-  Map<String, Perfume>? _pickById;
-  WeatherSnapshot? _pickWeather;
-  AppLang? _pickLang;
+  Object? _pickKey;
   List<WeatherPerfumePick> _picks = const [];
   bool _picksOwned = false;
 
@@ -77,19 +73,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// 채점하므로, 화면이 다시 그려질 때마다 하지 않게 합니다. 언어는 화면을 그릴 때 정해지므로
   /// (app.dart) Provider에 두지 않고 여기서 함께 비교합니다.
   void _ensurePicks(Set<String> collection, Map<String, Perfume> byId, WeatherSnapshot weather) {
-    if (identical(_pickCollection, collection) &&
-        identical(_pickById, byId) &&
-        identical(_pickWeather, weather) &&
-        _pickLang == L.current) {
-      return;
-    }
+    final key = (collection, byId, weather, L.current);
+    if (_pickKey == key) return;
+    _pickKey = key;
     final owned = [for (final id in collection) ?byId[id]];
     _picksOwned = owned.isNotEmpty;
     _picks = recommendTop3ByWeather(_picksOwned ? owned : byId.values.toList(), weather);
-    _pickCollection = collection;
-    _pickById = byId;
-    _pickWeather = weather;
-    _pickLang = L.current;
   }
 
   /// 자정을 넘기거나 다음 날 앱으로 돌아오면 '오늘'을 새 날짜로 다시 그립니다.
@@ -142,8 +131,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             title: tr('오늘', 'Today'),
             subtitle: formatDateLong(now),
             topPadding: MediaQuery.paddingOf(context).top,
-            trailingWidth: 96,
-            showBrandHeader: true,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -220,7 +207,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 autoLocation: ref.watch(weatherCityProvider) == null,
                 picks: weatherPicks,
                 isOwnedPool: _picksOwned,
-                onRefresh: () => ref.read(weatherProvider.notifier).refresh(),
                 onPickLocation: () => showWeatherLocationSheet(context, ref),
                 onTapPerfume: (p) => showRecordSheet(context, initial: p),
               ),
@@ -270,9 +256,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// 첫 화면 전면 아바타 히어로 카드:
-/// 아바타 스타일(FFT 수채화 / 도트)에 맞춘 배경 위에 전신 아바타를 크게 띄우고,
-/// 오른쪽에 오늘 분사 요약과 '지금 뿌리기' 버튼을 균형 있게 배치합니다.
+/// 첫 화면 전면 아바타 히어로 카드: 장소 배경 위에 전신 아바타를 크게 띄우고,
+/// 오른쪽에 오늘 분사 요약과 '지금 뿌리기' 버튼을 둡니다.
 class _AvatarHeroCard extends StatefulWidget {
   const _AvatarHeroCard({
     required this.avatar,
@@ -309,9 +294,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 화면에 보일 때만, '동작 줄이기'가 꺼져 있을 때만 숨을 쉽니다.
-    _idle.setEnabled(
-      TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context),
-    );
+    _idle.follow(context);
   }
 
   @override
@@ -328,7 +311,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
     final avatar = widget.avatar;
     final lastLog = widget.last;
     final p = widget.lastPerfume;
-    final rawAccent = p?.color ?? avatar.themeTint;
+    final rawAccent = p?.color ?? avatar.top;
     final accent = (!dark && rawAccent.computeLuminance() > 0.68)
         ? theme.colorScheme.primary
         : rawAccent;
@@ -337,12 +320,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
     final place = lastLog != null
         ? DiaryPlace.fromTags(lastLog.tags, occasion: lastLog.occasion)
         : DiaryPlace.park;
-    final sceneSpec = DiarySceneSpec(
-      place: place,
-      phase: DayPhase.of(widget.now),
-      season: Season.of(widget.now),
-      perfume: accent.toARGB32(),
-    );
+    final sceneSpec = (place: place, phase: DayPhase.of(widget.now));
 
     return SurfaceCard(
       padding: EdgeInsets.zero,
@@ -352,17 +330,13 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
           height: 234,
           child: Stack(
             children: [
-              // 아바타 화풍에 맞춘 배경 장면(수채화 or 도트)
+              // 마지막 기록의 장소 배경
               Positioned.fill(
                 child: IgnorePointer(
                   child: RepaintBoundary(
                     child: Opacity(
                       opacity: dark ? 0.34 : 0.48,
-                      child: SceneBackdrop(
-                        spec: sceneSpec,
-                        watercolor: avatar.usesWatercolorScene,
-                        radius: AppRadii.card,
-                      ),
+                      child: SceneBackdrop(spec: sceneSpec, radius: AppRadii.card),
                     ),
                   ),
                 ),
@@ -491,7 +465,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                           const SizedBox(height: 14),
                           Row(
                             children: [
-                              _CountRing(value: widget.total, color: accent, size: 58),
+                              _CountRing(value: widget.total, color: accent),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -627,11 +601,10 @@ class _SprayNowButton extends StatelessWidget {
 }
 
 class _CountRing extends StatelessWidget {
-  const _CountRing({required this.value, required this.color, this.size = 64});
+  const _CountRing({required this.value, required this.color});
 
   final int value;
   final Color color;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -640,9 +613,8 @@ class _CountRing extends StatelessWidget {
       tween: Tween(begin: 0, end: value.toDouble()),
       duration: const Duration(milliseconds: 700),
       curve: Curves.easeOutCubic,
-      builder: (context, v, _) => SizedBox(
-        width: size,
-        height: size,
+      builder: (context, v, _) => SizedBox.square(
+        dimension: 58,
         child: CustomPaint(
           painter: _RingPainter(
             progress: math.min(v / 8, 1),
@@ -776,7 +748,6 @@ class _WeatherTop3Card extends StatelessWidget {
     required this.autoLocation,
     required this.picks,
     required this.isOwnedPool,
-    required this.onRefresh,
     required this.onPickLocation,
     required this.onTapPerfume,
   });
@@ -786,7 +757,6 @@ class _WeatherTop3Card extends StatelessWidget {
   final bool autoLocation;
   final List<WeatherPerfumePick> picks;
   final bool isOwnedPool;
-  final Future<bool?> Function() onRefresh;
   final VoidCallback onPickLocation;
   final ValueChanged<Perfume> onTapPerfume;
 
@@ -896,12 +866,7 @@ class _WeatherTop3Card extends StatelessWidget {
                   ],
                 ),
               ),
-              _WeatherRefreshButton(
-                live: weather.isLiveLocation,
-                autoLocation: autoLocation,
-                accent: accent,
-                onRefresh: onRefresh,
-              ),
+              _WeatherRefreshButton(live: weather.isLiveLocation, autoLocation: autoLocation),
             ],
           ),
           const SizedBox(height: 10),
@@ -913,7 +878,6 @@ class _WeatherTop3Card extends StatelessWidget {
                   child: _WeatherPickTile(
                     pick: picks[i],
                     guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
-                    accent: accent,
                     onTap: () => onTapPerfume(picks[i].perfume),
                   ),
                 ),
@@ -929,21 +893,16 @@ class _WeatherTop3Card extends StatelessWidget {
 }
 
 class _WeatherPickTile extends StatelessWidget {
-  const _WeatherPickTile({
-    required this.pick,
-    required this.guide,
-    required this.accent,
-    required this.onTap,
-  });
+  const _WeatherPickTile({required this.pick, required this.guide, required this.onTap});
 
   final WeatherPerfumePick pick;
   final SprayGuide guide;
-  final Color accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
     final isFirst = pick.rank == 1;
     final palette = AppPalette.of(context);
     final rankColor = palette.rankInk(pick.rank, theme.brightness);
@@ -1231,17 +1190,10 @@ class _EmptyToday extends StatelessWidget {
 /// 날씨 Top3의 새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돌고,
 /// 끝나면 어느 위치의 날씨인지(또는 실패) 토스트로 알려 줍니다. 다른 조회에 밀렸으면 조용히 끝냅니다.
 class _WeatherRefreshButton extends ConsumerStatefulWidget {
-  const _WeatherRefreshButton({
-    required this.live,
-    required this.autoLocation,
-    required this.accent,
-    required this.onRefresh,
-  });
+  const _WeatherRefreshButton({required this.live, required this.autoLocation});
 
   final bool live;
   final bool autoLocation;
-  final Color accent;
-  final Future<bool?> Function() onRefresh;
 
   @override
   ConsumerState<_WeatherRefreshButton> createState() => _WeatherRefreshButtonState();
@@ -1254,7 +1206,7 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
     if (_busy) return;
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
-    final ok = await widget.onRefresh();
+    final ok = await ref.read(weatherProvider.notifier).refresh();
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok == null) return;
@@ -1281,7 +1233,7 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = widget.accent;
+    final accent = Theme.of(context).colorScheme.primary;
     return Tooltip(
       message: tr('날씨 새로고침', 'Refresh weather', '天気を更新'),
       child: Material(

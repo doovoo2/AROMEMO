@@ -35,9 +35,6 @@ enum CatalogSort {
     CatalogSort.defaultOrder || CatalogSort.name => tr('전체', 'All'),
   };
 
-  bool get isGrouped =>
-      this == CatalogSort.concentration || this == CatalogSort.brand || this == CatalogSort.family;
-
   String directionLabel(bool ascending) => switch (this) {
     CatalogSort.concentration =>
       ascending ? tr('진한 순', 'Strongest first') : tr('가벼운 순', 'Lightest first'),
@@ -50,21 +47,19 @@ enum CatalogSort {
 
 /// 정렬·카테고리별 묶음 한 섹션.
 class PerfumeGroup {
-  const PerfumeGroup({required this.key, required this.title, this.subtitle, required this.items});
+  const PerfumeGroup({required this.title, this.subtitle, required this.items});
 
-  final String key;
   final String title;
   final String? subtitle;
   final List<Perfume> items;
 }
 
-/// 2차 빠른 필터 칩 정보(예: Extrait 1, EDP 4).
+/// 2차 빠른 필터 칩 정보(예: Extrait, EDP).
 class CategoryFilterOption {
-  const CategoryFilterOption({required this.key, required this.label, required this.count});
+  const CategoryFilterOption({required this.key, required this.label});
 
   final String key;
   final String label;
-  final int count;
 }
 
 /// 브랜드 묶음 이름(지금 언어). 브랜드가 없는 직접 등록 향수는 한데 모읍니다.
@@ -79,34 +74,16 @@ List<CategoryFilterOption> categoryFiltersFor(
 }) {
   switch (sort) {
     case CatalogSort.concentration:
-      final counts = <Concentration, int>{};
-      for (final p in items) {
-        counts[p.concentration] = (counts[p.concentration] ?? 0) + 1;
-      }
-      final order = ascending ? Concentration.values : Concentration.values.reversed.toList();
+      final present = {for (final p in items) p.concentration};
+      final order = ascending ? Concentration.values : Concentration.values.reversed;
       return [
         for (final c in order)
-          if ((counts[c] ?? 0) > 0)
-            CategoryFilterOption(key: c.name, label: c.short, count: counts[c]!),
+          if (present.contains(c)) CategoryFilterOption(key: c.name, label: c.short),
       ];
-    case CatalogSort.brand:
-      final counts = <String, int>{};
-      for (final p in items) {
-        final k = _brandKey(p);
-        counts[k] = (counts[k] ?? 0) + 1;
-      }
-      final keys = _sortedGroupKeys(counts.keys, _customBrand, ascending, translate: false);
-      return [for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!)];
-    case CatalogSort.family:
-      final counts = <String, int>{};
-      for (final p in items) {
-        final k = p.primaryFamily;
-        counts[k] = (counts[k] ?? 0) + 1;
-      }
-      final keys = _sortedGroupKeys(counts.keys, '기타', ascending, translate: true);
-      return [
-        for (final k in keys) CategoryFilterOption(key: k, label: trFamily(k), count: counts[k]!),
-      ];
+    case CatalogSort.brand || CatalogSort.family:
+      final by = _grouping(sort);
+      final keys = _sortedKeys({for (final p in items) by.key(p)}, by, ascending);
+      return [for (final k in keys) CategoryFilterOption(key: k, label: by.label(k))];
     case CatalogSort.defaultOrder || CatalogSort.name:
       return const [];
   }
@@ -145,11 +122,11 @@ List<PerfumeGroup> organizeCatalog(
 
   switch (sort) {
     case CatalogSort.defaultOrder:
-      return [PerfumeGroup(key: 'all', title: '', items: mixBrands(items))];
+      return [PerfumeGroup(title: '', items: mixBrands(items))];
 
     case CatalogSort.name:
       final sorted = List.of(items)..sort((a, b) => ascending ? byName(a, b) : byName(b, a));
-      return [PerfumeGroup(key: 'name', title: '', items: sorted)];
+      return [PerfumeGroup(title: '', items: sorted)];
 
     case CatalogSort.concentration:
       final order = ascending ? Concentration.values : Concentration.values.reversed.toList();
@@ -161,50 +138,44 @@ List<PerfumeGroup> organizeCatalog(
             if (p.concentration == c) p,
         ]..sort(byName);
         if (matched.isNotEmpty) {
-          groups.add(PerfumeGroup(key: c.name, title: c.short, subtitle: c.label, items: matched));
+          groups.add(PerfumeGroup(title: c.short, subtitle: c.label, items: matched));
         }
       }
       return groups;
 
-    case CatalogSort.brand:
+    case CatalogSort.brand || CatalogSort.family:
+      final by = _grouping(sort);
       final map = <String, List<Perfume>>{};
       for (final p in items) {
-        final k = _brandKey(p);
+        final k = by.key(p);
         if (categoryFilter != null && categoryFilter != k) continue;
         (map[k] ??= []).add(p);
       }
-      final keys = _sortedGroupKeys(map.keys, _customBrand, ascending, translate: false);
-      return [for (final k in keys) PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName))];
-
-    case CatalogSort.family:
-      final map = <String, List<Perfume>>{};
-      for (final p in items) {
-        final k = p.primaryFamily;
-        if (categoryFilter != null && categoryFilter != k) continue;
-        (map[k] ??= []).add(p);
-      }
-      final keys = _sortedGroupKeys(map.keys, '기타', ascending, translate: true);
       return [
-        for (final k in keys)
-          PerfumeGroup(key: k, title: trFamily(k), items: map[k]!..sort(byName)),
+        for (final k in _sortedKeys(map.keys, by, ascending))
+          PerfumeGroup(title: by.label(k), items: map[k]!..sort(byName)),
       ];
   }
 }
 
-List<String> _sortedGroupKeys(
-  Iterable<String> keys,
-  String lastLabel,
-  bool ascending, {
-  required bool translate,
-}) {
-  final list = keys.toList();
-  final sortBy = translate ? {for (final k in list) k: trFamily(k)} : null;
-  list.sort((a, b) {
-    if (a == lastLabel && b != lastLabel) return 1;
-    if (b == lastLabel && a != lastLabel) return -1;
-    final x = sortBy != null ? sortBy[a]! : a;
-    final y = sortBy != null ? sortBy[b]! : b;
-    return ascending ? x.compareTo(y) : y.compareTo(x);
+/// 묶는 기준: 향수의 묶음 키, 늘 맨 뒤에 두는 묶음, 화면에 보일 이름.
+typedef _Grouping = ({
+  String Function(Perfume p) key,
+  String last,
+  String Function(String key) label,
+});
+
+_Grouping _grouping(CatalogSort sort) => sort == CatalogSort.brand
+    ? (key: _brandKey, last: _customBrand, label: (k) => k)
+    : (key: (p) => p.primaryFamily, last: '기타', label: trFamily);
+
+/// 묶음 키를 화면에 보일 이름 순서로 늘어놓습니다.
+List<String> _sortedKeys(Iterable<String> keys, _Grouping by, bool ascending) {
+  final labels = {for (final k in keys) k: by.label(k)};
+  return labels.keys.toList()..sort((a, b) {
+    if (a == by.last && b != by.last) return 1;
+    if (b == by.last && a != by.last) return -1;
+    final order = labels[a]!.compareTo(labels[b]!);
+    return ascending ? order : -order;
   });
-  return list;
 }

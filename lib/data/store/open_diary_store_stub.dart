@@ -6,5 +6,4 @@ import 'diary_store.dart';
 Future<DiaryStore> openDiaryStore(
   SharedPreferences prefs, {
   void Function(Object error, StackTrace stack)? onOpenFailed,
-  Future<void> Function()? ensureBackupExcluded,
 }) async => PrefsDiaryStore(prefs);

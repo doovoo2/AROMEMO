@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/diary_place.dart';
@@ -44,42 +45,9 @@ class _ScentStatsSheet extends ConsumerStatefulWidget {
 class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
   late StatsRange _range = ref.read(isProProvider) ? StatsRange.thisMonth : StatsRange.lastWeek;
 
-  // 같은 입력 조합에서 불필요한 통계 재집계를 피합니다.
-  List<SprayLog>? _cLogs;
-  Map<String, Perfume>? _cById;
-  Set<String>? _cOwned;
-  StatsRange? _cRange;
-  DateTime? _cDay;
-  ScentStatsReport? _cReport;
-
-  ScentStatsReport _getReport({
-    required List<SprayLog> logs,
-    required Map<String, Perfume> byId,
-    required Set<String> owned,
-    required StatsRange range,
-    required DateTime now,
-  }) {
-    if (_cReport != null &&
-        identical(_cLogs, logs) &&
-        identical(_cById, byId) &&
-        identical(_cOwned, owned) &&
-        _cRange == range &&
-        isSameScentStatsCacheDay(_cDay, now)) {
-      return _cReport!;
-    }
-    _cLogs = logs;
-    _cById = byId;
-    _cOwned = owned;
-    _cRange = range;
-    _cDay = now;
-    return _cReport = computeScentStats(
-      logs: logs,
-      catalogById: byId,
-      ownedIds: owned,
-      range: range,
-      now: now,
-    );
-  }
+  // 같은 입력·같은 날이면 통계를 다시 모으지 않습니다.
+  Object? _reportKey;
+  late ScentStatsReport _report;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +64,18 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     final now = DateTime.now();
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.86;
 
-    final rawReport = _getReport(logs: logs, byId: byId, owned: owned, range: _range, now: now);
+    final key = (logs, byId, owned, _range, DateTime(now.year, now.month, now.day));
+    if (_reportKey != key) {
+      _reportKey = key;
+      _report = computeScentStats(
+        logs: logs,
+        catalogById: byId,
+        ownedIds: owned,
+        range: _range,
+        now: now,
+      );
+    }
+    final rawReport = _report;
     final displayReport = isLocked && rawReport.totalLogs == 0
         ? _buildLockedPreviewReport(range: _range, now: now, catalogById: byId)
         : rawReport;
@@ -107,41 +86,17 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
         // 핵심 KPI 4종
         Row(
           children: [
-            Expanded(
-              child: _StatKpiTile(
-                label: tr('기록', 'Logs', '記録'),
-                value: '${displayReport.totalLogs}',
-                unit: tr('건', '', '件'),
-                accent: accent,
+            for (final (i, (label, value, unit)) in [
+              (tr('기록', 'Logs', '記録'), displayReport.totalLogs, tr('건', '', '件')),
+              (tr('총 분사', 'Sprays', '総プッシュ'), displayReport.totalSprays, tr('회', '', '回')),
+              (tr('착향일', 'Days', 'つけた日'), displayReport.activeDays, tr('일', 'd', '日')),
+              (tr('레이어링', 'Layered', '重ね付け'), displayReport.layeredLogs, tr('회', '', '回')),
+            ].indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _StatKpiTile(label: label, value: '$value', unit: unit),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatKpiTile(
-                label: tr('총 분사', 'Sprays', '総プッシュ'),
-                value: '${displayReport.totalSprays}',
-                unit: tr('회', '', '回'),
-                accent: accent,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatKpiTile(
-                label: tr('착향일', 'Days', 'つけた日'),
-                value: '${displayReport.activeDays}',
-                unit: tr('일', 'd', '日'),
-                accent: accent,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatKpiTile(
-                label: tr('레이어링', 'Layered', '重ね付け'),
-                value: '${displayReport.layeredLogs}',
-                unit: tr('회', '', '回'),
-                accent: accent,
-              ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 16),
@@ -175,320 +130,267 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
           )
         else ...[
           // 0) 1주일 탭 전용: 날짜별 날씨 · 향수 · 해시태그 간략 타임라인
-          if (_range == StatsRange.lastWeek && displayReport.weeklyDays.isNotEmpty) ...[
-            SurfaceCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.wb_sunny_outlined, size: 17, color: accent),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          tr(
-                            '최근 1주일 날씨 · 해시태그',
-                            "Past Week's Weather & Hashtags",
-                            '直近1週間の天気・ハッシュタグ',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  for (final (idx, day) in displayReport.weeklyDays.indexed) ...[
-                    if (idx > 0)
-                      Divider(
-                        height: 16,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                      ),
-                    _WeeklyDayRow(day: day, accent: accent, muted: muted),
-                  ],
+          if (displayReport.weeklyDays.isNotEmpty) ...[
+            _SectionCard(
+              icon: Icons.wb_sunny_outlined,
+              title: tr('최근 1주일 날씨 · 해시태그', "Past Week's Weather & Hashtags", '直近1週間の天気・ハッシュタグ'),
+              children: [
+                for (final (idx, day) in displayReport.weeklyDays.indexed) ...[
+                  if (idx > 0)
+                    Divider(height: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.08)),
+                  _WeeklyDayRow(day: day),
                 ],
-              ),
+              ],
             ),
             const SizedBox(height: 14),
           ],
           // 1) 향조 DNA 도넛 차트
           if (displayReport.familyDna.isNotEmpty) ...[
-            SurfaceCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('나의 향조 DNA', 'My Scent DNA', 'あなたの香調DNA'),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 112,
-                        height: 112,
-                        child: CustomPaint(
-                          painter: _DnaDonutPainter(
-                            items: displayReport.familyDna,
-                            track: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                          ),
-                          // 도넛 크기는 고정이라 글자를 크게 쓰면 안쪽에 맞춰 줄입니다.
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 72),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 112),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        '${(displayReport.familyDna.first.share * 100).round()}%',
-                                        style: theme.textTheme.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.w900,
-                                          color: displayReport.familyDna.first.color,
-                                        ),
-                                      ),
-                                      Text(
-                                        displayReport.familyDna.first.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall?.copyWith(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+            _SectionCard(
+              title: tr('나의 향조 DNA', 'My Scent DNA', 'あなたの香調DNA'),
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 112,
+                      height: 112,
+                      child: CustomPaint(
+                        painter: DnaDonutPainter(
+                          displayReport.familyDna,
+                          thickness: 0.16,
+                          track: theme.colorScheme.onSurface.withValues(alpha: 0.08),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            for (final item in displayReport.familyDna)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 3),
-                                child: Row(
+                        // 도넛 크기는 고정이라 글자를 크게 쓰면 안쪽에 맞춰 줄입니다.
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 72),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 112),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: item.color,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                    Text(
+                                      '${(displayReport.familyDna.first.share * 100).round()}%',
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        color: displayReport.familyDna.first.color,
                                       ),
                                     ),
                                     Text(
-                                      '${(item.share * 100).round()}%',
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: muted,
+                                      displayReport.familyDna.first.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                          ],
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          for (final item in displayReport.familyDna)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 3),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: item.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(item.share * 100).round()}%',
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
             const SizedBox(height: 14),
           ],
           // 2) 가장 많이 뿌린 향수 TOP 5
           if (displayReport.topPerfumes.isNotEmpty) ...[
-            SurfaceCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Sprayed Perfumes', 'よく使った香水 TOP 5'),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final (idx, stat) in displayReport.topPerfumes.indexed) ...[
-                    if (idx > 0) const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 22,
-                          child: Text(
-                            '${idx + 1}',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: idx == 0 ? accent : muted,
-                            ),
+            _SectionCard(
+              title: tr('가장 많이 뿌린 향수 TOP 5', 'Top 5 Most-Sprayed Perfumes', 'よく使った香水 TOP 5'),
+              children: [
+                for (final (idx, stat) in displayReport.topPerfumes.indexed) ...[
+                  if (idx > 0) const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 22,
+                        child: Text(
+                          '${idx + 1}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            color: idx == 0 ? accent : muted,
                           ),
                         ),
-                        PerfumeImage(perfume: stat.perfume, size: 42),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                stat.perfume.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value:
-                                      (stat.sprayCount / displayReport.topPerfumes.first.sprayCount)
-                                          .clamp(0.08, 1.0),
-                                  minHeight: 6,
-                                  backgroundColor: accent.withValues(alpha: 0.12),
-                                  color: idx == 0 ? accent : stat.perfume.color,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                      ),
+                      PerfumeImage(perfume: stat.perfume, size: 42),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 영어('12 sprays')는 길어서, 좁은 화면·큰 글씨에서는 줄여 한 줄로 둡니다.
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 84),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  tr(
-                                    '${stat.sprayCount}회',
-                                    enCount(stat.sprayCount, 'spray'),
-                                    '${stat.sprayCount}回',
-                                  ),
-                                  maxLines: 1,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: accent,
-                                  ),
-                                ),
+                            Text(
+                              stat.perfume.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(
-                              '${(stat.share * 100).round()}%',
-                              style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                            const SizedBox(height: 4),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value:
+                                    (stat.sprayCount / displayReport.topPerfumes.first.sprayCount)
+                                        .clamp(0.08, 1.0),
+                                minHeight: 6,
+                                backgroundColor: accent.withValues(alpha: 0.12),
+                                color: idx == 0 ? accent : stat.perfume.color,
+                              ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          // 영어('12 sprays')는 길어서, 좁은 화면·큰 글씨에서는 줄여 한 줄로 둡니다.
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 84),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tr(
+                                  '${stat.sprayCount}회',
+                                  enCount(stat.sprayCount, 'spray'),
+                                  '${stat.sprayCount}回',
+                                ),
+                                maxLines: 1,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${(stat.share * 100).round()}%',
+                            style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ),
             const SizedBox(height: 14),
           ],
           // 3) 무드 · 장소 · 시간대 하이라이트
-          SurfaceCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('나의 착향 패턴', 'Wearing Patterns', 'あなたの香りのつけ方'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (displayReport.topOccasion != null)
-                      _PatternBadge(
-                        icon: displayReport.topOccasion!.icon,
-                        label: tr(
-                          '주요 시점 · ${displayReport.topOccasion!.label}',
-                          'Most often · ${displayReport.topOccasion!.label}',
-                          'よく使うタイミング · ${displayReport.topOccasion!.label}',
-                        ),
-                        color: accent,
+          _SectionCard(
+            title: tr('나의 착향 패턴', 'Wearing Patterns', 'あなたの香りのつけ方'),
+            gap: 10,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (displayReport.topOccasion != null)
+                    _PatternBadge(
+                      icon: displayReport.topOccasion!.icon,
+                      label: tr(
+                        '주요 시점 · ${displayReport.topOccasion!.label}',
+                        'Most often · ${displayReport.topOccasion!.label}',
+                        'よく使うタイミング · ${displayReport.topOccasion!.label}',
                       ),
-                    for (final place in displayReport.topPlaces.take(2))
-                      _PatternBadge(
-                        icon: Icons.place_outlined,
-                        label: '#${place.label}',
-                        color: const Color(0xFF4D88B8),
-                      ),
-                    for (final mood in displayReport.topMoodTags.take(2))
-                      _PatternBadge(
-                        icon: Icons.mood_rounded,
-                        label: '#${trData(mood)}',
-                        color: const Color(0xFFD96E94),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+                      color: accent,
+                    ),
+                  for (final place in displayReport.topPlaces.take(2))
+                    _PatternBadge(
+                      icon: Icons.place_outlined,
+                      label: '#${place.label}',
+                      color: const Color(0xFF4D88B8),
+                    ),
+                  for (final mood in displayReport.topMoodTags.take(2))
+                    _PatternBadge(
+                      icon: Icons.mood_rounded,
+                      label: '#${trData(mood)}',
+                      color: const Color(0xFFD96E94),
+                    ),
+                ],
+              ),
+            ],
           ),
         ],
         // 4) 오랜만에 꺼내 볼 향수 (최근 30일 미착향 보유 향수)
         if (!isLocked && displayReport.neglectedOwned.isNotEmpty) ...[
           const SizedBox(height: 14),
-          SurfaceCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('최근 30일 쉬고 있는 내 향수', 'Bottles waiting in your collection', '最近30日お休み中の香水'),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          _SectionCard(
+            title: tr('최근 30일 쉬고 있는 내 향수', 'Bottles waiting in your collection', '最近30日お休み中の香水'),
+            gap: 4,
+            children: [
+              Text(
+                tr(
+                  '오랜만에 한 번 뿌려볼까요? 누르면 바로 기록 화면으로 이동해요.',
+                  'Tap any bottle to log a fresh wear today.',
+                  '久しぶりにまとってみませんか？タップで記録画面へ進みます。',
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  tr(
-                    '오랜만에 한 번 뿌려볼까요? 누르면 바로 기록 화면으로 이동해요.',
-                    'Tap any bottle to log a fresh wear today.',
-                    '久しぶりにまとってみませんか？タップで記録画面へ進みます。',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in displayReport.neglectedOwned)
-                      ActionChip(
-                        avatar: PerfumeImage(perfume: p, size: 22),
-                        label: Text(p.nameLocal, style: theme.textTheme.labelMedium),
-                        onPressed: () => Navigator.of(context).pop(p),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in displayReport.neglectedOwned)
+                    ActionChip(
+                      avatar: PerfumeImage(perfume: p, size: 22),
+                      label: Text(p.nameLocal, style: theme.textTheme.labelMedium),
+                      onPressed: () => Navigator.of(context).pop(p),
+                    ),
+                ],
+              ),
+            ],
           ),
         ],
       ],
@@ -599,8 +501,6 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                             child: _StatsProLockCard(
                               range: _range,
-                              accent: accent,
-                              muted: muted,
                               onUpgrade: () =>
                                   showPaywallSheet(context, trigger: PaywallFeature.stats),
                               onBackToWeek: () {
@@ -633,8 +533,7 @@ ScentStatsReport _buildLockedPreviewReport({
   final (logs, sprays, days, layered) = switch (range) {
     StatsRange.thisMonth => (18, 54, 14, 4),
     StatsRange.last3Months => (52, 158, 41, 12),
-    StatsRange.allTime => (128, 386, 96, 31),
-    StatsRange.lastWeek => (6, 18, 5, 1),
+    _ => (128, 386, 96, 31),
   };
   final samplePerfumes = catalogById.values.take(5).toList();
   const shares = [0.34, 0.24, 0.18, 0.14, 0.10];
@@ -657,34 +556,10 @@ ScentStatsReport _buildLockedPreviewReport({
     layeredLogs: layered,
     topPerfumes: topPerfumes,
     familyDna: const [
-      FamilyDnaStat(
-        keyKo: '플로럴',
-        labelEn: 'Floral',
-        count: 42,
-        share: 0.42,
-        color: Color(0xFFD96E94),
-      ),
-      FamilyDnaStat(
-        keyKo: '우디',
-        labelEn: 'Woody',
-        count: 26,
-        share: 0.26,
-        color: Color(0xFF9C7248),
-      ),
-      FamilyDnaStat(
-        keyKo: '시트러스',
-        labelEn: 'Citrus',
-        count: 18,
-        share: 0.18,
-        color: Color(0xFFE0A43B),
-      ),
-      FamilyDnaStat(
-        keyKo: '머스크',
-        labelEn: 'Musk',
-        count: 14,
-        share: 0.14,
-        color: Color(0xFF7B87A8),
-      ),
+      FamilyDnaStat(keyKo: '플로럴', labelEn: 'Floral', share: 0.42, color: Color(0xFFD96E94)),
+      FamilyDnaStat(keyKo: '우디', labelEn: 'Woody', share: 0.26, color: Color(0xFF9C7248)),
+      FamilyDnaStat(keyKo: '시트러스', labelEn: 'Citrus', share: 0.18, color: Color(0xFFE0A43B)),
+      FamilyDnaStat(keyKo: '머스크', labelEn: 'Musk', share: 0.14, color: Color(0xFF7B87A8)),
     ],
     topMoodTags: const ['설레임', '차분함'],
     topPlaces: const [DiaryPlace.cafe, DiaryPlace.office],
@@ -696,15 +571,11 @@ ScentStatsReport _buildLockedPreviewReport({
 class _StatsProLockCard extends StatelessWidget {
   const _StatsProLockCard({
     required this.range,
-    required this.accent,
-    required this.muted,
     required this.onUpgrade,
     required this.onBackToWeek,
   });
 
   final StatsRange range;
-  final Color accent;
-  final Color muted;
   final VoidCallback onUpgrade;
   final VoidCallback onBackToWeek;
 
@@ -712,6 +583,8 @@ class _StatsProLockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
       decoration: BoxDecoration(
@@ -784,11 +657,6 @@ class _StatsProLockCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             switch (range) {
-              StatsRange.lastWeek => tr(
-                '1주일 향기 결산을 열어보세요',
-                'Unlock Your Weekly Recap',
-                '1週間の香りレポートを解放',
-              ),
               StatsRange.thisMonth => tr(
                 '이번 달 향기 결산을 열어보세요',
                 'Unlock Your Monthly Recap',
@@ -799,11 +667,7 @@ class _StatsProLockCard extends StatelessWidget {
                 'Unlock Your 3-Month Recap',
                 '3か月の香りレポートを解放',
               ),
-              StatsRange.allTime => tr(
-                '전체 향기 결산을 열어보세요',
-                'Unlock Your All-Time Recap',
-                '全期間の香りレポートを解放',
-              ),
+              _ => tr('전체 향기 결산을 열어보세요', 'Unlock Your All-Time Recap', '全期間の香りレポートを解放'),
             },
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -859,23 +723,15 @@ class _StatsProLockCard extends StatelessWidget {
 }
 
 class _WeeklyDayRow extends StatelessWidget {
-  const _WeeklyDayRow({required this.day, required this.accent, required this.muted});
+  const _WeeklyDayRow({required this.day});
 
   final WeeklyDayDigest day;
-  final Color accent;
-  final Color muted;
-
-  static String _weekdayLabel(int weekday) {
-    const ko = ['월', '화', '수', '목', '금', '토', '일'];
-    const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const ja = ['月', '火', '水', '木', '金', '土', '日'];
-    final i = (weekday - 1).clamp(0, 6);
-    return tr(ko[i], en[i], ja[i]);
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
     final perfumeLabel = day.perfumeNames.isEmpty
         ? tr('향수 기록', 'Perfume log', '香りの記録')
         : day.perfumeNames.take(2).join(' · ');
@@ -898,7 +754,7 @@ class _WeeklyDayRow extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${day.date.month}/${day.date.day} (${_weekdayLabel(day.date.weekday)})',
+                      '${day.date.month}/${day.date.day} (${weekdayShort(day.date)})',
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: accent,
@@ -1011,18 +867,52 @@ class _WeeklyDayRow extends StatelessWidget {
   }
 }
 
+/// 제목이 붙은 통계 묶음 카드.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.children, this.icon, this.gap = 12});
+
+  final String title;
+  final IconData? icon;
+
+  /// 제목과 내용 사이.
+  final double gap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800);
+    return SurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon == null)
+            Text(title, style: style)
+          else
+            Row(
+              children: [
+                Icon(icon, size: 17, color: theme.colorScheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                ),
+              ],
+            ),
+          SizedBox(height: gap),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
 class _StatKpiTile extends StatelessWidget {
-  const _StatKpiTile({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.accent,
-  });
+  const _StatKpiTile({required this.label, required this.value, required this.unit});
 
   final String label;
   final String value;
   final String unit;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -1045,7 +935,7 @@ class _StatKpiTile extends StatelessWidget {
             text: TextSpan(
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w900,
-                color: accent,
+                color: theme.colorScheme.primary,
               ),
               children: [
                 TextSpan(text: value),
@@ -1100,46 +990,4 @@ class _PatternBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DnaDonutPainter extends CustomPainter {
-  _DnaDonutPainter({required this.items, required this.track});
-
-  final List<FamilyDnaStat> items;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.16;
-    final rect = (Offset.zero & size).deflate(stroke / 2);
-    canvas.drawArc(
-      rect,
-      0,
-      math.pi * 2,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = track,
-    );
-    var start = -math.pi / 2;
-    for (final item in items) {
-      final sweep = math.pi * 2 * item.share;
-      if (sweep <= 0) continue;
-      canvas.drawArc(
-        rect,
-        start,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..color = item.color,
-      );
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DnaDonutPainter old) => old.items != items || old.track != track;
 }

@@ -71,7 +71,7 @@ void main() {
           Rect rectOf(String s) => tester.getRect(
             find.descendant(of: header, matching: shown(plain(s)), skipOffstage: false),
           );
-          final subtitle = rectOf(delegate.subtitle!);
+          final subtitle = rectOf(delegate.subtitle);
           final title = rectOf(delegate.title);
           final icon = tester.getRect(
             find.descendant(of: header, matching: find.byType(Image)).first,
@@ -117,7 +117,7 @@ void main() {
       if (opacity < 0.25) continue;
       final icon = tester.getRect(find.descendant(of: header, matching: find.byType(Image)).first);
       final subtitle = tester.getRect(
-        find.descendant(of: header, matching: shown(plain(delegate.subtitle!))),
+        find.descendant(of: header, matching: shown(plain(delegate.subtitle))),
       );
       expect(subtitle.top, greaterThanOrEqualTo(icon.bottom - 0.5), reason: '$offset $opacity');
     }

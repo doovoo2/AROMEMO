@@ -21,15 +21,14 @@ class AdMobAdsService implements AdsService {
 
   Future<bool>? _inlineAdaptiveFuture;
 
-  @override
-  String? get bannerAdUnitId => resolveBannerAdUnitId(
+  String? get _bannerAdUnitId => resolveBannerAdUnitId(
     definedUnitId: _definedBannerUnitId,
     web: kIsWeb,
     platform: defaultTargetPlatform,
   );
 
   @override
-  bool get enabled => !Platform.environment.containsKey('FLUTTER_TEST') && bannerAdUnitId != null;
+  bool get enabled => !Platform.environment.containsKey('FLUTTER_TEST') && _bannerAdUnitId != null;
 
   @override
   Future<bool> requestConsentInfoUpdate({required bool under14}) {
@@ -146,10 +145,10 @@ class AdMobAdsService implements AdsService {
     required void Function(AdBannerSize size) onLoaded,
     required VoidCallback onFailed,
   }) {
-    final unitId = bannerAdUnitId;
+    final unitId = _bannerAdUnitId;
     if (unitId == null) {
       scheduleMicrotask(onFailed);
-      return const _NoopBannerHandle();
+      return const NoAdBannerHandle();
     }
     final requestedSize = inlineAdaptive
         ? gma.AdSize.getInlineAdaptiveBannerAdSize(width, maxHeight)
@@ -212,14 +211,4 @@ class _AdMobBannerHandle implements AdBannerHandle {
     _disposed = true;
     return _banner.dispose().catchError((Object _) {});
   }
-}
-
-class _NoopBannerHandle implements AdBannerHandle {
-  const _NoopBannerHandle();
-
-  @override
-  Widget buildWidget() => const SizedBox.shrink();
-
-  @override
-  Future<void> dispose() async {}
 }

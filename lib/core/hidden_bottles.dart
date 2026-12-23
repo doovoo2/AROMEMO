@@ -4,6 +4,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'firebase_startup.dart';
+import 'remote_settings.dart';
 
 /// 권리자 요청 등으로 특정 병 그림을 앱 업데이트 없이 숨기는 원격 스위치.
 ///
@@ -20,17 +21,10 @@ class FirebaseHiddenBottleSource implements HiddenBottleSource {
   FirebaseHiddenBottleSource({
     Future<FirebaseRemoteConfig> Function()? connect,
     bool Function()? isSupported,
-  }) : _connect = connect ?? _defaultConnect,
-       _isSupported = isSupported ?? _defaultSupported;
+  }) : _connect = connect ?? connectRemoteConfig,
+       _isSupported = isSupported ?? (() => supportsNativeFirebase);
 
   static const param = 'hidden_bottles';
-
-  static bool _defaultSupported() => supportsNativeFirebase;
-
-  static Future<FirebaseRemoteConfig> _defaultConnect() async {
-    await firebaseApp;
-    return FirebaseRemoteConfig.instance;
-  }
 
   final Future<FirebaseRemoteConfig> Function() _connect;
   final bool Function() _isSupported;
@@ -51,12 +45,7 @@ class FirebaseHiddenBottleSource implements HiddenBottleSource {
 
   Future<void> _refresh(FirebaseRemoteConfig rc) async {
     try {
-      await rc.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: const Duration(seconds: 5),
-          minimumFetchInterval: const Duration(hours: 1),
-        ),
-      );
+      await rc.setConfigSettings(remoteConfigSettings);
       await rc.fetchAndActivate();
     } catch (_) {
       // 오프라인·시간 초과면 다음 실행 때 다시 받습니다.

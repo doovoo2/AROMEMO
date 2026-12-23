@@ -5,19 +5,15 @@ import 'models.dart';
 
 /// 공식 추천 성별(향수 하우스 공식 포지셔닝 기준).
 enum PerfumeGender {
-  women('WOMEN', '여성 추천', 'For Women', Color(0xFFD2648B)),
-  man('MAN', '남성 추천', 'For Men', Color(0xFF456D9E)),
-  unisex('UNISEX', '남녀공용', 'Unisex', Color(0xFF6B7B6E));
+  women('WOMEN', Color(0xFFD2648B)),
+  man('MAN', Color(0xFF456D9E)),
+  unisex('UNISEX', Color(0xFF6B7B6E));
 
-  const PerfumeGender(this.badge, this.labelKo, this.labelEn, this.color);
+  const PerfumeGender(this.badge, this.color);
 
   /// 상단 배지에 표기되는 영문 공식 라벨(`WOMEN` / `MAN` / `UNISEX`).
   final String badge;
-  final String labelKo;
-  final String labelEn;
   final Color color;
-
-  String get label => tr(labelKo, labelEn);
 }
 
 /// 프래그런티카 스타일 Main Accord 한 줄 데이터.

@@ -121,9 +121,6 @@ void main() {
             f.readAsStringSync().contains('SecureStorageCodec.encrypt'))
           f.path.replaceAll(r'\', '/'),
     ]..sort();
-    expect(users, [
-      'lib/core/billing/billing_cache.dart',
-      'lib/data/remote_catalog_repository.dart',
-    ]);
+    expect(users, ['lib/core/billing/billing_cache.dart']);
   });
 }

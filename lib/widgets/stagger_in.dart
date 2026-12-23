@@ -2,16 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// 목록 항목이 순서대로 살짝 떠오르며 나타나게 합니다.
 class StaggerIn extends StatefulWidget {
-  const StaggerIn({
-    super.key,
-    required this.index,
-    required this.child,
-    this.step = const Duration(milliseconds: 45),
-  });
+  const StaggerIn({super.key, required this.index, required this.child});
 
   final int index;
   final Widget child;
-  final Duration step;
 
   @override
   State<StaggerIn> createState() => _StaggerInState();
@@ -30,8 +24,7 @@ class _StaggerInState extends State<StaggerIn> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    final delay = widget.step * widget.index.clamp(0, 8);
-    Future<void>.delayed(delay, () {
+    Future<void>.delayed(Duration(milliseconds: 45 * widget.index.clamp(0, 8)), () {
       if (mounted) _controller.forward();
     });
   }

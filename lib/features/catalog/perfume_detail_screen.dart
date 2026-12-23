@@ -24,6 +24,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/collection_toggle.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/record_gate.dart';
 import '../../widgets/note_tile.dart';
@@ -151,9 +152,11 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
 
     // 순서: 메인 어코드 → 노트 피라미드 → 분사 가이드 → 남은 양 → 평점·리뷰 링크.
-    final narrowSections = <Widget>[accords, pyramid, guideCard, ?supply, rating, ?customActions];
-    final wideLeft = <Widget>[accords, pyramid, ?customActions];
-    final wideRight = <Widget>[guideCard, ?supply, rating];
+    Widget column(List<Widget> sections) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpace.lg,
+      children: sections,
+    );
 
     return Material(
       color: theme.scaffoldBackgroundColor,
@@ -195,31 +198,21 @@ class PerfumeDetailScreen extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
-                                      flex: 1,
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [title, ..._spaced(wideLeft)],
-                                      ),
+                                      child: column([title, accords, pyramid, ?customActions]),
                                     ),
                                     const SizedBox(width: AppSpace.xl),
-                                    Expanded(
-                                      flex: 1,
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [
-                                          for (var i = 0; i < wideRight.length; i++) ...[
-                                            if (i > 0) const SizedBox(height: AppSpace.lg),
-                                            wideRight[i],
-                                          ],
-                                        ],
-                                      ),
-                                    ),
+                                    Expanded(child: column([guideCard, ?supply, rating])),
                                   ],
                                 )
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [title, ..._spaced(narrowSections)],
-                                ),
+                              : column([
+                                  title,
+                                  accords,
+                                  pyramid,
+                                  guideCard,
+                                  ?supply,
+                                  rating,
+                                  ?customActions,
+                                ]),
                         ),
                       ),
                     ),
@@ -353,10 +346,6 @@ class PerfumeDetailScreen extends ConsumerWidget {
       icon: Icons.bookmark_added_rounded,
     );
   }
-
-  static List<Widget> _spaced(List<Widget> children) => [
-    for (final c in children) ...[const SizedBox(height: AppSpace.lg), c],
-  ];
 }
 
 class _TitleBlock extends StatelessWidget {
@@ -391,7 +380,7 @@ class _TitleBlock extends StatelessWidget {
                 if (officialSite != null)
                   InkWell(
                     borderRadius: BorderRadius.circular(AppRadii.chip),
-                    onTap: () => openExternal(context, officialSite.uri),
+                    onTap: () => openExternal(context, officialSite),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
@@ -497,7 +486,8 @@ class _MainAccordsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accords = mainAccordsFor(perfume);
-    if (accords.isEmpty) return const SizedBox.shrink();
+    Color shade(Color base, double black, double alpha) =>
+        Color.lerp(base, Colors.black, black)!.withValues(alpha: alpha);
 
     return StaggerIn(
       index: 1,
@@ -552,21 +542,9 @@ class _MainAccordsCard extends StatelessWidget {
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                                 colors: [
-                                  Color.lerp(
-                                    accord.baseColor,
-                                    Colors.black,
-                                    0.42,
-                                  )!.withValues(alpha: 0.78),
-                                  Color.lerp(
-                                    accord.baseColor,
-                                    Colors.black,
-                                    0.24,
-                                  )!.withValues(alpha: 0.56),
-                                  Color.lerp(
-                                    accord.baseColor,
-                                    Colors.black,
-                                    0.14,
-                                  )!.withValues(alpha: 0.28),
+                                  shade(accord.baseColor, 0.42, 0.78),
+                                  shade(accord.baseColor, 0.24, 0.56),
+                                  shade(accord.baseColor, 0.14, 0.28),
                                 ],
                                 stops: const [0.0, 0.52, 1.0],
                               ),
@@ -888,40 +866,29 @@ class _CustomActions extends ConsumerWidget {
         .read(logsProvider)
         .where((l) => l.allPerfumeIds.contains(perfume.id))
         .length;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('직접 등록한 향수를 지울까요?', 'Delete this perfume you added?')),
-        content: Text(
-          logCount == 0
-              ? tr(
-                  '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라지고 되돌릴 수 없어요.',
-                  "'${perfume.nameLocal}' will be removed from the perfume list and your collection. This can't be undone.",
-                  '「${perfume.nameLocal}」が香水リストとコレクションから消え、元に戻せません。',
-                )
-              : tr(
-                  '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
-                      '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
-                  "'${perfume.nameLocal}' will be removed from the perfume list and your collection. "
-                      'Your ${enCount(logCount, 'log')} with this perfume ${logCount == 1 ? 'stays' : 'stay'}, '
-                      'along with its name.',
-                  '「${perfume.nameLocal}」が香水リストとコレクションから消えます。'
-                      'この香水の記録$logCount件は、名前と一緒にそのまま残ります。',
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(tr('취소', 'Cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(tr('지우기', 'Delete')),
-          ),
-        ],
+    final ok = await confirmDialog(
+      context,
+      title: tr('직접 등록한 향수를 지울까요?', 'Delete this perfume you added?'),
+      content: Text(
+        logCount == 0
+            ? tr(
+                '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라지고 되돌릴 수 없어요.',
+                "'${perfume.nameLocal}' will be removed from the perfume list and your collection. This can't be undone.",
+                '「${perfume.nameLocal}」が香水リストとコレクションから消え、元に戻せません。',
+              )
+            : tr(
+                '‘${perfume.nameKo}’이(가) 향수 목록과 컬렉션에서 사라져요. '
+                    '이 향수로 남긴 기록 $logCount건은 이름과 함께 그대로 남아요.',
+                "'${perfume.nameLocal}' will be removed from the perfume list and your collection. "
+                    'Your ${enCount(logCount, 'log')} with this perfume ${logCount == 1 ? 'stays' : 'stay'}, '
+                    'along with its name.',
+                '「${perfume.nameLocal}」が香水リストとコレクションから消えます。'
+                    'この香水の記録$logCount件は、名前と一緒にそのまま残ります。',
+              ),
       ),
+      action: tr('지우기', 'Delete'),
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     final archived = deleteCustomPerfume(ref.read, perfume);
     showAppToast(
       context,
@@ -999,7 +966,6 @@ class _GuideCard extends ConsumerStatefulWidget {
 
 class _GuideCardState extends ConsumerState<_GuideCard> {
   int? _focusedSpot;
-  int _focusTrigger = 0;
   Offset? _outsideDown;
 
   @override
@@ -1090,14 +1056,10 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                               _GuideSpotChip(
                                 label: trData(guide.spots[i].label),
                                 selected: _focusedSpot == i,
-                                accent: accent,
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   // 같은 칩을 다시 누르면 선택을 풀고 처음 상태로.
-                                  setState(() {
-                                    _focusedSpot = _focusedSpot == i ? null : i;
-                                    _focusTrigger++;
-                                  });
+                                  setState(() => _focusedSpot = _focusedSpot == i ? null : i);
                                 },
                               ),
                           ],
@@ -1117,7 +1079,6 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                 guide: guide,
                 accent: accent,
                 focusedSpotIndex: _focusedSpot,
-                focusTrigger: _focusTrigger,
               ),
             ),
             const SizedBox(height: 6),
@@ -1158,21 +1119,16 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
 }
 
 class _GuideSpotChip extends StatelessWidget {
-  const _GuideSpotChip({
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-  });
+  const _GuideSpotChip({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
-  final Color accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
@@ -1242,10 +1198,10 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     final now = DateTime.now();
     final perDay = supply.perDay;
     final runOut = supply.runOutAt;
-    final levelLabel = bottleStartLevels
-        .firstWhere((l) => l.$1 == setting.startLevel, orElse: () => (1.0, tr('새 병', 'New bottle')))
-        .$2;
-    final levelText = trData(levelLabel);
+    final (_, levelLabel) = bottleStartLevels.firstWhere(
+      (l) => l.$1 == setting.startLevel,
+      orElse: () => bottleStartLevels.first,
+    );
 
     final String forecast;
     if (supply.empty) {
@@ -1271,6 +1227,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
       );
     }
 
+    String times(String n) => tr('$n회', n, '$n回');
     Widget stat(String label, String value) => Expanded(
       child: Column(
         children: [
@@ -1279,6 +1236,23 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
           Text(label, style: theme.textTheme.labelSmall?.copyWith(color: muted)),
         ],
       ),
+    );
+
+    Widget choices(List<(String label, bool selected, BottleSetting next)> options) => Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (label, selected, next) in options)
+          ChoiceChip(
+            label: Text(label),
+            selected: selected,
+            showCheckmark: false,
+            onSelected: (_) {
+              HapticFeedback.selectionClick();
+              ref.read(bottleSettingsProvider.notifier).set(id, next);
+            },
+          ),
+      ],
     );
 
     return StaggerIn(
@@ -1304,7 +1278,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: _Tag('${setting.ml}ml · $levelText', subtle: true),
+                    child: _Tag('${setting.ml}ml · ${trData(levelLabel)}', subtle: true),
                   ),
                 ),
               ],
@@ -1348,26 +1322,12 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
               ),
             ),
             const SizedBox(height: 10),
-            _LevelGauge(level: supply.level, color: widget.perfume.color, accent: accent),
+            _LevelGauge(level: supply.level, color: widget.perfume.color),
             const SizedBox(height: 14),
             Row(
               children: [
-                stat(
-                  tr('총 분사', 'Total sprays'),
-                  tr(
-                    '${groupDigits(supply.total)}회',
-                    groupDigits(supply.total),
-                    '${groupDigits(supply.total)}回',
-                  ),
-                ),
-                stat(
-                  tr('기록한 분사', 'Logged sprays'),
-                  tr(
-                    '${groupDigits(supply.used)}회',
-                    groupDigits(supply.used),
-                    '${groupDigits(supply.used)}回',
-                  ),
-                ),
+                stat(tr('총 분사', 'Total sprays'), times(groupDigits(supply.total))),
+                stat(tr('기록한 분사', 'Logged sprays'), times(groupDigits(supply.used))),
                 stat(
                   tr('최근 사용', 'Recent use'),
                   perDay == null
@@ -1427,48 +1387,24 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
                       children: [
                         Text(tr('병 용량', 'Bottle size'), style: theme.textTheme.labelLarge),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final ml in bottleSizeChoices)
-                              ChoiceChip(
-                                label: Text('${ml}ml'),
-                                selected: setting.ml == ml,
-                                showCheckmark: false,
-                                onSelected: (_) {
-                                  HapticFeedback.selectionClick();
-                                  ref
-                                      .read(bottleSettingsProvider.notifier)
-                                      .set(id, setting.copyWith(ml: ml));
-                                },
-                              ),
-                          ],
-                        ),
+                        choices([
+                          for (final ml in bottleSizeChoices)
+                            ('${ml}ml', ml == setting.ml, setting.copyWith(ml: ml)),
+                        ]),
                         const SizedBox(height: 12),
                         Text(
                           tr('기록을 시작할 때 남아 있던 양', 'Amount left when you started logging'),
                           style: theme.textTheme.labelLarge,
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final (level, label) in bottleStartLevels)
-                              ChoiceChip(
-                                label: Text(trData(label)),
-                                selected: setting.startLevel == level,
-                                showCheckmark: false,
-                                onSelected: (_) {
-                                  HapticFeedback.selectionClick();
-                                  ref
-                                      .read(bottleSettingsProvider.notifier)
-                                      .set(id, setting.copyWith(startLevel: level));
-                                },
-                              ),
-                          ],
-                        ),
+                        choices([
+                          for (final (level, label) in bottleStartLevels)
+                            (
+                              trData(label),
+                              level == setting.startLevel,
+                              setting.copyWith(startLevel: level),
+                            ),
+                        ]),
                       ],
                     ),
             ),
@@ -1481,15 +1417,16 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
 
 /// 병 모양 대신 가로 눈금: 남은 비율만큼 향수 색으로 채웁니다.
 class _LevelGauge extends StatelessWidget {
-  const _LevelGauge({required this.level, required this.color, required this.accent});
+  const _LevelGauge({required this.level, required this.color});
 
   final double level;
   final Color color;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final track = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07);
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
+    final track = colors.onSurface.withValues(alpha: 0.07);
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(

@@ -44,7 +44,7 @@ List<ExternalLink> ratingLinksFor(Perfume p) {
   ];
 }
 
-/// 브랜드별 공식 홈페이지 디렉터리(전체 47개 카탈로그 브랜드 완비).
+/// 브랜드별 공식 홈페이지. 카탈로그의 모든 브랜드가 있어야 합니다(growth_features_test가 지킴).
 const _officialBrandHosts = <String, String>{
   'acqua di parma': 'https://www.acquadiparma.com',
   'aesop': 'https://www.aesop.com',
@@ -185,20 +185,8 @@ const _officialBrandHosts = <String, String>{
   'nobile 1942': 'https://www.nobile1942.it',
 };
 
-/// 해당 향수 브랜드의 공식 홈페이지 링크를 반환합니다(직접 등록 브랜드 등 미등록 시 null).
-ExternalLink? officialWebsiteFor(Perfume p) {
-  final key = p.brand.trim().toLowerCase();
-  final url = _officialBrandHosts[key];
-  if (url == null) return null;
-  final uri = Uri.parse(url);
-  final hostLabel = uri.host.replaceFirst(RegExp(r'^www\.'), '');
-  return ExternalLink(
-    name: tr(
-      '${p.brandLocal} 공식 홈페이지',
-      '${p.brandLocal} Official Website',
-      '${p.brandLocal} 公式サイト',
-    ),
-    uri: uri,
-    caption: hostLabel,
-  );
+/// 향수 브랜드의 공식 홈페이지(직접 등록한 브랜드처럼 목록에 없으면 null).
+Uri? officialWebsiteFor(Perfume p) {
+  final url = _officialBrandHosts[p.brand.trim().toLowerCase()];
+  return url == null ? null : Uri.parse(url);
 }

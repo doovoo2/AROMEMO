@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,7 +10,6 @@ import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/secure_storage_codec.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
-import 'package:fragrance_diary/data/remote_catalog_repository.dart';
 import 'package:fragrance_diary/features/auth/login_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,7 +47,10 @@ void main() {
 
     test('SHA-256 matches FIPS 180-4 test vector for "abc"', () {
       expect(
-        SecureStorageCodec.sha256Hex('abc'),
+        [
+          for (final b in SecureStorageCodec.sha256(utf8.encode('abc')))
+            b.toRadixString(16).padLeft(2, '0'),
+        ].join(),
         'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
       );
     });
@@ -59,43 +62,6 @@ void main() {
       expect(SecureStorageCodec.decryptWithKey(k1, enc), 'hello fragrance');
       expect(SecureStorageCodec.decryptWithKey(k2, enc), isNull);
     });
-  });
-
-  group('RemoteCatalogRepository (암호화 로컬 캐시 & 서명 헤더)', () {
-    test(
-      'stores catalog & recommendation payloads encrypted and verifies signed headers',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
-        final repo = RemoteCatalogRepository(
-          config: const CatalogApiConfig(
-            baseUrl: 'https://api.fragrancediary.example',
-            signingKey: 'test-secret-key',
-          ),
-          cache: EncryptedCatalogCache(prefs),
-        );
-
-        expect(repo.isRemoteConfigured, isTrue);
-        repo.writeCachedCatalog({'version': 2, 'count': 1018});
-        final rawStored = prefs.getString('mfd_remote_catalog_cache_v1');
-        expect(rawStored, isNotNull);
-        expect(rawStored!.startsWith(SecureStorageCodec.prefix), isTrue);
-        expect(rawStored.contains('1018'), isFalse);
-
-        final loaded = repo.readCachedCatalog();
-        expect(loaded?['version'], 2);
-        expect(loaded?['count'], 1018);
-
-        final headers = repo.config.buildSignedHeaders(
-          method: 'GET',
-          path: '/v1/catalog',
-          bearerToken: 'tok_123',
-        );
-        expect(headers['X-MFD-Timestamp'], isNotEmpty);
-        expect(headers['X-MFD-Signature'], hasLength(64));
-        expect(headers['Authorization'], 'Bearer tok_123');
-      },
-    );
   });
 
   group('AuthController & LoginScreen (소셜 로그인)', () {

@@ -7,19 +7,11 @@ const _nativeChannel = MethodChannel('com.fragrancediary/native');
 ///
 /// Android(`allowBackup="false"`)와 웹에서는 추가 호출 없이 통과합니다.
 /// 네이티브 채널이 연결되지 않은 테스트 환경이나 일시 오류에서는 예외를 던지지 않고 `false`를 반환합니다.
-Future<bool> excludeIosDiaryFromBackup({
-  bool? isIosOverride,
-  MethodChannel channel = _nativeChannel,
-}) async {
+Future<bool> excludeIosDiaryFromBackup({bool? isIosOverride}) async {
   final isIos = isIosOverride ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
   if (!isIos) return true;
   try {
-    final excluded = await channel.invokeMethod<bool>('excludeDiaryFromBackup');
-    return excluded == true;
-  } on MissingPluginException {
-    return false;
-  } on PlatformException {
-    return false;
+    return await _nativeChannel.invokeMethod<bool>('excludeDiaryFromBackup') == true;
   } catch (_) {
     return false;
   }

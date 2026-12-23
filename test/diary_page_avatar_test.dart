@@ -44,13 +44,8 @@ void main() {
                 itemCount: logs.length,
                 index: value,
                 onIndexChanged: (page) => index.value = page,
-                itemBuilder: (_, i) => DiarySceneView(
-                  key: ValueKey(logs[i].id),
-                  log: logs[i],
-                  avatar: const Avatar(),
-                  perfumeColor: Colors.pink,
-                  expand: true,
-                ),
+                itemBuilder: (_, i) =>
+                    DiarySceneView(key: ValueKey(logs[i].id), log: logs[i], avatar: const Avatar()),
               ),
             ),
           ),

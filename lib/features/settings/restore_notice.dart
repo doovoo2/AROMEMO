@@ -6,6 +6,7 @@ import '../../core/i18n.dart';
 import '../../data/backup_service.dart';
 import '../../data/models.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// 복원하기 전에 마지막으로 묻습니다. 파일 복원과 붙여 넣기 복원이 같이 씁니다.
 Future<bool> confirmRestore(
@@ -13,26 +14,12 @@ Future<bool> confirmRestore(
   required DiaryBackupData backup,
   required List<SprayLog> current,
   required String summary,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        title: Text(tr('일기를 교체할까요?', 'Replace your diary?', '日記を置き換えますか？')),
-        content: RestoreNotice(backup: backup, current: current, summary: summary),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(tr('취소', 'Cancel', 'キャンセル')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('복원하기', 'Restore', '復元する')),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) => confirmDialog(
+  context,
+  title: tr('일기를 교체할까요?', 'Replace your diary?', '日記を置き換えますか？'),
+  content: RestoreNotice(backup: backup, current: current, summary: summary),
+  action: tr('복원하기', 'Restore', '復元する'),
+);
 
 /// 복원하기 전에 보여 주는 안내: 언제 만든 백업인지, 지금 휴대폰에서 무엇이 사라지는지.
 ///

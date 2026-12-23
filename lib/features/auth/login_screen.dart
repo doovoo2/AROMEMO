@@ -328,7 +328,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const SizedBox(height: _buttonGap),
                     ] else
                       for (final provider in providers) ...[
-                        _buildProviderButton(provider, busyProvider: busy, isDark: isDark),
+                        _SocialButton(
+                          key: Key('login_btn_${provider.code}'),
+                          provider: provider,
+                          busyProvider: busy,
+                          isDark: isDark,
+                          onPressed: () => _handleSocialTap(provider),
+                        ),
                         const SizedBox(height: _buttonGap),
                       ],
 
@@ -423,94 +429,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
-
-  Widget _buildProviderButton(
-    SocialProvider provider, {
-    required SocialProvider? busyProvider,
-    required bool isDark,
-  }) {
-    final isBusy = busyProvider == provider;
-    final isOtherBusy = busyProvider != null && !isBusy;
-    final disabled = busyProvider != null;
-
-    return switch (provider) {
-      // Google 브랜드 가이드: Light(#FFFFFF / #747775 / #1F1F1F), Dark(#131314 / #8E918F / #E3E3E3)
-      SocialProvider.google => _SocialButton(
-        key: const Key('login_btn_google'),
-        label: tr('Google로 계속하기', 'Continue with Google', 'Googleで続ける'),
-        background: isDark ? const Color(0xFF131314) : Colors.white,
-        foreground: isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F),
-        borderColor: isDark ? const Color(0xFF8E918F) : const Color(0xFF747775),
-        leading: SocialBrandLogo(provider: SocialProvider.google, isDark: isDark),
-        busy: isBusy,
-        disabled: disabled,
-        dimWhenDisabled: isOtherBusy,
-        onPressed: () => _handleSocialTap(SocialProvider.google),
-      ),
-      SocialProvider.apple => _SocialButton(
-        key: const Key('login_btn_apple'),
-        label: tr('Apple로 계속하기', 'Continue with Apple', 'Appleで続ける'),
-        background: isDark ? Colors.white : const Color(0xFF111111),
-        foreground: isDark ? const Color(0xFF111111) : Colors.white,
-        leading: SocialBrandLogo(provider: SocialProvider.apple, isDark: isDark),
-        busy: isBusy,
-        disabled: disabled,
-        dimWhenDisabled: isOtherBusy,
-        onPressed: () => _handleSocialTap(SocialProvider.apple),
-      ),
-      // 네이버 로그인 버튼 사용 가이드: 지정 녹색 #03A94D, 로고·레이블 #FFFFFF,
-      // 완성형 N 로고 16px 이상(텍스트보다 크게), 좌측 여백 20px(아이콘 내부 여백 15.4px + 5px)
-      SocialProvider.naver => _SocialButton(
-        key: const Key('login_btn_naver'),
-        label: tr('네이버로 계속하기', 'Continue with Naver', 'Naverで続ける'),
-        background: const Color(0xFF03A94D),
-        foreground: Colors.white,
-        leading: SocialBrandLogo(provider: SocialProvider.naver, isDark: isDark),
-        leadingBoxWidth: 48,
-        horizontalPadding: 5,
-        busy: isBusy,
-        disabled: disabled,
-        dimWhenDisabled: isOtherBusy,
-        onPressed: () => _handleSocialTap(SocialProvider.naver),
-      ),
-      // 카카오 로그인 디자인 가이드: 컨테이너 #FEE500, 레이블 #000000 85%, radius 12px, "카카오 로그인"
-      SocialProvider.kakao => _SocialButton(
-        key: const Key('login_btn_kakao'),
-        label: tr('카카오 로그인', 'Login with Kakao', 'Kakaoでログイン'),
-        background: const Color(0xFFFEE500),
-        foreground: const Color(0xD9000000),
-        leading: SocialBrandLogo(provider: SocialProvider.kakao, isDark: isDark),
-        leadingBoxWidth: 38,
-        busy: isBusy,
-        disabled: disabled,
-        dimWhenDisabled: isOtherBusy,
-        onPressed: () => _handleSocialTap(SocialProvider.kakao),
-      ),
-      // LINE Login 가이드: 기본 #06C755, hover #000 10%, press #000 30%, 세로 구분선 #000 8%,
-      // 비활성(다른 버튼 진행 중) #FFFFFF / #1E1E1E 20% / 테두리·구분선 #E5E5E5 60%
-      SocialProvider.line => _SocialButton(
-        key: const Key('login_btn_line'),
-        label: tr('LINE으로 로그인', 'Log in with LINE', 'LINEでログイン'),
-        background: isOtherBusy ? Colors.white : const Color(0xFF06C755),
-        foreground: isOtherBusy ? const Color(0x331E1E1E) : Colors.white,
-        borderColor: isOtherBusy ? const Color(0x99E5E5E5) : null,
-        hoverColor: const Color(0x1A000000),
-        highlightColor: const Color(0x4D000000),
-        splashColor: const Color(0x4D000000),
-        verticalDividerColor: isOtherBusy ? const Color(0x99E5E5E5) : const Color(0x14000000),
-        leading: SocialBrandLogo(
-          provider: SocialProvider.line,
-          isDark: isDark,
-          disabled: isOtherBusy,
-        ),
-        leadingBoxWidth: 36,
-        busy: isBusy,
-        disabled: disabled,
-        dimWhenDisabled: false,
-        onPressed: () => _handleSocialTap(SocialProvider.line),
-      ),
-    };
-  }
 }
 
 class _AuthLoadingPlaceholder extends StatelessWidget {
@@ -604,46 +522,101 @@ class _LegalLinkButton extends StatelessWidget {
   }
 }
 
+/// 소셜 로그인 버튼. 색·로고 크기·문구는 회사마다 디자인 가이드로 정해져 있습니다.
 class _SocialButton extends StatelessWidget {
   const _SocialButton({
     super.key,
-    required this.label,
-    required this.background,
-    required this.foreground,
-    required this.leading,
+    required this.provider,
+    required this.busyProvider,
+    required this.isDark,
     required this.onPressed,
-    this.borderColor,
-    this.hoverColor,
-    this.highlightColor,
-    this.splashColor,
-    this.verticalDividerColor,
-    this.leadingBoxWidth = 28,
-    this.horizontalPadding = 14,
-    this.busy = false,
-    this.disabled = false,
-    this.dimWhenDisabled = false,
   });
 
-  final String label;
-  final Color background;
-  final Color foreground;
-  final Color? borderColor;
-  final Color? hoverColor;
-  final Color? highlightColor;
-  final Color? splashColor;
-  final Color? verticalDividerColor;
-  final double leadingBoxWidth;
-  final double horizontalPadding;
-  final Widget leading;
-  final bool busy;
-  final bool disabled;
-  final bool dimWhenDisabled;
+  final SocialProvider provider;
+
+  /// 지금 로그인하고 있는 수단(없으면 null). 그동안은 모든 버튼을 누를 수 없습니다.
+  final SocialProvider? busyProvider;
+  final bool isDark;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final busy = busyProvider == provider;
+    final disabled = busyProvider != null;
+    final dimmed = disabled && !busy;
+    final line = provider == SocialProvider.line;
+    final (label, background, foreground, Color? borderColor) = switch (provider) {
+      // Google 브랜드 가이드: Light(#FFFFFF / #747775 / #1F1F1F), Dark(#131314 / #8E918F / #E3E3E3)
+      SocialProvider.google => (
+        tr('Google로 계속하기', 'Continue with Google', 'Googleで続ける'),
+        isDark ? const Color(0xFF131314) : Colors.white,
+        isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F),
+        isDark ? const Color(0xFF8E918F) : const Color(0xFF747775),
+      ),
+      SocialProvider.apple => (
+        tr('Apple로 계속하기', 'Continue with Apple', 'Appleで続ける'),
+        isDark ? Colors.white : const Color(0xFF111111),
+        isDark ? const Color(0xFF111111) : Colors.white,
+        null,
+      ),
+      // 네이버 로그인 버튼 사용 가이드: 지정 녹색 #03A94D, 로고·레이블 #FFFFFF
+      SocialProvider.naver => (
+        tr('네이버로 계속하기', 'Continue with Naver', 'Naverで続ける'),
+        const Color(0xFF03A94D),
+        Colors.white,
+        null,
+      ),
+      // 카카오 로그인 디자인 가이드: 컨테이너 #FEE500, 레이블 #000000 85%, radius 12px, "카카오 로그인"
+      SocialProvider.kakao => (
+        tr('카카오 로그인', 'Login with Kakao', 'Kakaoでログイン'),
+        const Color(0xFFFEE500),
+        const Color(0xD9000000),
+        null,
+      ),
+      // LINE Login 가이드: 기본 #06C755, hover #000 10%, press #000 30%, 세로 구분선 #000 8%,
+      // 비활성(다른 버튼 진행 중) #FFFFFF / #1E1E1E 20% / 테두리·구분선 #E5E5E5 60%
+      SocialProvider.line => (
+        tr('LINE으로 로그인', 'Log in with LINE', 'LINEでログイン'),
+        dimmed ? Colors.white : const Color(0xFF06C755),
+        dimmed ? const Color(0x331E1E1E) : Colors.white,
+        dimmed ? const Color(0x99E5E5E5) : null,
+      ),
+    };
+    // 로고 칸의 폭과 버튼 좌우 여백. 네이버 가이드: 완성형 N 로고 16px 이상(텍스트보다 크게),
+    // 좌측 여백 20px(아이콘 내부 여백 15.4px + 5px).
+    final (logoWidth, padding) = switch (provider) {
+      SocialProvider.naver => (48.0, 5.0),
+      SocialProvider.kakao => (38.0, 14.0),
+      _ => (28.0, 14.0),
+    };
+    final logo = Center(
+      child: SocialBrandLogo(provider: provider, isDark: isDark, disabled: line && dimmed),
+    );
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: foreground,
+          letterSpacing: -0.1,
+        ),
+      ),
+    );
+    final spinner = Align(
+      alignment: Alignment.centerRight,
+      child: SizedBox(
+        width: 16,
+        height: 16,
+        child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+      ),
+    );
     final radius = BorderRadius.circular(12);
-    final hasDivider = verticalDividerColor != null;
+    final pressed = line ? const Color(0x4D000000) : null;
     final button = Material(
       color: background,
       borderRadius: radius,
@@ -651,114 +624,51 @@ class _SocialButton extends StatelessWidget {
       child: InkWell(
         onTap: disabled ? null : onPressed,
         borderRadius: radius,
-        hoverColor: hoverColor,
-        highlightColor: highlightColor,
-        splashColor: splashColor,
+        hoverColor: line ? const Color(0x1A000000) : null,
+        highlightColor: pressed,
+        splashColor: pressed,
         child: Container(
           height: 52,
-          padding: hasDivider
-              ? EdgeInsets.zero
-              : EdgeInsets.symmetric(horizontal: horizontalPadding),
+          padding: line ? EdgeInsets.zero : EdgeInsets.symmetric(horizontal: padding),
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: borderColor != null ? Border.all(color: borderColor!) : null,
+            border: borderColor == null ? null : Border.all(color: borderColor),
           ),
-          child: hasDivider
-              ? Row(
-                  children: [
-                    SizedBox(
-                      width: 52,
+          child: Row(
+            children: line
+                ? [
+                    SizedBox(width: 52, height: double.infinity, child: logo),
+                    Container(
+                      width: 1,
                       height: double.infinity,
-                      child: Center(child: leading),
+                      color: dimmed ? const Color(0x99E5E5E5) : const Color(0x14000000),
                     ),
-                    Container(width: 1, height: double.infinity, color: verticalDividerColor),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         child: Stack(
                           alignment: Alignment.center,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                softWrap: false,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: foreground,
-                                  letterSpacing: -0.1,
-                                ),
-                              ),
-                            ),
-                            if (busy)
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: foreground,
-                                  ),
-                                ),
-                              ),
-                          ],
+                          children: [text, if (busy) spinner],
                         ),
                       ),
                     ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    SizedBox(
-                      width: leadingBoxWidth,
-                      child: Center(child: leading),
-                    ),
+                  ]
+                : [
+                    SizedBox(width: logoWidth, child: logo),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: foreground,
-                            letterSpacing: -0.1,
-                          ),
-                        ),
-                      ),
-                    ),
+                    Expanded(child: text),
                     const SizedBox(width: 10),
                     SizedBox(
-                      width: leadingBoxWidth,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: busy
-                            ? Padding(
-                                padding: EdgeInsets.only(
-                                  right: horizontalPadding < 14 ? 14 - horizontalPadding : 0,
-                                ),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: foreground,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
+                      width: logoWidth,
+                      child: busy
+                          ? Padding(
+                              padding: EdgeInsets.only(right: 14 - padding),
+                              child: spinner,
+                            )
+                          : null,
                     ),
                   ],
-                ),
+          ),
         ),
       ),
     );
@@ -770,7 +680,7 @@ class _SocialButton extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: disabled ? null : onPressed,
-      child: dimWhenDisabled ? Opacity(opacity: 0.48, child: button) : button,
+      child: dimmed && !line ? Opacity(opacity: 0.48, child: button) : button,
     );
   }
 }

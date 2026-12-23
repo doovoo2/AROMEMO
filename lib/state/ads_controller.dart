@@ -35,10 +35,8 @@ class AdsState {
 
   bool get canShowAds => phase == AdsPhase.ready;
 
-  AdsState copyWith({AdsPhase? phase, bool? privacyOptionsRequired}) => AdsState(
-    phase: phase ?? this.phase,
-    privacyOptionsRequired: privacyOptionsRequired ?? this.privacyOptionsRequired,
-  );
+  AdsState withPhase(AdsPhase phase) =>
+      AdsState(phase: phase, privacyOptionsRequired: privacyOptionsRequired);
 }
 
 /// 광고 동의(UMP) 및 MobileAds 초기화 컨트롤러.
@@ -155,7 +153,7 @@ class AdsController extends Notifier<AdsState> {
   }
 
   Future<void> _runConsentAndInit(int gen) async {
-    state = state.copyWith(phase: AdsPhase.gathering);
+    state = state.withPhase(AdsPhase.gathering);
     var flowFinished = false;
 
     final updateFuture = _service
@@ -165,11 +163,11 @@ class AdsController extends Notifier<AdsState> {
     // 공식 UMP 권장 순서: 갱신 응답을 기다리는 동안에도 직전 실행의 동의가 이미 유효하면
     // 병렬로 SDK를 1회만 먼저 초기화합니다.
     unawaited(() async {
-      final earlyCanRequest = await _safeCanRequestAds();
+      final earlyCanRequest = await _orFalse(_service.canRequestAds);
       if (_stale(gen) || flowFinished || !earlyCanRequest) return;
       final ok = await _ensureSdkInitialized(gen);
       if (_stale(gen) || flowFinished || !ok) return;
-      final privacyRequired = await _safePrivacyOptionsRequired();
+      final privacyRequired = await _orFalse(_service.isPrivacyOptionsRequired);
       if (_stale(gen) || flowFinished) return;
       state = AdsState(phase: AdsPhase.ready, privacyOptionsRequired: privacyRequired);
     }());
@@ -186,21 +184,21 @@ class AdsController extends Notifier<AdsState> {
       if (_stale(gen)) return;
     }
 
-    final canRequest = await _safeCanRequestAds();
-    final privacyRequired = await _safePrivacyOptionsRequired();
-    if (_stale(gen)) return;
-    flowFinished = true;
+    await _publish(gen, onDecided: () => flowFinished = true);
+  }
 
-    if (canRequest) {
-      final ok = await _ensureSdkInitialized(gen);
-      if (_stale(gen)) return;
-      state = AdsState(
-        phase: ok ? AdsPhase.ready : AdsPhase.unavailable,
-        privacyOptionsRequired: privacyRequired,
-      );
-    } else {
-      state = AdsState(phase: AdsPhase.unavailable, privacyOptionsRequired: privacyRequired);
-    }
+  /// 지금 동의 상태로 광고를 켜거나 끕니다. 광고를 켜는 쪽이면 SDK 준비까지 기다립니다.
+  Future<void> _publish(int gen, {void Function()? onDecided}) async {
+    final canRequest = await _orFalse(_service.canRequestAds);
+    final privacyRequired = await _orFalse(_service.isPrivacyOptionsRequired);
+    if (_stale(gen)) return;
+    onDecided?.call();
+    final ok = canRequest && await _ensureSdkInitialized(gen);
+    if (_stale(gen)) return;
+    state = AdsState(
+      phase: ok ? AdsPhase.ready : AdsPhase.unavailable,
+      privacyOptionsRequired: privacyRequired,
+    );
   }
 
   Future<bool> _ensureSdkInitialized(int gen) async {
@@ -235,17 +233,9 @@ class AdsController extends Notifier<AdsState> {
     return future;
   }
 
-  Future<bool> _safeCanRequestAds() async {
+  static Future<bool> _orFalse(Future<bool> Function() ask) async {
     try {
-      return await _service.canRequestAds();
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> _safePrivacyOptionsRequired() async {
-    try {
-      return await _service.isPrivacyOptionsRequired();
+      return await ask();
     } catch (_) {
       return false;
     }
@@ -265,19 +255,7 @@ class AdsController extends Notifier<AdsState> {
         // 오류 원문은 버립니다.
       }
       if (_stale(gen)) return;
-      final canRequest = await _safeCanRequestAds();
-      final privacyRequired = await _safePrivacyOptionsRequired();
-      if (_stale(gen)) return;
-      if (canRequest) {
-        final ok = await _ensureSdkInitialized(gen);
-        if (_stale(gen)) return;
-        state = AdsState(
-          phase: ok ? AdsPhase.ready : AdsPhase.unavailable,
-          privacyOptionsRequired: privacyRequired,
-        );
-      } else {
-        state = AdsState(phase: AdsPhase.unavailable, privacyOptionsRequired: privacyRequired);
-      }
+      await _publish(gen);
     } finally {
       _showingPrivacyForm = false;
     }

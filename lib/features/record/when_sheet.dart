@@ -97,62 +97,62 @@ class _WhenSheetState extends State<WhenSheet> {
     final allowed = _allowed(at);
     final extent = math.max(40.0, MediaQuery.textScalerOf(context).scale(16) * 1.9);
 
-    String halfLabel(int i) => i == 0 ? tr('오전', 'AM', '午前') : tr('오후', 'PM', '午後');
-    String hourLabel(int i) => '${i == 0 ? 12 : i}';
-    final wheels = [
-      (
-        flex: 5,
-        wheel: _Wheel(
-          name: tr('날짜', 'Date', '日付'),
-          count: _dayCount,
-          index: _day,
-          extent: extent,
-          labelOf: (i) {
-            final day = _dayAt(i);
-            return L.isEn
-                ? '${weekdayShort(day)}, ${formatMonthDay(day)}'
-                : '${formatMonthDay(day)} ${weekdayShort(day)}';
-          },
-          onChanged: (i) => _set(() => _day = i),
-        ),
-      ),
-      (
-        flex: 2,
-        wheel: _Wheel(
-          name: tr('시', 'Hour', '時'),
-          count: 12,
-          index: _hour,
-          loops: true,
-          extent: extent,
-          labelOf: hourLabel,
-          onChanged: (i) => _set(() => _hour = i),
-        ),
-      ),
-      (
-        flex: 2,
-        wheel: _Wheel(
-          name: tr('분', 'Minute', '分'),
-          count: 60,
-          index: _minute,
-          loops: true,
-          extent: extent,
-          labelOf: (i) => i.toString().padLeft(2, '0'),
-          onChanged: (i) => _set(() => _minute = i),
-        ),
-      ),
-    ];
-    // 한국어·일본어는 '오전 7:40', 영어는 '7:40 AM' 순서입니다.
-    wheels.insert(L.isEn ? 3 : 1, (
-      flex: 2,
-      wheel: _Wheel(
-        name: tr('오전·오후', 'AM or PM', '午前・午後'),
-        count: 2,
-        index: _half,
+    Widget wheel(
+      String name,
+      int count,
+      int index,
+      String Function(int i) labelOf,
+      ValueChanged<int> onChanged, {
+      int flex = 2,
+      bool loops = false,
+    }) => Expanded(
+      flex: flex,
+      child: _Wheel(
+        name: name,
+        count: count,
+        index: index,
+        loops: loops,
         extent: extent,
-        labelOf: halfLabel,
-        onChanged: (i) => _set(() => _half = i),
+        labelOf: labelOf,
+        onChanged: (i) => _set(() => onChanged(i)),
       ),
-    ));
+    );
+    String dayLabel(int i) {
+      final day = _dayAt(i);
+      return L.isEn
+          ? '${weekdayShort(day)}, ${formatMonthDay(day)}'
+          : '${formatMonthDay(day)} ${weekdayShort(day)}';
+    }
+
+    final half = wheel(
+      tr('오전·오후', 'AM or PM', '午前・午後'),
+      2,
+      _half,
+      (i) => i == 0 ? tr('오전', 'AM', '午前') : tr('오후', 'PM', '午後'),
+      (i) => _half = i,
+    );
+    // 한국어·일본어는 '오전 7:40', 영어는 '7:40 AM' 순서입니다.
+    final wheels = [
+      wheel(tr('날짜', 'Date', '日付'), _dayCount, _day, dayLabel, (i) => _day = i, flex: 5),
+      if (!L.isEn) half,
+      wheel(
+        tr('시', 'Hour', '時'),
+        12,
+        _hour,
+        (i) => '${i == 0 ? 12 : i}',
+        (i) => _hour = i,
+        loops: true,
+      ),
+      wheel(
+        tr('분', 'Minute', '分'),
+        60,
+        _minute,
+        (i) => '$i'.padLeft(2, '0'),
+        (i) => _minute = i,
+        loops: true,
+      ),
+      if (L.isEn) half,
+    ];
 
     return SafeArea(
       top: false,
@@ -203,13 +203,7 @@ class _WhenSheetState extends State<WhenSheet> {
                             ),
                           ),
                         ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (:flex, :wheel) in wheels)
-                              Expanded(flex: flex, child: wheel),
-                          ],
-                        ),
+                        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: wheels),
                       ],
                     ),
                   ),
