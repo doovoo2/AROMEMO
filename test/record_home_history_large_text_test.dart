@@ -296,6 +296,36 @@ void main() {
     }
   });
 
+  testWidgets('첫 화면: 기본 글자 크기에서 날씨 카드 제목이 말줄임 없이 다 보인다', (tester) async {
+    for (final width in [320.0, 360.0, 375.0]) {
+      for (final (lang, mine, all) in [
+        (AppLang.ko, '날씨 맞춤 Top 3', '날씨 추천 Top 3'),
+        (AppLang.en, 'My weather Top 3', 'Weather Top 3'),
+        (AppLang.ja, '天気に合う3選', '天気のおすすめ'),
+      ]) {
+        for (final owned in [true, false]) {
+          await bootScreen(
+            tester,
+            const Scaffold(body: HomeScreen()),
+            lang: lang,
+            collection: {if (owned) ownedPerfume},
+            pro: paid,
+            size: Size(width, 1400),
+          );
+          final title = shown(owned ? mine : all);
+          expect(title, findsOneWidget, reason: '$width $lang $owned');
+          expect(
+            tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+            isFalse,
+            reason: '$width $lang $owned',
+          );
+          expect(tester.takeException(), isNull);
+          await closeScreen(tester);
+        }
+      }
+    }
+  });
+
   testWidgets('기록 탭: 달 이름·장 수와 "통계" 글자가 잘리지 않는다', (tester) async {
     for (final (scale, lang) in [
       (1.0, AppLang.ko),

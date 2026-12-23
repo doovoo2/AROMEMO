@@ -497,7 +497,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _TodayCountLine(
+                                    _FitLine(
                                       widget.sessions == 0
                                           ? tr('아직 기록이 없어요', 'No logs yet')
                                           : tr(
@@ -560,10 +560,10 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
   }
 }
 
-/// 오늘 기록 줄('1번 기록 · 총 3회'). 폭이 좁은 폰에서도 말줄임 없이 칸에 맞춥니다.
-/// 글자를 크게 쓰는 사람에게는 줄이지 않고, 옆의 링이 횟수를 크게 보여 주므로 뒤를 말줄임합니다.
-class _TodayCountLine extends StatelessWidget {
-  const _TodayCountLine(this.text);
+/// 첫 화면 카드의 굵은 한 줄(오늘 기록 줄, 날씨 카드 제목). 폭이 좁은 폰에서도 말줄임 없이 칸에 맞춥니다.
+/// 글자를 크게 쓰는 사람에게는 줄이지 않고 뒤를 말줄임합니다.
+class _FitLine extends StatelessWidget {
+  const _FitLine(this.text);
 
   final String text;
 
@@ -837,15 +837,10 @@ class _WeatherTop3Card extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: _FitLine(
                             isOwnedPool
                                 ? tr('날씨 맞춤 Top 3', 'My weather Top 3')
                                 : tr('날씨 추천 Top 3', 'Weather Top 3'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
