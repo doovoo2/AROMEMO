@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
@@ -29,34 +32,55 @@ SprayLog _log({String? photoAsset}) => SprayLog(
 
 void main() {
   group('손글씨 메모', () {
-    const width = 200.0;
+    // 실제 손글씨 글꼴로 재야 합니다(글꼴이 없으면 글자마다 폭이 넓은 네모로 재어짐).
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final font = File('assets/fonts/NanumPenScript-Regular.ttf').readAsBytesSync();
+      await (FontLoader('NanumPen')..addFont(Future.value(ByteData.sublistView(font)))).load();
+    });
+    const max = SprayLog.memoMaxLength;
+    // (메모, 두 줄로 들어가야 하는지). 손글씨 글꼴에 없는 전각 글자·이모지는 폭이 넓어 작은 글씨 세 줄이 됩니다.
     final memos = {
-      '붙여 쓴 글': '오늘은정말기분이좋아서향수를두번뿌렸다네',
-      '하트 이모지': '❤️' * 20,
-      '가족 이모지': '👩‍👩‍👦' * 20,
-      '띄어 쓴 글': '라떼 향이랑 잘 어울린 오후 산책길',
+      '띄어 쓴 글': ('퇴근길 카페에서 라떼 향이랑 섞여서 하루 종일 포근했던 날, 내일도 뿌려', true),
+      '붙여 쓴 글': ('가나다라마바사아자차' * 4, true),
+      '영어': ('Smelled like rain and coffee all evening', true),
+      '일본어': ('香水の香りがふんわり' * 4, false),
+      '하트 이모지': ('❤️' * max, false),
+      '가족 이모지': ('👩‍👩‍👦' * max, false),
     };
-    for (final e in memos.entries) {
-      test('${e.key}: 20자를 모두 화면 폭 안에 그린다', () {
-        for (final maxLines in const [2, 3]) {
-          final layout = debugHandwrittenLayout(
-            e.value,
-            fontSize: 19,
-            width: width,
-            maxLines: maxLines,
-          );
-          final letters = e.value.replaceAll(' ', '').characters.length;
+    // 폭 320 폰의 일기장 카드, 360 폰의 일기장 카드, 9:16 공유 카드.
+    for (final (where, width, size) in const [
+      ('일기장 320', 204.0, 19.0),
+      ('일기장 360', 244.0, 19.0),
+      ('공유 카드', 234.0, 18.0),
+    ]) {
+      for (final MapEntry(key: name, value: (memo, twoLines)) in memos.entries) {
+        test('$where · $name: 40자를 모두 폭 안에, 두 줄 높이 안에 그린다', () {
+          expect(memo.characters.length, inInclusiveRange(max - 3, max));
+          final layout = debugHandwrittenLayout(memo, fontSize: size, width: width, maxLines: 2);
+          final letters = memo.replaceAll(' ', '').characters.length;
           expect(layout.spans, hasLength(letters), reason: '빠지거나 쪼개진 글자가 없다');
           for (final (left, right) in layout.spans) {
             expect(left, greaterThanOrEqualTo(0));
             expect(right, lessThanOrEqualTo(width + 1));
           }
-        }
-      });
+          // 테스트에는 이모지 글꼴이 없어 묶음 이모지 하나가 네모 여러 개로 재어집니다.
+          if (name == '가족 이모지') return;
+          // 줄 높이 1.28배 두 줄 + 아래 여유 0.3배. 메모가 길어져도 사진·장면 자리를 뺏지 않습니다.
+          expect(layout.height, lessThanOrEqualTo((2 * 1.28 + 0.3) * size + 2));
+          if (!twoLines) return;
+          final lines = [
+            for (final scale in const [1.0, 0.9, 0.8, 0.7])
+              for (final n in const [1, 2, 3])
+                if (((n * 1.28 + 0.3) * size * scale - layout.height).abs() < 0.01) n,
+          ];
+          expect(lines.single, lessThanOrEqualTo(2));
+        });
+      }
     }
   });
 
-  testWidgets('메모 입력칸은 긴 메모가 다 보이게 늘어나고 20자에서 멈춘다', (tester) async {
+  testWidgets('메모 입력칸은 두 줄로 시작해 넓은 글자도 다 보이게 늘어나고 40자에서 멈춘다', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.binding.setSurfaceSize(const Size(360, 1100));
@@ -75,16 +99,17 @@ void main() {
     );
     await tester.ensureVisible(field);
     await tester.pumpAndSettle();
+    final empty = tester.getSize(field).height;
     await tester.enterText(field, '가');
     await tester.pumpAndSettle();
-    final oneLine = tester.getSize(field).height;
+    expect(tester.getSize(field).height, empty, reason: '적기 시작해도 화면이 밀리지 않는다');
 
-    await tester.enterText(field, '${'가나다라마' * 5}\n');
+    await tester.enterText(field, '${'❤️' * (SprayLog.memoMaxLength + 5)}\n');
     await tester.pumpAndSettle();
     final text = tester.widget<TextField>(field).controller!.text;
     expect(text.characters.length, SprayLog.memoMaxLength);
     expect(text, isNot(contains('\n')));
-    expect(tester.getSize(field).height, greaterThan(oneLine));
+    expect(tester.getSize(field).height, greaterThan(empty));
     expect(tester.takeException(), isNull);
   });
 

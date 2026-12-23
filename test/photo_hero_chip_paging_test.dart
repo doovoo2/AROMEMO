@@ -18,6 +18,8 @@ import 'package:fragrance_diary/widgets/diary_scene_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/screen_boot.dart' show pickCatalogSort;
+
 // 1×1 PNG(사용자가 첨부한 사진 대신).
 const _pngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -50,7 +52,11 @@ SprayLog _log({String? photoBase64}) => SprayLog(
 
 final _pills = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SubFilterPill');
 
-/// 정렬 줄 아래(2차 필터 영역)에 보이는 칩의 이름과 위치.
+/// 브랜드 구분 칩(전체·니치·디자이너·중동·아시아) 줄의 아래쪽.
+double _tierBottom(WidgetTester tester) =>
+    tester.getRect(find.text(tr('중동·아시아', 'Middle East · Asia')).first).bottom;
+
+/// 브랜드 구분 줄 아래(2차 필터 영역)에 보이는 칩의 이름과 위치.
 List<(String, Rect)> _categoryPills(WidgetTester tester, double below) => [
   for (final e in _pills.evaluate())
     if (tester.getRect(find.byWidget(e.widget)) case final r when r.top > below)
@@ -105,10 +111,8 @@ void main() {
       testWidgets('${lang.name} $width: 가로로 넘치지 않고 두 줄씩 넘기며 모든 브랜드를 볼 수 있다', (tester) async {
         L.current = lang;
         await _pump(tester, const CatalogScreen(), size: Size(width, 1000));
-        await tester.tap(find.text(CatalogSort.brand.label).first);
-        await _settle(tester);
-
-        final sortBottom = tester.getRect(find.text(CatalogSort.brand.label).first).bottom;
+        await pickCatalogSort(tester, CatalogSort.brand);
+        final tierBottom = _tierBottom(tester);
         final brands = categoryFiltersFor(sampleCatalog, CatalogSort.brand).length;
         final next = _semantic(tr('다음 두 줄', 'Next rows'));
         expect(next, findsOneWidget);
@@ -116,7 +120,7 @@ void main() {
         final seen = <String>{};
         var pages = 0;
         while (true) {
-          final pills = _categoryPills(tester, sortBottom);
+          final pills = _categoryPills(tester, tierBottom);
           final rowTops = {for (final (_, r) in pills) r.top.round()};
           expect(rowTops.length, lessThanOrEqualTo(2), reason: 'page $pages');
           for (final (label, r) in pills) {
@@ -128,7 +132,7 @@ void main() {
           await tester.tap(next);
           await _settle(tester);
         }
-        expect(seen.length, brands + 1); // + '전체'
+        expect(seen.length, brands + 1); // + '모든 브랜드'
         expect(pages, greaterThan(1));
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
@@ -137,15 +141,14 @@ void main() {
 
     testWidgets('번호 버튼으로 바로 넘기고, 칩을 골라도 그 페이지에 머물며, 정렬을 바꾸면 첫 페이지로', (tester) async {
       await _pump(tester, const CatalogScreen(), size: const Size(390, 1000));
-      await tester.tap(find.text('브랜드').first);
-      await _settle(tester);
-      final sortBottom = tester.getRect(find.text('브랜드').first).bottom;
-      final firstPage = {for (final (l, _) in _categoryPills(tester, sortBottom)) l};
-      expect(firstPage, contains('전체'));
+      await pickCatalogSort(tester, CatalogSort.brand);
+      final tierBottom = _tierBottom(tester);
+      final firstPage = {for (final (l, _) in _categoryPills(tester, tierBottom)) l};
+      expect(firstPage, contains('모든 브랜드'));
 
       await tester.tap(_semantic('2쪽'));
       await _settle(tester);
-      final second = _categoryPills(tester, sortBottom);
+      final second = _categoryPills(tester, tierBottom);
       expect({for (final (l, _) in second) l}.intersection(firstPage), isEmpty);
       expect(tester.widget<Semantics>(_semantic('2쪽')).properties.selected, isTrue);
 
@@ -154,14 +157,12 @@ void main() {
       await tester.tap(find.text(picked).last);
       await _settle(tester);
       expect(tester.widget<Semantics>(_semantic('2쪽')).properties.selected, isTrue);
-      expect({for (final (l, _) in _categoryPills(tester, sortBottom)) l}, contains(picked));
+      expect({for (final (l, _) in _categoryPills(tester, tierBottom)) l}, contains(picked));
 
       // 정렬을 바꾸면 첫 페이지로 돌아간다.
-      await tester.tap(find.text('향조').first);
-      await _settle(tester);
-      await tester.tap(find.text('브랜드').first);
-      await _settle(tester);
-      expect({for (final (l, _) in _categoryPills(tester, sortBottom)) l}, firstPage);
+      await pickCatalogSort(tester, CatalogSort.family);
+      await pickCatalogSort(tester, CatalogSort.brand);
+      expect({for (final (l, _) in _categoryPills(tester, tierBottom)) l}, firstPage);
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
     });

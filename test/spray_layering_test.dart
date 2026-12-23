@@ -64,7 +64,7 @@ Future<void> _tapClothes(WidgetTester tester, {int times = 1}) async {
   }
 }
 
-// 옷 버튼(선택된 부위의 −/+ 줄에도 '옷' 글자가 나오므로 버튼 자체를 찾습니다).
+// 몸 그림 왼쪽에 떠 있는 옷 버튼.
 final _clothes = find.byWidgetPredicate(
   (w) => w.runtimeType.toString() == '_ExtraCounter' && (w as dynamic).part == BodyPart.clothes,
 );
@@ -123,7 +123,7 @@ void main() {
     testWidgets('어벤투스를 누르다 블랑쉬로 바꾸면 어벤투스 횟수는 초기화되고, 되돌리기로 복구된다', (tester) async {
       final container = await _pumpSheet(tester);
       await _tapClothes(tester, times: 2);
-      expect(find.text('저장 · 총 2회'), findsOneWidget);
+      expect(find.text('저장 · 2회'), findsOneWidget);
 
       await tester.ensureVisible(_pick(_blanche));
       await tester.tap(_pick(_blanche));
@@ -135,9 +135,11 @@ void main() {
 
       // 블랑쉬로 1번 뿌리고 저장하면 블랑쉬 1회만 남는다.
       await _tapClothes(tester);
-      expect(find.text('저장 · 총 1회'), findsOneWidget);
+      expect(find.text('저장 · 1회'), findsOneWidget);
 
       // 되돌리기 두 번: 블랑쉬 1회 → 0, 그다음 향수 바꾸기 전(어벤투스 2회)으로.
+      await tester.ensureVisible(find.byTooltip('되돌리기'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('되돌리기'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('되돌리기'));
@@ -145,7 +147,7 @@ void main() {
       expect((tester.widget(_pick(_aventus)) as dynamic).selected, isTrue);
       expect((tester.widget(_pick(_aventus)) as dynamic).selected, isTrue);
 
-      await tester.tap(find.text('저장 · 총 2회'));
+      await tester.tap(find.text('저장 · 2회'));
       await _flushToast(tester);
       final saved = container.read(logsProvider).single;
       expect(saved.perfumeId, _aventus);
@@ -163,8 +165,8 @@ void main() {
       await _tapClothes(tester);
 
       // ② 블랑쉬를 레이어링으로 추가하면 지금 뿌리는 향수가 블랑쉬로 바뀐다.
-      await tester.ensureVisible(find.text('레이어링 향수 추가'));
-      await tester.tap(find.text('레이어링 향수 추가'));
+      await tester.ensureVisible(find.text('레이어링'));
+      await tester.tap(find.text('레이어링'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(blanche.displayName).last);
       await tester.pumpAndSettle();
@@ -182,7 +184,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('저장 · 총 3회'));
+      await tester.tap(find.text('저장 · 3회'));
       await tester.pump();
       expect(
         find.textContaining('${aventus.nameLocal} 1회 · ${blanche.nameLocal} 2회'),

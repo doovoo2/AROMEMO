@@ -18,6 +18,23 @@ enum CatalogSort {
   String get label => tr(labelKo, labelEn);
   final IconData icon;
 
+  /// 순서 고르는 창에서 이름 옆에 붙는 짧은 설명.
+  String get hint => switch (this) {
+    CatalogSort.defaultOrder => tr('여러 브랜드를 섞어서', 'Brands mixed', 'いろいろなブランドを混ぜて'),
+    CatalogSort.concentration => tr('진한 향부터', 'Strongest first', '濃い香りから'),
+    CatalogSort.brand => tr('브랜드별로 묶어서', 'Grouped by brand', 'ブランドごとに'),
+    CatalogSort.family => tr('플로럴·우디·머스크처럼 향으로', 'Floral, woody, musk…', 'フローラル・ウッディなど香りごとに'),
+    CatalogSort.name => tr('가나다순', 'A–Z', 'あいうえお順'),
+  };
+
+  /// 이 순서로 묶었을 때 '묶음 모두 보기' 칩. 바로 위 브랜드 구분 칩의 '전체'와 헷갈리지 않게 따로 부릅니다.
+  String get allGroupsLabel => switch (this) {
+    CatalogSort.brand => tr('모든 브랜드', 'All brands', 'すべてのブランド'),
+    CatalogSort.family => tr('모든 향조', 'All families', 'すべての香調'),
+    CatalogSort.concentration => tr('모든 부향률', 'All strengths', 'すべての濃度'),
+    CatalogSort.defaultOrder || CatalogSort.name => tr('전체', 'All'),
+  };
+
   bool get isGrouped =>
       this == CatalogSort.concentration || this == CatalogSort.brand || this == CatalogSort.family;
 
@@ -70,11 +87,7 @@ List<CategoryFilterOption> categoryFiltersFor(
       return [
         for (final c in order)
           if ((counts[c] ?? 0) > 0)
-            CategoryFilterOption(
-              key: c.name,
-              label: c.short,
-              count: counts[c]!,
-            ),
+            CategoryFilterOption(key: c.name, label: c.short, count: counts[c]!),
       ];
     case CatalogSort.brand:
       final counts = <String, int>{};
@@ -83,9 +96,7 @@ List<CategoryFilterOption> categoryFiltersFor(
         counts[k] = (counts[k] ?? 0) + 1;
       }
       final keys = _sortedGroupKeys(counts.keys, _customBrand, ascending, translate: false);
-      return [
-        for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!),
-      ];
+      return [for (final k in keys) CategoryFilterOption(key: k, label: k, count: counts[k]!)];
     case CatalogSort.family:
       final counts = <String, int>{};
       for (final p in items) {
@@ -99,6 +110,23 @@ List<CategoryFilterOption> categoryFiltersFor(
     case CatalogSort.defaultOrder || CatalogSort.name:
       return const [];
   }
+}
+
+/// 한 브랜드가 첫 화면을 채우지 않게, 브랜드마다 하나씩 돌아가며 늘어놓습니다.
+/// 브랜드 순서와 브랜드 안의 순서는 [items] 그대로이고, 직접 등록한 향수는 맨 뒤에 둡니다.
+List<Perfume> mixBrands(List<Perfume> items) {
+  final byBrand = <String, List<Perfume>>{};
+  final custom = <Perfume>[];
+  for (final p in items) {
+    p.isCustom ? custom.add(p) : (byBrand[p.brand] ??= []).add(p);
+  }
+  final mixed = <Perfume>[];
+  for (var round = 0; mixed.length + custom.length < items.length; round++) {
+    for (final brand in byBrand.values) {
+      if (round < brand.length) mixed.add(brand[round]);
+    }
+  }
+  return mixed..addAll(custom);
 }
 
 /// 향수 목록을 정렬·카테고리 필터·그룹핑합니다.
@@ -117,7 +145,7 @@ List<PerfumeGroup> organizeCatalog(
 
   switch (sort) {
     case CatalogSort.defaultOrder:
-      return [PerfumeGroup(key: 'all', title: '', items: List.of(items))];
+      return [PerfumeGroup(key: 'all', title: '', items: mixBrands(items))];
 
     case CatalogSort.name:
       final sorted = List.of(items)..sort((a, b) => ascending ? byName(a, b) : byName(b, a));
@@ -146,10 +174,7 @@ List<PerfumeGroup> organizeCatalog(
         (map[k] ??= []).add(p);
       }
       final keys = _sortedGroupKeys(map.keys, _customBrand, ascending, translate: false);
-      return [
-        for (final k in keys)
-          PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName)),
-      ];
+      return [for (final k in keys) PerfumeGroup(key: k, title: k, items: map[k]!..sort(byName))];
 
     case CatalogSort.family:
       final map = <String, List<Perfume>>{};

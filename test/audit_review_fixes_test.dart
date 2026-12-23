@@ -104,7 +104,9 @@ void main() {
     addTearDown(() => ImagePickerPlatform.instance = before);
     await bootScreen(tester, recordOpener(), collection: {ownedPerfume});
     await openRecordSheet(tester);
-    await _reveal(tester, find.text('앨범에서 선택'));
+    await _reveal(tester, find.text('사진 붙이기'));
+    await tester.tap(find.text('사진 붙이기'));
+    await settle(tester);
     await tester.tap(find.text('앨범에서 선택'));
     await settle(tester, 2);
     await tester.binding.handlePopRoute();
@@ -250,7 +252,7 @@ void main() {
     final owned = perfumeById(ownedPerfume)!.nameLocal;
     final other = perfumeById('byredo_blanche')!.nameLocal;
     bool? picked(String name) => tappableSemantics(tester, name)
-        .firstWhere((d) => d.flagsCollection.isButton && plain(d.label).contains('보유'))
+        .firstWhere((d) => d.flagsCollection.isButton && plain(d.label) == name)
         .flagsCollection
         .isSelected
         .toBoolOrNull();
@@ -283,10 +285,10 @@ void main() {
         size: const Size(360, 2400),
         collection: {ownedPerfume},
       );
-      await tester.tap(find.text(CatalogSort.brand.label));
-      await settle(tester, 3);
+      expectWhole(_type('_SortButton'));
+      await pickCatalogSort(tester, CatalogSort.brand);
       expectWhole(_type('_SubFilterPill'));
-      expectWhole(_type('_SortChip'));
+      expectWhole(_type('_SortButton'));
       await closeScreen(tester);
 
       await bootScreen(

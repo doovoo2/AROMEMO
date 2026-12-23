@@ -70,7 +70,7 @@ void main() {
   });
 
   test('태그·조합 이름은 화면 글자 단위로 자르고 keepWords는 조합 이모지를 보존한다', () {
-    final memo = '❤️' * 20;
+    final memo = '❤️' * SprayLog.memoMaxLength;
     final flag = '🇰🇷' * 20;
     final family = '👩‍👩‍👦' * 20;
     final log = SprayLog.fromJson({
@@ -115,6 +115,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('+ 직접 쓰기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ 직접 쓰기'));
+    await tester.pumpAndSettle();
     final tagField = find.byWidgetPredicate(
       (widget) => widget is TextField && widget.decoration?.hintText == '태그 직접 입력 (예: 성수동, 비오는날)',
     );

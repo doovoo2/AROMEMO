@@ -42,7 +42,7 @@ void _expectInside(Rect frame, Rect text, String where) {
 }
 
 void main() {
-  for (final (name, screen) in [('오늘', const HomeScreen()), ('향수', const CatalogScreen())]) {
+  for (final (name, screen) in [('오늘', const HomeScreen())]) {
     testWidgets('$name 머리글: 글자를 키워도 날짜 줄이 위의 앱 이름과 겹치지 않는다', (tester) async {
       for (final size in [const Size(360, 740), const Size(884, 1104)]) {
         for (final (scale, lang) in [
@@ -124,7 +124,42 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('기록 시트: 정렬·분류·"언제?" 칩 글자가 잘리지 않고 "향수 추가" 칸이 넘치지 않는다', (tester) async {
+  testWidgets('향수 머리글: 한 줄 제목이 글자를 키워도 잘리지 않고 아래 검색칸과 겹치지 않는다', (tester) async {
+    for (final (scale, lang) in [
+      (1.0, AppLang.ko),
+      (1.5, AppLang.en),
+      (2.0, AppLang.ko),
+      (2.0, AppLang.ja),
+    ]) {
+      await bootScreen(
+        tester,
+        const Scaffold(body: CatalogScreen()),
+        lang: lang,
+        collection: {ownedPerfume},
+        pro: paid,
+        size: const Size(360, 740),
+        text: scale,
+      );
+      final where = '$scale $lang';
+      final header = find.byWidgetPredicate(
+        (w) => w is SliverPersistentHeader && w.delegate is CompactTitleHeaderDelegate,
+      );
+      final delegate =
+          tester.widget<SliverPersistentHeader>(header).delegate as CompactTitleHeaderDelegate;
+      final title = find.descendant(of: header, matching: shown(delegate.title));
+      expect(
+        tester.getRect(title).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(TextField).first).top),
+        reason: where,
+      );
+      final p = tester.renderObject<RenderParagraph>(title);
+      expect(p.didExceedMaxLines, isFalse, reason: where);
+      expect(p.size.height + 0.01, greaterThanOrEqualTo(p.textSize.height), reason: where);
+      await closeScreen(tester);
+    }
+  });
+
+  testWidgets('기록 시트: "언제?" 칩과 저장 단추 글자가 잘리지 않고 "향수 추가" 칸이 넘치지 않는다', (tester) async {
     for (final (scale, lang) in [
       (1.0, AppLang.ko),
       (1.5, AppLang.ko),
@@ -152,25 +187,22 @@ void main() {
           await settle(tester, 4);
         }
         final where = '$scale $lang ${collection.length}';
-        if (collection.isNotEmpty) {
-          await tester.tap(_type('_RecordSortChip').at(1));
-          await settle(tester, 4);
-          _expectNotCut(tester, _type('_RecordSortChip'), where);
-          _expectNotCut(tester, _type('_RecordCategoryChip'), where);
-        }
         _expectNotCut(tester, _type('_OccasionChip'), where);
-        await tester.ensureVisible(_type('_AddPerfumeTile'));
-        await settle(tester, 2);
-        _expectNotCut(tester, _type('_AddPerfumeTile'), where);
-        final tile = tester.getRect(_type('_AddPerfumeTile'));
-        for (final e
-            in find
-                .descendant(of: _type('_AddPerfumeTile'), matching: find.byType(RichText))
-                .evaluate()) {
-          final box = e.renderObject! as RenderBox;
-          _expectInside(tile, _shownRect(box), where);
-        }
+        _expectNotCut(tester, _type('_SaveButton'), where);
+        // 담은 향수가 있으면 맨 위의 '추가'로 더하므로, 빈 칸 안내 옆에만 있습니다.
+        expect(_type('_AddPerfumeTile'), collection.isEmpty ? findsOneWidget : findsNothing);
         if (collection.isEmpty) {
+          await tester.ensureVisible(_type('_AddPerfumeTile'));
+          await settle(tester, 2);
+          _expectNotCut(tester, _type('_AddPerfumeTile'), where);
+          final tile = tester.getRect(_type('_AddPerfumeTile'));
+          for (final e
+              in find
+                  .descendant(of: _type('_AddPerfumeTile'), matching: find.byType(RichText))
+                  .evaluate()) {
+            final box = e.renderObject! as RenderBox;
+            _expectInside(tile, _shownRect(box), where);
+          }
           _expectNotCut(
             tester,
             find.ancestor(of: _type('_AddPerfumeTile'), matching: find.byType(Row)).first,

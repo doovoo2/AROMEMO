@@ -152,7 +152,7 @@ void main() {
     await settle(tester);
     c.read(collectionProvider.notifier).remove(_owned);
     await tester.pump();
-    await tester.tap(find.text('저장 · 총 1회'));
+    await tester.tap(find.text('저장 · 1회'));
     await settle(tester);
     expect(c.read(logsProvider), isEmpty);
     expect(find.text('컬렉션에 담을까요?'), findsOneWidget);

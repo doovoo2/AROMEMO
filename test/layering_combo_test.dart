@@ -166,12 +166,12 @@ void main() {
 
       // ① 블랑쉬 옷 1번, ② 어벤투스 레이어링 옷 2번.
       await _tap(tester, _clothes);
-      await _tap(tester, find.text('레이어링 향수 추가'));
+      await _tap(tester, find.text('레이어링'));
       await _tap(tester, find.text(aventus.displayName).last);
       await _flushToast(tester);
       await _tap(tester, _clothes);
       await _tap(tester, _clothes);
-      expect(find.text('저장 · 총 3회'), findsOneWidget);
+      expect(find.text('저장 · 3회'), findsOneWidget);
 
       // 조합 저장(이름 + 부위·횟수 함께).
       await _tap(tester, find.text('조합 저장'));
@@ -186,7 +186,7 @@ void main() {
       expect(find.text('저장된 조합'), findsOneWidget);
 
       // 모두 지우고 레이어링도 뺀 뒤, 조합 칩 한 번으로 그대로 불러온다.
-      await _tap(tester, find.text('초기화'));
+      await _tap(tester, find.byTooltip('초기화'));
       await _flushToast(tester);
       await _tap(tester, find.byTooltip('Delete').first); // 레이어링 향수 칩의 ×
       expect(find.text('부위를 탭해 횟수를 더하세요'), findsOneWidget);
@@ -194,7 +194,7 @@ void main() {
 
       await _tap(tester, find.text('출근 조합'));
       await _flushToast(tester);
-      expect(find.text('저장 · 총 3회'), findsOneWidget);
+      expect(find.text('저장 · 3회'), findsOneWidget);
       expect(find.text('지금 뿌리는 향수 · 눌러서 바꾸기'), findsOneWidget);
       expect(find.text('${aventus.nameLocal} · 옷 2'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -217,7 +217,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await _tap(tester, find.text('레이어링 향수 추가'));
+        await _tap(tester, find.text('레이어링'));
         final title = find.text('레이어링 향수 추가').last;
         if (keyboard) {
           await tester.tap(find.byType(TextField).last);

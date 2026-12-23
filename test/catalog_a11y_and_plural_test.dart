@@ -50,8 +50,7 @@ void main() {
       final brand = brandWithLongestName();
       await tester.enterText(find.byType(TextField).first, brand);
       await settle(tester, 2);
-      await tester.tap(find.text(CatalogSort.brand.label));
-      await settle(tester, 4);
+      await pickCatalogSort(tester, CatalogSort.brand);
       expect(tester.takeException(), isNull);
       final header = find.byWidgetPredicate(
         (w) => w is Text && w.data == brand && w.style?.fontWeight == FontWeight.w800,
@@ -103,14 +102,14 @@ void main() {
 
     expectChip('니치', selected: false);
     expectChip('디자이너', selected: false);
-    expectChip(CatalogSort.brand.label, selected: false);
+    expect(tappableSemantics(tester, '순서: 기본순').single.flagsCollection.isButton, isTrue);
     await tester.tap(find.text('니치').first);
     await settle(tester, 2);
     expectChip('니치', selected: true);
     expectChip('디자이너', selected: false);
-    await tester.tap(find.text(CatalogSort.brand.label));
-    await settle(tester, 2);
-    expectChip(CatalogSort.brand.label, selected: true);
+    await pickCatalogSort(tester, CatalogSort.brand);
+    expect(tappableSemantics(tester, '순서: 브랜드'), hasLength(1));
+    expectChip('모든 브랜드', selected: true);
     semantics.dispose();
     await closeScreen(tester);
   });
@@ -122,12 +121,6 @@ void main() {
       if (counts[p.name] == 1) break;
     }
     final only = counts.entries.firstWhere((e) => e.value == 1).key;
-    await open(tester, lang: AppLang.en);
-    await tester.enterText(find.byType(TextField).first, only);
-    await settle(tester, 2);
-    expect(find.text('1 perfume'), findsOneWidget);
-    await closeScreen(tester);
-
     await bootScreen(tester, const AddPerfumeScreen(), lang: AppLang.en, pro: free);
     await tester.enterText(find.byType(TextField).first, only);
     await settle(tester, 2);

@@ -90,7 +90,7 @@ void main() {
             'occasion': 'before_work',
             'points': {'wrist_l': 2},
             'tags': [for (var i = 0; i < 40; i++) 'tag$i'],
-            'memo': '🌸' * 30,
+            'memo': '🌸' * (SprayLog.memoMaxLength + 10),
             'photo_asset': '../../etc/passwd',
             'photo_base64': 'A' * (SprayLog.maxPhotoBase64Chars + 10),
           },

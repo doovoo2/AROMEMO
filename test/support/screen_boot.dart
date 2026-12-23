@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,6 +85,16 @@ Future<void> settle(WidgetTester tester, [int steps = 8]) async {
   for (var i = 0; i < steps; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
+}
+
+/// 향수 탭의 순서 고르기 창을 열어 [sort]를 고릅니다.
+Future<void> pickCatalogSort(WidgetTester tester, CatalogSort sort) async {
+  await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SortButton'));
+  await settle(tester, 4);
+  final row = find.descendant(of: find.byType(BottomSheet), matching: find.text(sort.label));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
+  await settle(tester, 4);
 }
 
 /// 떠 있는 안내(토스트)와 타이머를 모두 끝냅니다.

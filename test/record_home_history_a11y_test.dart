@@ -42,12 +42,10 @@ void main() {
         await settle(tester, 4);
         expect(_counts(tester)[part], 1, reason: part.label);
         expect(semanticsNamed(tester, part.label).first.getSemanticsData().value, '1회');
-        expect(shown('저장 · 총 ${i + 1}회'), findsOneWidget);
+        expect(shown('저장 · ${i + 1}회'), findsOneWidget);
       }
 
-      // 고른 부위 이름은 아래 −/+ 줄에도 나오므로 몸 그림 쪽(횟수를 읽는 항목)만 고릅니다.
-      SemanticsNode spot() =>
-          semanticsNamed(tester, front.first.label).firstWhere((n) => n.value.isNotEmpty);
+      SemanticsNode spot() => semanticsNamed(tester, front.first.label).single;
       performSemantics(tester, spot(), SemanticsAction.longPress);
       await settle(tester, 4);
       expect(_counts(tester)[front.first], isNull);
@@ -192,6 +190,12 @@ void main() {
           find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SelectedTagPill');
       await tester.ensureVisible(preset);
       await settle(tester, 3);
+      Future<void> category(String label) async {
+        await tester.tap(find.text(label));
+        await settle(tester, 3);
+      }
+
+      // 고른 태그가 지금 보이는 추천 칩에 있으면 그 칩으로 보이고, 다른 분류로 넘기면 알약으로 남습니다.
       // 글자 쪽, X 쪽, 보이는 알약의 위·아래 끝을 눌러 봅니다.
       for (final spot in [
         (Rect r) => r.centerLeft + const Offset(6, 0),
@@ -199,16 +203,20 @@ void main() {
         (Rect r) => r.topCenter + const Offset(0, 1),
         (Rect r) => r.bottomCenter - const Offset(0, 1),
       ]) {
-        await tester.tap(preset.last);
+        await tester.tap(preset);
         await settle(tester, 3);
+        expect(pill(), findsNothing);
+        await category('장소');
         expect(pill(), findsOneWidget);
         expect(tester.getSize(pill()).height, greaterThanOrEqualTo(32));
         await tester.tapAt(spot(tester.getRect(pill())));
         await settle(tester, 3);
         expect(pill(), findsNothing);
+        await category('기분');
       }
-      await tester.tap(preset.last);
+      await tester.tap(preset);
       await settle(tester, 3);
+      await category('장소');
       final node = semanticsNamed(tester, '설레임 태그 빼기').single;
       expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
       performSemantics(tester, node, SemanticsAction.tap);
@@ -307,24 +315,22 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('앞모습·뒷모습은 알약 위아래를 눌러도 바뀌고, 몸 그림을 가리지 않는다', (tester) async {
+    testWidgets('앞·뒤로 돌리는 알약은 위아래 끝을 눌러도 바뀐다(누르는 높이 48)', (tester) async {
       await bootScreen(tester, recordOpener(), collection: {ownedPerfume}, pro: free);
       await openRecordSheet(tester);
-      await Scrollable.ensureVisible(tester.element(shown('앞모습')), alignment: 0.4);
+      await Scrollable.ensureVisible(tester.element(shown('뒷모습')), alignment: 0.4);
       await settle(tester, 3);
       BodyView view() => tester.widget<BodyMap>(find.byType(BodyMap).last).view;
-      final front = tester.getCenter(shown('앞모습'));
-      final back = tester.getCenter(shown('뒷모습'));
-      for (final dy in [-24.0, -15.0, 0.0, 15.0, 17.0]) {
-        await tester.tapAt(back + Offset(0, dy));
+      final pill = tester.getCenter(shown('뒷모습'));
+      for (final dy in [-23.0, 0.0, 23.0]) {
+        await tester.tapAt(pill + Offset(0, dy));
         await settle(tester, 4);
         expect(view(), BodyView.back, reason: '$dy');
-        await tester.tapAt(front + Offset(0, dy));
+        await tester.tapAt(pill + Offset(0, dy));
         await settle(tester, 4);
         expect(view(), BodyView.front, reason: '$dy');
       }
-      // 알약 아래 2px부터는 몸 그림이라 바뀌지 않습니다.
-      await tester.tapAt(back + const Offset(0, 20));
+      await tester.tapAt(pill + const Offset(0, 30));
       await settle(tester, 4);
       expect(view(), BodyView.front);
       await closeScreen(tester);
@@ -373,7 +379,7 @@ void main() {
   });
 
   group('15번 고른 상태', () {
-    testWidgets('정렬·분류·"언제?" 칩과 앞·뒤 전환이 버튼·고른 상태로 읽힌다', (tester) async {
+    testWidgets('향수·"언제?" 칩과 무드 분류가 버튼·고른 상태로 읽히고, 앞·뒤 전환은 버튼으로 읽힌다', (tester) async {
       final handle = tester.ensureSemantics();
       await bootScreen(
         tester,
@@ -383,31 +389,27 @@ void main() {
         size: const Size(412, 1800),
       );
       await openRecordSheet(tester);
-      _expectChoice(tester, '기본순', selected: true);
-      _expectChoice(tester, '브랜드', selected: false);
-      performSemantics(tester, semanticsNamed(tester, '브랜드').first, SemanticsAction.tap);
+      _expectChoice(tester, '어벤투스', selected: true);
+      _expectChoice(tester, '블랑쉬', selected: false);
+      performSemantics(tester, semanticsNamed(tester, '블랑쉬').first, SemanticsAction.tap);
       await settle(tester, 3);
-      _expectChoice(tester, '기본순', selected: false);
-      _expectChoice(tester, '브랜드', selected: true);
-      _expectChoice(tester, '전체 2', selected: true);
-      final category = RegExp(r'^크리드 1$');
-      _expectChoice(tester, category, selected: false);
-      performSemantics(tester, semanticsNamed(tester, category).first, SemanticsAction.tap);
-      await settle(tester, 3);
-      _expectChoice(tester, '전체 2', selected: false);
-      _expectChoice(tester, category, selected: true);
+      _expectChoice(tester, '어벤투스', selected: false);
+      _expectChoice(tester, '블랑쉬', selected: true);
 
       performSemantics(tester, semanticsNamed(tester, '샤워 후').first, SemanticsAction.tap);
       await settle(tester, 3);
       _expectChoice(tester, '샤워 후', selected: true);
       _expectChoice(tester, '출근 전', selected: false);
 
-      _expectChoice(tester, '앞모습', selected: true);
-      _expectChoice(tester, '뒷모습', selected: false);
-      performSemantics(tester, semanticsNamed(tester, '뒷모습').first, SemanticsAction.tap);
+      final flip = semanticsNamed(tester, '뒷모습').single;
+      expect(flip.getSemanticsData().flagsCollection.isButton, isTrue);
+      performSemantics(tester, flip, SemanticsAction.tap);
       await settle(tester, 4);
-      _expectChoice(tester, '앞모습', selected: false);
-      _expectChoice(tester, '뒷모습', selected: true);
+      expect(semanticsNamed(tester, '뒷모습'), isEmpty);
+      expect(
+        semanticsNamed(tester, '앞모습').single.getSemanticsData().flagsCollection.isButton,
+        isTrue,
+      );
       expect(tester.widget<BodyMap>(find.byType(BodyMap).last).view, BodyView.back);
 
       _expectChoice(tester, '기분', selected: true);

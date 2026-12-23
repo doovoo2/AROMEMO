@@ -704,7 +704,7 @@ void main() {
       expect(categoryOfRecordTag('성수동'), isNull);
     });
 
-    testWidgets('뿌리기 시트에서 해시태그·20자 한 줄 메모가 정상 입력되고 저장된다', (tester) async {
+    testWidgets('뿌리기 시트에서 해시태그·40자 한 줄 메모가 정상 입력되고 저장된다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
@@ -738,17 +738,17 @@ void main() {
       await tester.tap(find.text('#설레임'));
       await tester.pumpAndSettle();
 
-      // 20자 초과 입력 시 20자로 제한되는지 확인
+      // 40자 초과 입력 시 40자로 제한되는지 확인
       final memoField = find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == '오늘의 향기 느낌을 20자 이내로 남겨 보세요',
+        (w) => w is TextField && w.maxLength == SprayLog.memoMaxLength,
       );
       await tester.ensureVisible(memoField);
-      await tester.enterText(memoField, '12345678901234567890EXTRA');
+      await tester.enterText(memoField, '${'1234567890' * 4}EXTRA');
       await tester.pumpAndSettle();
-      expect(find.text('20/20'), findsOneWidget);
+      expect(find.text('40/40'), findsOneWidget);
 
       // 저장 버튼 탭
-      await tester.tap(find.text('저장 · 총 1회'));
+      await tester.tap(find.text('저장 · 1회'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
@@ -756,7 +756,7 @@ void main() {
       final saved = container.read(logsProvider);
       expect(saved.length, 1);
       expect(saved.first.tags, contains('설레임'));
-      expect(saved.first.memo?.length, 20);
+      expect(saved.first.memo, '1234567890' * 4);
     });
   });
 

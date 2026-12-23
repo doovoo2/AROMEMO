@@ -695,6 +695,12 @@ class CollectionController extends Notifier<Set<String>> {
     _save({...state, id});
   }
 
+  /// 방금 뺀 향수를 원래 순서로 돌려놓습니다(담은 순서는 PRO가 끝날 때 남길 향수를 정함).
+  void putBack(String id, int index) {
+    if (state.contains(id)) return;
+    _save((state.toList()..insert(index.clamp(0, state.length), id)).toSet());
+  }
+
   void remove(String id) {
     final prefs = ref.read(sharedPreferencesProvider);
     final released = releasedOf(prefs);

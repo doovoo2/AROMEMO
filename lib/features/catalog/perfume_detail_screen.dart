@@ -16,7 +16,6 @@ import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
-import '../../data/pro_membership.dart';
 import '../../data/spray_guide.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
@@ -24,7 +23,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
-import '../../widgets/paywall_sheet.dart';
+import '../../widgets/collection_toggle.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/record_gate.dart';
 import '../../widgets/note_tile.dart';
@@ -286,21 +285,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                   label: tr('컬렉션', 'Collection'),
                   useOwnLayer: true,
                   quality: quality,
-                  onTap: () async {
-                    HapticFeedback.lightImpact();
-                    final pro = ref.read(proProvider);
-                    final current = ref.read(collectionProvider);
-                    if (!owned && !pro.canAddToCollection(current, perfume.id)) {
-                      final unlocked = await showPaywallSheet(
-                        context,
-                        trigger: PaywallFeature.unlimitedCollection,
-                      );
-                      if (!unlocked || !context.mounted) return;
-                    }
-                    final added = ref.read(collectionProvider.notifier).toggle(perfume.id);
-                    if (!context.mounted) return;
-                    _toastCollection(context, added: added);
-                  },
+                  onTap: () => toggleCollection(context, perfume),
                 ),
               ),
             ),
@@ -362,16 +347,12 @@ class PerfumeDetailScreen extends ConsumerWidget {
       return;
     }
     ref.read(collectionProvider.notifier).add(perfume.id);
-    _toastCollection(context, added: true);
+    showAppToast(
+      context,
+      tr('내 컬렉션에 담았어요', 'Added to my collection'),
+      icon: Icons.bookmark_added_rounded,
+    );
   }
-
-  static void _toastCollection(BuildContext context, {required bool added}) => showAppToast(
-    context,
-    added
-        ? tr('내 컬렉션에 담았어요', 'Added to my collection')
-        : tr('컬렉션에서 뺐어요', 'Removed from collection'),
-    icon: added ? Icons.bookmark_added_rounded : Icons.bookmark_remove_outlined,
-  );
 
   static List<Widget> _spaced(List<Widget> children) => [
     for (final c in children) ...[const SizedBox(height: AppSpace.lg), c],

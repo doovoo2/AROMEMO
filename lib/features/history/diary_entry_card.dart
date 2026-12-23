@@ -104,7 +104,7 @@ class DiaryEntryCard extends ConsumerWidget {
     );
 
     final memoWidget = memo.isNotEmpty
-        ? HandwrittenText(memo, fontSize: 19, maxLines: 3, color: palette.ink)
+        ? HandwrittenText(memo, fontSize: 19, maxLines: 2, color: palette.ink)
         : Text(
             tr(
               '${p?.nameKo ?? '향수'} 뿌린 날',

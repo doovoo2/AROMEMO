@@ -13,7 +13,7 @@ void main() {
     await bootScreen(tester, recordOpener(), collection: {ownedPerfume}, pro: paid);
     await openRecordSheet(tester);
     final sheet = find.byType(RecordSheet);
-    final memo = find.descendant(of: sheet, matching: find.byType(TextField)).last;
+    final memo = find.descendant(of: sheet, matching: find.byType(TextField));
     final save = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SaveButton');
     await tester.ensureVisible(memo);
     await settle(tester, 3);
@@ -57,9 +57,7 @@ void main() {
   testWidgets('키보드가 올라온 채 바뀐 내용(횟수·메모)은 바로 보인다', (tester) async {
     await bootScreen(tester, recordOpener(), collection: {ownedPerfume}, pro: paid);
     await openRecordSheet(tester);
-    final memo = find
-        .descendant(of: find.byType(RecordSheet), matching: find.byType(TextField))
-        .last;
+    final memo = find.descendant(of: find.byType(RecordSheet), matching: find.byType(TextField));
     await tester.ensureVisible(memo);
     await settle(tester, 3);
     await tester.showKeyboard(memo);
@@ -73,7 +71,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 260);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(shown('저장 · 총 1회'), findsOneWidget);
+    expect(shown('저장 · 1회'), findsOneWidget);
     await tester.enterText(memo, '좋은 날');
     await tester.pump();
     expect(shown('4/${SprayLog.memoMaxLength}'), findsOneWidget);

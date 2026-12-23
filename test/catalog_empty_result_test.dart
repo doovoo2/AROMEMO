@@ -52,7 +52,6 @@ void main() {
     expect(shownText('이 분류에는 담은 향수가 없어요'), findsOneWidget);
     await tap(tester, find.text('내 컬렉션 모두 보기'));
     expect(shownText('이 분류에는'), findsNothing);
-    expect(shownText('내 컬렉션 1종'), findsOneWidget);
     expect(find.text(designer.nameLocal), findsOneWidget);
     await closeScreen(tester);
   });
@@ -84,7 +83,7 @@ void main() {
     expect(tester.getTopLeft(showAll).dy, lessThan(tester.getTopLeft(register).dy));
 
     await tap(tester, showAll);
-    expect(shownText('$n종'), findsWidgets);
+    expect(find.text('어벤투스'), findsWidgets);
     expect(shownText('전체에서'), findsNothing);
     expect(find.byType(CustomPerfumeScreen), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField).first).onChanged, isNotNull);

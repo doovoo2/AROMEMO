@@ -21,7 +21,7 @@ import 'support/record_harness.dart';
 const _memo = '첫 데이트 날 뿌린 향수';
 
 final _memoField = find.byWidgetPredicate(
-  (w) => w is TextField && plain(w.decoration?.hintText ?? '').contains('오늘의 향기 느낌'),
+  (w) => w is TextField && plain(w.decoration?.hintText ?? '').contains('오늘 향은 어땠나요'),
 );
 final _tagField = find.byWidgetPredicate(
   (w) => w is TextField && plain(w.decoration?.hintText ?? '').contains('태그 직접'),
@@ -148,7 +148,7 @@ void main() {
     expect(_question, findsOneWidget, reason: '분사 1회');
     await tester.tap(find.text('계속 쓰기'));
     await settle(tester);
-    await _tap(tester, find.text('초기화'));
+    await _tap(tester, find.byTooltip('초기화'));
 
     await _tap(tester, find.text('#설레임').first);
     await _leave(tester, _Way.back);
@@ -157,6 +157,7 @@ void main() {
     await settle(tester);
     await _tap(tester, find.text('#설레임').last);
 
+    await _tap(tester, find.text('+ 직접 쓰기'));
     await _type(tester, _tagField, '성수동');
     await _leave(tester, _Way.back);
     expect(_question, findsOneWidget, reason: '아직 추가하지 않은 태그');
@@ -186,21 +187,22 @@ void main() {
     );
     await openRecordSheet(tester);
 
-    await tester.ensureVisible(find.text('앨범에서 선택'));
-    await settle(tester, 3);
+    await _tap(tester, find.text('사진 붙이기'));
     await tester.runAsync(() async {
       await tester.tap(find.text('앨범에서 선택'));
       await Future<void>.delayed(const Duration(milliseconds: 400));
     });
     await settle(tester, 3);
-    expect(find.text('사진이 첨부되었어요'), findsOneWidget);
+    expect(find.byTooltip('사진 지우기'), findsOneWidget);
+    expect(find.text('사진 붙이기'), findsNothing);
     await _leave(tester, _Way.back);
     expect(_question, findsOneWidget, reason: '사진');
     await tester.tap(find.text('계속 쓰기'));
     await settle(tester);
     await _tap(tester, find.byTooltip('사진 지우기'));
+    expect(find.text('사진 붙이기'), findsOneWidget);
 
-    await _tap(tester, find.text('레이어링 향수 추가'));
+    await _tap(tester, find.text('레이어링'));
     await tester.tap(find.byType(ListTile).first);
     await settle(tester);
     await _leave(tester, _Way.back);
@@ -216,7 +218,7 @@ void main() {
     final c = await open(tester);
     await _tap(tester, _clothes);
     await _type(tester, _memoField, _memo);
-    await tester.tap(shown('저장 · 총 1회').last);
+    await tester.tap(shown('저장 · 1회').last);
     await settle(tester);
     expect(_question, findsNothing);
     expect(find.byType(RecordSheet), findsNothing);

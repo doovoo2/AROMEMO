@@ -547,18 +547,18 @@ void main() {
     const allowedCalls = {
       'lib/features/catalog/add_perfume_screen.dart': 1,
       'lib/features/catalog/custom_perfume_screen.dart': 1,
-      'lib/features/catalog/perfume_detail_screen.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
+      'lib/widgets/collection_toggle.dart': 1,
       'lib/widgets/record_gate.dart': 1,
     };
     final autoTriggers = RegExp(
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+_(add|save)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(|answer == _GateAnswer\.pro',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(|answer == _GateAnswer\.pro',
     );
     final found = <String, int>{};
 
@@ -589,10 +589,12 @@ void main() {
     expect(RegExp(r'await _ensureLayeringUnlocked\(\)').allMatches(record), hasLength(3));
     expect(record, contains("case 'load':\n        if (await _ensureLayeringUnlocked())"));
 
-    // _add / _save 내부 호출 파일에서도 해당 메서드가 탭 콜백에서만 호출되고 자동 훅에서 호출되지 않는지 확인합니다.
+    // _add / _save / 책갈피(toggleCollection)도 탭 콜백에서만 호출되고 자동 훅에서 호출되지 않는지 확인합니다.
     for (final (path, method) in const [
       ('lib/features/catalog/add_perfume_screen.dart', '_add'),
       ('lib/features/catalog/custom_perfume_screen.dart', '_save'),
+      ('lib/features/catalog/catalog_screen.dart', 'toggleCollection'),
+      ('lib/features/catalog/perfume_detail_screen.dart', 'toggleCollection'),
     ]) {
       final lines = File(path).readAsLinesSync();
       var tapBindings = 0;
@@ -618,6 +620,19 @@ void main() {
       }
       expect(tapBindings, greaterThanOrEqualTo(1), reason: '$path의 $method 탭 연결 확인');
     }
+    // 책갈피를 부르는 파일은 위에서 확인한 두 화면뿐입니다.
+    final bookmarkCallers = {
+      for (final entity in Directory('lib').listSync(recursive: true))
+        if (entity is File &&
+            entity.path.endsWith('.dart') &&
+            entity.readAsStringSync().contains('toggleCollection('))
+          entity.path.replaceAll(r'\', '/'),
+    };
+    expect(bookmarkCallers, {
+      'lib/widgets/collection_toggle.dart',
+      'lib/features/catalog/catalog_screen.dart',
+      'lib/features/catalog/perfume_detail_screen.dart',
+    });
   });
 
   test('앱에 가짜 구매와 고정 가격이 없고 저장소에 결제 키가 없다', () {

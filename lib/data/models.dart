@@ -480,7 +480,9 @@ class SprayLog {
     this.avatar,
   });
 
-  static const int memoMaxLength = 20;
+  /// 한 줄 메모 길이. 일기장·공유 카드에서 사진과 함께 두 줄 안에 보이는 길이입니다(12-23).
+  /// 예전 버전은 20자까지라, 그 버전에서 열면 20자에서 잘립니다.
+  static const int memoMaxLength = 40;
   static const int weatherPlaceMaxLength = 40;
   static const int maxLayeredCount = 2;
   static const int maxTotalSprays = 99;

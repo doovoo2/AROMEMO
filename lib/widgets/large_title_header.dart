@@ -8,6 +8,94 @@ import '../core/format.dart';
 import 'app_text.dart';
 import 'glass_sheet_style.dart';
 
+/// 제목 뒤로 목록이 지나갈 때 깔리는 반투명 바.
+class _HeaderBar extends StatelessWidget {
+  const _HeaderBar({required this.opacity});
+
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final blur = appSheetQuality(context) == GlassQuality.minimal ? 0.0 : 10.0;
+    final bar = DecoratedBox(
+      decoration: BoxDecoration(
+        color: (dark ? Colors.black : Colors.white).withValues(
+          alpha: (blur == 0 ? (dark ? 0.78 : 0.88) : (dark ? 0.35 : 0.55)) * opacity,
+        ),
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: 0.06 * opacity)),
+        ),
+      ),
+    );
+    if (blur == 0) return bar;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur * opacity, sigmaY: blur * opacity),
+        child: bar,
+      ),
+    );
+  }
+}
+
+/// 제목과 오른쪽 단추만 한 줄에 두는 낮은 머리줄. 목록을 빨리 보여 줘야 하는 향수 탭에서 씁니다.
+/// 높이는 그대로이고, 스크롤하면 뒤에 반투명 바만 깔립니다.
+class CompactTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
+  CompactTitleHeaderDelegate({required this.title, required this.topPadding, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+  final double topPadding;
+
+  @override
+  double get minExtent => topPadding + 60;
+
+  @override
+  double get maxExtent => minExtent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final bar = Curves.easeIn.transform(clamp01(shrinkOffset / 24));
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (bar > 0) _HeaderBar(opacity: bar),
+        Positioned(
+          left: 20,
+          right: 16,
+          top: topPadding + 8,
+          height: 44,
+          child: Row(
+            children: [
+              Expanded(
+                // 글자를 크게 쓰거나 폭이 좁으면 한 줄에 맞게 줄입니다.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.headlineLarge
+                        ?.copyWith(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant CompactTitleHeaderDelegate oldDelegate) =>
+      oldDelegate.title != title ||
+      oldDelegate.topPadding != topPadding ||
+      oldDelegate.trailing != trailing;
+}
+
 /// One UI식 큰 제목. 위쪽을 넉넉히 비워 두었다가(보는 영역)
 /// 스크롤하면 작은 반투명 바로 접힙니다.
 class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
@@ -87,36 +175,10 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
         fit == 1 ? null : TextScaler.linear(scaler.scale(fontSize) / fontSize * fit);
     final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * brandFade));
 
-    final quality = appSheetQuality(context);
-    final maxBlur = quality == GlassQuality.minimal ? 0.0 : 10.0;
-    final barBg = DecoratedBox(
-      decoration: BoxDecoration(
-        color: (dark ? Colors.black : Colors.white).withValues(
-          alpha: (maxBlur == 0 ? (dark ? 0.78 : 0.88) : (dark ? 0.35 : 0.55)) * barOpacity,
-        ),
-        border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.06 * barOpacity),
-          ),
-        ),
-      ),
-    );
-
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (barOpacity > 0)
-          maxBlur > 0
-              ? ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: maxBlur * barOpacity,
-                      sigmaY: maxBlur * barOpacity,
-                    ),
-                    child: barBg,
-                  ),
-                )
-              : barBg,
+        if (barOpacity > 0) _HeaderBar(opacity: barOpacity),
         if (showBrandHeader && brandOpacity > 0.01)
           Positioned(
             left: 20,

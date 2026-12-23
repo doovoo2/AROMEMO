@@ -123,7 +123,7 @@ void main() {
       final before = c.read(layeringCombosProvider);
       await openRecordSheet(tester);
       await _tap(tester, _clothes);
-      await _tap(tester, find.text('레이어링 향수 추가'));
+      await _tap(tester, find.text('레이어링'));
       await tester.tap(find.byType(ListTile).first);
       await settle(tester);
       await _tap(tester, _clothes);
@@ -135,7 +135,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(c.read(layeringCombosProvider), before);
       expect(find.byType(RecordSheet), findsOneWidget);
-      expect(shown('저장 · 총 2회'), findsOneWidget);
+      expect(shown('저장 · 2회'), findsOneWidget);
       await closeScreen(tester);
     });
   });
@@ -213,7 +213,7 @@ void main() {
       }
     });
 
-    testWidgets('기록 탭과 저장 버튼: 1 page, 1 spray', (tester) async {
+    testWidgets('기록 탭: 1 page, 저장 버튼: 횟수에 따라 말이 틀리지 않게 ×1', (tester) async {
       final c = await bootScreen(
         tester,
         const Scaffold(body: HistoryScreen()),
@@ -239,9 +239,9 @@ void main() {
       );
       await openRecordSheet(tester);
       await _tap(tester, _clothes);
-      expect(shown('Save · 1 spray'), findsOneWidget);
+      expect(shown('Save · ×1'), findsOneWidget);
       await _tap(tester, _clothes);
-      expect(shown('Save · 2 sprays'), findsOneWidget);
+      expect(shown('Save · ×2'), findsOneWidget);
       await closeScreen(tester);
     });
   });
@@ -501,7 +501,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$part $add');
       }
       await settle(tester, 4);
-      expect(shown('저장 · 총 3회'), findsOneWidget);
+      expect(shown('저장 · 3회'), findsOneWidget);
       await closeScreen(tester);
     });
 

@@ -48,7 +48,6 @@ void main() {
     expect(tester.getBottomLeft(save).dy, lessThan(screenH - 48));
 
     double x(String label) => tester.getTopLeft(find.text(label).first).dx;
-    expect(x('브랜드') < x('향조') && x('향조') < x('부향률') && x('부향률') < x('이름순'), isTrue);
     expect(x('샤워 후') < x('출근 전') && x('출근 전') < x('외출 전'), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -120,8 +119,7 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () =>
-                      showRecordSheet(context, initial: perfumeById('byredo_blanche')),
+                  onPressed: () => showRecordSheet(context, initial: perfumeById('byredo_blanche')),
                   child: const Text('열기'),
                 ),
               ),
@@ -139,15 +137,19 @@ void main() {
     const keyboardH = 300.0;
     final scrollable = find.byType(SingleChildScrollView).first;
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(2));
-    final tagField = fields.at(0);
-    final memoField = fields.at(1);
+    // 태그 입력칸은 '+ 직접 쓰기'를 눌러야 나옵니다(기록 창이 길어지지 않게).
+    expect(fields, findsOneWidget);
+    final memoField = fields.at(0);
+    final tagField = fields.at(1);
     final save = find.text('부위를 탭해 횟수를 더하세요');
 
-    // 1) 태그 직접 입력 탭 + 키보드(300dp) 올라옴
-    await tester.drag(scrollable, const Offset(0, -600));
+    // 1) '직접 쓰기'를 누르면 입력칸이 나오며 바로 쓸 수 있고, 키보드(300dp)가 올라온다
+    await tester.ensureVisible(find.text('+ 직접 쓰기'));
     await tester.pumpAndSettle();
-    await tester.tap(tagField);
+    await tester.tap(find.text('+ 직접 쓰기'));
+    await tester.pump();
+    expect(fields, findsNWidgets(2));
+    expect(tester.widget<TextField>(tagField).focusNode!.hasFocus, isTrue);
     tester.view.viewInsets = const FakeViewPadding(bottom: 900);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 120));
@@ -158,6 +160,8 @@ void main() {
     expect(tagRect.bottom, lessThanOrEqualTo(saveRect1.top));
 
     // 2) 한 줄 메모 탭 (키보드 유지)
+    await tester.ensureVisible(memoField);
+    await tester.pumpAndSettle();
     await tester.tap(memoField);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 120));

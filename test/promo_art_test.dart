@@ -15,6 +15,7 @@ import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -309,13 +310,21 @@ void main() {
       }
       await tester.tap(chip);
       await settle();
-      for (final p in const [Offset(170, 560), Offset(215, 585), Offset(150, 690)]) {
-        await tester.tapAt(p);
+      await tester.ensureVisible(find.byType(BodyMap));
+      await settle();
+      for (final part in const [BodyPart.neckL, BodyPart.collarboneR, BodyPart.elbowL]) {
+        await tester.tapAt(
+          tester.getCenter(
+            find.byWidgetPredicate((w) => w is Semantics && w.properties.label == part.label),
+          ),
+        );
         await tester.pump(const Duration(milliseconds: 300));
       }
-      await tester.dragFrom(const Offset(195, 640), const Offset(0, -318));
       screens['record'] = await shot('record');
       await back();
+      // 부위를 눌러 둔 채 닫으면 버릴지 묻습니다.
+      await tester.tap(find.text(tr('버리기', 'Discard', '破棄する')));
+      await settle();
 
       // 3) 아바타 꾸미기
       await tester.tap(find.text(tr('꾸미기', 'Customize')).first);
@@ -339,10 +348,12 @@ void main() {
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
       await settle();
       // 기본순은 카탈로그 순서라 고를 수 없으므로, 이름순으로 바카라 루쥬·델리나가 첫 줄에 오게 합니다.
-      await tester.tap(find.text(CatalogSort.name.label).first);
+      await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SortButton'));
       await settle();
-      // 큰 제목만 접습니다. 더 올리면 검색창 글자가 유리 제목 뒤로 흐릿하게 비칩니다.
-      await tester.dragFrom(const Offset(195, 600), const Offset(0, -135));
+      await tester.tap(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text(CatalogSort.name.label)),
+      );
+      await settle();
       screens['collection'] = await shot('collection');
 
       // 7) 향수 상세(노트 피라미드)

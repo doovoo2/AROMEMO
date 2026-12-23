@@ -398,7 +398,7 @@ void main() {
       await tester.tap(find.text('불러오기'));
       await tester.pumpAndSettle();
       expect(find.text(PaywallFeature.layering.headline), findsOneWidget);
-      expect(find.text('저장 · 총 2회'), findsNothing);
+      expect(find.text('저장 · 2회'), findsNothing);
     });
 
     testWidgets('완료를 누르지 않은 태그도 저장하고, 사진을 받는 중에는 저장을 미룬다', (tester) async {
@@ -411,25 +411,32 @@ void main() {
       await tester.tap(find.text('AB'));
       await settleToast(tester);
 
+      await tester.ensureVisible(find.text('+ 직접 쓰기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ 직접 쓰기'));
+      await tester.pumpAndSettle();
       final tagField = find.byWidgetPredicate(
         (w) => w is TextField && (w.decoration?.hintText ?? '').contains('태그'),
       );
       await tester.ensureVisible(tagField);
       await tester.enterText(tagField, '성수동');
-      final album = find.text('앨범에서 선택');
-      await tester.ensureVisible(album);
+      final slot = find.text('사진 붙이기');
+      await tester.ensureVisible(slot);
       await tester.pumpAndSettle();
-      await tester.tap(album);
+      await tester.tap(slot);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('앨범에서 선택'));
+      await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.text('저장 · 총 2회'));
+      await tester.tap(find.text('저장 · 2회'));
       await tester.pump(const Duration(milliseconds: 400));
       expect(c.read(logsProvider), isEmpty);
       expect(find.textContaining('사진을 불러오는 중이에요'), findsOneWidget);
 
       picker.done.complete(XFile.fromData(_photoWithGps()));
       await settleToast(tester);
-      await tester.tap(find.text('저장 · 총 2회'));
+      await tester.tap(find.text('저장 · 2회'));
       await settleToast(tester);
       final log = c.read(logsProvider).single;
       expect(log.photoBase64, isNotNull);

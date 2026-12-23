@@ -65,24 +65,28 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
       children: [
         Row(
           children: [
-            Icon(Icons.thermostat_rounded, size: 18, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              tr('날씨', 'Weather', '天気'),
-              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Row(
-          children: [
+            if (weather == null) ...[
+              Icon(Icons.thermostat_rounded, size: 18, color: accent),
+              const SizedBox(width: 6),
+            ],
             Expanded(
-              child: Text(
-                text,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: weather == null ? muted : theme.colorScheme.onSurface,
-                  fontWeight: weather == null ? FontWeight.w500 : FontWeight.w700,
-                ),
+              child: Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    text,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: weather == null ? muted : null,
+                      fontWeight: weather == null ? FontWeight.w500 : FontWeight.w700,
+                    ),
+                  ),
+                  if (weather != null)
+                    Text(
+                      tr('함께 저장돼요', 'saved with this log', '一緒に保存されます'),
+                      style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                    ),
+                ],
               ),
             ),
             if (action case (final label, final onTap))

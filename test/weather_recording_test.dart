@@ -89,7 +89,7 @@ Future<SprayLog> _saveRecord(
   await tester.ensureVisible(clothes);
   await tester.tap(clothes);
   await tester.pumpAndSettle();
-  final saveLabel = L.current == AppLang.ja ? '保存 · 合計1回' : '저장 · 총 1회';
+  final saveLabel = L.current == AppLang.ja ? '保存 · 1回' : '저장 · 1회';
   await tester.tap(find.text(saveLabel));
   await tester.pumpAndSettle();
 

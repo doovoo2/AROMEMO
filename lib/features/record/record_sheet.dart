@@ -5,15 +5,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/photo_picker.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
-import '../../data/catalog_sort.dart';
 import '../../data/diary_place.dart';
 import '../../data/layering_combo.dart';
 import '../../data/models.dart';
@@ -25,7 +24,6 @@ import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/avatar_painter.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/note_tile.dart';
@@ -33,7 +31,6 @@ import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/record_gate.dart';
 import '../../widgets/surface_card.dart';
-import '../avatar/avatar_editor_screen.dart';
 import '../catalog/add_perfume_screen.dart';
 import '../../pixel/diary_scene.dart';
 import 'body_map.dart';
@@ -42,7 +39,8 @@ import 'newest_per_key.dart';
 import 'record_sheet_route.dart';
 import 'record_weather_row.dart';
 
-/// '뿌리기' 글래스 시트: 향수 → 시점 → 내 아바타 위 부위·횟수 → 저장.
+/// '뿌리기' 글래스 시트: 향수 → 시점 → 내 아바타 위 부위·횟수 → 한 줄·무드 → 저장.
+/// 제목과 저장 줄은 위아래에 붙어 있고, 그 사이만 스크롤됩니다.
 ///
 /// [initial]을 주면 그 향수로 엽니다. 무료인데 컬렉션에 없는 향수면 먼저 담을지 묻습니다.
 /// 담은 향수가 하나도 없으면 고를 것이 없는 시트 대신 향수 찾기부터 열고, 고르면 그 향수로 이어 갑니다.
@@ -274,16 +272,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     Occasion.custom,
   ];
 
-  /// '어떤 향수?' 정렬 칩 순서.
-  static const _sortOrder = [
-    CatalogSort.defaultOrder,
-    CatalogSort.brand,
-    CatalogSort.family,
-    CatalogSort.concentration,
-    CatalogSort.name,
-  ];
-
   final DateTime _openedAt = DateTime.now();
+
+  /// 시트를 연 순간의 지난 기록. 저장한 뒤 닫히는 동안 목록 순서가 바뀌지 않게 붙잡아 둡니다.
+  late final List<SprayLog> _pastLogs = ref.read(logsProvider);
   late String? _perfumeId = widget.initial?.id;
   late String? _pinnedId = widget.initial?.id;
   final List<String> _layeredIds = [];
@@ -302,13 +294,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
   BodyPart? _selected;
   bool _searching = false;
   String _query = '';
-  CatalogSort _sort = CatalogSort.defaultOrder;
-  bool _ascending = true;
-  String? _categoryFilter;
   final Set<String> _precached = {};
 
-  // Step 4: 해시태그 · 한 줄 메모(30자) · 사진 첨부
+  // 4·5단계: 한 줄 메모 · 사진 · 해시태그
   RecordTagCategory _tagCategory = RecordTagCategory.mood;
+
+  /// '직접 쓰기'를 눌러 태그 입력칸을 폈는지.
+  bool _writingTag = false;
   final List<String> _tags = [];
   final TextEditingController _customTagController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
@@ -329,9 +321,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
 
   /// 모든 향수를 합친 부위별 횟수.
   Map<BodyPart, int> get _counts => SprayLog.mergePerfumePoints(_countsBy);
-
-  /// 지금 뿌리는 향수의 부위별 횟수.
-  Map<BodyPart, int> get _activeCounts => _countsBy[_activeKey] ?? const {};
 
   int _totalOf(String id) => (_countsBy[id] ?? const {}).values.fold(0, (sum, v) => sum + v);
 
@@ -544,24 +533,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       );
       return;
     }
-    HapticFeedback.selectionClick();
-    final owned = ref.read(collectionProvider).contains(ids.first);
-    setState(() {
-      if (_perfumeId != null || _total > 0) _snapshot();
-      _perfumeId = ids.first;
-      if (!owned) _pinnedId = ids.first;
-      _layeredIds
-        ..clear()
-        ..addAll(ids.skip(1));
-      _countsBy.clear();
-      for (final id in ids) {
-        final parts = c.points[id];
-        if (parts != null && parts.isNotEmpty) _countsBy[id] = Map.of(parts);
-      }
-      _activeId = ids.first;
-      _selected = null;
-    });
-    _precacheSelected();
+    _load(ids, c.points);
     showAppToast(
       context,
       c.hasPattern
@@ -577,6 +549,35 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
             ),
       icon: Icons.layers_rounded,
     );
+  }
+
+  /// 향수(메인 → 레이어링 순)와 부위·횟수를 한꺼번에 채웁니다. 되돌리기로 채우기 전으로 돌아갑니다.
+  void _load(List<String> ids, Map<String, Map<BodyPart, int>> points) {
+    HapticFeedback.selectionClick();
+    final owned = ref.read(collectionProvider).contains(ids.first);
+    setState(() {
+      _snapshot();
+      _perfumeId = ids.first;
+      if (!owned) _pinnedId = ids.first;
+      _layeredIds
+        ..clear()
+        ..addAll(ids.skip(1));
+      _countsBy.clear();
+      for (final id in ids) {
+        final parts = points[id];
+        if (parts != null && parts.isNotEmpty) _countsBy[id] = Map.of(parts);
+      }
+      _activeId = ids.first;
+      _selected = null;
+      // 등 쪽에만 뿌린 조합이면 채운 것이 보이게 뒷모습부터 보여 줍니다.
+      final views = {for (final part in _counts.keys) part.view};
+      if (views.contains(BodyView.front)) {
+        _view = BodyView.front;
+      } else if (views.contains(BodyView.back)) {
+        _view = BodyView.back;
+      }
+    });
+    _precacheSelected();
   }
 
   /// 레이어링은 PRO 기능입니다. 무료면 안내 화면을 띄우고, 그 자리에서 풀렸을 때만 true.
@@ -793,7 +794,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
         ..addAll(s.countsBy);
       _activeId = s.activeId;
       final after = _counts;
-      // 되돌린 부위를 골라 둬서 바로 −/+로 고칠 수 있게 합니다.
+      // 되돌린 부위를 골라 둬서 몸 그림에서 어디가 바뀌었는지 보이게 합니다.
       for (final p in {...before.keys, ...after.keys}) {
         if (before[p] != after[p]) {
           _selected = p;
@@ -887,6 +888,39 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     } else if (photoPickProblem(result.status) case final problem?) {
       showAppToast(context, problem, icon: Icons.error_outline_rounded);
     }
+  }
+
+  /// 사진 칸을 누르면: 앨범에서 고를지 찍을지 묻습니다(웹은 앨범만).
+  Future<void> _choosePhoto() async {
+    if (_pickingPhoto) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (kIsWeb) return _pickPhoto(ImageSource.gallery);
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(tr('앨범에서 선택', 'Choose from album')),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: Text(tr('카메라 촬영', 'Take a photo')),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source != null && mounted) await _pickPhoto(source);
   }
 
   void _removePhoto() {
@@ -996,8 +1030,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     }
   }
 
-  void _openAvatarEditor() => Navigator.of(context).push(AvatarEditorScreen.route());
-
   Future<void> _pickLayeredPerfume(List<Perfume> catalog, Set<String> collection) async {
     final excluded = {?_perfumeId, ..._layeredIds};
     final ownedOnly = catalog
@@ -1015,72 +1047,59 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     if (picked != null && mounted && !_layeredIds.contains(picked.id)) _addLayered(picked.id);
   }
 
-  // 카탈로그 필터·정렬 결과 캐시(부위 탭·키보드 프레임마다 1,253종 재스캔 방지).
-  List<Perfume>? _mCatalog;
-  Set<String>? _mCollection;
-  String? _mPinnedId;
-  bool? _mSearching;
-  String? _mQuery;
-  CatalogSort? _mSort;
-  bool? _mAscending;
-  String? _mCategoryFilter;
-  AppLang? _mLang;
-  List<Perfume> _mOwnedPool = const [];
-  List<Perfume> _mSearchedOwned = const [];
-  List<CategoryFilterOption> _mCategoryOptions = const [];
-  String? _mActiveCategoryFilter;
-  List<Perfume> _mPickList = const [];
+  // 고를 향수 목록과 '지난번' 캐시(부위를 탭할 때마다 전체 향수와 지난 기록을 다시 훑지 않게).
+  Object? _pickKey;
+  bool _ownsAny = false;
+  List<Perfume> _pickList = const [];
+  _LastTime? _lastTime;
 
-  void _ensurePickCache(List<Perfume> catalog, Set<String> collection) {
-    if (identical(_mCatalog, catalog) &&
-        identical(_mCollection, collection) &&
-        _mPinnedId == _pinnedId &&
-        _mSearching == _searching &&
-        _mQuery == _query &&
-        _mSort == _sort &&
-        _mAscending == _ascending &&
-        _mCategoryFilter == _categoryFilter &&
-        _mLang == L.current) {
-      return;
-    }
-    _mCatalog = catalog;
-    _mCollection = collection;
-    _mPinnedId = _pinnedId;
-    _mSearching = _searching;
-    _mQuery = _query;
-    _mSort = _sort;
-    _mAscending = _ascending;
-    _mCategoryFilter = _categoryFilter;
-    _mLang = L.current;
-    // 보유 향수만 표시(상세 화면에서 바로 진입하거나 방금 추가한 향수는 함께 유지)
-    final pinned = <Perfume>[];
-    final rest = <Perfume>[];
-    for (final p in catalog) {
-      if (p.id == _pinnedId) {
-        pinned.add(p);
-      } else if (collection.contains(p.id)) {
-        rest.add(p);
+  void _ensurePickCache(List<Perfume> catalog, Set<String> collection, bool isPro) {
+    final key = (catalog, collection, isPro, _pinnedId, _searching, _query, L.current);
+    if (_pickKey == key) return;
+    _pickKey = key;
+    // 최근에 뿌린 순 → 아직 안 뿌린 향수는 최근에 담은 순.
+    // 상세 화면에서 바로 열었거나 방금 추가한 향수(_pinnedId)는 맨 앞에 함께 둡니다.
+    final rank = <String, int>{?_pinnedId: -1};
+    for (final log in _pastLogs) {
+      for (final id in log.allPerfumeIds) {
+        rank.putIfAbsent(id, () => rank.length);
       }
     }
-    _mOwnedPool = [...pinned, ...rest];
-    final matchesQuery = Perfume.matcher(_query);
-    _mSearchedOwned = _searching && _query.trim().isNotEmpty
-        ? [
-            for (final p in _mOwnedPool)
-              if (matchesQuery(p)) p,
-          ]
-        : _mOwnedPool;
-    _mCategoryOptions = categoryFiltersFor(_mSearchedOwned, _sort, ascending: _ascending);
-    _mActiveCategoryFilter = _mCategoryOptions.any((c) => c.key == _categoryFilter)
-        ? _categoryFilter
-        : null;
-    final organizedGroups = organizeCatalog(
-      _mSearchedOwned,
-      sort: _sort,
-      ascending: _ascending,
-      categoryFilter: _mActiveCategoryFilter,
-    );
-    _mPickList = [for (final g in organizedGroups) ...g.items];
+    for (final id in collection.toList().reversed) {
+      rank.putIfAbsent(id, () => rank.length);
+    }
+    final pool = [
+      for (final p in catalog)
+        if (p.id == _pinnedId || collection.contains(p.id)) p,
+    ]..sort((a, b) => rank[a.id]!.compareTo(rank[b.id]!));
+    final matches = Perfume.matcher(_searching ? _query : '');
+    _ownsAny = pool.isNotEmpty;
+    _pickList = [
+      for (final p in pool)
+        if (matches(p)) p,
+    ];
+    _lastTime = _findLastTime(collection, isPro);
+  }
+
+  /// '지난번과 똑같이'로 채울 내용: 지금 기록할 수 있는 향수로 남긴 가장 최근 기록.
+  /// 무료는 컬렉션에 있는 향수만, 레이어링 기록이면 메인 향수만 채웁니다.
+  _LastTime? _findLastTime(Set<String> collection, bool isPro) {
+    final byId = ref.read(catalogByIdProvider);
+    final archived = {for (final p in ref.read(archivedPerfumesProvider)) p.id};
+    for (final log in _pastLogs) {
+      final ids = [
+        for (final id in isPro ? log.allPerfumeIds : [log.perfumeId])
+          if (byId.containsKey(id) && !archived.contains(id) && (isPro || collection.contains(id)))
+            id,
+      ];
+      if (ids.isEmpty || ids.first != log.perfumeId) continue;
+      final points = {
+        for (final id in ids)
+          if (log.totalFor(id) > 0) id: log.pointsFor(id),
+      };
+      if (points.isNotEmpty) return _LastTime(ids, points);
+    }
+    return null;
   }
 
   @override
@@ -1097,12 +1116,9 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     final savedCombo = _layering
         ? combos.where((c) => c.samePerfumes(_sprayIds)).firstOrNull
         : null;
-    _ensurePickCache(catalog, collection);
-    final ownedPool = _mOwnedPool;
-    final searchedOwned = _mSearchedOwned;
-    final categoryOptions = _mCategoryOptions;
-    final activeCategoryFilter = _mActiveCategoryFilter;
-    final pickList = _mPickList;
+    _ensurePickCache(catalog, collection, isPro);
+    final pickList = _pickList;
+    final lastTime = _lastTime;
     final selected = _perfumeId == null ? null : byId[_perfumeId];
     // 탭할 때 터지는 노트 그림은 지금 뿌리는 향수(레이어링이면 고른 향수)로.
     final effect = SprayEffect.forPerfume(byId[_activeKey] ?? selected, accent);
@@ -1119,7 +1135,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
                     if ((_countsBy[id]?[part] ?? 0) > 0) (slotColor[id]!, _countsBy[id]![part]!),
                 ],
           };
-    final activeColor = _layering ? slotColor[_activeKey] ?? accent : accent;
     // '언제?'에 맞춘 배경: 잠들기 전이면 침실, 샤워 후면 욕실, 운동 후면 헬스장.
     final place = DiaryPlace.forOccasion(_occasion);
     final backdrop = DiarySceneSpec(
@@ -1129,27 +1144,32 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
       perfume: (selected?.color ?? accent).toARGB32(),
     );
 
-    final header = Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tr('뿌리기 기록', 'Log a spray'), style: theme.textTheme.titleLarge),
-              Text(
-                '${formatDateLong(_openedAt)} · ${formatTime(_openedAt)}',
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+    final optional = tr('선택', 'optional', '任意');
+    final header = _SheetHeader(openedAt: _openedAt, scroll: _scrollController);
+
+    // 향수를 고르거나 채우고 나면 접혀, 몸 그림이 더 많이 보입니다.
+    final repeatCard = AnimatedSize(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: lastTime == null || _perfumeId != null || _searching
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _RepeatCard(
+                perfume: byId[lastTime.ids.first]!,
+                detail: [
+                  lastTime.ids.map(_nameOf).join(' + '),
+                  SprayLog.summaryOf(SprayLog.mergePerfumePoints(lastTime.points)),
+                ].join(' · '),
+                onTap: () => _load(lastTime.ids, lastTime.points),
               ),
-            ],
-          ),
-        ),
-        IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.close_rounded),
-          tooltip: tr('닫기', 'Close'),
-        ),
-      ],
+            ),
     );
+
+    Future<void> addLayer() async {
+      if (await _ensureLayeringUnlocked()) _pickLayeredPerfume(catalog, collection);
+    }
 
     final perfumeStep = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1157,6 +1177,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
         _StepLabel(
           number: 1,
           text: tr('어떤 향수?', 'Which perfume?'),
+          hint: pickList.length > 1 ? tr('최근 쓴 순', 'recent first', '最近使った順') : null,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1195,97 +1216,6 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
               ),
             ),
           ),
-        if (ownedPool.isNotEmpty) ...[
-          // 보유 향수 카테고리화·정렬 바(기본순 · 브랜드 · 향조 · 부향률 · 이름순)
-          SizedBox(
-            height: _chipRowHeight(context, 30),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              children: [
-                for (final s in _sortOrder)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _RecordSortChip(
-                      label: s.label,
-                      icon: s.icon,
-                      selected: _sort == s,
-                      accent: accent,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          if (_sort == s && s != CatalogSort.defaultOrder) {
-                            _ascending = !_ascending;
-                          } else {
-                            _sort = s;
-                            _ascending = true;
-                            _categoryFilter = null;
-                          }
-                        });
-                      },
-                    ),
-                  ),
-                if (_sort != CatalogSort.defaultOrder)
-                  _RecordSortChip(
-                    label: _sort.directionLabel(_ascending),
-                    icon: _ascending ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                    selected: false,
-                    accent: accent,
-                    subtle: true,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _ascending = !_ascending);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (categoryOptions.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            SizedBox(
-              height: _chipRowHeight(context, 28),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _RecordCategoryChip(
-                      label: tr(
-                        '전체 ${searchedOwned.length}',
-                        'All ${searchedOwned.length}',
-                        'すべて ${searchedOwned.length}',
-                      ),
-                      selected: activeCategoryFilter == null,
-                      accent: accent,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _categoryFilter = null);
-                      },
-                    ),
-                  ),
-                  for (final opt in categoryOptions)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: _RecordCategoryChip(
-                        label: '${opt.label} ${opt.count}',
-                        selected: activeCategoryFilter == opt.key,
-                        accent: accent,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(
-                            () =>
-                                _categoryFilter = activeCategoryFilter == opt.key ? null : opt.key,
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-        ],
         if (pickList.isEmpty)
           Container(
             // 글자가 크거나 폭이 좁아 안내가 길어지면 잘리지 않게 아래로 자랍니다.
@@ -1299,7 +1229,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
               children: [
                 Expanded(
                   child: Text(
-                    ownedPool.isEmpty
+                    !_ownsAny
                         ? tr(
                             '보유 중인 향수가 없어요.\n향수 탭에서 컬렉션에 담거나 오른쪽에서 직접 추가해 보세요.',
                             'No perfumes in your collection yet.\nBookmark scents in the Perfume tab or add one here.',
@@ -1315,19 +1245,17 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
           )
         else
           SizedBox(
-            height: 96,
+            height: _PerfumePick.heightOf(context),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
-              itemCount: pickList.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemCount: pickList.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
-                if (i == pickList.length) return _AddPerfumeTile(onTap: _openAddPerfume);
                 final p = pickList[i];
                 return _PerfumePick(
                   perfume: p,
                   selected: p.id == _perfumeId,
-                  owned: collection.contains(p.id),
                   onTap: () => _selectPerfume(p.id),
                 );
               },
@@ -1347,22 +1275,32 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
           ),
         ],
         if (selected != null) ...[
-          _SelectedSummary(perfume: selected, guide: sprayGuideFor(selected, _openedAt)),
-          const SizedBox(height: 8),
-          _LayeringBar(
-            layeredPerfumes: [
-              for (final lid in _layeredIds)
-                if (byId[lid] != null) byId[lid]!,
-            ],
-            canAddMore: _layeredIds.length < SprayLog.maxLayeredCount,
-            locked: !isPro,
-            onRemove: _removeLayered,
-            onAddTap: () async {
-              if (await _ensureLayeringUnlocked()) _pickLayeredPerfume(catalog, collection);
-            },
-            saved: savedCombo != null,
-            onSaveCombo: _layering ? _saveCombo : null,
+          _SelectedSummary(
+            perfume: selected,
+            guide: sprayGuideFor(selected, _openedAt),
+            // 레이어링을 시작하면 아래 줄에서 향수를 더하고 뺍니다.
+            trailing: _layeredIds.isNotEmpty
+                ? null
+                : _CompactTextButton(
+                    icon: isPro ? Icons.layers_outlined : Icons.lock_outline_rounded,
+                    label: tr('레이어링', 'Layering', 'レイヤリング'),
+                    onTap: addLayer,
+                  ),
           ),
+          if (_layeredIds.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            _LayeringBar(
+              layeredPerfumes: [
+                for (final lid in _layeredIds)
+                  if (byId[lid] != null) byId[lid]!,
+              ],
+              canAddMore: _layeredIds.length < SprayLog.maxLayeredCount,
+              onRemove: _removeLayered,
+              onAddTap: addLayer,
+              saved: savedCombo != null,
+              onSaveCombo: _layering ? _saveCombo : null,
+            ),
+          ],
         ],
       ],
     );
@@ -1403,28 +1341,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
         _StepLabel(
           number: 3,
           text: tr('어디에, 몇 번?', 'Where, and how many?'),
-          gapAbove: _bodyStepGap,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: _bodyStepGap),
-                child: _AvatarChip(avatar: avatar, onTap: _openAvatarEditor),
-              ),
-              const SizedBox(width: 8),
-              PillToggle(
-                labels: [tr('앞모습', 'Front'), tr('뒷모습', 'Back')],
-                index: _view == BodyView.front ? 0 : 1,
-                width: 140,
-                height: 32,
-                // 보이는 크기는 그대로, 위 간격과 제목 줄의 남는 자리까지 눌립니다.
-                tapPadding: const EdgeInsets.only(top: _bodyStepGap + 2, bottom: 2),
-                onChanged: (i) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _view = i == 0 ? BodyView.front : BodyView.back);
-                },
-              ),
-            ],
+          trailing: Text(
+            tr('탭 +1 · 길게 누르면 -1', 'Tap +1 · hold -1', 'タップ +1 · 長押し -1'),
+            maxLines: 1,
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
           ),
         ),
         if (_layering) ...[
@@ -1484,112 +1404,114 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
                   ),
                 ),
               ),
-              Positioned(
-                left: 10,
-                top: 10,
-                child: IgnorePointer(
-                  child: _PlacePill(icon: _occasion.icon, label: place.label),
+              Positioned.fill(
+                child: _BodyMapControls(
+                  front: _view == BodyView.front,
+                  onFlip: () {
+                    HapticFeedback.selectionClick();
+                    setState(
+                      () => _view = _view == BodyView.front ? BodyView.back : BodyView.front,
+                    );
+                  },
+                  onUndo: _history.isEmpty ? null : _undo,
+                  onReset: _total == 0 ? null : _reset,
+                  extras: [
+                    for (final (part, icon) in const [
+                      (BodyPart.clothes, Icons.checkroom_rounded),
+                      (BodyPart.mist, Icons.air_rounded),
+                    ])
+                      _ExtraCounter(
+                        part: part,
+                        icon: icon,
+                        count: _counts[part] ?? 0,
+                        segments: breakdown?[part],
+                        selected: _selected == part,
+                        onTap: () => _increment(part),
+                        onLongPress: () => _decrement(part),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        _CountControls(
-          selected: _selected,
-          count: _selected == null ? 0 : (_activeCounts[_selected!] ?? 0),
-          tint: activeColor,
-          badge: _layering
-              ? _OrdinalDot(number: sprayIds.indexOf(_activeKey) + 1, color: activeColor)
-              : null,
-          canPlus: _total < SprayLog.maxTotalSprays,
-          canUndo: _history.isNotEmpty,
-          canReset: _total > 0,
-          onMinus: () {
-            final s = _selected;
-            if (s != null) _decrement(s);
-          },
-          onPlus: () {
-            final s = _selected;
-            if (s != null) _increment(s);
-          },
-          onUndo: _undo,
-          onReset: _reset,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _ExtraCounter(
-                part: BodyPart.clothes,
-                icon: Icons.checkroom_rounded,
-                count: _counts[BodyPart.clothes] ?? 0,
-                segments: breakdown?[BodyPart.clothes],
-                selected: _selected == BodyPart.clothes,
-                onTap: () => _increment(BodyPart.clothes),
-                onLongPress: () => _decrement(BodyPart.clothes),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ExtraCounter(
-                part: BodyPart.mist,
-                icon: Icons.air_rounded,
-                count: _counts[BodyPart.mist] ?? 0,
-                segments: breakdown?[BodyPart.mist],
-                selected: _selected == BodyPart.mist,
-                onTap: () => _increment(BodyPart.mist),
-                onLongPress: () => _decrement(BodyPart.mist),
-              ),
-            ),
-          ],
+      ],
+    );
+
+    final memoStep = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StepLabel(number: 4, text: tr('오늘의 한 줄', "Today's line", '今日のひとこと'), hint: optional),
+        _MemoCard(
+          key: _memoFieldKey,
+          controller: _memoController,
+          focusNode: _memoFocus,
+          photoBytes: _photoBytes,
+          pickingPhoto: _pickingPhoto,
+          onChoosePhoto: _choosePhoto,
+          onRemovePhoto: _removePhoto,
         ),
       ],
     );
 
-    final diaryStep = _DiaryStep(
+    final moodStep = _MoodStep(
       category: _tagCategory,
       onCategoryChanged: (c) {
         HapticFeedback.selectionClick();
         setState(() => _tagCategory = c);
       },
+      hint: optional,
       selectedTags: _tags,
       onToggleTag: _toggleTag,
+      writing: _writingTag,
+      onWrite: () {
+        HapticFeedback.selectionClick();
+        setState(() => _writingTag = true);
+        _customTagFocus.requestFocus();
+      },
       customTagController: _customTagController,
       customTagFocusNode: _customTagFocus,
       customTagFieldKey: _customTagFieldKey,
       onSubmitCustomTag: _addCustomTag,
-      memoController: _memoController,
-      memoFocusNode: _memoFocus,
-      memoFieldKey: _memoFieldKey,
-      photoBytes: _photoBytes,
-      pickingPhoto: _pickingPhoto,
-      onPickGallery: () => _pickPhoto(ImageSource.gallery),
-      onPickCamera: () => _pickPhoto(ImageSource.camera),
-      onRemovePhoto: _removePhoto,
     );
 
-    final saveButton = _SaveButton(
-      enabled: _perfumeId != null && _total > 0,
-      label: _perfumeId == null
+    final canSave = _perfumeId != null && _total > 0;
+    final saveBar = _SaveBar(
+      perfume: selected,
+      title: selected == null
           ? tr('향수를 먼저 골라 주세요', 'Pick a perfume first')
-          : (_total == 0
-                ? tr('부위를 탭해 횟수를 더하세요', 'Tap a spot to add sprays')
-                : tr('저장 · 총 $_total회', 'Save · ${enCount(_total, 'spray')}', '保存 · 合計$_total回')),
-      onTap: _save,
+          : sprayIds.map(_nameOf).join(' + '),
+      detail: selected == null
+          ? null
+          : _total == 0
+          ? tr('부위를 탭해 횟수를 더하세요', 'Tap a spot to add sprays')
+          : '${_occasion.label} · ${SprayLog.summaryOf(_counts)}',
+      guiding: _total == 0,
+      button: _SaveButton(
+        enabled: canSave,
+        label: canSave ? tr('저장 · $_total회', 'Save · ×$_total', '保存 · $_total回') : tr('저장', 'Save'),
+        onTap: _save,
+      ),
     );
 
-    List<Widget> content(double mapHeight) => [
-      header,
-      const SizedBox(height: 6),
-      perfumeStep,
-      const SizedBox(height: 8),
-      occasionStep,
-      // 위 간격(_bodyStepGap)은 앞모습·뒷모습을 누르기 쉽게 이 단계의 제목 줄이 품고 있습니다.
-      bodyStep(mapHeight),
-      const SizedBox(height: 14),
-      diaryStep,
-    ];
+    Widget content(double mapHeight) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        repeatCard,
+        perfumeStep,
+        const SizedBox(height: 10),
+        occasionStep,
+        const SizedBox(height: 10),
+        bodyStep(mapHeight),
+        const SizedBox(height: 10),
+        memoStep,
+        const SizedBox(height: 10),
+        moodStep,
+        const SizedBox(height: 14),
+        const RecordWeatherRow(),
+      ],
+    );
 
     // 펼친 폴드·태블릿처럼 넓으면 가운데 640 폭으로(부위 그림·칩이 너무 퍼지지 않게).
     return SafeArea(
@@ -1601,34 +1523,30 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
           constraints: const BoxConstraints(maxWidth: 640),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              if (!constraints.hasBoundedHeight) {
-                return ListenableBuilder(
-                  listenable: _keyboardTick,
-                  builder: (context, child) => _keyboardFrame(context, constraints, child!, null),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [...content(340), const SizedBox(height: 12), saveButton],
-                  ),
-                );
-              }
-              // 맵에 넉넉한 높이를 주고, 아래 Step 4(해시태그·메모·사진)까지 자연스럽게 스크롤됩니다.
-              final fixed =
-                  492.0 +
-                  (_searching ? 52 : 0) +
-                  (selected != null ? 30 : 0) +
-                  (_layering ? 96 : 0) +
-                  (combos.isNotEmpty ? 64 : 0);
-              final mapHeight = math.min(390.0, math.max(270.0, constraints.maxHeight - fixed));
+              final bounded = constraints.hasBoundedHeight;
+              final mapHeight = bounded
+                  ? (constraints.maxHeight * 0.44).clamp(290.0, 390.0)
+                  : 340.0;
               return ListenableBuilder(
                 listenable: _keyboardTick,
-                builder: (context, child) =>
-                    _keyboardFrame(context, constraints, child!, saveButton),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: content(mapHeight),
-                ),
+                builder: (context, child) => bounded
+                    ? _keyboardFrame(context, constraints.maxHeight, header, child!, saveBar)
+                    : SingleChildScrollView(
+                        padding: EdgeInsets.only(bottom: _bottomInset(context)),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            header,
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              child: child,
+                            ),
+                            saveBar,
+                          ],
+                        ),
+                      ),
+                child: content(mapHeight),
               );
             },
           ),
@@ -1637,69 +1555,70 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
     );
   }
 
-  /// 키보드 높이에 따라 바뀌는 바깥 틀: 스크롤 영역과 떠 있는 저장 버튼의 자리.
-  /// 키보드가 움직이는 동안에는 이것만 매 프레임 다시 만들고, [content]와 [saveButton]은 그대로 씁니다.
-  /// 높이가 정해지지 않은 곳에서는 저장 버튼이 [content] 안에 있어 [saveButton]이 null입니다.
+  double _keyboardHeight(BuildContext context) {
+    final view = View.of(context);
+    return math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      view.viewInsets.bottom / view.devicePixelRatio,
+    );
+  }
+
+  /// 시트 바닥에서 비워 둘 높이. 글래스 시트는 화면 아래로 (아래 여백 + 모서리 반경)만큼 더 내려가 있고,
+  /// 안드로이드 내비게이션 바·키보드도 아래를 가립니다. 그래서 정적 여유(_bottomOverhang)와 실시간
+  /// 키보드 높이 중 큰 쪽을 비웁니다.
+  double _bottomInset(BuildContext context) {
+    final keyboard = _keyboardHeight(context);
+    return math.max(keyboard > 0 ? keyboard + _sheetBelowScreen : 0.0, _bottomOverhang);
+  }
+
+  /// 키보드 높이에 따라 바뀌는 바깥 틀: 위에 붙은 제목, 스크롤되는 가운데, 아래에 붙은 저장 줄.
+  /// 키보드가 움직이는 동안에는 이것만 매 프레임 다시 만들고, 받은 위젯들은 그대로 씁니다.
+  /// 저장 줄은 스크롤 영역 밖에 있어 내용을 가리지 않습니다.
   Widget _keyboardFrame(
     BuildContext context,
-    BoxConstraints constraints,
+    double height,
+    Widget header,
     Widget content,
-    Widget? saveButton,
+    Widget saveBar,
   ) {
-    // 글래스 시트는 화면 아래로 (아래 여백 + 모서리 반경)만큼 더 내려가 있고, 안드로이드 내비게이션 바·
-    // 키보드도 아래를 가립니다. 그래서 시트 바닥의 정적 여유(_bottomOverhang)와 실시간 키보드 높이를
-    // 모두 반영해 저장 버튼과 스크롤 뷰포트를 키보드 위로 올립니다.
-    final view = View.of(context);
-    final rawKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
-    final keyboard = math.max(MediaQuery.viewInsetsOf(context).bottom, rawKeyboard);
-    final keyboardInset = keyboard > 0 ? keyboard + _sheetBelowScreen : 0.0;
-    final bottomInset = math.max(keyboardInset, _bottomOverhang);
-    final keyboardOpen = keyboard > 0;
+    final keyboardOpen = _keyboardHeight(context) > 0;
+    final bottomInset = math.min(_bottomInset(context), height);
+    final available = height - bottomInset;
+    // 낮은 화면(접은 플립·화면 나누기)이나 키보드가 올라온 작은 폰에서는 제목도 함께 스크롤하고,
+    // 그래도 좁으면 저장 줄을 잠시 숨겨 입력칸 자리를 남깁니다.
+    final pinHeader = available >= 420;
+    final showBar = keyboardOpen ? available >= 300 : available >= 160;
     // viewInsets가 0으로 보고되는 모바일 웹 브라우저에서만 임시 하단 여유를 둡니다.
     // 네이티브 앱에서는 키보드 닫힘 시 여백 급변/튕김을 막기 위해 사용하지 않습니다.
     final extraFocusSlack = (kIsWeb && !keyboardOpen && _hasDiaryInputFocus) ? 280.0 : 0.0;
-
-    if (saveButton == null) {
-      return SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + bottomInset + extraFocusSlack),
-        child: content,
-      );
-    }
-    // 저장 버튼은 내용 위에 떠 있고, 그 주변은 따로 칠하지 않아 내용이 그대로 비칩니다.
-    // 키보드가 올라오면 스크롤 뷰포트 바닥 자체를 저장 버튼·키보드 위로 줄여 입력창이 가리지 않게 합니다.
-    final buttonBottom = 12 + bottomInset;
-    final availableAboveKeyboard = constraints.maxHeight - bottomInset;
-    final showFloatingSave = !keyboardOpen || availableAboveKeyboard >= 220;
-    final rawScrollBottom = keyboardOpen
-        ? (showFloatingSave ? buttonBottom + _SaveButton.height + 8 : bottomInset + 4)
-        : 0.0;
-    final scrollViewportBottom = math.min(
-      rawScrollBottom,
-      math.max(0.0, constraints.maxHeight - 120),
-    );
-    final scrollContentBottomPadding = keyboardOpen
-        ? 24.0
-        : buttonBottom + _SaveButton.height + 16 + extraFocusSlack;
-    return Stack(
+    // 제목과 저장 줄이 한꺼번에 바뀌어도 입력 중인 칸이 새로 만들어져 키보드가 닫히지 않게,
+    // 쓰지 않는 자리는 빈 칸으로 두고 가운데에는 이름표(key)를 붙입니다.
+    const nothing = SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: scrollViewportBottom,
+        // 제목이 함께 스크롤될 때도 내용이 시트 손잡이와 겹치지 않게 위를 조금 비웁니다.
+        if (pinHeader) header else const SizedBox(height: 14),
+        Expanded(
+          key: const ValueKey('record-body'),
           child: SingleChildScrollView(
             controller: _scrollController,
             physics: _keyboardClosing
                 ? const ClampingScrollPhysics()
                 : const BouncingScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(20, 4, 20, scrollContentBottomPadding),
-            child: content,
+            padding: EdgeInsets.only(bottom: 20 + extraFocusSlack),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (pinHeader) nothing else header,
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: content),
+              ],
+            ),
           ),
         ),
-        if (showFloatingSave)
-          Positioned(left: 20, right: 20, bottom: buttonBottom, child: saveButton),
+        if (showBar) saveBar else nothing,
+        SizedBox(height: bottomInset),
       ],
     );
   }
@@ -1738,63 +1657,235 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
   }
 }
 
-/// 정렬·분류 칩 줄의 높이. 기본은 [base], 휴대폰 글자를 크게 쓰면 칩 글자(11px, 줄 높이 16)와
-/// 칩 여백(10)이 다 들어가게 자랍니다.
-double _chipRowHeight(BuildContext context, double base) =>
-    math.max(base, MediaQuery.textScalerOf(context).scale(11) / 11 * 16 + 10);
+/// '지난번과 똑같이'로 채울 향수들(메인 → 레이어링 순)과 향수별 부위·횟수.
+class _LastTime {
+  const _LastTime(this.ids, this.points);
 
-/// 몸 그림 단계의 위 간격.
-const double _bodyStepGap = 8;
+  final List<String> ids;
+  final Map<String, Map<BodyPart, int>> points;
+}
 
-class _StepLabel extends StatelessWidget {
-  const _StepLabel({required this.number, required this.text, this.trailing, this.gapAbove = 0});
+/// 시트 맨 위에 붙어 있는 제목·날짜·닫기. 내용을 내리면 아래에 가는 선이 생깁니다.
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.openedAt, required this.scroll});
 
-  final int number;
-  final String text;
-  final Widget? trailing;
-
-  /// 이 줄이 품는 위 간격. [trailing]은 이 간격까지 씁니다(누르는 칸을 넓힐 때).
-  final double gapAbove;
+  final DateTime openedAt;
+  final ScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      height: 36 + gapAbove,
-      child: Row(
-        children: [
-          Container(
-            width: 22,
-            height: 22,
-            margin: EdgeInsets.only(top: gapAbove),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
-            child: Text(
-              '$number',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onPrimary,
-                fontWeight: FontWeight.w800,
-              ),
+    final ink = theme.colorScheme.onSurface;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 늘 자리를 차지하는 줄이라, 글자를 아주 크게 써도 화면을 다 덮지 않을 만큼만 키웁니다.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Padding(
+            // 위쪽은 시트 손잡이와 겹치지 않게 비웁니다.
+            padding: const EdgeInsets.fromLTRB(20, 18, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('뿌리기 기록', 'Log a spray'),
+                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '${formatDateLong(openedAt)} · ${formatTime(openedAt)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ink.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: tr('닫기', 'Close'),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          // 오른쪽 버튼(앞모습·뒷모습 등)이 넓어 좁은 폰·영어에서는 제목을 살짝 줄여 한 줄로 둡니다.
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: gapAbove),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        ListenableBuilder(
+          listenable: scroll,
+          builder: (context, _) => Container(
+            height: 1,
+            color: ink.withValues(alpha: scroll.hasClients && scroll.offset > 1 ? 0.1 : 0),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 맨 위 카드: 마지막으로 남긴 기록의 향수와 부위·횟수를 한 번에 채웁니다.
+class _RepeatCard extends StatelessWidget {
+  const _RepeatCard({required this.perfume, required this.detail, required this.onTap});
+
+  final Perfume perfume;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final fill = tr('채우기', 'Fill in', '入力');
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${tr('지난번과 똑같이', 'Same as last time', '前回と同じ')} $fill, $detail',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: accent.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              PerfumeImage(perfume: perfume, size: 44),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('지난번과 똑같이', 'Same as last time', '前回と同じ'),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                constraints: const BoxConstraints(minHeight: 36, maxWidth: 120),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.chip),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      fill,
+                      maxLines: 1,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StepLabel extends StatelessWidget {
+  const _StepLabel({required this.number, required this.text, this.hint, this.trailing});
+
+  static const double _height = 40;
+
+  final int number;
+  final String text;
+
+  /// 제목 옆의 흐린 설명. 자리가 모자라면 보이지 않습니다.
+  final String? hint;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget line(Widget child) => SizedBox(
+      height: _height,
+      child: Center(
+        widthFactor: 1,
+        child: FittedBox(fit: BoxFit.scaleDown, child: child),
+      ),
+    );
+    return SizedBox(
+      height: _height,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
+              child: Text(
+                '$number',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 6), trailing!],
-        ],
+            const SizedBox(width: 8),
+            Expanded(
+              // 설명이 제목 옆에 다 들어가지 않으면 다음 줄로 밀려 잘려 나갑니다.
+              child: Wrap(
+                spacing: 6,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  line(
+                    Text(
+                      text,
+                      maxLines: 1,
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (hint case final hint?)
+                    line(
+                      Text(
+                        hint,
+                        maxLines: 1,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 6),
+              // 글자를 크게 써도 제목 자리를 남깁니다.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: math.max(0, constraints.maxWidth * 0.6)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1822,17 +1913,15 @@ class _CompactTextButton extends StatelessWidget {
 }
 
 class _PerfumePick extends StatelessWidget {
-  const _PerfumePick({
-    required this.perfume,
-    required this.selected,
-    required this.owned,
-    required this.onTap,
-  });
+  const _PerfumePick({required this.perfume, required this.selected, required this.onTap});
 
   final Perfume perfume;
   final bool selected;
-  final bool owned;
   final VoidCallback onTap;
+
+  /// 병 그림 높이는 그대로 두고, 글자를 크게 쓰면 이름 줄만큼 자랍니다.
+  static double heightOf(BuildContext context) =>
+      90 + MediaQuery.textScalerOf(context).scale(12) * 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -1844,39 +1933,26 @@ class _PerfumePick extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
-        width: 80,
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+        width: 82,
+        padding: const EdgeInsets.fromLTRB(5, 7, 5, 7),
         decoration: BoxDecoration(
           color: selected
-              ? accent.withValues(alpha: 0.16)
-              : theme.colorScheme.onSurface.withValues(alpha: 0.04),
+              ? accent.withValues(alpha: 0.14)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: selected ? accent : Colors.transparent, width: 1.6),
         ),
         child: Column(
           children: [
             Expanded(
-              child: Center(child: PerfumeImage(perfume: perfume, size: 46)),
+              child: Center(child: PerfumeImage(perfume: perfume, size: 66)),
             ),
             const SizedBox(height: 4),
             Text(
               perfume.nameLocal,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              perfume.isCustom
-                  ? tr('직접 등록', 'Added by me')
-                  : (owned ? tr('보유', 'Owned') : perfume.brandLocal),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                color: owned || perfume.isCustom
-                    ? accent
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
+              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -1928,57 +2004,41 @@ class _AddPerfumeTile extends StatelessWidget {
   }
 }
 
-/// 고른 향수의 대표 노트 그림과 권장 횟수.
+/// 고른 향수의 대표 노트 그림과 알맞은 횟수, 오른쪽에 레이어링 단추.
 class _SelectedSummary extends StatelessWidget {
-  const _SelectedSummary({required this.perfume, required this.guide});
+  const _SelectedSummary({required this.perfume, required this.guide, this.trailing});
 
   final Perfume perfume;
   final SprayGuide guide;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final notes = perfume.signatureNotes;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Row(
-          children: [
-            for (final n in notes)
-              Padding(padding: const EdgeInsets.only(right: 2), child: NoteImage(n, size: 20)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                notes.isEmpty ? perfume.displayName : notes.map(trData).join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                ),
+    final range = guide.rangeLabel;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        children: [
+          for (final n in perfume.signatureNotes)
+            Padding(padding: const EdgeInsets.only(right: 3), child: NoteImage(n, size: 20)),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              tr('이 향수는 $range가 알맞아요', 'Best with $range', 'この香水は$rangeが目安です'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
               ),
             ),
-            // 권장 횟수가 먼저 자리를 잡고, 글자를 아주 크게 써서 남은 폭보다 길면 줄임표로 받습니다.
+          ),
+          if (trailing != null)
             ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: math.max(0, constraints.maxWidth - notes.length * 22 - 6),
-              ),
-              child: Text(
-                tr(
-                  '권장 ${guide.rangeLabel}',
-                  'Suggested ${guide.rangeLabel}',
-                  '目安 ${guide.rangeLabel}',
-                ),
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -2036,56 +2096,6 @@ class _OccasionChip extends StatelessWidget {
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 아바타 동그라미 버튼(아직 안 만들었으면 + 배지).
-class _AvatarChip extends StatelessWidget {
-  const _AvatarChip({required this.avatar, required this.onTap});
-
-  final Avatar? avatar;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    return Tooltip(
-      message: avatar == null
-          ? tr('나만의 아바타 만들기', 'Make your own avatar')
-          : tr('아바타 편집', 'Edit avatar'),
-      child: Pressable(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                border: Border.all(color: accent.withValues(alpha: 0.55)),
-              ),
-              child: ClipOval(
-                child: AvatarView(avatar: avatar ?? const Avatar(), viewport: AvatarViewport.head),
-              ),
-            ),
-            if (avatar == null)
-              Positioned(
-                right: -3,
-                bottom: -3,
-                child: Container(
-                  width: 15,
-                  height: 15,
-                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                  child: Icon(Icons.add_rounded, size: 12, color: theme.colorScheme.onPrimary),
-                ),
-              ),
-          ],
         ),
       ),
     );
@@ -2305,180 +2315,164 @@ class _CountSegments extends StatelessWidget {
   }
 }
 
-/// 선택한 부위의 −/+ 조절, 되돌리기, 전체 초기화.
-class _CountControls extends StatelessWidget {
-  const _CountControls({
-    required this.selected,
-    required this.count,
-    required this.canPlus,
-    required this.canUndo,
-    required this.canReset,
-    required this.onMinus,
-    required this.onPlus,
+/// 몸 그림 위의 조작 단추: 앞/뒤 돌려 보기, 되돌리기·초기화, 옷·공중 분사.
+/// 부위 동그라미를 가리지 않게 네 귀퉁이와 가슴 높이의 양옆에만 둡니다.
+class _BodyMapControls extends StatelessWidget {
+  const _BodyMapControls({
+    required this.front,
+    required this.onFlip,
     required this.onUndo,
     required this.onReset,
-    this.tint,
-    this.badge,
+    required this.extras,
   });
 
-  final BodyPart? selected;
+  final bool front;
+  final VoidCallback onFlip;
+  final VoidCallback? onUndo;
+  final VoidCallback? onReset;
 
-  /// 지금 뿌리는 향수의 그 부위 횟수(레이어링이면 그 향수 것만).
-  final int count;
-
-  /// 레이어링 중 지금 뿌리는 향수의 색과 번호.
-  final Color? tint;
-  final Widget? badge;
-  final bool canPlus;
-  final bool canUndo;
-  final bool canReset;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
-  final VoidCallback onUndo;
-  final VoidCallback onReset;
+  /// 왼쪽(옷), 오른쪽(공중 분사).
+  final List<Widget> extras;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final part = selected;
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...newestPerKey(previous), ?current],
-              ),
-              child: part == null
-                  ? Text(
-                      tr('부위를 탭하면 +1 · 길게 누르면 −1', 'Tap a spot for +1 · long-press for −1'),
-                      key: const ValueKey('hint'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+    final accent = theme.colorScheme.primary;
+    Widget tool(
+      IconData icon,
+      String tip,
+      VoidCallback? onTap, {
+      required Color color,
+      required double width,
+    }) => IconButton(
+      onPressed: onTap,
+      tooltip: tip,
+      constraints: BoxConstraints.tightFor(width: width, height: 40),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      iconSize: 20,
+      color: color,
+      disabledColor: theme.colorScheme.onSurface.withValues(alpha: 0.25),
+      icon: Icon(icon),
+    );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 접은 폴더블처럼 좁은 화면에서는 귀 뒤 동그라미에서 조금 더 떨어지게 줄입니다.
+          final narrow = constraints.maxWidth < 280;
+          final toolWidth = narrow ? 40.0 : 48.0;
+          return Stack(
+            children: [
+              Positioned(
+                left: 8 - _FloatingPill.tapGap,
+                top: 8 - _FloatingPill.tapGap,
+                child: PressableButton(
+                  onTap: onFlip,
+                  child: Padding(
+                    padding: const EdgeInsets.all(_FloatingPill.tapGap),
+                    child: _FloatingPill(
+                      padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.flip_camera_android_rounded, size: 17, color: accent),
+                          const SizedBox(width: 5),
+                          Text(
+                            front ? tr('뒷모습', 'Back') : tr('앞모습', 'Front'),
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  : _PartStepper(
-                      key: ValueKey(part),
-                      label: part.label,
-                      count: count,
-                      tint: tint,
-                      badge: badge,
-                      canPlus: canPlus,
-                      onMinus: onMinus,
-                      onPlus: onPlus,
                     ),
-            ),
-          ),
-          IconButton(
-            onPressed: canUndo ? onUndo : null,
-            icon: const Icon(Icons.undo_rounded),
-            tooltip: tr('되돌리기', 'Undo'),
-            visualDensity: VisualDensity.compact,
-          ),
-          TextButton.icon(
-            onPressed: canReset ? onReset : null,
-            icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: Text(tr('초기화', 'Reset')),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-        ],
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: _FloatingPill(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      tool(
+                        Icons.undo_rounded,
+                        tr('되돌리기', 'Undo'),
+                        onUndo,
+                        color: accent,
+                        width: toolWidth,
+                      ),
+                      tool(
+                        Icons.restart_alt_rounded,
+                        tr('초기화', 'Reset'),
+                        onReset,
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                        width: toolWidth,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              for (final (i, extra) in extras.indexed)
+                Positioned(
+                  left: i == 0 ? 8 - _FloatingPill.tapGap : null,
+                  right: i == 0 ? null : 8 - _FloatingPill.tapGap,
+                  top: 0,
+                  bottom: 0,
+                  child: Align(
+                    alignment: const Alignment(0, -0.12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * (narrow ? 0.25 : 0.3),
+                      ),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: extra),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class _PartStepper extends StatelessWidget {
-  const _PartStepper({
-    super.key,
-    required this.label,
-    required this.count,
-    required this.canPlus,
-    required this.onMinus,
-    required this.onPlus,
-    this.tint,
-    this.badge,
-  });
+/// 그림 위에 떠 있는 흰 알약 바탕.
+class _FloatingPill extends StatelessWidget {
+  const _FloatingPill({required this.child, this.padding = EdgeInsets.zero, this.tint, this.ring});
 
-  final String label;
-  final int count;
-  final bool canPlus;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
+  /// 보이는 알약 둘레로 더 눌리는 여백(누르는 높이 48).
+  static const double tapGap = 4;
+
+  final Widget child;
+  final EdgeInsets padding;
   final Color? tint;
-  final Widget? badge;
+  final Color? ring;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = tint ?? theme.colorScheme.primary;
-    Widget step(IconData icon, VoidCallback? onTap, String tip) => SizedBox(
-      width: 32,
-      height: 32,
-      child: IconButton(
-        onPressed: onTap,
-        tooltip: tip,
-        padding: EdgeInsets.zero,
-        iconSize: 18,
-        icon: Icon(icon),
-        color: accent,
+    final surface = Theme.of(context).colorScheme.surface;
+    final tint = this.tint;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      height: 40,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: tint == null
+            ? surface.withValues(alpha: 0.9)
+            : Color.alphaBlend(tint.withValues(alpha: 0.18), surface),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ring ?? Colors.transparent, width: 1.6),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6)],
       ),
-    );
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: EdgeInsets.only(left: badge == null ? 12 : 6, right: 2),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadii.chip),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (badge case final b?) ...[b, const SizedBox(width: 6)],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 2),
-            step(Icons.remove_rounded, count > 0 ? onMinus : null, tr('1회 빼기', 'One less spray')),
-            SizedBox(
-              width: 26,
-              child: Text(
-                '$count',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-            step(
-              Icons.add_rounded,
-              canPlus ? onPlus : null,
-              canPlus
-                  ? tr('1회 더하기', 'One more spray')
-                  : tr(
-                      '최대 ${SprayLog.maxTotalSprays}회',
-                      'Max ${SprayLog.maxTotalSprays} sprays',
-                      '最大${SprayLog.maxTotalSprays}回',
-                    ),
-            ),
-          ],
-        ),
-      ),
+      child: child,
     );
   }
 }
 
+/// 몸 밖의 부위(옷·공중 분사). 탭하면 +1, 길게 누르면 −1.
 class _ExtraCounter extends StatelessWidget {
   const _ExtraCounter({
     required this.part,
@@ -2505,103 +2499,375 @@ class _ExtraCounter extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final on = count > 0;
-    return Pressable(
+    final segments = this.segments ?? const [];
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: part.label,
+      value: tr('$count회', enCount(count, 'spray'), '$count回'),
+      onTapHint: tr('1회 더하기', 'add one spray', '1回追加'),
+      onLongPressHint: tr('1회 빼기', 'remove one spray', '1回減らす'),
       onTap: onTap,
-      onLongPress: onLongPress,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: on
-              ? accent.withValues(alpha: 0.16)
-              : theme.colorScheme.onSurface.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? accent : (on ? accent.withValues(alpha: 0.6) : Colors.transparent),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: on ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                part.label,
-                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            if (on && segments != null && segments!.isNotEmpty)
-              _CountSegments(segments: segments!)
-            else
-              Text(
-                on ? tr('$count회', '×$count', '$count回') : '+',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
+      onLongPress: on ? onLongPress : null,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.all(_FloatingPill.tapGap),
+          child: _FloatingPill(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            tint: on ? accent : null,
+            ring: selected || on ? accent.withValues(alpha: selected ? 1 : 0.5) : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: accent),
+                const SizedBox(width: 5),
+                Text(
+                  part == BodyPart.mist ? tr('공중', 'Air', '空中') : part.label,
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
-              ),
-          ],
+                const SizedBox(width: 5),
+                if (on && segments.isNotEmpty)
+                  _CountSegments(segments: segments)
+                else
+                  Text(
+                    on ? '$count' : '+',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// 시트 아래에 떠 있는 리퀴드 글래스 저장 버튼. 뒤의 내용이 비쳐 보이고,
-/// 저장할 수 있을 때는 테마색으로 물들어 눌러야 할 버튼임이 드러납니다.
-class _SaveButton extends ConsumerWidget {
-  const _SaveButton({required this.enabled, required this.label, required this.onTap});
+/// 시트 맨 아래에 붙어 있는 저장 줄: 무엇을 저장하는지 왼쪽에, 단추는 오른쪽에.
+class _SaveBar extends StatelessWidget {
+  const _SaveBar({
+    required this.perfume,
+    required this.title,
+    required this.detail,
+    required this.guiding,
+    required this.button,
+  });
 
-  static const height = 54.0;
+  final Perfume? perfume;
+  final String title;
+  final String? detail;
+
+  /// 다음에 할 일을 알려 주는 중인지. 안내는 좁은 폰에서도 잘리지 않게 두 줄까지 씁니다.
+  final bool guiding;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
+    final perfume = this.perfume;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: ink.withValues(alpha: 0.1))),
+      ),
+      // 늘 자리를 차지하는 줄이라, 글자를 아주 크게 써도 화면을 다 덮지 않을 만큼만 키웁니다.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+          child: Row(
+            children: [
+              if (perfume != null)
+                PerfumeImage(perfume: perfume, size: 40)
+              else
+                Icon(Icons.local_florist_outlined, size: 28, color: ink.withValues(alpha: 0.35)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: perfume == null ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (detail case final detail?)
+                      Text(
+                        detail,
+                        maxLines: guiding ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ink.withValues(alpha: 0.65),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              button,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.enabled, required this.label, required this.onTap});
 
   final bool enabled;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: enabled ? onTap : null,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(88, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: const StadiumBorder(),
+        textStyle: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+      ),
+      child: Text(label, maxLines: 1),
+    );
+  }
+}
+
+/// 4단계: 일기장 종이 위에 사진과 손글씨 한 줄. 일기장에 남는 모습 그대로 적습니다.
+class _MemoCard extends StatelessWidget {
+  const _MemoCard({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.photoBytes,
+    required this.pickingPhoto,
+    required this.onChoosePhoto,
+    required this.onRemovePhoto,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final Uint8List? photoBytes;
+  final bool pickingPhoto;
+  final VoidCallback onChoosePhoto;
+  final VoidCallback onRemovePhoto;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final hand = TextStyle(
+      fontFamily: 'NanumPen',
+      fontSize: 21,
+      height: 1.25,
+      letterSpacing: 0,
+      color: palette.ink,
+    );
+    final small = theme.textTheme.labelMedium?.copyWith(color: palette.inkSoft);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: palette.paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.paperLine),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _PhotoSlot(
+              // 좁은 폰에서는 사진 칸을 줄여 글씨 자리를 남깁니다.
+              size: (constraints.maxWidth * 0.3).clamp(72.0, 92.0),
+              bytes: photoBytes,
+              loading: pickingPhoto,
+              onTap: onChoosePhoto,
+              onRemove: onRemovePhoto,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    style: hand,
+                    textInputAction: TextInputAction.done,
+                    scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
+                    // 이모지처럼 넓은 글자도 다 보이게 칸이 아래로 늘어납니다(줄바꿈 글자는 받지 않음).
+                    keyboardType: TextInputType.text,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: SprayLog.memoMaxLength,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.singleLineFormatter,
+                      LengthLimitingTextInputFormatter(SprayLog.memoMaxLength),
+                    ],
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintMaxLines: 2,
+                      hintText: tr('오늘 향은 어땠나요?', 'How did it smell today?', '今日の香りは？'),
+                      hintStyle: hand.copyWith(color: palette.inkSoft.withValues(alpha: 0.75)),
+                    ),
+                  ),
+                  Container(height: 1, color: palette.paperLine),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            tr('일기장에 이렇게 남아요', 'How it looks in your diary', '日記帳にこう残ります'),
+                            maxLines: 1,
+                            style: small,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller,
+                        builder: (context, value, _) {
+                          final length = value.text.characters.length;
+                          final full = length >= SprayLog.memoMaxLength;
+                          return Text(
+                            '$length/${SprayLog.memoMaxLength}',
+                            style: small?.copyWith(
+                              color: full ? theme.colorScheme.primary : null,
+                              fontWeight: full ? FontWeight.w700 : null,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 한 줄 옆의 사진 칸. 비어 있으면 눌러서 붙이고, 붙인 뒤에는 눌러서 바꾸거나 ×로 뺍니다.
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({
+    required this.size,
+    required this.bytes,
+    required this.loading,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final double size;
+  final Uint8List? bytes;
+  final bool loading;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final accent = theme.colorScheme.primary;
-    // 글래스 버튼의 '비활성' 상태는 안 글씨를 반투명하게 흐려 읽기 어렵습니다. 그래서 버튼은 늘
-    // 활성으로 그리고, 저장할 수 없을 때는 탭만 막아 안내 문구를 진한 회색으로 또렷하게 보여 줍니다.
-    return LayoutBuilder(
-      builder: (context, constraints) => Semantics(
-        enabled: enabled,
-        child: IgnorePointer(
-          ignoring: !enabled,
-          child: GlassButton.custom(
-            onTap: onTap,
-            width: constraints.maxWidth,
-            height: height,
-            useOwnLayer: true,
-            quality: ref.watch(glassQualityProvider),
-            label: label,
-            shape: const LiquidRoundedSuperellipse(borderRadius: height / 2),
-            // 흐림·물들임을 낮춰 뒤의 그림·글씨가 또렷하게 비치게 합니다.
-            settings: const LiquidGlassSettings(blur: 1.5, thickness: 22, lightIntensity: 0.6),
-            tintColor: enabled ? accent.withValues(alpha: 0.5) : null,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              layoutBuilder: newestPerKeyLayout,
-              child: Text(
-                label,
-                key: ValueKey(label),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: enabled
-                      ? Colors.white
-                      : theme.colorScheme.onSurface.withValues(alpha: 0.8),
+    final bytes = this.bytes;
+    final radius = BorderRadius.circular(12);
+    if (bytes != null && !loading) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Semantics(
+              button: true,
+              image: true,
+              label: tr('붙인 사진 바꾸기', 'Change the photo', '写真を変更'),
+              child: Pressable(
+                onTap: onTap,
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Image.memory(
+                    bytes,
+                    cacheWidth: 276,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                  ),
                 ),
               ),
             ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                onPressed: onRemove,
+                tooltip: tr('사진 지우기', 'Remove photo'),
+                constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                padding: EdgeInsets.zero,
+                icon: const DecoratedBox(
+                  decoration: BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+                  child: Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close_rounded, size: 15, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return PressableButton(
+      onTap: onTap,
+      child: Container(
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.06),
+          borderRadius: radius,
+          border: Border.all(color: palette.paperLine),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                loading ? Icons.hourglass_top_rounded : Icons.add_a_photo_outlined,
+                size: 24,
+                color: accent,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                loading ? tr('불러오는 중…', 'Loading…') : tr('사진 붙이기', 'Add photo', '写真を貼る'),
+                maxLines: 1,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2609,198 +2875,119 @@ class _SaveButton extends ConsumerWidget {
   }
 }
 
-/// Step 4: 오늘의 기분·목적·장소 해시태그 + 30자 한 줄 메모 + 사진 첨부.
-class _DiaryStep extends StatelessWidget {
-  const _DiaryStep({
+/// 5단계: 오늘의 기분·목적·장소 해시태그.
+class _MoodStep extends StatelessWidget {
+  const _MoodStep({
     required this.category,
     required this.onCategoryChanged,
+    required this.hint,
     required this.selectedTags,
     required this.onToggleTag,
+    required this.writing,
+    required this.onWrite,
     required this.customTagController,
     required this.customTagFocusNode,
     required this.customTagFieldKey,
     required this.onSubmitCustomTag,
-    required this.memoController,
-    required this.memoFocusNode,
-    required this.memoFieldKey,
-    required this.photoBytes,
-    required this.pickingPhoto,
-    required this.onPickGallery,
-    required this.onPickCamera,
-    required this.onRemovePhoto,
   });
 
   final RecordTagCategory category;
   final ValueChanged<RecordTagCategory> onCategoryChanged;
+  final String hint;
   final List<String> selectedTags;
   final ValueChanged<String> onToggleTag;
+
+  /// '직접 쓰기'를 눌러 입력칸이 펴져 있는지.
+  final bool writing;
+  final VoidCallback onWrite;
   final TextEditingController customTagController;
   final FocusNode customTagFocusNode;
   final GlobalKey customTagFieldKey;
   final ValueChanged<String> onSubmitCustomTag;
-  final TextEditingController memoController;
-  final FocusNode memoFocusNode;
-  final GlobalKey memoFieldKey;
-  final Uint8List? photoBytes;
-  final bool pickingPhoto;
-  final VoidCallback onPickGallery;
-  final VoidCallback onPickCamera;
-  final VoidCallback onRemovePhoto;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.58);
     final accent = theme.colorScheme.primary;
-
+    // 지금 보이는 추천 칩에 없는 태그(다른 분류에서 골랐거나 직접 쓴 것)만 위에 따로 보여 줍니다.
+    final elsewhere = [
+      for (final tag in selectedTags)
+        if (!category.presets.contains(tag)) tag,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _StepLabel(
-          number: 4,
-          text: tr('오늘의 무드 · 메모 · 사진', "Today's mood · note · photo"),
-          trailing: Text(
-            tr('선택', 'Optional'),
-            style: theme.textTheme.labelMedium?.copyWith(color: muted),
+          number: 5,
+          text: tr('무드', 'Mood', 'ムード'),
+          hint: hint,
+          trailing: PillToggle(
+            labels: [for (final c in RecordTagCategory.values) c.label],
+            index: category.index,
+            width: 174,
+            height: 32,
+            // 보이는 크기는 그대로, 제목 줄 높이까지 눌립니다.
+            tapPadding: const EdgeInsets.symmetric(vertical: 4),
+            onChanged: (i) => onCategoryChanged(RecordTagCategory.values[i]),
           ),
         ),
-        // 선택된 해시태그 요약 바. 줄 사이 간격(6)은 알약이 위아래로 3씩 품어 누르는 칸이 됩니다.
-        if (selectedTags.isNotEmpty) ...[
-          const SizedBox(height: 6 - _SelectedTagPill.tapGap),
+        // 줄 사이 간격(6)은 알약이 위아래로 3씩 품어 누르는 칸이 됩니다.
+        if (elsewhere.isNotEmpty) ...[
+          const SizedBox(height: 4 - _SelectedTagPill.tapGap + 2),
           Wrap(
             spacing: 6,
             children: [
-              for (final tag in selectedTags)
+              for (final tag in elsewhere)
                 _SelectedTagPill(tag: tag, onRemove: () => onToggleTag(tag)),
             ],
           ),
-          const SizedBox(height: 10 - _SelectedTagPill.tapGap),
+          const SizedBox(height: 8 - _SelectedTagPill.tapGap),
         ] else
-          const SizedBox(height: 6),
-        // 기분 / 목적 / 장소 탭
-        PillToggle(
-          labels: [for (final c in RecordTagCategory.values) c.label],
-          index: category.index,
-          width: double.infinity,
-          height: 36,
-          onChanged: (i) => onCategoryChanged(RecordTagCategory.values[i]),
-        ),
-        const SizedBox(height: 10),
-        // 현재 카테고리의 추천 해시태그 칩
+          const SizedBox(height: 4),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
             for (final preset in category.presets)
               _PresetTagChip(
-                label: preset,
+                label: '#${trData(preset)}',
                 color: category.color,
                 selected: selectedTags.contains(preset),
                 onTap: () => onToggleTag(preset),
               ),
+            if (!writing)
+              _PresetTagChip(
+                label: tr('+ 직접 쓰기', '+ Write my own', '＋ 自分で書く'),
+                color: accent,
+                onTap: onWrite,
+              ),
           ],
         ),
-        const SizedBox(height: 10),
-        // 직접 해시태그 입력
-        KeyedSubtree(
-          key: customTagFieldKey,
-          child: TextField(
-            controller: customTagController,
-            focusNode: customTagFocusNode,
-            textInputAction: TextInputAction.done,
-            scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
-            maxLength: 14,
-            onChanged: (v) {
-              if (v.contains(',') || v.contains('，')) onSubmitCustomTag(v);
-            },
-            onSubmitted: onSubmitCustomTag,
-            decoration: InputDecoration(
-              isDense: true,
-              counterText: '',
-              hintText: tr(
-                '태그 직접 입력 (예: 성수동, 비오는날)',
-                'Type your own tag (e.g. Seongsu, rainy day)',
-              ),
-              prefixText: '# ',
-              prefixStyle: theme.textTheme.bodyMedium?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w700,
-              ),
-              filled: true,
-              fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: IconButton(
-                onPressed: () => onSubmitCustomTag(customTagController.text),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                tooltip: tr('해시태그 추가', 'Add hashtag'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const RecordWeatherRow(),
-        const SizedBox(height: 14),
-        // 한 줄 메모(글자 수 제한은 SprayLog.memoMaxLength)
-        Column(
-          key: memoFieldKey,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.edit_note_rounded, size: 18, color: accent),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    tr('한 줄 메모', 'One-line note'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: memoController,
-                  builder: (context, val, _) {
-                    final memoLen = val.text.characters.length;
-                    return Text(
-                      '$memoLen/${SprayLog.memoMaxLength}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: memoLen >= SprayLog.memoMaxLength ? accent : muted,
-                        fontWeight: memoLen >= SprayLog.memoMaxLength
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: memoController,
-              focusNode: memoFocusNode,
+        if (writing) ...[
+          const SizedBox(height: 10),
+          KeyedSubtree(
+            key: customTagFieldKey,
+            child: TextField(
+              controller: customTagController,
+              focusNode: customTagFocusNode,
               textInputAction: TextInputAction.done,
               scrollPadding: const EdgeInsets.only(top: 24, bottom: 120),
-              // 이모지처럼 넓은 글자도 다 보이게 칸이 아래로 늘어납니다(줄바꿈 글자는 받지 않음).
-              keyboardType: TextInputType.text,
-              minLines: 1,
-              maxLines: 3,
-              maxLength: SprayLog.memoMaxLength,
-              inputFormatters: [
-                FilteringTextInputFormatter.singleLineFormatter,
-                LengthLimitingTextInputFormatter(SprayLog.memoMaxLength),
-              ],
+              maxLength: 14,
+              onChanged: (v) {
+                if (v.contains(',') || v.contains('，')) onSubmitCustomTag(v);
+              },
+              onSubmitted: onSubmitCustomTag,
               decoration: InputDecoration(
                 isDense: true,
                 counterText: '',
-                hintMaxLines: 1,
                 hintText: tr(
-                  '오늘의 향기 느낌을 ${SprayLog.memoMaxLength}자 이내로 남겨 보세요',
-                  "How did today's scent feel? Keep it to ${SprayLog.memoMaxLength} characters",
-                  '今日の香りの印象を${SprayLog.memoMaxLength}文字以内で残しましょう',
+                  '태그 직접 입력 (예: 성수동, 비오는날)',
+                  'Type your own tag (e.g. Seongsu, rainy day)',
+                ),
+                prefixText: '# ',
+                prefixStyle: theme.textTheme.bodyMedium?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w700,
                 ),
                 filled: true,
                 fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
@@ -2808,51 +2995,15 @@ class _DiaryStep extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
                 ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        // 사진 첨부
-        Row(
-          children: [
-            Icon(Icons.photo_camera_outlined, size: 18, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              tr('사진 첨부', 'Attach a photo'),
-              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (photoBytes != null)
-          _PhotoPreviewCard(bytes: photoBytes!, onChange: onPickGallery, onRemove: onRemovePhoto)
-        else
-          Row(
-            children: [
-              Expanded(
-                child: _PhotoActionButton(
-                  icon: Icons.photo_library_outlined,
-                  label: pickingPhoto
-                      ? tr('불러오는 중…', 'Loading…')
-                      : (kIsWeb
-                            ? tr('사진 선택하기', 'Choose a photo')
-                            : tr('앨범에서 선택', 'Choose from album')),
-                  onTap: pickingPhoto ? null : onPickGallery,
+                suffixIcon: IconButton(
+                  onPressed: () => onSubmitCustomTag(customTagController.text),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  tooltip: tr('해시태그 추가', 'Add hashtag'),
                 ),
               ),
-              if (!kIsWeb) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _PhotoActionButton(
-                    icon: Icons.camera_alt_outlined,
-                    label: tr('카메라 촬영', 'Take a photo'),
-                    onTap: pickingPhoto ? null : onPickCamera,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
+        ],
       ],
     );
   }
@@ -2908,151 +3059,46 @@ class _SelectedTagPill extends StatelessWidget {
   }
 }
 
+/// 태그 칩. [selected]가 없으면 고르는 칩이 아니라 누르는 단추입니다('+ 직접 쓰기').
 class _PresetTagChip extends StatelessWidget {
   const _PresetTagChip({
     required this.label,
     required this.color,
-    required this.selected,
     required this.onTap,
+    this.selected,
   });
 
   final String label;
   final Color color;
-  final bool selected;
+  final bool? selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final on = selected ?? false;
     return PressableButton(
       onTap: onTap,
       selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
+          color: on
               ? color.withValues(alpha: 0.2)
               : theme.colorScheme.onSurface.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(AppRadii.chip),
-          border: Border.all(color: selected ? color : Colors.transparent, width: 1.2),
+          border: Border.all(color: on ? color : Colors.transparent, width: 1.2),
         ),
         child: Text(
-          '#${trData(label)}',
+          label,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: selected ? color : theme.colorScheme.onSurface.withValues(alpha: 0.78),
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: on || selected == null
+                ? color
+                : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+            fontWeight: on || selected == null ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PhotoActionButton extends StatelessWidget {
-  const _PhotoActionButton({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.045),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: accent.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18, color: accent),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PhotoPreviewCard extends StatelessWidget {
-  const _PhotoPreviewCard({required this.bytes, required this.onChange, required this.onRemove});
-
-  final Uint8List bytes;
-  final VoidCallback onChange;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.onSurface.withValues(alpha: 0.045),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.memory(
-              bytes,
-              width: 68,
-              height: 68,
-              cacheWidth: 204,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('사진이 첨부되었어요', 'Photo attached'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  tr('기록 카드에서 함께 볼 수 있어요', 'You can see it on the log card too'),
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: onChange,
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            child: Text(tr('변경', 'Change')),
-          ),
-          IconButton(
-            onPressed: onRemove,
-            icon: const Icon(Icons.close_rounded, size: 18),
-            tooltip: tr('사진 지우기', 'Remove photo'),
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
       ),
     );
   }
@@ -3065,7 +3111,6 @@ class _LayeringBar extends StatelessWidget {
     required this.canAddMore,
     required this.onRemove,
     required this.onAddTap,
-    this.locked = false,
     this.saved = false,
     this.onSaveCombo,
   });
@@ -3074,7 +3119,6 @@ class _LayeringBar extends StatelessWidget {
   final bool canAddMore;
   final ValueChanged<String> onRemove;
   final VoidCallback onAddTap;
-  final bool locked;
 
   /// 지금 구성이 이미 '내 조합'에 있는지.
   final bool saved;
@@ -3107,17 +3151,9 @@ class _LayeringBar extends StatelessWidget {
           ActionChip(
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            avatar: Icon(
-              locked ? Icons.lock_outline_rounded : Icons.layers_outlined,
-              size: 15,
-              color: accent,
-            ),
+            avatar: Icon(Icons.layers_outlined, size: 15, color: accent),
             label: Text(
-              layeredPerfumes.isEmpty
-                  ? (locked
-                        ? '${tr('레이어링 향수 추가', 'Add layered perfume')} · PRO'
-                        : tr('레이어링 향수 추가', 'Add layered perfume'))
-                  : tr('레이어링 +1', 'Add another layer'),
+              tr('레이어링 +1', 'Add another layer'),
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: accent,
@@ -3390,149 +3426,6 @@ class _ComboNameDialogState extends State<_ComboNameDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('취소', 'Cancel'))),
         FilledButton(onPressed: _submit, child: Text(tr('저장', 'Save'))),
       ],
-    );
-  }
-}
-
-/// 인체 맵 배경이 어디인지 알려 주는 작은 꼬리표.
-class _PlacePill extends StatelessWidget {
-  const _PlacePill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      layoutBuilder: newestPerKeyLayout,
-      child: Container(
-        key: ValueKey(label),
-        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface.withValues(alpha: 0.82),
-          borderRadius: BorderRadius.circular(AppRadii.chip),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: theme.colorScheme.primary),
-            const SizedBox(width: 4),
-            Text(label, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RecordSortChip extends StatelessWidget {
-  const _RecordSortChip({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-    this.subtle = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
-  final bool subtle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final bg = selected
-        ? accent
-        : (subtle
-              ? accent.withValues(alpha: 0.10)
-              : theme.colorScheme.onSurface.withValues(alpha: 0.06));
-    final fg = selected
-        ? theme.colorScheme.onPrimary
-        : (subtle ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78));
-    return Semantics(
-      container: true,
-      button: true,
-      // 오름차순·내림차순을 뒤집는 칩(subtle)은 고르는 칩이 아니라 상태가 없습니다.
-      selected: subtle ? null : selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadii.chip)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 13, color: fg),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RecordCategoryChip extends StatelessWidget {
-  const _RecordCategoryChip({
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? accent.withValues(alpha: 0.18)
-                : theme.colorScheme.onSurface.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(AppRadii.chip),
-            border: Border.all(
-              color: selected
-                  ? accent.withValues(alpha: 0.55)
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.10),
-            ),
-          ),
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10.5,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

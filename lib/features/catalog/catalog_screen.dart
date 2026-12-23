@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/collection_toggle.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/large_title_header.dart';
 import '../../widgets/stagger_in.dart';
@@ -49,7 +50,7 @@ int catalogColumns(double screenWidth) {
   return null;
 }
 
-/// 향수: 검색 + 전체/내 컬렉션 + 부향률·브랜드·향조·이름 정렬 및 카테고리 필터.
+/// 향수: 검색 + 전체/내 컬렉션 + 순서 고르기 창 + 브랜드 구분. 첫 화면부터 향수가 보이게 위쪽을 낮게 둡니다.
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
 
@@ -91,37 +92,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       L.current,
     );
     if (_cachedKey == key) return _cached;
-    var customCount = 0;
-    final catalogBrands = <String>{};
-    final scopedItems = <Perfume>[];
-    var nicheCount = 0;
-    var designerCount = 0;
-    var meAsiaCount = 0;
     final matchesQuery = Perfume.matcher(_query);
-    for (final p in catalog) {
-      if (p.isCustom) {
-        customCount++;
-      } else {
-        catalogBrands.add(p.brand);
-      }
-      if ((_filter == 0 || collection.contains(p.id)) && matchesQuery(p)) {
-        scopedItems.add(p);
-        switch (p.brandTier) {
-          case BrandTier.niche:
-            nicheCount++;
-          case BrandTier.designer:
-            designerCount++;
-          case BrandTier.middleEastAsia:
-            meAsiaCount++;
-        }
-      }
-    }
-    final baseItems = _tierFilter == null
-        ? scopedItems
-        : [
-            for (final p in scopedItems)
-              if (p.brandTier == _tierFilter) p,
-          ];
+    final baseItems = [
+      for (final p in catalog)
+        if ((_filter == 0 || collection.contains(p.id)) &&
+            (_tierFilter == null || p.brandTier == _tierFilter) &&
+            matchesQuery(p))
+          p,
+    ];
     final subFilters = categoryFiltersFor(baseItems, _sort, ascending: _ascending);
     final activeCategory =
         _categoryFilter != null && subFilters.any((f) => f.key == _categoryFilter)
@@ -133,23 +111,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       ascending: _ascending,
       categoryFilter: activeCategory,
     );
-    final shownCount = groups.fold<int>(0, (s, g) => s + g.items.length);
     // 아무것도 안 보일 때만, 왜 안 보이는지 말하려고 한 번 더 셉니다.
     final empty = groups.isEmpty;
     final searching = _query.trim().isNotEmpty;
     _cachedKey = key;
     return _cached = _CatalogComputed(
-      customCount: customCount,
-      brandCount: catalogBrands.length,
-      scopedItems: scopedItems,
-      nicheCount: nicheCount,
-      designerCount: designerCount,
-      meAsiaCount: meAsiaCount,
-      baseItems: baseItems,
       subFilters: subFilters,
       activeCategory: activeCategory,
       groups: groups,
-      shownCount: shownCount,
       hasOwned: empty && catalog.any((p) => collection.contains(p.id)),
       matchesInAll: empty && searching ? catalog.where(matchesQuery).length : 0,
     );
@@ -183,16 +152,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     ref.read(sharedPreferencesProvider).setBool(viewModeKey, _listView);
   }
 
-  void _setSort(CatalogSort next) {
+  /// 순서 고르기 창. 고른 순서를 한 번 더 뒤집는 것(진한 순 ↔ 가벼운 순)도 여기서 합니다.
+  Future<void> _pickSort() async {
     HapticFeedback.selectionClick();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showModalBottomSheet<({CatalogSort sort, bool ascending})>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _SortSheet(sort: _sort, ascending: _ascending),
+    );
+    if (picked == null || !mounted) return;
     setState(() {
-      if (_sort == next && next != CatalogSort.defaultOrder) {
-        _ascending = !_ascending;
-      } else {
-        _sort = next;
-        _ascending = true;
-        _categoryFilter = null;
-      }
+      if (picked.sort != _sort) _categoryFilter = null;
+      _sort = picked.sort;
+      _ascending = picked.ascending;
     });
   }
 
@@ -289,17 +264,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
     final computed = _computeCatalog(catalog, collection);
-    final customCount = computed.customCount;
-    final brandCount = computed.brandCount;
-    final scopedItems = computed.scopedItems;
-    final nicheCount = computed.nicheCount;
-    final designerCount = computed.designerCount;
-    final meAsiaCount = computed.meAsiaCount;
-    final baseItems = computed.baseItems;
     final subFilters = computed.subFilters;
     final activeCategory = computed.activeCategory;
     final groups = computed.groups;
-    final shownCount = computed.shownCount;
     final adSlot = catalogAdSlot(
       [for (final g in groups) g.items.length],
       columns: _listView ? 1 : catalogColumns(MediaQuery.sizeOf(context).width),
@@ -314,28 +281,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       slivers: [
         SliverPersistentHeader(
           pinned: true,
-          delegate: LargeTitleHeaderDelegate(
+          delegate: CompactTitleHeaderDelegate(
             title: tr('향수', 'Perfumes'),
-            showBrandHeader: true,
-            subtitle: _filter == 1
-                ? tr(
-                    '내 컬렉션 ${scopedItems.length}종',
-                    '${scopedItems.length} in my collection',
-                    'マイコレクション ${scopedItems.length}種',
-                  )
-                : (customCount == 0
-                      ? tr(
-                          '국내 인기 $brandCount개 브랜드 · ${catalog.length}종',
-                          '$brandCount popular brands · ${catalog.length} perfumes',
-                          '人気$brandCountブランド · ${catalog.length}種',
-                        )
-                      : tr(
-                          '카탈로그 ${catalog.length - customCount}종 · 직접 등록 $customCount종',
-                          '${catalog.length - customCount} in catalog · $customCount added by me',
-                          'カタログ ${catalog.length - customCount}種 · 自分で登録 $customCount種',
-                        )),
             topPadding: MediaQuery.paddingOf(context).top,
-            trailingWidth: 96,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -371,7 +319,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _SearchField(onChanged: (v) => setState(() => _query = v)),
-                const SizedBox(height: AppSpace.md),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     SizedBox(
@@ -392,55 +340,35 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // 좁은 폰·영어 화면('Strongest first')에서도 넘치지 않게, 모자라면 살짝 줄입니다.
+                    // 좁은 폰·영어 화면에서도 넘치지 않게, 모자라면 살짝 줄입니다.
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: _sort != CatalogSort.defaultOrder
-                              ? _DirectionToggle(
-                                  label: _sort.directionLabel(_ascending),
-                                  ascending: _ascending,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    setState(() => _ascending = !_ascending);
-                                  },
-                                )
-                              : Text(
-                                  tr(
-                                    '$shownCount종',
-                                    enCount(shownCount, 'perfume'),
-                                    '$shownCount種',
-                                  ),
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                          child: _SortButton(sort: _sort, ascending: _ascending, onTap: _pickSort),
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                // 브랜드 구분 필터(전체 · 니치 20 · 디자이너 10 · 중동·아시아 5).
+                // 브랜드 구분 필터(전체 · 니치 · 디자이너 · 중동·아시아).
                 // 칩이 몇 개 안 되므로 가로 스크롤 대신 폭이 모자라면 다음 줄로 내립니다(영어 화면 등).
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final (tier, label, count) in [
-                      (null, tr('전체', 'All'), scopedItems.length),
-                      (BrandTier.niche, tr('니치', 'Niche'), nicheCount),
-                      (BrandTier.designer, tr('디자이너', 'Designer'), designerCount),
-                      (BrandTier.middleEastAsia, tr('중동·아시아', 'Middle East · Asia'), meAsiaCount),
+                    for (final (tier, label) in [
+                      (null, tr('전체', 'All')),
+                      (BrandTier.niche, tr('니치', 'Niche')),
+                      (BrandTier.designer, tr('디자이너', 'Designer')),
+                      (BrandTier.middleEastAsia, tr('중동·아시아', 'Middle East · Asia')),
                     ])
                       SizedBox(
                         height: _SubFilterPill.heightOf(context),
                         child: _SubFilterPill(
                           label: label,
-                          count: count,
                           selected: _tierFilter == tier,
                           onTap: () {
                             HapticFeedback.selectionClick();
@@ -453,23 +381,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                // 정렬 카테고리 선택 바(기본순 · 부향률 · 브랜드 · 향조 · 이름순)
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final option in CatalogSort.values)
-                      SizedBox(
-                        height: 36,
-                        child: _SortChip(
-                          sort: option,
-                          selected: _sort == option,
-                          onTap: () => _setSort(option),
-                        ),
-                      ),
-                  ],
-                ),
                 // 부향률/브랜드/향조 선택 시 2차 세부 카테고리 빠른 필터 칩.
                 // 가로로 길게 끌지 않도록 화면 폭 안에 두 줄씩 채우고, 넘치면 페이지 버튼으로 넘깁니다.
                 if (subFilters.length > 1) ...[
@@ -478,8 +389,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     resetKey: (_filter, _tierFilter, _sort, _ascending, _query),
                     chips: [
                       _FilterChipSpec(
-                        label: tr('전체', 'All'),
-                        count: baseItems.length,
+                        label: _sort.allGroupsLabel,
                         selected: activeCategory == null,
                         onTap: () {
                           HapticFeedback.selectionClick();
@@ -489,7 +399,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       for (final f in subFilters)
                         _FilterChipSpec(
                           label: f.label,
-                          count: f.count,
                           selected: activeCategory == f.key,
                           onTap: () {
                             HapticFeedback.selectionClick();
@@ -600,7 +509,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 maxCrossAxisExtent: _cardMaxWidth,
                 mainAxisSpacing: gap,
                 crossAxisSpacing: AppSpace.md,
-                childAspectRatio: 0.66,
+                childAspectRatio: 0.76,
               ),
               itemCount: count,
               itemBuilder: (context, i) {
@@ -653,32 +562,16 @@ class _ToTopButton extends StatelessWidget {
 
 class _CatalogComputed {
   const _CatalogComputed({
-    required this.customCount,
-    required this.brandCount,
-    required this.scopedItems,
-    required this.nicheCount,
-    required this.designerCount,
-    required this.meAsiaCount,
-    required this.baseItems,
     required this.subFilters,
     required this.activeCategory,
     required this.groups,
-    required this.shownCount,
     required this.hasOwned,
     required this.matchesInAll,
   });
 
-  final int customCount;
-  final int brandCount;
-  final List<Perfume> scopedItems;
-  final int nicheCount;
-  final int designerCount;
-  final int meAsiaCount;
-  final List<Perfume> baseItems;
   final List<CategoryFilterOption> subFilters;
   final String? activeCategory;
   final List<PerfumeGroup> groups;
-  final int shownCount;
 
   /// 아래 둘은 보이는 향수가 없을 때만 셉니다.
   /// [hasOwned]: 컬렉션에 담은 향수가 실제로 있는지, [matchesInAll]: 검색어로 전체에서 찾은 수.
@@ -686,58 +579,135 @@ class _CatalogComputed {
   final int matchesInAll;
 }
 
-class _SortChip extends StatelessWidget {
-  const _SortChip({required this.sort, required this.selected, required this.onTap});
+/// 지금 순서를 보여 주고, 누르면 순서 고르기 창을 여는 단추('기본순 ▾').
+class _SortButton extends StatelessWidget {
+  const _SortButton({required this.sort, required this.ascending, required this.onTap});
 
   final CatalogSort sort;
-  final bool selected;
+  final bool ascending;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final dark = theme.brightness == Brightness.dark;
-    return PressableButton(
-      selected: selected,
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    return Semantics(
+      container: true,
+      button: true,
+      label: tr('순서: ${sort.label}', 'Order: ${sort.label}', '並び順：${sort.label}'),
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: selected
-              ? accent
-              : (dark
-                    ? Colors.white.withValues(alpha: 0.07)
-                    : Colors.white.withValues(alpha: 0.72)),
-          borderRadius: BorderRadius.circular(AppRadii.chip),
-          border: Border.all(
-            color: selected
-                ? accent
-                : theme.colorScheme.onSurface.withValues(alpha: dark ? 0.12 : 0.08),
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: 8),
+              Text(
+                sort.label,
+                maxLines: 1,
+                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              if (!ascending) Icon(Icons.arrow_upward_rounded, size: 15, color: muted),
+              Icon(Icons.expand_more_rounded, size: 20, color: muted),
+            ],
           ),
         ),
-        child: Row(
+      ),
+    );
+  }
+}
+
+/// 순서 고르기 창. 고른 줄에서는 반대 순서(진한 순 ↔ 가벼운 순)로 바꿀 수 있습니다.
+class _SortSheet extends StatelessWidget {
+  const _SortSheet({required this.sort, required this.ascending});
+
+  final CatalogSort sort;
+  final bool ascending;
+
+  static const _order = [
+    CatalogSort.defaultOrder,
+    CatalogSort.brand,
+    CatalogSort.family,
+    CatalogSort.concentration,
+    CatalogSort.name,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+
+    void pick(CatalogSort sort, bool ascending) {
+      HapticFeedback.selectionClick();
+      Navigator.of(context).pop((sort: sort, ascending: ascending));
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              sort.icon,
-              size: 15,
-              color: selected
-                  ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.65),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              sort.label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: selected
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.82),
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                tr('어떤 순서로 볼까요?', 'How should we sort?', 'どの順番で見ますか？'),
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
+            for (final option in _order)
+              Semantics(
+                button: true,
+                selected: option == sort,
+                child: InkWell(
+                  onTap: () => pick(option, option == sort ? ascending : true),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Row(
+                        children: [
+                          Icon(option.icon, size: 24, color: option == sort ? accent : muted),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Wrap(
+                              spacing: 10,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  option.label,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: option == sort ? accent : null,
+                                  ),
+                                ),
+                                if (option == sort && option != CatalogSort.defaultOrder)
+                                  _DirectionToggle(
+                                    label: option.directionLabel(ascending),
+                                    ascending: ascending,
+                                    onTap: () => pick(option, !ascending),
+                                  )
+                                else
+                                  Text(
+                                    option.hint,
+                                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (option == sort) Icon(Icons.check_rounded, color: accent),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -756,31 +726,38 @@ class _DirectionToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadii.chip),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w700,
+    return Semantics(
+      container: true,
+      button: true,
+      hint: tr('반대로 보기', 'Reverse the order', '逆順にする'),
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 3),
-            Icon(
-              ascending ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              size: 14,
-              color: accent,
-            ),
-          ],
+              const SizedBox(width: 4),
+              Icon(
+                ascending ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                size: 15,
+                color: accent,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -788,54 +765,33 @@ class _DirectionToggle extends StatelessWidget {
 }
 
 class _SubFilterPill extends StatelessWidget {
-  const _SubFilterPill({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
+  const _SubFilterPill({required this.label, required this.selected, required this.onTap});
 
   final String label;
-  final int count;
   final bool selected;
   final VoidCallback onTap;
 
-  static const double _padX = 10;
+  static const double _padX = 12;
   static const double _border = 1;
-  static const double _labelGap = 4;
 
   /// 칩의 높이. 글자를 크게 쓰면 글자 위아래가 잘리지 않게 같이 커집니다.
   static double heightOf(BuildContext context) =>
-      math.max(32, MediaQuery.textScalerOf(context).scale(11) * 1.5 + 6);
+      math.max(34, MediaQuery.textScalerOf(context).scale(12) * 1.5 + 8);
 
   /// 칩을 그리기 전에 폭을 잽니다. 선택되면 굵어지므로 굵은 글씨(w700) 기준으로 재서,
   /// 선택이 바뀌어도 줄바꿈 위치가 흔들리지 않게 합니다.
-  static double measureWidth(BuildContext context, String label, int count) {
-    final theme = Theme.of(context);
+  static double measureWidth(BuildContext context, String label) {
     final base = DefaultTextStyle.of(context).style;
-    final scaler = MediaQuery.textScalerOf(context);
-    double textWidth(String text, TextStyle? style) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: base.merge(style)),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final w = painter.width;
-      painter.dispose();
-      return w.ceilToDouble();
-    }
-
-    final labelStyle = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700);
-    final countStyle = theme.textTheme.labelSmall?.copyWith(
-      fontSize: 10,
-      fontWeight: FontWeight.w700,
-    );
-    return (_padX + _border) * 2 +
-        textWidth(label, labelStyle) +
-        _labelGap +
-        textWidth('$count', countStyle) +
-        1; // 반올림 여유
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700);
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: base.merge(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width.ceilToDouble();
+    painter.dispose();
+    return (_padX + _border) * 2 + width + 1; // 반올림 여유
   }
 
   @override
@@ -855,34 +811,19 @@ class _SubFilterPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.chip),
           border: Border.all(color: selected ? accent.withValues(alpha: 0.65) : Colors.transparent),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 글자를 아주 크게 쓰는 좁은 화면에서는 칩이 화면보다 넓어질 수 있어 줄임표로 받습니다.
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.72),
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
-              ),
+        child: Center(
+          widthFactor: 1,
+          // 글자를 아주 크게 쓰는 좁은 화면에서는 칩이 화면보다 넓어질 수 있어 줄임표로 받습니다.
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             ),
-            const SizedBox(width: _labelGap),
-            Text(
-              '$count',
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                color: selected
-                    ? accent.withValues(alpha: 0.85)
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.45),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -891,15 +832,9 @@ class _SubFilterPill extends StatelessWidget {
 
 /// 2차 필터 칩 한 개의 내용.
 class _FilterChipSpec {
-  const _FilterChipSpec({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
+  const _FilterChipSpec({required this.label, required this.selected, required this.onTap});
 
   final String label;
-  final int count;
   final bool selected;
   final VoidCallback onTap;
 }
@@ -981,7 +916,6 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
                 height: _rowHeight,
                 child: _SubFilterPill(
                   label: widget.chips[i].label,
-                  count: widget.chips[i].count,
                   selected: widget.chips[i].selected,
                   onTap: widget.chips[i].onTap,
                 ),
@@ -1011,7 +945,7 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
 
   List<List<int>> _resolveRows(BuildContext context, double maxWidth) {
     final scaler = MediaQuery.textScalerOf(context);
-    final labelStyle = Theme.of(context).textTheme.labelSmall;
+    final labelStyle = Theme.of(context).textTheme.labelMedium;
     final sig = Object.hash(
       maxWidth.round(),
       scaler,
@@ -1019,11 +953,9 @@ class _PagedChipRowsState extends State<_PagedChipRows> {
       labelStyle?.fontFamily,
       widget.chips.length,
     );
-    final labelsKey = '$sig|${widget.chips.map((c) => '${c.label}:${c.count}').join(',')}';
+    final labelsKey = '$sig|${widget.chips.map((c) => c.label).join(',')}';
     if (_rowsCacheKey == labelsKey) return _cachedRows;
-    final widths = [
-      for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label, c.count),
-    ];
+    final widths = [for (final c in widget.chips) _SubFilterPill.measureWidth(context, c.label)];
     final rows = _packRows(widths, maxWidth);
     _rowsCacheKey = labelsKey;
     _cachedRows = rows;
@@ -1235,7 +1167,7 @@ class _GroupHeader extends StatelessWidget {
           if (subtitle != null && subtitle!.isNotEmpty) ...[
             Text(title, style: titleStyle),
             const SizedBox(width: 6),
-            Flexible(
+            Expanded(
               child: Text(
                 subtitle!,
                 maxLines: 1,
@@ -1243,7 +1175,6 @@ class _GroupHeader extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
             ),
-            const Spacer(),
           ] else
             // 글자를 크게 쓰면 긴 브랜드 이름이 줄보다 길어질 수 있어 줄임표로 받습니다.
             Expanded(
@@ -1297,6 +1228,33 @@ class _SearchField extends StatelessWidget {
   }
 }
 
+/// 카드·목록 줄의 책갈피. 상세 화면을 열지 않고 바로 담거나 뺍니다.
+class _BookmarkButton extends StatelessWidget {
+  const _BookmarkButton({required this.perfume, required this.owned});
+
+  final Perfume perfume;
+  final bool owned;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IconButton(
+      onPressed: () => toggleCollection(context, perfume),
+      isSelected: owned,
+      tooltip: owned
+          ? tr('컬렉션에서 빼기', 'Remove from collection', 'コレクションから外す')
+          : tr('컬렉션에 담기', 'Add to collection', 'コレクションに追加'),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      padding: EdgeInsets.zero,
+      icon: Icon(
+        owned ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
+        size: 24,
+        color: owned ? colors.primary : colors.onSurface.withValues(alpha: 0.5),
+      ),
+    );
+  }
+}
+
 class _PerfumeCard extends StatelessWidget {
   const _PerfumeCard({required this.perfume, required this.owned});
 
@@ -1306,53 +1264,60 @@ class _PerfumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final tag = 'bottle-${perfume.id}-catalog';
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      padding: EdgeInsets.zero,
       onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume, heroTag: tag)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: Stack(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Hero(
-                    tag: tag,
-                    child: PerfumeImage(perfume: perfume, size: 112),
+                Expanded(
+                  child: Center(
+                    child: Hero(
+                      tag: tag,
+                      child: PerfumeImage(perfume: perfume, size: 146),
+                    ),
                   ),
                 ),
-                if (owned) Positioned(top: 0, right: 0, child: _Badge(tr('보유', 'Owned'))),
-                if (perfume.isCustom)
-                  Positioned(top: 0, left: 0, child: _Badge(tr('직접', 'Mine'), subtle: true)),
+                const SizedBox(height: 6),
+                Text(
+                  perfume.brandLocal.isEmpty ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  perfume.nameLocal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '${perfume.concentration.short} · ${perfume.familyLocal}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            perfume.brandLocal.isEmpty ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            perfume.nameLocal,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${perfume.concentration.short} · ${perfume.familyLocal}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: muted),
+          if (perfume.isCustom) Positioned(top: 12, left: 12, child: _Badge(tr('직접', 'Mine'))),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: _BookmarkButton(perfume: perfume, owned: owned),
           ),
         ],
       ),
@@ -1360,7 +1325,7 @@ class _PerfumeCard extends StatelessWidget {
   }
 }
 
-/// 목록 보기 한 줄: 병 · 브랜드 · 이름 · 농도·계열 · 보유 표시.
+/// 목록 보기 한 줄: 병 · 브랜드 · 이름 · 농도·계열 · 책갈피.
 class _PerfumeRow extends StatelessWidget {
   const _PerfumeRow({required this.perfume, required this.owned});
 
@@ -1373,7 +1338,7 @@ class _PerfumeRow extends StatelessWidget {
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
     final tag = 'bottle-${perfume.id}-catalog';
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+      padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
       onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume, heroTag: tag)),
       child: Row(
         children: [
@@ -1413,41 +1378,33 @@ class _PerfumeRow extends StatelessWidget {
               ],
             ),
           ),
-          if (owned) ...[const SizedBox(width: 8), _Badge(tr('보유', 'Owned'))],
-          if (perfume.isCustom) ...[
-            const SizedBox(width: 6),
-            _Badge(tr('직접', 'Mine'), subtle: true),
-          ],
-          const SizedBox(width: 4),
-          Icon(Icons.chevron_right_rounded, color: muted),
+          if (perfume.isCustom) ...[const SizedBox(width: 6), _Badge(tr('직접', 'Mine'))],
+          _BookmarkButton(perfume: perfume, owned: owned),
         ],
       ),
     );
   }
 }
 
+/// 직접 등록한 향수 표시.
 class _Badge extends StatelessWidget {
-  const _Badge(this.text, {this.subtle = false});
+  const _Badge(this.text);
 
   final String text;
-  final bool subtle;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = theme.colorScheme.primary;
+    final accent = theme.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: subtle ? c.withValues(alpha: 0.14) : c,
+        color: accent.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppRadii.chip),
       ),
       child: Text(
         text,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: subtle ? c : theme.colorScheme.onPrimary,
-          fontWeight: FontWeight.w700,
-        ),
+        style: theme.textTheme.labelSmall?.copyWith(color: accent, fontWeight: FontWeight.w700),
       ),
     );
   }
