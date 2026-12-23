@@ -78,7 +78,8 @@ const Map<String, String> kDescriptionEn1206 = {
       'Named for patchouli, led by birch smoke — charred leather with a sweet trace of vanilla.',
   'lelabo_ylang49':
       'Lush yellow ylang-ylang laid on moss and patchouli — the elegance of an old-school chypre.',
-  'mm_on_a_date': 'A glass of wine in a vineyard at sunset — a rose for a date with butterflies.',
+  'mm_on_a_date':
+      'A glass of wine in a vineyard at sunset — a rose for a date that gives you butterflies.',
   'mm_under_the_stars':
       'A desert sky with the lamps out — dry wood and leather, studded with spice like stars.',
   'mm_flower_market':
@@ -110,7 +111,7 @@ const Map<String, String> kDescriptionEn1206 = {
       'A rose grown in black earth and truffle, sinking dark and sweet as chocolate.',
   'tf_santal_blush': 'Creamy sandalwood rubbed with warm spice — it stays close, like skin.',
   'celine_reptile':
-      'An old stage jacket steeped in pepper and moss — a rock star seen from behind.',
+      'An old leather stage jacket steeped in pepper and moss — a rock star seen from behind.',
   'celine_nightclubbing':
       'A club in the small hours — vanilla and patchouli tangled like smoke on your collar.',
   'celine_eau_de_californie':
@@ -118,20 +119,18 @@ const Map<String, String> kDescriptionEn1206 = {
   'celine_la_peau_nue': 'Bare skin patted with rice powder — rose and iris in a soft, dry haze.',
   'celine_saint_germain':
       'An afternoon on a café terrace — neroli and sweet heliotrope settling like Paris sun.',
-  'celine_cologne_francaise':
-      'A summer holiday in the shade of a fig tree, with neroli breaking clear above.',
+  'celine_cologne_francaise': 'A summer vacation in the shade of a fig tree, with neroli shimmering clear above — a French cologne.',
   'celine_rimbaud':
       'A young poet reading beside a lavender field — innocent, with powdery iris and wheat.',
   'celine_zouzou':
       'Dancing through a sixties night with caramel on the tongue — wrapped in benzoin and tonka.',
   'celine_bois_dormant':
       'Late afternoon in an empty wood, where juniper and cedar breathe quietly.',
-  'celine_un_ete_francais':
-      'Salt on the wind and yellow wildflowers — a summer at a house by the French sea.',
+  'celine_un_ete_francais': 'Salt on the wind and yellow wildflowers — a summer at a seaside house in the south of France.',
   'loewe_earth_elixir':
       'Truffle and violet from rain-soaked soil, with oud — Earth, rooted deeper.',
   'loewe_solo_ella_elixir':
-      'Tuberose with a bite of sweet pear — Solo Ella, ripened to the colour of sunset.',
+      'Tuberose with a bite of sweet pear — Solo Ella, ripened to the color of sunset.',
   'loewe_aire_sutileza_elixir':
       'Pear and white petals layered like sheer fabric — the air of Aire Sutileza, concentrated.',
   'hermes_jardin_sous_la_mer':

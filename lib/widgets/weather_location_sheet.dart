@@ -53,7 +53,7 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
                 Text(
                   tr(
                     '국내·해외 어디서나 GPS 자동 조회를 기본으로 쓰며, 원하면 도시를 직접 고를 수 있어요.',
-                    'Uses GPS automatically worldwide, or pick a city manually.',
+                    'Your location is found by GPS anywhere in the world, or you can pick a city.',
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
@@ -72,11 +72,14 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
                   tileColor: current == null ? accent.withValues(alpha: 0.08) : null,
                   leading: Icon(Icons.my_location_rounded, color: accent),
                   title: Text(
-                    tr('현재 위치 자동 (GPS)', 'Auto current location (GPS)'),
+                    tr('현재 위치 자동 (GPS)', 'Use my current location (GPS)'),
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    tr('권한 허용 시 실시간 내 위치 날씨 적용', 'Uses live GPS weather when allowed'),
+                    tr(
+                      '권한 허용 시 실시간 내 위치 날씨 적용',
+                      'Shows the weather where you are, if you allow location access',
+                    ),
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                   trailing: current == null

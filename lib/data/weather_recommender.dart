@@ -287,12 +287,15 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
       if (isFloral && !isWarmDeep) {
         score += 8;
         tag = tr('우아한 온기', 'Graceful warmth');
-        reason = tr('찬 공기 속에서 플로럴 잔향이 깔끔하게 피어나요', 'Floral trails bloom cleanly in the cold air');
+        reason = tr('찬 공기 속에서 플로럴 잔향이 깔끔하게 피어나요', 'A clean floral trail blooms in the cold air');
       }
       if (isCleanMusk && !isWarmDeep) {
         score += 12;
         tag = tr('포근 머스크', 'Cozy musk');
-        reason = tr('차가운 겨울 공기에 포근한 살냄새처럼 감겨요', 'Wraps you like soft skin in the cold winter air');
+        reason = tr(
+          '차가운 겨울 공기에 포근한 살냄새처럼 감겨요',
+          'Wraps you like a soft skin scent in the cold winter air',
+        );
       }
     } else if (weather.isHot) {
       if (isFreshCitrus) {
@@ -324,7 +327,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         tag = tr('산들 플로럴', 'Breezy floral');
         reason = tr(
           '선선한 ${weather.tempC.round()}° 바람에 꽃향이 기분 좋게 퍼져요',
-          'Flowers spread nicely on a cool ${weather.tempC.round()}° breeze',
+          'Floral notes drift nicely on a cool ${weather.tempC.round()}° breeze',
           '涼しい${weather.tempC.round()}°の風に、花の香りが心地よく広がります',
         );
       }

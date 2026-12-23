@@ -45,7 +45,7 @@ class SprayGuide {
       '목 뒤' => tr('목뒤', 'nape', 'うなじ'),
       '쇄골' => tr('쇄골', 'collarbone', '鎖骨'),
       '가슴' => tr('가슴', 'chest', '胸元'),
-      '옷' => tr('옷', 'clothes', '衣類'),
+      '옷' => tr('옷', 'clothes', '服'),
       _ => trData(s),
     };
     return [for (final s in spots.take(2)) shorten(s.label)].join('·');
@@ -107,15 +107,18 @@ SprayGuide sprayGuideFor(Perfume p, DateTime now) {
   if (month >= 6 && month <= 8) {
     min = math.max(1, min - 1);
     max = math.max(1, max - 1);
-    note = tr('여름엔 향이 크게 퍼져 1회 줄였어요.', 'Summer spreads scent more, so one spray less.');
+    note = tr('여름엔 향이 크게 퍼져 1회 줄였어요.', 'Scent spreads more in summer, so one spray less.');
   } else if (month == 12 || month <= 2) {
     if (p.concentration == Concentration.extrait) {
       max += 1;
-      note = tr('겨울엔 향이 덜 퍼져 최대 1회 늘렸어요.', 'Winter spreads scent less, so up to one spray more.');
+      note = tr(
+        '겨울엔 향이 덜 퍼져 최대 1회 늘렸어요.',
+        'Scent spreads less in winter, so up to one spray more.',
+      );
     } else {
       min += 1;
       max += 1;
-      note = tr('겨울엔 향이 덜 퍼져 1회 늘렸어요.', 'Winter spreads scent less, so one spray more.');
+      note = tr('겨울엔 향이 덜 퍼져 1회 늘렸어요.', 'Scent spreads less in winter, so one spray more.');
     }
   } else {
     note = tr('봄·가을 기준 권장량이에요.', 'The usual amount for spring and autumn.');

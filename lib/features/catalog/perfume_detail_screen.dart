@@ -1251,7 +1251,7 @@ class _SupplyCardState extends ConsumerState<_SupplyCard> {
     if (supply.empty) {
       forecast = tr(
         '기록상으로는 다 썼어요! 새 병을 열었다면 아래에서 바꿔 주세요.',
-        'By your logs it is used up! If you opened a new bottle, change it below.',
+        "According to your logs, it's used up! If you opened a new bottle, change it below.",
       );
     } else if (runOut != null) {
       forecast = tr(

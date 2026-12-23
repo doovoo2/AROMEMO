@@ -33,7 +33,7 @@ const Map<String, String> kDescriptionEn1266 = {
   'ysl_myslf_absolu':
       'A cold current of ginger running through orange blossom — MYSLF, mirror-smooth and charged.',
   'ysl_y_elixir':
-      'Cool cut lavender over smouldering oud and incense — day and night in a single bottle.',
+      'Cool cut lavender over smoldering oud and incense — day and night in a single bottle.',
   'ysl_la_nuit_le_parfum':
       'A whisper after midnight — pepper heat and lavender sinking slowly into vanilla.',
   'pdm_castley': 'Bright citrus with a tingle of Sichuan pepper — dawn wind over castle walls.',
@@ -47,7 +47,7 @@ const Map<String, String> kDescriptionEn1266 = {
       "Like a dancer's skirt in the wind — jasmine and peach turning in light circles.",
   'creed_eladaria': 'Walking out of a dewy English garden with an armful of roses and peonies.',
   'smn_alba_di_seoul':
-      '"Dawn of Seoul" — a clear, upright walk through mountain pines as the mist lifts.',
+      '"Dawn of Seoul" — a clear, clean walk through mountain pines as the mist lifts.',
   'smn_vaniglia': 'A vanilla pod from an old apothecary drawer — warm and deep rather than sugary.',
   'nonfiction_the_rose':
       'Touching a rose at the moment it opens — warm petals and soft sandalwood.',
@@ -65,7 +65,7 @@ const Map<String, String> kDescriptionEn1266 = {
   'tamburins_sunshine':
       "A puppy's dream of racing through angelica woods, earth and sunshine caught in its fur.",
   'tamburins_puppy':
-      "Burying your nose in a sleeping puppy's warm breath — nutty, soft, instantly comforting.",
+      'Nose to nose with a sleeping puppy, its breath warm — nutty, soft, instantly comforting.',
   'tamburins_summer_tails':
       'The tail end of summer — a cool breeze slipping between lily-of-the-valley leaves.',
   'tamburins_bather_lake':
@@ -97,7 +97,7 @@ const Map<String, String> kDescriptionEn1266 = {
   'prada_paradigme':
       'Green geranium with sweet resin flowing over it — the masculine formula turned upside down.',
   'prada_infusion_de_figue':
-      'Lying under a fig tree, milky flesh and green leaves in one Mediterranean breath.',
+      'Lying under a fig tree, milky fruit and green leaves in one Mediterranean breath.',
   'miumiu_miutine':
       'Sneaking wild strawberries rolled in brown sugar — a gardenia with a mischievous streak.',
   'miumiu_fleur_de_lait':

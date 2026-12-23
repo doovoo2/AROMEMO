@@ -6,18 +6,19 @@ const Map<String, String> kDescriptionEn750 = {
   'mancera_red_tobacco': 'Fiery cinnamon and oud meet rich tobacco and vanilla in a powerhouse winter night statement.',
   'mancera_roses_vanille':
       'Like Turkish rose jam dusted with rich vanilla sugar — a sweet, sensual rose gourmand.',
-  'mancera_aoud_lemon_mint': 'Crisp lemon and mint paired with creamy almond and smooth oud for a refined four-season wear.',
+  'mancera_aoud_lemon_mint':
+      'Crisp lemon and mint paired with creamy almond and smooth oud for refined four-season wear.',
   'mancera_tonka_cola': 'Sparkling cherry and spiced cinnamon cola melting into warm tonka bean and vanilla — full of personality.',
   'mancera_amore_caffe': 'Freshly pulled espresso poured over sweet vanilla affogato and amaretto — a decadent café gourmand.',
   'mancera_hindu_kush':
-      'Dreamy incense, labdanum, and smoky woods weave together into a mysterious oriental woody.',
+      'Dreamy incense, labdanum, and smoky woods weave together into a mysterious woody amber.',
   'mancera_french_riviera': 'Sun-drenched Mediterranean citrus, salty sea breeze, and pine capture a crisp Riviera escape.',
   'mancera_intense_cedrat': 'A high-concentration extrait edition of Cedrat Boise deepened with rich leather, oud, and vanilla.',
 
   // Montale (8)
   'montale_intense_cafe': 'Lush Damask rose, freshly roasted coffee, and rich vanilla — Montale’s perennial No. 1 bestseller.',
   'montale_arabians_tonka':
-      'Saffron, rose, weighty oud, and sweet tonka bean leave an unforgettable oriental trail.',
+      'Saffron, rose, weighty oud, and sweet tonka bean leave an unforgettable, opulent trail.',
   'montale_chocolate_greedy': 'Fresh-baked dark chocolate cookies with bitter orange peel and vanilla — a classic dessert gourmand.',
   'montale_roses_musk':
       'A pure, luminous blend of crisp rose, jasmine, and clean musk — a beloved signature rose.',
@@ -30,12 +31,12 @@ const Map<String, String> kDescriptionEn750 = {
   // Roja Parfums (8)
   'roja_elysium_pc':
       'Radiant grapefruit and bergamot citrus over vetiver and ambergris deliver luxury freshness.',
-  'roja_enigma_pc': 'Deep cognac, smooth vanilla, and spiced tobacco compose a charismatic gentleman’s oriental spicy.',
+  'roja_enigma_pc': 'Deep cognac, smooth vanilla, and spiced tobacco compose a charismatic, gentlemanly spicy amber.',
   'roja_apex':
       'Vibrant citrus and pineapple meet deep forest cypress and leather for bold, dynamic energy.',
-  'roja_oceania': 'Clear ocean citrus and aromatic herbs flow gracefully into an orris and woody luxury fresh base.',
+  'roja_oceania': 'Clear ocean citrus and aromatic herbs flow gracefully into an orris and woody base — a luxury fresh scent.',
   'roja_burlington_1819': 'London’s Burlington Arcade captured in sparkling grapefruit and ginger warmed by rum and tobacco.',
-  'roja_diaghilev': 'Belle Époque splendor woven from over thirty rare essences — the pinnacle of Roja Parfums chypre.',
+  'roja_diaghilev': 'Belle Époque splendor woven from over thirty rare essences — the pinnacle of Roja Parfums’ chypres.',
   'roja_elixir_femme': 'Raspberry, peach, and May rose wrapped in soft vanilla and cashmere wood — an elegant feminine elixir.',
   'roja_isola_blu':
       'A dazzling Mediterranean island getaway painted in crisp lime citrus and woody ambergris.',
@@ -56,8 +57,7 @@ const Map<String, String> kDescriptionEn750 = {
 
   // Vilhelm Parfumerie (8)
   'vilhelm_dear_polly': 'Morning sunlight over freshly brewed Ceylon black tea, crisp green apple, and smoky musk — a love letter in scent.',
-  'vilhelm_mango_skin':
-      'Zesty ripe mango skin bursting with juicy blackberry and vanilla musk in a vivid tropical.',
+  'vilhelm_mango_skin': 'Zesty ripe mango skin bursting with juicy blackberry and vanilla musk — a vivid tropical scent.',
   'vilhelm_poets_of_berlin': 'Sweet blueberry and bright lemon meet powdery orris and vanilla — a bestseller capturing Berlin’s artistry.',
   'vilhelm_room_service': 'Crisp pressed linens and a petal-strewn bath in a luxury suite — clean, graceful floral musk.',
   'vilhelm_morning_chess':
@@ -79,7 +79,7 @@ const Map<String, String> kDescriptionEn750 = {
       'Supple black leather, cool iris, and incense cast a chic, intellectual aura.',
   'miller_secret_gardenia':
       'Fresh gardenia blooming in a hidden London garden with crisp pear and bright yuzu.',
-  'miller_soufflot': 'Warm brioche and roasted chestnut outside Jardin du Luxembourg spiced with cinnamon and tobacco.',
+  'miller_soufflot': 'Warm brioche and roasted chestnut outside the Jardin du Luxembourg, spiced with cinnamon and tobacco.',
 
   // Top Niche Flankers & Masterpieces (20)
   'pdm_greenley':
@@ -122,7 +122,7 @@ const Map<String, String> kDescriptionEn750 = {
       'Creamy coconut milk, solar white florals, and Bourbon vanilla glow with resort sunshine.',
 
   // Armaf (8)
-  'armaf_cdnim_edt': 'Smoky birch, pineapple, and lemon with powerhouse longevity — a worldwide value woody chypre icon.',
+  'armaf_cdnim_edt': 'Smoky birch, pineapple, and lemon with powerhouse longevity — a great-value woody chypre loved worldwide.',
   'armaf_cdn_sillage':
       'Crisp citrus, blackcurrant, and cool metallic musk evoke fresh Alpine mountain air.',
   'armaf_cdn_milestone':
@@ -134,14 +134,14 @@ const Map<String, String> kDescriptionEn750 = {
   'armaf_cdn_woman': 'Bright citrus and peach meet graceful rose and patchouli in a classic feminine floral chypre.',
   'armaf_tres_nuit':
       'Fresh lemon verbena, violet leaf, soft iris, and lavender compose a breezy green fougère.',
-  'armaf_odyssey_mandarin': 'Zesty mandarin paired with sweet caramel and tonka bean creates an addictive sweet aromatic.',
+  'armaf_odyssey_mandarin': 'Zesty mandarin paired with sweet caramel and tonka bean creates an addictive sweet aromatic scent.',
 
   // Rasasi (7)
   'rasasi_hawas': 'Crisp aquatic freshness blended with sweet apple, plum, and ambergris — a wildly popular summer signature.',
   'rasasi_hawas_ice':
       'Hawas energized with icy lemon and star anise for an even crisper, cleaner 2023 bestseller.',
   'rasasi_la_yuqawam': 'Rich raspberry and plush Italian leather-suede make this a legend of Middle Eastern leather perfumery.',
-  'rasasi_shuhrah': 'Distinctive tomato leaf and rose over smoky leather and woods create an unmistakable aromatic woody.',
+  'rasasi_shuhrah': 'Distinctive tomato leaf and rose over smoky leather and woods create an unmistakable aromatic woody scent.',
   'rasasi_fattan':
       'Crisp grapefruit, zesty pink pepper, and clean vetiver-cedar finish neat and refreshing.',
   'rasasi_daarej': 'Warm cardamom and orris melt into sweet vanilla and tonka bean for a romantic evening amber.',
@@ -152,17 +152,17 @@ const Map<String, String> kDescriptionEn750 = {
   'granhand_marine_orchid': 'Breezy sea air, juicy pear, soft rose, and clean musk linger gently as a favorite everyday scent.',
   'granhand_kyujang': 'Old paper, fig tree, and quiet spices capture the serene atmosphere of a traditional Korean study.',
   'granhand_lucien_carr':
-      'Misty dawn pine forest phytoncides balanced with calm sandalwood in a restorative woody.',
+      'Misty dawn air in a pine forest balanced with calm sandalwood — a restorative woody scent.',
   'granhand_roland':
       'Sunlit Mediterranean orchard citrus and passion fruit grounded in clean musk.',
   'granhand_violette':
       'Soft lilac and tea leaves in a spring rain-washed garden drift quietly over musk.',
   'granhand_wegener':
       'Gentle melon, powdery heliotrope, toasted almond, and vanilla offer cozy comfort.',
-  'granhand_soie': 'Exotic anise opens onto elegant rose and jasmine, settling into deep agarwood and earthy patchouli — the most floral of the Signature line.',
+  'granhand_soie': 'Exotic anise opens onto elegant rose and jasmine, settling into deep agarwood and earthy patchouli — a floral from the Signature line.',
   'granhand_toit_vert':
       'Fresh green basil and blackcurrant over crisp vetiver radiate leafy freshness.',
-  'granhand_munak': 'Lemon and orange open onto a cool pine forest with dewy rose and lily of the valley, drying down to cedar and sandalwood — Granhand’s ideal woody.',
+  'granhand_munak': 'Lemon and orange open onto a cool pine forest with dewy rose and lily of the valley, drying down to cedar and sandalwood — Granhand’s woody scent.',
 
   // Pesade (8)
   'pesade_mid_mountain': 'Deep mountain rose balanced with grounded patchouli and cedarwood — Pesade’s poised signature.',
@@ -209,8 +209,7 @@ const Map<String, String> kDescriptionEn750 = {
   'versace_pour_homme':
       'Clear lemon, neroli, and clean cedar-musk deliver crowd-pleasing summer freshness.',
   'versace_bright_crystal': 'Sparkling yuzu and pomegranate with fresh peony and lotus shine in a beloved feminine staple.',
-  'versace_bright_crystal_absolu':
-      'Bright Crystal amplified with juicy raspberry and deeper, longer-lasting pink EDP radiance.',
+  'versace_bright_crystal_absolu': 'Bright Crystal amplified with juicy raspberry and deeper, longer-lasting radiance — a pink EDP.',
   'versace_crystal_noir':
       'Spiced cardamom and ginger meet creamy coconut and gardenia for sultry evening elegance.',
   'versace_dylan_turquoise':
@@ -251,7 +250,7 @@ const Map<String, String> kDescriptionEn750 = {
   'ch_212_vip_rose':
       'Effervescent rosé champagne, peach blossom, and clean white musk capture party sparkle.',
   'ch_212_sexy':
-      'Zingy pink pepper melts into sweet cotton candy and vanilla musk in a charming oriental.',
+      'Zingy pink pepper melts into sweet cotton candy and vanilla musk in a charming amber.',
   'ch_men_prive':
       'Warm whiskey, spiced cardamom, and sleek black leather dress up a refined evening.',
 
@@ -283,7 +282,7 @@ const Map<String, String> kDescriptionEn750 = {
   'mugler_angel_elixir':
       'Deep sapphire star magic: luminous white florals wrapped in creamy vanilla and sandalwood.',
   'mugler_amen':
-      'Rich coffee, sweet caramel, and dark patchouli pioneered the men’s gourmand category.',
+      'Rich coffee, sweet caramel, patchouli, and smoky tar pioneered the men’s gourmand category.',
   'mugler_aura':
       'Vibrant green rhubarb leaf and sweet Bourbon vanilla pulse inside an emerald heart bottle.',
   'mugler_cologne_come_together':
@@ -357,7 +356,7 @@ const Map<String, String> kDescriptionEn750 = {
   'mj_perfect':
       'Tart rhubarb, cozy almond milk, and plush cashmeran wrap you in uplifting comfort.',
   'mj_decadence':
-      'Emerald handbag glamour: dark plum, rich saffron, and liquid amber in a sultry oriental.',
+      'Emerald handbag glamour: dark plum, rich saffron, and liquid amber in a sultry blend.',
   'mj_rain':
       'Clear raindrops and fresh-washed grass after a summer shower — a crisp fan-favorite splash.',
   'mj_dot': 'Playful red berries and dragon fruit sweetened with creamy coconut and vanilla.',
@@ -384,7 +383,7 @@ const Map<String, String> kDescriptionEn750 = {
   'montblanc_legend_spirit':
       'Crisp grapefruit, watery notes, and clean white musk deliver pure soap-fresh clarity.',
   'montblanc_individuel':
-      'Cozy as fresh-laundered fabric: soft raspberry, lavender, and smooth vanilla.',
+      'Cozy as freshly laundered fabric: soft raspberry, lavender, and smooth vanilla.',
   'montblanc_signature':
       'Bright clementine swirled into creamy vanilla and white musk like cozy orange milk.',
   'montblanc_explorer_platinum':
@@ -397,9 +396,8 @@ const Map<String, String> kDescriptionEn750 = {
       'Polished, trustworthy lavender, sage, and sandalwood in a timeless aromatic fougère.',
   'ck_euphoria':
       'Exotic pomegranate, lush black orchid, and rich mahogany wood create hypnotic depth.',
-  'ck_obsession':
-      'An 1980s oriental landmark of dense amber, smoky incense, spices, and warm vanilla.',
-  'ck_be': 'Soft lavender, gentle peach, and clean white musk in a matte-black natural skin scent.',
+  'ck_obsession': 'A 1980s landmark of dense amber, smoky incense, spices, and warm vanilla.',
+  'ck_be': 'Soft lavender, gentle peach, and clean white musk — a natural skin scent in a matte-black bottle.',
 
   // Top Designer Flankers & Icons (18)
   'chanel_bleu_parfum': 'Creamy New Caledonian sandalwood crowns the Bleu de Chanel line with refined, lasting depth.',
@@ -412,15 +410,14 @@ const Map<String, String> kDescriptionEn750 = {
       'Transparent Atlas cedarwood and sleek Iso E Super pair seamlessly with modern tailoring.',
   'dior_fahrenheit':
       'An immortal milestone built on the bold, unmistakable contrast of violet leaf and leather.',
-  'ysl_libre_flowers_flames':
-      'Desert lily and sunlit palm flower illuminate Libre’s signature lavender and vanilla.',
+  'ysl_libre_flowers_flames': 'Desert lily and sunlit coconut palm flower illuminate Libre’s signature lavender and vanilla.',
   'ysl_black_opium_over_red':
       'Black Opium’s iconic coffee and vanilla enriched with a lush, dark cherry accord.',
   'ysl_myslf_le_parfum': 'Matte-black intensity: spicy black pepper, glowing orange blossom, and rich Bourbon vanilla.',
   'armani_code_parfum':
       'Refined iris, crisp bergamot, and warm tonka bean compose a sleek modern tuxedo scent.',
   'armani_swy_absolutely': 'Warm rum, glazed roasted chestnut, and Madagascar vanilla wrap winter nights in sweet comfort.',
-  'armani_si_passione': 'Bold as red lipstick: vibrant blackcurrant, pear, rose, and vanilla in a passionate floral fruity.',
+  'armani_si_passione': 'Bold as red lipstick: vibrant blackcurrant, pear, pineapple, rose, and vanilla in a passionate fruity floral.',
   'valentino_uomo_bir_extradose':
       'Born in Roma’s lavender and vetiver dialed up with rich spices and concentrated vanilla.',
   'bvlgari_man_in_black':

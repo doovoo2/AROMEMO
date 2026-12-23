@@ -127,7 +127,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
             const SizedBox(width: 8),
             Expanded(
               child: _StatKpiTile(
-                label: tr('착향일', 'Days', '着香日数'),
+                label: tr('착향일', 'Days', 'つけた日'),
                 value: '${displayReport.activeDays}',
                 unit: tr('일', 'd', '日'),
                 accent: accent,
@@ -189,7 +189,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                         child: Text(
                           tr(
                             '최근 1주일 날씨 · 해시태그',
-                            "This Week's Weather & Hashtags",
+                            "Past Week's Weather & Hashtags",
                             '直近1週間の天気・ハッシュタグ',
                           ),
                           maxLines: 1,
@@ -221,7 +221,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('나의 향조 DNA', 'My Olfactory DNA', 'あなたの香調DNA'),
+                    tr('나의 향조 DNA', 'My Scent DNA', 'あなたの香調DNA'),
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
@@ -417,7 +417,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('나의 착향 패턴', 'Wearing Patterns', 'あなたの着香パターン'),
+                  tr('나의 착향 패턴', 'Wearing Patterns', 'あなたの香りのつけ方'),
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -430,7 +430,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                         icon: displayReport.topOccasion!.icon,
                         label: tr(
                           '주요 시점 · ${displayReport.topOccasion!.label}',
-                          'Peak · ${displayReport.topOccasion!.label}',
+                          'Most often · ${displayReport.topOccasion!.label}',
                           'よく使うタイミング · ${displayReport.topOccasion!.label}',
                         ),
                         color: accent,
@@ -470,7 +470,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                   tr(
                     '오랜만에 한 번 뿌려볼까요? 누르면 바로 기록 화면으로 이동해요.',
                     'Tap any bottle to log a fresh wear today.',
-                    '久しぶりに纏ってみませんか？タップで記録画面へ進みます。',
+                    '久しぶりにまとってみませんか？タップで記録画面へ進みます。',
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
@@ -783,11 +783,28 @@ class _StatsProLockCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            tr(
-              '${range.label} 향기 결산을 열어보세요',
-              'Unlock Your ${range.labelEn} Recap',
-              '${range.label}の香りレポートを解放',
-            ),
+            switch (range) {
+              StatsRange.lastWeek => tr(
+                '1주일 향기 결산을 열어보세요',
+                'Unlock Your Weekly Recap',
+                '1週間の香りレポートを解放',
+              ),
+              StatsRange.thisMonth => tr(
+                '이번 달 향기 결산을 열어보세요',
+                'Unlock Your Monthly Recap',
+                '今月の香りレポートを解放',
+              ),
+              StatsRange.last3Months => tr(
+                '3개월 향기 결산을 열어보세요',
+                'Unlock Your 3-Month Recap',
+                '3か月の香りレポートを解放',
+              ),
+              StatsRange.allTime => tr(
+                '전체 향기 결산을 열어보세요',
+                'Unlock Your All-Time Recap',
+                '全期間の香りレポートを解放',
+              ),
+            },
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -795,8 +812,8 @@ class _StatsProLockCard extends StatelessWidget {
           Text(
             tr(
               '향조 DNA 도넛 차트 · 가장 많이 뿌린 TOP 5 · 착향 패턴과 월간·3개월·전체 결산을 모두 확인할 수 있어요.',
-              'Explore your Olfactory DNA donut chart, Top 5 most-worn perfumes, and wearing patterns across Monthly, 3-Month, and All-Time recaps.',
-              '香調DNAドーナツチャート・よく使ったTOP 5・着用パターンを今月・3か月・全期間で確認できます。',
+              'Explore your Scent DNA donut chart, Top 5 most-worn perfumes, and wearing patterns across Monthly, 3-Month, and All-Time recaps.',
+              '香調DNAドーナツチャート・よく使ったTOP 5・香りのつけ方を今月・3か月・全期間で確認できます。',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),

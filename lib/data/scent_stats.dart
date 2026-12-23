@@ -9,7 +9,7 @@ import 'weather_recommender.dart';
 /// 통계 조회 기간(주 · 달 · 3개월 · 전체).
 enum StatsRange {
   lastWeek('1주일', '1 week'),
-  thisMonth('이번 달', '1 month'),
+  thisMonth('이번 달', 'This month'),
   last3Months('3개월', '3 months'),
   allTime('전체', 'All');
 
@@ -128,7 +128,7 @@ class ScentStatsReport {
         '${_enMonth(anchorDate.month)} ${anchorDate.year} Scent Recap',
         '${anchorDate.year}年${anchorDate.month}月の香りレポート',
       ),
-      StatsRange.last3Months => tr('최근 3개월 향기 결산', 'Last 3 Months Scent Recap'),
+      StatsRange.last3Months => tr('최근 3개월 향기 결산', '3-Month Scent Recap'),
       StatsRange.allTime => tr('전체 향기 아카이브 결산', 'All-Time Scent Recap'),
     };
   }

@@ -19,8 +19,7 @@ const Map<String, String> kDescriptionEn1100 = {
   'vca_santal_blanc': 'Sandalwood as milky as fig sap, cushioned by violet and tonka bean.',
   'ferragamo_signorina': 'Tart currant and peony give way to the soft sweetness of panna cotta — a lovely everyday scent.',
   'ferragamo_signorina_eleganza': 'Juicy pear and apricot-hued osmanthus, finished with a polished touch of patchouli and leather.',
-  'ferragamo_incanto_charms':
-      'Sweet-tart passion fruit and honeysuckle — a sunny fruity floral that feels like a holiday.',
+  'ferragamo_incanto_charms': 'Sweet-tart passion fruit and honeysuckle — a sunny fruity floral that feels like a summer vacation.',
   'lanvin_eclat_darpege':
       'Pale lilac and clear green tea spread softly — a long-loved scent of spring.',
   'lanvin_arpege':
@@ -34,7 +33,7 @@ const Map<String, String> kDescriptionEn1100 = {
   'jimmychoo_man':
       "Fresh lavender and pineapple leaf over smooth suede — an easygoing men's scent.",
   'davidoff_cool_water':
-      "Mint and lavender stirred into cold sea water — the byword for fresh men's fragrance.",
+      "Mint and lavender stirred into cold sea water — a byword for fresh men's fragrance.",
   'davidoff_cool_water_woman':
       'Dewy melon and clear lily roll in like a wave — a cool, transparent floral.',
   'davidoff_adventure':
@@ -46,14 +45,13 @@ const Map<String, String> kDescriptionEn1100 = {
   'arden_white_tea': 'Soothing as the first sip of white tea — a soft, comforting musk.',
   'arden_red_door':
       'Red rose and orange blossom dripping with honey — glamorous the moment you walk in.',
-  'miumiu_edp': 'Dewy lily of the valley with a peppery kick of akigalawood — quirky and lovable.',
+  'miumiu_edp': 'Dewy lily of the valley with a peppery kick of Akigalawood — quirky and lovable.',
   'miumiu_leau_bleue': 'Damp and green as lily of the valley at dawn — the first breath of spring.',
   'moschino_toy2':
-      'Crisp green apple and magnolia drying down to cosy musk — a cheerful everyday scent.',
+      'Crisp green apple and magnolia drying down to cozy musk — a cheerful everyday scent.',
   'moschino_toy_boy': "Rose spiked with clove over plush cashmeran — a men's rose with a twist.",
   'moschino_toy2_bubblegum': 'Bubble gum and candied citrus go pop — sweet and fun like childhood.',
-  'escentric_molecule01':
-      'Nothing but Iso E Super — a minimalist woody veil that drifts in and out like skin.',
+  'escentric_molecule01': 'Nothing but Iso E Super — a minimalist woody veil that stays close like skin, now there, now gone.',
   'escentric_01': 'Iso E Super lifted with pink pepper and lime — transparent woods made bright.',
   'escentric_molecule02': 'Pure Ambroxan — clean mineral freshness with the warmth of skin.',
   'cdg_wonderwood': 'Cedar, sandalwood and oud stacked layer on layer — for anyone who loves wood.',
@@ -75,9 +73,9 @@ const Map<String, String> kDescriptionEn1100 = {
   'terenzi_cassiopea':
       'Tart blackcurrant and tea rose twinkle like a constellation — radiant and long-lasting.',
   'phlur_missing_person':
-      "Like the trace left on a loved one's shirt — a cosy musk that sinks into skin.",
+      "Like the trace left on a loved one's shirt — a cozy musk that sinks into skin.",
   'phlur_vanilla_skin':
-      'Vanilla with melting sugar crystals and cashmere wood — sweet and cosy, never heavy.',
+      'Vanilla with melting sugar crystals and cashmere wood — sweet and cozy, never heavy.',
   'clean_warm_cotton':
       'Like burying your face in a towel fresh from the dryer — warm, clean cotton.',
   'clean_cool_cotton':

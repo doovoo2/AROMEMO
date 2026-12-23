@@ -58,9 +58,9 @@ const Map<String, String> kDescriptionEn1120 = {
       'Black leather rubbed with violet leaf and tobacco — Ombré Leather, concentrated.',
   'tf_black_orchid_parfum':
       'Rum-soaked black plum and truffle around the orchid — Black Orchid turned rich and golden.',
-  'tf_tuscan_leather': 'A new leather jacket stained with raspberry and saffron — rugged, luxurious, a benchmark leather.',
+  'tf_tuscan_leather': 'A new leather jacket infused with raspberry and saffron — rugged, luxurious, a benchmark leather.',
   'tf_grey_vetiver':
-      'Vetiver lit by grapefruit with a thin layer of spice — as neat as a grey suit.',
+      'Vetiver lit by grapefruit with a thin layer of spice — as neat as a gray suit.',
   'gucci_bloom_profumo': 'A garden at dusk, when tuberose and ylang-ylang bloom their deepest.',
   'gucci_guilty_homme_edt':
       'Crisp lemon and lavender with a quiet trail of orange blossom and patchouli.',

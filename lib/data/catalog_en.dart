@@ -34,7 +34,7 @@ const Map<String, String> kDescriptionEn = {
   'byredo_super_cedar': 'Clean, refined Virginia cedarwood like pencil shavings with a drop of rose — a modern minimal woody.',
   'byredo_young_rose':
       'Zingy Sichuan pepper and vivacious Damask rose give off youthful energy — a hip rose.',
-  'byredo_inflorescence': 'Freesia, lily of the valley and jasmine at the moment a wild garden bursts into bloom, captured sheer.',
+  'byredo_inflorescence': 'Freesia, lily of the valley and jasmine, captured with sheer clarity at the moment a wild garden bursts into bloom.',
   'byredo_bibliotheque': 'The leather bindings of old books with sweet peach, plum and vanilla — the alluring scent of a library.',
   'jm_wood_sage': 'A fresh aromatic with a salty touch, as if brushed by sea breeze and sage.',
   'jm_pear_freesia': 'Ripe pear meets freesia in the clear, sweet scent of an autumn orchard.',
@@ -45,20 +45,20 @@ const Map<String, String> kDescriptionEn = {
   'jm_lime_basil': 'Zingy lime with spicy basil and white thyme paints a classic British mood — the Jo Malone signature.',
   'jm_nectarine_blossom':
       'Juicy, sweet nectarine with acacia honey in a lovely blend — a peach bestseller.',
-  'jm_wild_bluebell': 'Blue bluebells in the shade of the woods and dewy lily of the valley — a sheer, clear scent like a watercolor.',
-  'jm_myrrh_tonka': 'Precious myrrh from the Namibian dunes with sweet tonka bean and almond wraps you deep and alluring — the No. 1 Intense.',
+  'jm_wild_bluebell': 'Bluebells in the shade of the woods and dewy lily of the valley — a sheer, clear scent like a watercolor.',
+  'jm_myrrh_tonka': 'Precious myrrh from the Namibian dunes with sweet tonka bean and almond wraps you in deep allure — the No. 1 Intense.',
   'jm_oud_bergamot': 'Crisp bergamot with smoky oud and cedarwood in a clean, refined balance — a classic oud for beginners.',
   'jm_cypress_grapevine':
       'Fresh cypress with damp moss and amber spreads with depth, like the hanging gardens of old.',
   'lelabo_santal33': 'A gender-neutral woody where leather and iris layer over creamy sandalwood.',
-  'lelabo_another13': 'Sheer Ambroxan, pear and ambrette seep in softly like your own skin — an addictive skin scent.',
+  'lelabo_another13': 'Sheer Ambroxan, pear and ambrette melt in softly, like the scent of your own skin — utterly addictive.',
   'lelabo_the_noir29': 'Dark black tea leaves, sweet fig and smoky vetiver leave a deep trail — a captivating tea scent.',
   'lelabo_rose31': 'Sensual Grasse rose with cumin, cedarwood and incense, styled gender-neutral and refined — a woody rose.',
   'lelabo_bergamote22': 'Dazzlingly clear bergamot and grapefruit settle on clean vetiver and cedarwood — a luxury citrus.',
-  'lelabo_gaiac10': 'The Tokyo City Exclusive: soft smoky guaiac wood and four musks seep in clearly — a legendary scent.',
+  'lelabo_gaiac10': 'The Tokyo City Exclusive: soft smoky guaiac wood and four musks melt in, clear and light — a legendary scent.',
   'lelabo_the_matcha26': 'Calm matcha leaves with soft, creamy fig and cedarwood bring inner peace — a meditative scent.',
   'lelabo_lys41': 'Lush lily, tuberose and jasmine meet warm vanilla and leave an enchanting presence — a white floral.',
-  'lelabo_tonka25': 'Tonka bean that could be only sweet, held back by dark, warm cedarwood and resins — a chic amber woody.',
+  'lelabo_tonka25': 'Tonka bean that could be merely sweet, held back by dark, warm cedarwood and resins — a chic amber woody.',
   'lelabo_lavande31':
       'Classic lavender with clear neroli, dirty musk and tonka — a cool, modern take on lavender.',
   'creed_aventus': 'The brightness of pineapple meets smoky birch in a confident fruity chypre.',
@@ -76,9 +76,9 @@ const Map<String, String> kDescriptionEn = {
       'Bitter almond and saffron melt into ambergris and cedarwood — a dense, glossy amber floral.',
   'mfk_aqua_universalis': 'Dazzlingly clear, sheer lemon, lily of the valley and white musk, like a white shirt lit by sunshine.',
   'mfk_gentle_fluidity_gold': 'Warm vanilla with golden amber and musk flows as smooth as silk — a luxurious golden vanilla.',
-  'mfk_gentle_fluidity_silver': 'Icy, zingy gin-and-tonic juniper berry and metallic amber wood shine chic — a summer niche classic.',
+  'mfk_gentle_fluidity_silver': 'Icy, zingy gin-and-tonic juniper berry and metallic amber wood with a chic gleam — a summer niche classic.',
   'mfk_724':
-      'Bright aldehydes, jasmine and white musk, like the crisp morning air of New York 24/7.',
+      'Bright aldehydes, jasmine and white musk, like the crisp morning air of 24/7 New York.',
   'mfk_a_la_rose':
       '400 fresh roses in a single bottle, blooming clear and noble — the ultimate fresh rose.',
   'mfk_grand_soir': 'Deep, brilliant golden amber with vanilla and tonka, like the dazzling lights of a Paris night — the height of amber.',
@@ -97,47 +97,47 @@ const Map<String, String> kDescriptionEn = {
   'aesop_hwyl': 'A mossy old hinoki forest in Japan and soft incense smoke lead to quiet reflection — a smoky woody.',
   'aesop_marrakech': 'Cardamom and clove from the spice markets of Marrakech with exotic sandalwood captivate intensely.',
   'aesop_rozu': 'An intellectual, gender-neutral rose that keeps the thorns of the stem, shiso leaf and smoky guaiac wood.',
-  'aesop_karst': 'Mineral salt from sea cliffs carved by waves, with herbs and vetiver, wraps you cool and dreamy.',
+  'aesop_karst': 'Mineral salt from sea cliffs carved by waves, with herbs and vetiver, wraps you in a cool, dreamy air.',
   'aesop_eidesis': 'Black pepper, frankincense and sandalwood, as mysterious as the world inside a mirror — a soft spicy woody.',
   'aesop_gloam':
       'Warm mimosa and saffron with powdery iris seep in quietly, like the dreamy light of dusk.',
-  'aesop_miraceti': 'The whisky oak barrels of an old wooden ship sailing rough seas with warm labdanum and myrrh — a deep story.',
+  'aesop_miraceti': 'Whiskey casks aboard an old wooden ship on rough seas, with warm labdanum and myrrh — a scent with a deep story.',
   'aesop_eremia': 'Wild moss sprouting from cracks in the concrete after rain with yuzu and iris — a fresh, sheer green scent.',
   'aesop_ouranon': 'Frankincense, hay, myrrh and tonka capture the stillness of a night as the campfire embers fade — a meditative woody.',
   'penhaligons_luna': 'Lemon and rose glowing clear in the moonlight with crisp juniper berry wrap you mysteriously — a romantic scent.',
   'penhaligons_halfeti': "Turkish black rose with saffron, oud and leather unfolds lavish and mysterious — the global No. 1 from Penhaligon's.",
   'penhaligons_lord_george': 'The Portraits classic known for its golden stag-head cap: fine brandy with warm tonka and amber, full of class.',
-  'penhaligons_duchess_rose': 'Dewy fresh rose with clear musk and woods in a bottle crowned with a golden fox — a refined fox rose.',
+  'penhaligons_duchess_rose': 'Dewy fresh rose with clear musk and woods in a bottle crowned with a golden fox — a refined, coquettish rose.',
   'penhaligons_endymion': 'Like the shepherd loved by the moon goddess, soft lavender, coffee and suede wrap you romantically.',
   'penhaligons_juniper_sling': 'Lively, crisp juniper berry with black pepper and vetiver like a London dry gin cocktail — a witty scent.',
   'penhaligons_artemisia':
       'Sweet nectarine with silky violet and vanilla leaves a cozy, powdery skin scent.',
   'penhaligons_empressa': 'Lavish blood orange, rose and patchouli like a sailing ship laden with silk and pearls — a noble chypre.',
-  'penhaligons_blenheim_bouquet': 'A classic citrus of the British aristocracy born in 1902: fresh lemon and lime with pine and pepper, neat and tidy.',
-  'penhaligons_constance': 'Sweet-salty salted butter caramel with spicy cardamom and vanilla — a captivating winter gourmand favorite.',
-  'frederic_malle_portrait': '400 Turkish roses combined with deep patchouli and incense for overwhelming elegance — a niche masterpiece.',
+  'penhaligons_blenheim_bouquet': 'A classic citrus of the British aristocracy, born in 1902: fresh lemon and lime with pine and pepper, crisp and polished.',
+  'penhaligons_constance': 'Sweet and salty butter caramel with spicy cardamom and vanilla — a captivating winter gourmand favorite.',
+  'frederic_malle_portrait': '400 Turkish roses combined with deep patchouli and incense for breathtaking elegance — a niche masterpiece.',
   'fm_musc_ravageur':
       'Sensual spices with creamy vanilla and musk melt alluringly on the skin — a legendary musk.',
-  'fm_carnal_flower': 'The most realistic, sensual green tuberose and coconut in existence — an overwhelming floral masterpiece.',
+  'fm_carnal_flower': 'The most realistic, sensual green tuberose and coconut in existence — a breathtaking floral masterpiece.',
   'fm_leau_dhiver': 'The water of winter by Jean-Claude Ellena: clear as sheer ice, yet cozy with iris and heliotrope.',
   'fm_en_passant': 'Damp white lilac carried on the wind as you pass through a spring alley, captured as sheer as a watercolor.',
   'fm_iris_poudre':
       'The essence of classic French iris powder, as elegant as a soft cashmere sweater.',
   'fm_bigarade_concentree':
       'The vivid tang of freshly peeled bitter orange settles neatly over cedarwood.',
-  'fm_rose_tonnerre': 'A dark rose that exudes overwhelming sensuality with the earthy depth of red wine and black truffle.',
+  'fm_rose_tonnerre': 'A dark rose that exudes intense sensuality with the earthy depth of red wine and black truffle.',
   'fm_lipstick_rose': 'A cult scent that glamorously recreates the charming rose and violet powder of vintage lipstick.',
   'fm_french_lover': 'Angelica from a damp forest with galbanum and cedarwood completes a chic, sensual French style.',
   // catalog_niche_b.dart
   'kilian_angels_share': 'Oak-aged golden cognac with warm cinnamon and sweet praline and vanilla — an intoxicating winter gourmand.',
-  'kilian_love_dont_be_shy': "Fluffy marshmallow with orange blossom and caramel wraps you sweet and alluring — the signature women's scent from Kilian.",
+  'kilian_love_dont_be_shy': "Fluffy marshmallow with orange blossom and caramel wraps you in sweet allure — the signature women's scent from Kilian.",
   'kilian_good_girl_gone_bad': 'Pure apricot-hued osmanthus with sensual tuberose and jasmine offers a surprising twist — the white-bottle masterpiece.',
   'kilian_moonlight_in_heaven': 'Sweet mango sticky rice savored under the moon with zesty grapefruit and tonka — the dreamy blue bottle.',
   'kilian_rolling_in_love':
       'Soft almond milk with iris and vanilla melts cozily on the skin — the sensual red bottle.',
   'kilian_straight_to_heaven':
-      'Rich dark rum with dry cedarwood and patchouli exudes a sexy, fatal charisma.',
-  'kilian_black_phantom': 'Rum, dark chocolate, espresso and almond wrap you deep and sweet like the lure of a pirate ship — a dark gourmand.',
+      'Rich dark rum with dry cedarwood and patchouli exudes a sexy, dangerous charisma.',
+  'kilian_black_phantom': 'Rum, dark chocolate, espresso and almond wrap you in deep sweetness, like the lure of a pirate ship — a dark gourmand.',
   'kilian_vodka_on_the_rocks': 'Cool and zingy like cold vodka poured over ice: aldehydes, cardamom and lily of the valley in a chilled scent.',
   'kilian_roses_on_ice': 'Cool and refined, like rose petals floating in a gin of crisp cucumber, lime and juniper berry — from the Liquors collection.',
   'kilian_apple_brandy': 'Crisp green apple, symbol of the New York night, with oak-aged brandy and vanilla in an alluring blend.',
@@ -157,33 +157,31 @@ const Map<String, String> kDescriptionEn = {
   'tf_white_suede': 'Soft white suede with cozy musk and lily of the valley — the No. 1 textbook example of a refined skin scent.',
   'tf_soleil_blanc': 'Nutty pistachio, creamy coconut and ylang-ylang glow under the dazzling sun of a private island.',
   'tf_fabulous': 'Nutty bitter almond with smooth leather, lavender and tonka radiates a bold, provocative charm.',
-  'tf_bitter_peach': 'Ripe peach bursting with juice, dressed in rum, patchouli and vanilla — a peach reborn as sensual.',
+  'tf_bitter_peach': 'Ripe peach bursting with juice, dressed in rum, patchouli and vanilla — a peach reborn as something sensual.',
   'tf_neroli_portofino': 'The emerald sea of the Italian Riviera with zesty neroli and citrus — a symbol of summer luxury.',
   'tf_tobacco_vanille': "Warm tobacco leaf from a London gentlemen's club with creamy vanilla and cacao — an immortal winter classic.",
   'tf_rose_prick': 'A lush bouquet of three rare roses with the sharp thorns of Sichuan pepper and patchouli — the matte pink bottle.',
-  'tf_black_orchid':
-      'Black truffle, rare black orchid and dark chocolate in a fatal, dramatic signature.',
+  'tf_black_orchid': 'Black truffle, rare black orchid and dark chocolate in a dangerously alluring, dramatic signature.',
   'adp_colonia':
       'Sunlit Sicilian lemon and herbs that fade away cleanly — the authentic classic cologne.',
-  'adp_fico_di_amalfi': 'Dazzling grapefruit and bergamot from the Amalfi coast with sweet fig nectar — the No. 1 crisp summer scent.',
+  'adp_fico_di_amalfi': 'Dazzling grapefruit and bergamot from the Amalfi Coast with sweet fig nectar — the No. 1 crisp summer scent.',
   'adp_arancia_di_capri':
       'The zest of sweet Capri oranges squeezed whole with soft caramel musk — a healing scent.',
   'adp_mirto_di_panarea': 'The fresh sea breeze of Panarea with aromatic myrtle, basil and lemon brings clear, crisp freshness.',
   'adp_bergamotto': 'The essence of Calabrian bergamot shaped cleanly with ginger and cedarwood — a clear citrus.',
-  'adp_mandorlo': 'Sicilian green almond with Bourbon vanilla and white peach wraps you like a cozy cream soda.',
+  'adp_mandorlo': 'Sicilian green almond with Bourbon vanilla and white peach, as cozy and sweet as a cream soda.',
   'adp_osmanthus': 'The sweetness of dazzling osmanthus with fresh green mandarin and peony in a refined balance — a signature EDP.',
-  'adp_magnolia_nobile': 'Noble magnolia from an Italian aristocratic garden with citrus and sandalwood completes an elegant grace.',
+  'adp_magnolia_nobile': 'Noble magnolia from an Italian aristocratic garden with citrus and sandalwood lends an air of elegant grace.',
   'adp_oud': 'The bright Italian citrus that Acqua di Parma is known for meets deep, rich agarwood in a classy pairing.',
   'adp_yuzu': 'Golden yuzu from the East and Italian bergamot blend in a dazzling glow — a signature citrus.',
   'mm_lazy_sunday': 'A soft, cozy white musk, like freshly washed white linen sheets.',
   'mm_by_the_fireplace': 'The coziness of sweet roasted chestnuts, crackling firewood and vanilla by the fireplace on a snowy winter night.',
-  'mm_jazz_club': 'The leather sofas of a Brooklyn jazz bar, sweet rum cocktails and vanilla tobacco spread sensually.',
-  'mm_bubble_bath': 'A warm tub full of rich soap bubbles with soft coconut and lavender — a clean scent that gives you a rest.',
+  'mm_jazz_club': 'The leather sofas of a Brooklyn jazz bar, sweet rum cocktails and vanilla tobacco — smooth and stylish.',
+  'mm_bubble_bath': 'A warm tub full of rich soap bubbles with soft coconut and lavender — a clean scent that invites you to rest.',
   'mm_beach_walk':
       'Sun-warmed beach sand, salty sea air and coconut milk bring a summer vacation to mind.',
   'mm_springtime_park': 'Sweet pear and lily of the valley bloom freshly along a park path on a spring day in full flower.',
-  'mm_autumn_vibes':
-      'Dry cedarwood, cardamom and moss from a walk on crunchy autumn leaves — an emotive woody.',
+  'mm_autumn_vibes': 'Dry cedarwood, cardamom and moss from a walk on crunchy autumn leaves — an atmospheric woody.',
   'mm_coffee_break':
       'The ease of soft milk latte foam in a Stockholm café with relaxing lavender and vanilla.',
   'mm_matcha_meditation': 'The bittersweet taste of a warm, frothy matcha latte with sweet white chocolate brings calm.',
@@ -207,7 +205,7 @@ const Map<String, String> kDescriptionEn = {
   'exnihilo_speed_legends': 'Zingy bergamot and clary sage like a rush of adrenaline, with refined blackcurrant and vetiver.',
   'exnihilo_santal_calling': 'Milky sandalwood as soft as warm milk foam with iris and vanilla wraps you cozily — a woody.',
   'exnihilo_vesper_glitz': 'Mimosa, jasmine and vanilla sparkling like the glamorous evening lights of Paris — a glamorous floral.',
-  'exnihilo_outcast_blue': 'Rebellious saffron and pepper with smoky cedarwood and vetiver complete a bold personality — a deep woody.',
+  'exnihilo_outcast_blue': 'Rebellious saffron and pepper with smoky cedarwood and vetiver show a bold personality — a deep woody.',
   'exnihilo_iris_porcelana':
       'Elegant, delicate iris powder like smooth white porcelain, with soft musk and sandalwood.',
   'exnihilo_the_hedonist': 'Zesty ginger and bergamot with modern akigalawood and vetiver bring pleasant energy — a woody fresh scent.',
@@ -216,14 +214,14 @@ const Map<String, String> kDescriptionEn = {
   'memo_marfa': 'Creamy tuberose, orange blossom and vanilla inspired by Marfa, an art town in the Texas desert.',
   'memo_irish_leather': 'Crisp juniper berry and maté from frost-covered Irish fields with refined green leather — the signature leather.',
   'memo_french_leather':
-      "Rose and zesty lime seeping chicly from a Parisienne's suede handbag — a soft rose leather.",
+      "The rose and zesty lime of a chic Parisienne's suede handbag — a soft rose leather.",
   'memo_winter_palace': "Warm red tea and vanilla like a dragon's flame cross paths with cold orange citrus — a winter classic.",
   'memo_sintra': 'Green petitgrain from the Sintra palace in Portugal and sweet orange blossom marshmallow — a fairy-tale scent.',
-  'memo_african_leather': 'Intense cardamom and saffron like the hot savanna wind with a luxurious spicy leather — an overwhelming masterpiece.',
+  'memo_african_leather': 'Intense cardamom and saffron like the hot savanna wind with a luxurious spicy leather — a stunning masterpiece.',
   'memo_lalibela': 'Sacred rose with soft coconut, vanilla and incense creates an elegant grace.',
-  'memo_tamarindo': 'Sweet pineapple, coconut and vanilla from a tropical paradise in Costa Rica unfold lavishly — a holiday scent.',
+  'memo_tamarindo': 'Sweet pineapple, coconut and vanilla from a tropical paradise in Costa Rica unfold lavishly — a vacation scent.',
   'memo_ilha_do_mel': 'True to its name, the island of honey, sweet acacia honey with jasmine and gardenia flows golden.',
-  'sl_fille_de_berlin': 'A blood-red rose blooming in the snow with spicy pepper and honey leaves an intense charisma — the undisputed No. 1.',
+  'sl_fille_de_berlin': 'A blood-red rose blooming in the snow with spicy pepper and honey radiates an intense charisma — the undisputed No. 1.',
   'sl_lorpheline': 'Quiet, cool incense like a gray mist with clear musk creates a one-of-a-kind mood — a masterpiece.',
   'sl_nuit_de_cellophane': 'Clear, sweet osmanthus with jasmine and almond, as if wrapped in sheer cellophane — a bestseller for beginners.',
   'sl_santal_majuscule':
@@ -243,7 +241,7 @@ const Map<String, String> kDescriptionEn = {
   'buly_st_joseph': 'Inspired by a painting in the Louvre: warm cedar wood shavings and pink pepper in the scent of a quiet woodshop.',
   'buly_miel_dangleterre': 'Warm natural English wildflower honey with soft cedarwood and musk wraps you cozily — a honey scent.',
   'buly_myrrhe_derythree': 'Mysterious Eritrean myrrh with elegant jasmine and rose conveys the quiet warmth of a cathedral.',
-  'buly_iris_de_malte': 'Elegant iris from the Mediterranean island of Malta blends clearly with fresh lemongrass and patchouli.',
+  'buly_iris_de_malte': 'Elegant iris from the Mediterranean island of Malta with fresh lemongrass and patchouli in a clear blend.',
   'buly_verveine': 'Fresh verbena leaves with basil and mint spread dewy and bright on the skin — a green garden scent.',
   // catalog_designer.dart
   'chanel_bleu_edp':
@@ -287,11 +285,11 @@ const Map<String, String> kDescriptionEn = {
       'Only dawn-dewed jasmine petals, gently steeped into a clear, elegant, sheer white floral.',
   'chloe_naturelle': 'A natural rose made with 100% naturally derived ingredients: bright citron with organic rose and neroli.',
   'chloe_nomade_jasmin':
-      'Exotic jasmine with sweet dates and vanilla melts in warmly, like the desert at dusk.',
+      'Exotic jasmine, sweet dates and vanilla melt together, warm as the desert at dusk.',
   'hermes_un_jardin_nil': 'Green mango, clear lotus and fresh grapefruit flow sheer through a garden on the Nile — a signature green scent.',
   'hermes_terre_dhermes': 'Earthy minerals with bittersweet orange and vetiver in perfect poise — the height of modern classics.',
   'hermes_twilly': 'Zesty ginger, elegant tuberose and sandalwood tied with a silk Twilly ribbon — a playful Parisienne scent.',
-  'hermes_jardin_toit': 'Fresh pear trees, apples and grass from the rooftop garden of the Hermès Paris headquarters spread brightly.',
+  'hermes_jardin_toit': 'The fresh scent of pear trees, apples and grass drifts brightly from the rooftop garden of the Hermès Paris headquarters.',
   'hermes_jardin_cythere': 'A warm garden on the Greek island of Kythira, where nutty pistachio and olive trees meet under golden sunlight.',
   'hermes_eau_merveilles': 'A masterpiece with no flowers at all — just salty orange and glittering amber and woods conjuring starlight magic.',
   'hermes_jardin_lagune': 'Magnolia and sea mist drift dreamily through a secret garden on a Venetian lagoon in this emotive floral.',
@@ -302,7 +300,7 @@ const Map<String, String> kDescriptionEn = {
   'guerlain_aqua_allegoria':
       'A bright golden citrus that bottles the dazzling bergamot orchards of Calabria, Italy.',
   'guerlain_mon_guerlain': 'Carla lavender from Provence with soft Tahitian vanilla and sandalwood offers elegant comfort.',
-  'guerlain_shalimar': 'Loved for over a century: bergamot, smoky vanilla and incense in an enchanting oriental amber legend.',
+  'guerlain_shalimar': 'Loved for over a century: bergamot, smoky vanilla and incense in an enchanting amber legend.',
   'guerlain_pera_granita': 'Cool pear sorbet with pink grapefruit and orange blossom popping playfully — a lovable summer everyday scent.',
   'guerlain_mandarine_basilic':
       'Juicy mandarin orange and fresh basil brighten even your mood in this bestseller.',
@@ -329,7 +327,7 @@ const Map<String, String> kDescriptionEn = {
   'prada_infusion_diris': 'Neat and clear as a freshly pressed linen shirt — the textbook clean scent of iris and neroli.',
   'prada_paradoxe_intense': 'The sweet jasmine and vanilla of the original Paradoxe, deepened with dark moss and amber for an intense allure.',
   'prada_candy':
-      'Sweet caramel with warm benzoin and vanilla musk melts in lovably — an iconic gourmand.',
+      'Sweet caramel, warm benzoin and vanilla musk melt together charmingly — an iconic gourmand.',
   'prada_paradoxe_virtual': 'A perfumer and AI worked together to amplify the airy sheerness of fresh jasmine — a bright, clear floral musk.',
   'prada_lhomme':
       'Called the textbook office scent: a clean, upscale blend of soapy iris and neroli.',
@@ -350,10 +348,10 @@ const Map<String, String> kDescriptionEn = {
   'loewe_7_cobalt': 'Polished as its deep cobalt-blue bottle: an elegant spicy woody of incense, blackcurrant and sage.',
   'loewe_earth':
       'Earthy truffle with purple violet and mimosa in a mysterious, sensual modern floral.',
-  'loewe_paulas_ibiza': 'The carefree summer of an Ibiza beach: fresh coconut water, ambergris and vanilla — a holiday scent.',
+  'loewe_paulas_ibiza': 'The carefree summer of an Ibiza beach: fresh coconut water, ambergris and vanilla — a vacation scent.',
   'loewe_aire_anthesis': 'Juicy pear and peony with the signature Loewe Spanish rockrose accord, for a floral with depth.',
   'gucci_bloom': 'Rich, true tuberose and jasmine, like standing in the middle of a garden of white flowers in full bloom — a masterpiece.',
-  'gucci_flora_gardenia': 'Sweet pear blossom, white gardenia and brown sugar spread lovely and lighthearted — the pink Flora.',
+  'gucci_flora_gardenia': 'Sweet pear blossom, white gardenia and brown sugar, lovely and lighthearted — the pink Flora.',
   'gucci_flora_jasmine':
       'Clear, crisp mandarin and lush jasmine glow serenely over soft sandalwood.',
   'gucci_flora_magnolia': 'Sweet dewberry with elegant magnolia and patchouli instills alluring confidence — the lavender Flora.',
@@ -370,7 +368,7 @@ const Map<String, String> kDescriptionEn = {
   'burberry_her_elixir': 'A bold elixir of berries, vanilla and sandalwood, richer and smoother like strawberry cream.',
   'burberry_brit_sheer': 'Zesty yuzu, lychee and delicate pink peony — an innocent scent perfect for everyday wear by students and young professionals.',
   'burberry_my_burberry_blush': 'Tangy pomegranate and rose petals burst to life in a London garden touched by the light of dawn.',
-  'burberry_weekend': 'Sweet peach, honey and iris wrap you warmly like a sunny weekend afternoon — a steady seller.',
+  'burberry_weekend': 'Sweet peach, honey and iris wrap you warmly like a sunny weekend afternoon — a perennial favorite.',
   'burberry_hero_edp':
       'Three cedarwoods with warm benzoin and incense build a weighty, deep woody aura.',
   'burberry_london': 'Elegant jasmine, honeysuckle and sandalwood capture the classic mood of London after the rain.',
@@ -379,20 +377,20 @@ const Map<String, String> kDescriptionEn = {
       'Violet leaf and white musk with a cozy, clean fabric-softener feel — a long-loved classic.',
   // catalog_me_asia.dart
   'tamburins_chamo': 'Chamomile as rich and sweet as honey with bitter clary sage and soft musk — the Tamburins signature.',
-  'tamburins_lale': 'Dewy green apple and the purity of white tulips, with sandalwood and white leather seeping in — a sensual green floral.',
+  'tamburins_lale': 'Dewy green apple and the purity of white tulips, with sandalwood and white leather underneath — a stylish green floral.',
   'tamburins_berga_sandal': 'Crisp bergamot and lime soaked in Mediterranean sun give way to weighty, quiet sandalwood — a citrus woody.',
   'tamburins_evening_glow':
       'Roses tinted by the sunset glow and bright raspberry melt into soft musk — a romantic rose.',
   'tamburins_pumkini': 'The sweetness of white pumpkin, the spicy green of perilla leaf and creamy coconut milk in a unique scent.',
-  'tamburins_bottari': 'The damp forest air of mushroom spores bursting, deep moss and ambergris build in layers — a dreamy woody.',
-  'tamburins_blue_hinoki': 'Fresh hinoki wood carried across the blue sea and pine oil spread crisply in a modern woody.',
+  'tamburins_bottari': 'The damp forest air as mushrooms release their spores, deep moss and ambergris build in layers — a dreamy woody.',
+  'tamburins_blue_hinoki': 'Pine oil and fresh hinoki wood carried across the blue sea spread crisply in a modern woody.',
   'nonfiction_santal': 'Soft sandalwood and vetiver with sweet fig and cardamom melting in — a calm, cozy skin woody.',
   'nonfiction_gentle_night':
       'Sweet suede and calm cedarwood with vanilla and musk bring the cozy warmth of night.',
-  'nonfiction_gaiac_flower': 'The sensual sweetness of wildflowers and vanilla blooms over smoky guaiac wood — an oriental floral.',
+  'nonfiction_gaiac_flower': 'The sensual sweetness of wildflowers and vanilla blooms over smoky guaiac wood — an amber floral.',
   'nonfiction_forget_me_not':
       'The spicy green of zesty basil and pink pepper with warm amber — a dreamy spicy green.',
-  'nonfiction_in_the_shower': 'Bitter orange and deep patchouli seep in sensually like a rain shower in the forest — a citrus woody.',
+  'nonfiction_in_the_shower': 'Bitter orange and deep patchouli soak in like a rain shower in the forest — a stylish citrus woody.',
   'nonfiction_for_rest': 'Quiet and meditative, like catching your breath in a hinoki forest misted with hot-spring steam — an aromatic woody.',
   'nonfiction_simple_garden':
       'Lime and sage freshly picked from a sunlit garden spread brightly in a neat citrus green.',
@@ -400,7 +398,7 @@ const Map<String, String> kDescriptionEn = {
   'nonfiction_neroli_dream': 'Pure white neroli and lily of the valley meet clean musk and shine sheer and clear — a white floral.',
   'nonfiction_the_beige': 'The understated elegance of orris and white musk, wrapping you softly like cashmere against bare skin.',
   'shiro_savon': 'Bright citrus and cozy soap suds spread pleasantly, as if just out of the shower — the undisputed No. 1 from Shiro.',
-  'shiro_white_lily': 'Innocent lily and jasmine bloom sheer in a clear white floral that is easy to wear every day.',
+  'shiro_white_lily': 'Innocent lily and jasmine bloom in a clear, sheer white floral that is easy to wear every day.',
   'shiro_white_tea':
       'Bright grapefruit and calm white tea settle the mind in a clean, simple tea scent.',
   'shiro_earl_grey': 'A sweet, refined tea scent that bottles a warm cup of Earl Grey steeped with fragrant bergamot.',
@@ -408,10 +406,10 @@ const Map<String, String> kDescriptionEn = {
   'shiro_freesia_mist': 'Freesia from a bright flower market with sweet apple and peach spreads radiantly — a bestseller of the Shiro Perfume line.',
   'shiro_parisian_shirt': 'Crisp mint, citrus and marine notes, like a white shirt just dried in the sea breeze — a clean genderless scent.',
   'shiro_spice_of_life': 'Elegant rose and incense deepen over the lively spice of ginger and black pepper — a modern spicy rose.',
-  'shiro_introduction': 'Soft cardamom and clear white flowers wrap you like cozy sheets — a calm introduction scent.',
+  'shiro_introduction': 'Soft cardamom and clear white flowers wrap you like cozy sheets — a calm, gentle introduction.',
   'amouage_reflection_man': 'White flowers and sandalwood paint an ultra-refined elegance — the timeless Amouage signature.',
   'amouage_guidance': 'Sweet pear and hazelnut, seductive saffron and rose, and creamy sandalwood leave an explosive trail — a global sensation.',
-  'amouage_interlude_man': 'Grand Omani incense, nicknamed the blue beast, with smoky oud and amber — overwhelming charisma.',
+  'amouage_interlude_man': 'Nicknamed the Blue Beast: grand Omani incense with smoky oud and amber, full of commanding charisma.',
   'amouage_jubilation_25': 'Lush blackberry and honey like a royal celebration with rare myrrh and olibanum glowing gold — a masterpiece.',
   'amouage_honour_woman': 'Pure white gardenia, jasmine and lily of the valley bloom gracefully over noble frankincense — a white floral.',
   'amouage_lyric_woman':
@@ -441,7 +439,7 @@ const Map<String, String> kDescriptionEn = {
   'diptyque_lilyphea':
       'Inspired by the water lily pond of Monet: dewy green leaves in harmony with soft vanilla.',
   'byredo_mojave_ghost_absolu': 'An extrait that takes the dreamy woody floral of Mojave Ghost deeper and darker, with more staying power.',
-  'byredo_blanche_absolu': 'A concentrated version that leaves the scent of freshly washed white cotton soap lingering with creamy musk.',
+  'byredo_blanche_absolu': 'A concentrated version that leaves the soapy scent of freshly washed white cotton lingering with creamy musk.',
   'byredo_sunday_cologne':
       'A clean, neat citrus and vetiver cologne, like a crisp shirt on a Sunday morning.',
   'byredo_mixed_emotions':
@@ -457,7 +455,8 @@ const Map<String, String> kDescriptionEn = {
       'Cozy golden mimosa pollen and creamy tonka bean spread softly in a bohemian scent.',
   'jm_orange_blossom': 'The pure, clear scent of orange flowers just opened in a sunlit garden.',
   'lelabo_vetiver46': 'Dry, smoky vetiver and incense settle in with depth — a woody masterpiece.',
-  'lelabo_neroli36': 'Sun-dried white flowers and warm musk seep in as softly as skin — a neroli.',
+  'lelabo_neroli36':
+      'Sun-dried white flowers and warm musk melt in, as soft as bare skin — a neroli.',
   'lelabo_baie19':
       'The damp scent of earth rising right after a shower that ends a long drought (petrichor).',
   'lelabo_fleur_doranger27':
@@ -478,10 +477,9 @@ const Map<String, String> kDescriptionEn = {
   'mfk_apom': 'The freshness of lavender and the coziness of orange blossom and vanilla blend naturally for anyone — a new release.',
   'tf_ombre_leather': 'A soft black leather jacket dressed in the gentle floral scent of sambac jasmine — a refined leather scent.',
   'tf_cherry_smoke': 'The dark cherry of Lost Cherry with campfire-like smoky woods and leather — an alluring scent.',
-  'tf_electric_cherry':
-      'Zesty morello cherry, ginger and bright jasmine sparkle playfully in a sparkling cherry.',
+  'tf_electric_cherry': 'Zesty morello cherry, ginger and bright jasmine with a playful fizz — a sparkling cherry scent.',
   'tf_vanilla_sex':
-      'Nutty bitter almond and creamy vanilla tincture wrap you densely in a sensual gourmand.',
+      'Nutty bitter almond and creamy vanilla tincture wrap you in a dense, sensual gourmand.',
   'tf_cafe_rose':
       'A bewitching scent, like a drop of freshly brewed dark espresso on deep rose petals.',
   'smn_muschio_oro':
@@ -496,16 +494,16 @@ const Map<String, String> kDescriptionEn = {
   'mm_sailing_day':
       'Crisp and cool as setting sail on the blue Mediterranean — a sea-breeze aquatic scent.',
   'mm_afternoon_delight': 'A new release capturing a sweet, cozy afternoon of warm vanilla madeleines fresh from a Paris café.',
-  'mm_from_the_garden': 'Tomato leaves just picked from a sunny kitchen garden and zesty green mandarin spread freshly.',
-  'mm_whispers_library': 'Old wooden bookshelves and paper from an aged Oxford library with soft vanilla — a masterpiece.',
+  'mm_from_the_garden': 'Tomato leaves just picked from a sunny kitchen garden and zesty green mandarin spread their freshness.',
+  'mm_whispers_library': 'Timeworn wooden bookshelves and paper from an old Oxford library with soft vanilla — a masterpiece.',
   'chanel_chance_eau_vive':
       'Lively blood orange and grapefruit pop with upbeat energy — from the Chance line.',
-  'chanel_sycomore': 'Grand old trees of an autumn forest and dry vetiver show overwhelming class — from the high-end line.',
+  'chanel_sycomore': 'Grand old trees of an autumn forest and dry vetiver show commanding elegance — from the high-end line.',
   'chanel_coromandel': 'Deep patchouli with creamy white chocolate and benzoin — the crowning amber masterpiece from Chanel.',
-  'chanel_paris_venise': 'Bright neroli gives way to cozy vanilla and iris that wrap gently — from Les Eaux de Chanel.',
-  'chanel_no5_leau': 'The classic N°5 reimagined for today like clear, sheer citrus soap bubbles — the everyday N°5.',
+  'chanel_paris_venise': 'Bright neroli gives way to cozy vanilla and iris that wrap you gently — from Les Eaux de Chanel.',
+  'chanel_no5_leau': 'The classic N°5 reimagined for today as clear, sheer citrus soap bubbles — the everyday N°5.',
   'dior_sauvage_elixir': 'The signature freshness of Sauvage concentrated with intense spices and deep woods — an elixir with the strongest staying power.',
-  'dior_bois_dargent': 'Powdery iris with soft honey and incense seeps in as luxuriously as skin — from La Collection Privée.',
+  'dior_bois_dargent': 'Powdery iris with soft honey and incense melts into the skin with quiet luxury — from La Collection Privée.',
   'dior_ambre_nuit':
       'Velvety rose and warm ambergris dance elegantly — the signature bestseller of Dior Privé.',
   'dior_jasmin_des_anges':
@@ -518,16 +516,16 @@ const Map<String, String> kDescriptionEn = {
       'Soft calfskin from the Hermès leather workshop meets delicate rose in an iconic perfume.',
   'hermes_terre_eau_givree':
       "Icy, sharp citron and spicy juniper — a take on Terre d'Hermès that is perfect for summer.",
-  'hermes_osmante_yunnan': 'The soft smokiness of Yunnan black tea and apricot-hued osmanthus bloom sheer — a Hermessence masterpiece.',
+  'hermes_osmante_yunnan': 'The soft smokiness of Yunnan black tea and apricot-hued osmanthus in sheer bloom — a Hermessence masterpiece.',
   'guerlain_rosa_rossa':
       'Sweet lychee and fresh rose come together — the most loved rose of Aqua Allegoria in Korea.',
   'guerlain_nerolia_vetiver':
-      'Sunlit neroli topped freshly with sweet fig and vetiver — a Mediterranean scent.',
+      'Sunlit neroli with a fresh touch of sweet fig and vetiver — a Mediterranean scent.',
   'guerlain_cuir_beluga': "A soft, cozy vanilla-powder leather like white suede gloves — a masterpiece from L'Art & La Matière.",
   'guerlain_musc_outreblanc':
       'An elegant, cozy, refined white musk and iris, like a pure white marble sculpture.',
   'guerlain_herbes_troublantes':
-      'Fresh wild herbs covered in morning dew and fluffy white musk blend clearly.',
+      'Fresh wild herbs, wet with morning dew, and fluffy white musk in a clear blend.',
   'tamburins_white_darjeeling':
       'Elegant white champagne bubbles and soft Darjeeling tea with a creamy musk trail.',
   'tamburins_late_autumn':
@@ -535,7 +533,7 @@ const Map<String, String> kDescriptionEn = {
   // catalog_expand_new.dart
   'nishane_hacivat': 'Crisp pineapple and deep oakmoss with outstanding projection and longevity — the Nishane signature.',
   'nishane_ani': 'Opens with zesty ginger citrus, then melts into a creamy, blissful vanilla — a vanilla masterpiece.',
-  'nishane_wulong_cha': 'A cult favorite among tea-scent fans in Korea: bright citrus and fine oolong tea carry on endlessly clear in this extrait.',
+  'nishane_wulong_cha': 'A cult favorite among tea-scent fans in Korea: bright citrus and fine oolong tea linger, clear and endless, in this extrait.',
   'nishane_hundred_silent':
       'Sweet peach, white flowers and soft vanilla wrap you lovingly — a crowd-pleasing favorite.',
   'nishane_wulong_cha_x': 'The original Wulong Cha with an elegant magnolia bloom added — a softer, brighter renewed edition.',
@@ -545,12 +543,14 @@ const Map<String, String> kDescriptionEn = {
   'xerjoff_naxos':
       'Golden Sicilian honey, lavender and soft tobacco leaf — the undisputed No. 1 from Xerjoff.',
   'xerjoff_erba_pura':
-      'Sweet, lush tropical fruit juice and dense white musk make an overwhelming presence.',
-  'xerjoff_torino21': 'Zingy and refined like a lemon-mint mojito in an icy glass — a top-tier summer fresh niche scent.',
+      'Sweet, lush tropical fruit juice and dense white musk make for a commanding presence.',
+  'xerjoff_torino21': 'Zingy and refined like a lemon-mint mojito in an icy glass — a top-tier fresh niche scent for summer.',
   'xerjoff_lira':
       'A gourmand masterpiece, like a freshly baked orange vanilla cake topped with sweet caramel.',
-  'xerjoff_alexandria2': 'Creamy rosewood and lavender with precious Laotian oud unfold grandly in a high-end oriental.',
-  'xerjoff_dama_bianca': 'Delicate iris powder and cozy vanilla wrap around you like an angel, as if wearing a white dress.',
+  'xerjoff_alexandria2':
+      'Creamy rosewood and lavender with precious Laotian oud unfold into a grand, opulent amber.',
+  'xerjoff_dama_bianca':
+      'Iris powder as delicate as a white dress and cozy vanilla wrap around you like an angel.',
   'xerjoff_renaissance': 'Brilliant sunshine over an Italian orchard and fresh citrus and mint lift your mood in an instant.',
   'xerjoff_nio':
       'Vivid green citrus, like freshly peeled bergamot rind, in perfect harmony with fine woods.',
@@ -563,10 +563,9 @@ const Map<String, String> kDescriptionEn = {
   'bdk_bouquet_hongrie':
       'A fresh pear and rose bouquet with sheer musk glows innocently — an everyday floral.',
   'bdk_sel_dargent':
-      'The salt of the Corsican sea and sun-warmed skin musk blend sheer in a summer scent.',
-  'initio_side_effect':
-      'Sweet, dense rum, cinnamon, tobacco and vanilla exude a fatal charm — the Initio signature.',
-  'initio_oud_for_greatness': 'Noble natural oud with saffron and lavender creates an overwhelming aura — the black-and-gold signature.',
+      'The salt of the Corsican sea and sun-warmed skin musk blend into a sheer summer scent.',
+  'initio_side_effect': 'Sweet, dense rum, cinnamon, tobacco and vanilla exude an irresistible charm — the Initio signature.',
+  'initio_oud_for_greatness': 'Noble natural oud with saffron and lavender creates a commanding aura — the black-and-gold signature.',
   'initio_musk_therapy':
       'Bright citrus with cozy white musk and sandalwood — a healing scent that soothes the mind.',
   'initio_rehab':
@@ -574,35 +573,32 @@ const Map<String, String> kDescriptionEn = {
   'initio_paragon':
       'Spiritual palo santo wood, sweet plum and white sage blend into a meditative woody scent.',
   'initio_atomic_rose':
-      'Explosive fresh rose, pink pepper and sweet vanilla bloom lavishly in a sensual rose.',
+      'Explosive fresh rose, pink pepper and sweet vanilla in lavish bloom — a sensual rose scent.',
   'dsdurga_debaser':
       'One of the big three fig scents: an addictive mix of green fig stems and soft coconut milk.',
   'dsdurga_idkw': 'An enhancer skin scent that adds a sheer glow to the skin, worn alone or layered with other perfumes.',
-  'dsdurga_radio_bombay':
-      'Warm sandalwood with creamy coconut and peach spreads cozily like a vintage radio.',
+  'dsdurga_radio_bombay': 'Warm sandalwood with creamy coconut and peach drifts out cozily, like a song from a vintage radio.',
   'dsdurga_jazmin_yucatan':
       'The dewy, vibrant scent of fresh jasmine blooming in a tropical jungle after rain.',
   'dsdurga_rose_atlantic':
       'A crisp, clean seaside rose carrying the Atlantic breeze and salty sea spray.',
   'dsdurga_pistachio':
       'Toasty roasted pistachio with cardamom and vanilla cream in a witty, hip gourmand.',
-  'jhag_not_a_perfume': 'Made only of the single molecule Cetalox, so it blooms into a unique skin scent on each wearer — a signature.',
+  'jhag_not_a_perfume': 'Made only of the single molecule Cetalox, it blooms into a unique skin scent on each wearer — a signature.',
   'jhag_musc_invisible':
       'Fluffy cotton and clean white musk wrap you like a cozy blanket — an everyday scent.',
-  'jhag_pear_inc': 'The crisp juice of a pear bitten into and a clean, shampoo-like musk leave a pleasant trail.',
-  'jhag_vanilla_vibes':
-      'Salty sea salt meets sweet vanilla — a salty vanilla light enough to enjoy even in summer.',
+  'jhag_pear_inc': 'The juice of a crisp, just-bitten pear and a clean, shampoo-like musk leave a pleasant trail.',
+  'jhag_vanilla_vibes': 'The tang of sea salt meets sweet vanilla — a salty vanilla light enough to enjoy even in summer.',
   'jhag_superdose': 'The clean skin-scent woody musk of the original Not a Perfume, amplified to be far stronger and sharper.',
   'jhag_juliette': 'Alluring dark cherry, pink pepper and soft Cashmeran convey a confident charm — a new release.',
-  'trudon_medie':
-      'Fresh grapefruit with calm cypress and vetiver — a masterpiece from a French royal house.',
+  'trudon_medie': 'Fresh grapefruit with calm cypress and vetiver — a masterpiece from a French house with royal roots.',
   'trudon_aphelie': 'A mysterious mix of green ivy on the mossy wall of a secret garden and dew-kissed fresh roses.',
   'trudon_mortel': 'Sacred frankincense from an ancient cathedral with warm black pepper and myrrh resonates deeply in an incense scent.',
   'trudon_deux':
       'Clear pine and juniper from a deep conifer forest spread as fresh as a walk in the woods.',
   'trudon_isla': 'A clear, elegant bergamot and rosemary citrus soaked in the warm sun of a Mediterranean island.',
-  'armani_the_yulong': 'The undisputed tea bestseller in Korean department stores: a perfect balance of fresh green tea and mellow black tea.',
-  'armani_pivoine_suzhou': 'Elegant peony from a classical garden in Suzhou and bright raspberry glow sheer in a floral.',
+  'armani_the_yulong': 'The undisputed tea-scent bestseller in Korean department stores: a perfect balance of fresh green tea and mellow black tea.',
+  'armani_pivoine_suzhou': 'Elegant peony from a classical garden in Suzhou and bright raspberry glow in a sheer floral.',
   'armani_acqua_di_gio': 'The eternal classic of aquatic scents for men worldwide — crisp and clean like a Mediterranean sea breeze.',
   'armani_acqua_di_gio_parfum': 'Cool marine notes with weighty incense and herbs — a parfum with grown-up depth and lasting power.',
   'armani_my_way':
@@ -612,9 +608,9 @@ const Map<String, String> kDescriptionEn = {
   'armani_stronger_with_you':
       'Sweet toffee, cinnamon and vanilla — a gourmand for men that is a huge hit on winter dates.',
   'valentino_donna_bir': 'As hip as its studded bottle: sweet blackcurrant, jasmine and Bourbon vanilla in a trendy bestseller.',
-  'valentino_donna_bir_intense': 'Dense Bourbon vanilla and benzoin, like an enchanting night in Rome, in a sensual amber floral.',
+  'valentino_donna_bir_intense': 'Dense Bourbon vanilla and benzoin, like an enchanting night in Rome, in a stylish amber floral.',
   'valentino_donna_green':
-      'Smoky black tea, bright jasmine and soft vanilla blend freshly in the green edition.',
+      'Smoky black tea, bright jasmine and soft vanilla in a fresh blend — the green edition.',
   'valentino_uomo_bir': "Cool mineral salt with refined sage and vetiver creates an urban mood — a popular men's scent.",
   'valentino_uomo_bir_intense': 'Sweet vanilla, cool lavender and smoky vetiver in a fantastic balance — a scent for the night.',
   'valentino_uomo_coral':
@@ -625,8 +621,7 @@ const Map<String, String> kDescriptionEn = {
   'bvlgari_pour_homme':
       'Clean Darjeeling tea and cozy musk, loved for its likable white-shirt image — a classic.',
   'bvlgari_rose_goldea': 'Jewel-bright Damask rose, pomegranate and cozy musk in a romantic rose.',
-  'narciso_for_her_edt':
-      'The textbook modern skin musk: osmanthus and sensual musk wrap smoothly — the black bottle.',
+  'narciso_for_her_edt': 'The textbook modern skin musk: osmanthus and sensual musk wrap you smoothly — the black bottle.',
   'narciso_for_her_edp':
       'Velvety rose and peach meet the signature musk — the elegant, soft pink bottle.',
   'narciso_pure_musc':
@@ -636,14 +631,14 @@ const Map<String, String> kDescriptionEn = {
   'narciso_poudree': 'Soft and cozy as a dab of velvet powder — the height of skin musk.',
   'narciso_bleu_noir': "A minimal, refined dark woody musk with nothing extra — a men's scent perfect with a suit or coat.",
   'btso_dirty_rice': 'The signature of the Hannam-dong flagship: nutty rice and milk with sensual sandalwood musk for a surprising charm.',
-  'btso_not_vanilla': 'Refusing predictable sweetness, it pairs cool juniper and woods with vanilla in a sensual K-niche scent.',
+  'btso_not_vanilla': 'Refusing predictable sweetness, it pairs cool juniper and woods with vanilla in a stylish K-niche scent.',
   'btso_hinoki_shower': 'Fresh and calm, as if just out of a cypress hot spring in a forest after the rain — a woody scent with a Korean mood.',
   'btso_mud':
       'Rich milk chocolate, nutty almond and soft sandalwood wrap you cozily in a gourmand.',
   'btso_drunk_saffron':
       'Sweet plum cognac with spicy saffron and coffee in a bold evening niche scent.',
   'afnan_9pm': 'A sweet blend of apple, cinnamon and vanilla — a Middle Eastern bestseller named the best value both worldwide and in Korea.',
-  'afnan_turathi_blue': 'Bursting grapefruit citrus with refined amber woods — a masterpiece praised as a summer everyday scent.',
+  'afnan_turathi_blue': 'Bursting grapefruit citrus with refined amber woods — a masterpiece praised as an everyday summer scent.',
   'afnan_supremacy_noi':
       'The weighty masculinity of blackcurrant and oakmoss lasts all day — a popular extrait.',
   'afnan_modest_une': 'Clean, spicy pepper, lavender and amber suit every season and every taste — an everyday scent.',

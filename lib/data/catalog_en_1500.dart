@@ -44,7 +44,7 @@ const Map<String, String> kDescriptionEn1500 = {
   'maison_crivelli_ambre_chromatique_extrait':
       'Incense and amber spread like light through stained glass.',
   'maison_crivelli_citrus_batikanga_edp':
-      'A chilli fleck on the rim of a glass twisted with bergamot peel.',
+      'A chili fleck on the rim of a glass twisted with bergamot peel.',
   'maison_francis_kurkdjian_oud_silk_mood_edp': 'A sliver of oud wrapped in rose-scented silk.',
   'montale_soleil_de_capri_edp': 'Lemon and lime squeezed over crushed ice in the Capri sun.',
   'montale_dark_purple_edp': 'A rose stained the deep purple of plum skin.',
@@ -68,11 +68,11 @@ const Map<String, String> kDescriptionEn1500 = {
   'nicolai_parfumeur_createur_fig_tea_edt':
       'Mate steeped by a window open to the scent of osmanthus.',
   'nicolai_parfumeur_createur_cuir_cuba_intense_edp':
-      'A small box lined with liquorice and tobacco leaves.',
+      'A small box lined with licorice and tobacco leaves.',
   'nicolai_parfumeur_createur_ambre_cashmere_intense_edp':
       'A dusting of orris on a shawl still warm with amber.',
   'lacoste_l_12_12_blanc_edt': 'White sleeves rolled up to slice a grapefruit.',
-  'lacoste_touch_of_pink_edt': 'A spoonful of vanilla on hands scented with orange peel.',
+  'lacoste_touch_of_pink_edt': 'A spoonful of vanilla in a hand scented with orange peel.',
   'lacoste_essential_edt': 'A short rest on a wooden bench in a bergamot breeze.',
   'lalique_encre_noire_edt': 'Vetiver rises from the floor of a rain-soaked cypress grove.',
   'lalique_amethyst_edp': 'Blackberries ripen beyond a hedge of wild roses.',
@@ -85,13 +85,13 @@ const Map<String, String> kDescriptionEn1500 = {
   'ariana_grande_ari_edp': 'A bite of crisp pear before an evening of toasting marshmallows.',
   'ariana_grande_sweet_like_candy_edp': 'Vanilla lingers on a spoon dipped in blackberry jam.',
   'ariana_grande_thank_u_next_edp': 'A coconut macaroon topped with pink rose petals.',
-  'ariana_grande_mod_vanilla_edp': 'A vanilla blanket drawn close at plum-coloured dusk.',
+  'ariana_grande_mod_vanilla_edp': 'A vanilla blanket drawn close at plum-colored dusk.',
   'akro_bake_edp': 'Whipped cream melts on a warm lemon cupcake.',
   'akro_haze_edp': 'A deep breath over sage and mint rubbed between the palms.',
   'akro_rise_edp': 'The sun sets beyond a glass of pineapple and coconut water.',
   'elie_saab_le_parfum_edp': 'A drop of honey on sunlit orange blossom.',
   'elie_saab_girl_of_now_edp': 'Crushed pistachios scattered over almond milk foam.',
-  'elie_saab_girl_of_now_forever_edp': 'The tender centre of a raspberry almond tart.',
+  'elie_saab_girl_of_now_forever_edp': 'The tender center of a raspberry almond tart.',
   'elie_saab_girl_of_now_shine_edp': 'Vanilla and almond linger in a pan of roasted pineapple.',
   'histoires_de_parfums_1740_marquis_de_sade_edp': 'Patchouli between old leather-bound books.',
   'histoires_de_parfums_1969_parfum_de_revolte_edp':
@@ -133,14 +133,14 @@ const Map<String, String> kDescriptionEn1500 = {
   'nishane_tuberoza_extrait': 'Tuberose and ylang-ylang deepen as night falls over the garden.',
   'nishane_nanshe_extrait': 'Rose-tinted powder floats above a dressing table.',
   'dolce_gabbana_the_only_one_edp': 'Caramel coffee cools beside a pot of violets.',
-  'd_s_durga_amber_kiso_edp': 'Incense settles on a leather chair in a maple-panelled room.',
+  'd_s_durga_amber_kiso_edp': 'Incense settles on a leather chair in a maple-paneled room.',
   'd_s_durga_steamed_rainbow_edp': 'Mandarin mist rises over grass after the rain.',
   'dior_poison_edt': 'Tuberose deepens all night after a spark of coriander.',
   'dior_dolce_vita_edt': 'Sun-ripened peaches and vanilla drift into the shade of the trees.',
   'dior_dune_pour_homme_edt': 'The smell of fig leaves and bark on your fingertips.',
   'rabanne_black_xs_edt': 'Lemon and sage cut through the sweetness of praline.',
   'rabanne_pure_xs_edt': 'Vanilla and myrrh linger long after ginger and thyme.',
-  'lattafa_badee_al_oud_oud_for_glory_edp': 'Saffron falls on a smouldering chip of oud.',
+  'lattafa_badee_al_oud_oud_for_glory_edp': 'Saffron falls on a smoldering chip of oud.',
   'lattafa_fakhar_black_edp': 'A sprig of lavender rests on a basket of apples.',
   'lattafa_badee_al_oud_amethyst_edp': 'Pink roses bloom as a dark wooden box opens.',
   'ralph_lauren_polo_sport_edt': 'Mint and seagrass after a run along the shore.',
@@ -160,8 +160,7 @@ const Map<String, String> kDescriptionEn1500 = {
   'memo_paris_italian_leather_edp': 'Juniper and iris linger on hands that brushed tomato leaves.',
   'memo_paris_eau_de_memo_edp': 'Jasmine and matcha beside an open white leather notebook.',
   'memo_paris_kedu_edp': 'Freshly ground sesame meets grapefruit zest at breakfast.',
-  'memo_paris_ocean_leather_edp':
-      'A leather coat hangs in a cabin facing a lemon-coloured horizon.',
+  'memo_paris_ocean_leather_edp': 'A leather coat hangs in a cabin facing a lemon-colored horizon.',
   'montblanc_starwalker_edt': 'Sandalwood rises slowly in a bamboo grove after rain.',
   'montblanc_legend_night_edp': 'Vanilla lingers after the cool mint and apple of nightfall.',
   'montale_ristretto_intense_cafe_edp': 'Rose and toffee rise from a tiny espresso cup.',
@@ -205,7 +204,7 @@ const Map<String, String> kDescriptionEn1500 = {
   'afnan_supremacy_silver_edp': 'Fresh wood where apples and pineapple have just been sliced.',
   'afnan_9am_dive_edp': 'Mint lemonade after a morning swim.',
   'afnan_supremacy_in_oud_extrait': 'Threads of saffron in a room filled with oud.',
-  'atkinsons_oud_save_the_queen_edp': 'Jasmine and Earl Grey in a wood-panelled drawing room.',
+  'atkinsons_oud_save_the_queen_edp': 'Jasmine and Earl Grey in a wood-paneled drawing room.',
   'atkinsons_rose_in_wonderland_edp': 'A fingertip lifts a dewy rose petal.',
   'atkinsons_mint_tonic_edp': 'A slice of ginger in a glass of muddled mint and lime.',
   'hermes_jour_dhermes_absolu_edp':
@@ -232,8 +231,9 @@ const Map<String, String> kDescriptionEn1500 = {
   'xerjoff_casamorati_dolce_amalfi_edp':
       'A warm wind carries quince and cardamom through a market lane.',
   'xerjoff_casamorati_mefisto_edp':
-      'Lavender and iris share a vase in lemon-coloured morning light.',
-  'xerjoff_casamorati_1888_edp': 'Sandalwood lingers on hands that ground cloves and green pepper.',
+      'Lavender and iris share a vase in lemon-colored morning light.',
+  'xerjoff_casamorati_1888_edp':
+      'Sandalwood lingers on hands that ground cloves and green peppercorns.',
   'juliette_has_a_gun_lady_vengeance_edp': 'An evening walk through roses with lavender in hand.',
   'jimmy_choo_fever_edp': 'Tonka warmth rises from slow-cooked plum jam.',
   'jimmy_choo_illicit_edp': 'A sip of ginger and honey tea among jasmine flowers.',
@@ -245,7 +245,8 @@ const Map<String, String> kDescriptionEn1500 = {
   'kayali_vanilla_royale_sugared_patchouli_64_intense_edp':
       'A drop of earthy patchouli in rum-soaked vanilla sugar.',
   'kayali_eden_sparkling_lychee_39_edp': 'Lychee juice fizzes in sparkling water.',
-  'carolina_herrera_ch_men_edt': 'A sugar cube melting on the tongue over freshly mown grass.',
+  'carolina_herrera_ch_men_edt':
+      'A sugar cube melts on the tongue in a field of freshly mown grass.',
   'carolina_herrera_ch_edt': 'Bergamot peel on praline, with the softness of suede.',
   'carolina_herrera_good_girl_legere_edp': 'A box of milk caramels hidden behind white flowers.',
   'calvin_klein_eternity_for_women_edp': 'The green scent of freshly cut carnation stems.',
@@ -259,7 +260,7 @@ const Map<String, String> kDescriptionEn1500 = {
   'coach_poppy_edp': 'Sweet marshmallow rises through cool cucumber and water lily.',
   'coach_dreams_sunset_edp': 'Pear ice cream melts slowly in the sunset.',
   'coach_wild_rose_edp': 'Redcurrants ripen under a wall of roses.',
-  'coach_blue_edt': 'Lime cuts through the cool air before a shower.',
+  'coach_blue_edt': 'Lime cuts through the cool air just before a downpour.',
   'creed_original_santal_edp': 'A woodland path leads from juniper to the warmth of sandalwood.',
   'creed_bois_du_portugal_edp': 'An afternoon in a timber room hung with drying lavender.',
   'creed_erolfa_edp': 'Herbs and sea air rush in as a lime is peeled.',

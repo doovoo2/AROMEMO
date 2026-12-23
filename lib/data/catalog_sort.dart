@@ -24,7 +24,7 @@ enum CatalogSort {
     CatalogSort.concentration => tr('진한 향부터', 'Strongest first', '濃い香りから'),
     CatalogSort.brand => tr('브랜드별로 묶어서', 'Grouped by brand', 'ブランドごとに'),
     CatalogSort.family => tr('플로럴·우디·머스크처럼 향으로', 'Floral, woody, musk…', 'フローラル・ウッディなど香りごとに'),
-    CatalogSort.name => tr('가나다순', 'A–Z', 'あいうえお順'),
+    CatalogSort.name => tr('가나다순', 'A–Z', 'アルファベット順'),
   };
 
   /// 이 순서로 묶었을 때 '묶음 모두 보기' 칩. 바로 위 브랜드 구분 칩의 '전체'와 헷갈리지 않게 따로 부릅니다.

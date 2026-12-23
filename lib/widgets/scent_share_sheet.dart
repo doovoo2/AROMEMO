@@ -69,7 +69,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       final boundary = _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         if (mounted) {
-          showAppToast(context, tr('카드를 준비하지 못했어요', 'Could not capture card'));
+          showAppToast(context, tr('카드를 준비하지 못했어요', "Couldn't prepare the card"));
         }
         return;
       }

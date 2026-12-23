@@ -792,7 +792,7 @@ class _SettingsBody extends ConsumerWidget {
           tr(
             '이 기기의 모든 분사 기록과 첨부 사진이 지워져요. 되돌릴 수 없어요.',
             'All spray logs and attached photos on this device will be permanently deleted.',
-            'この端末のすべての噴射記録と添付写真が削除されます。元に戻せません。',
+            'この端末のすべてのスプレー記録と添付写真が削除されます。元に戻せません。',
           ),
         ),
         actions: [

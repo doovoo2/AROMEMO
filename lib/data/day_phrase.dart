@@ -54,17 +54,17 @@ const _moodTemplates = <String, String>{
 const _kindWordsEn = <NoteKind, List<String>>{
   NoteKind.citrus: ['zesty', 'sparkling'],
   NoteKind.fruity: ['juicy', 'sweet'],
-  NoteKind.floral: ['blooming', 'graceful'],
+  NoteKind.floral: ['radiant', 'graceful'],
   NoteKind.green: ['fresh', 'dewy'],
   NoteKind.herbal: ['crisp', 'clean'],
   NoteKind.spicy: ['tingly', 'bold'],
   NoteKind.woody: ['calm', 'steady'],
   NoteKind.smoky: ['deep', 'mellow'],
   NoteKind.amber: ['warm', 'cozy'],
-  NoteKind.sweet: ['sweet', 'melting'],
+  NoteKind.sweet: ['sweet', 'velvety'],
   NoteKind.musk: ['cozy', 'soft'],
   NoteKind.aquatic: ['cool', 'clear'],
-  NoteKind.leather: ['stylish', 'sturdy'],
+  NoteKind.leather: ['stylish', 'solid'],
   NoteKind.other: ['subtle', 'gentle'],
 };
 
@@ -76,8 +76,8 @@ const _moodTemplatesEn = <String, String>{
   '상쾌함': 'A refreshing day, {adj} like {n}',
   '자신감': 'A confident day, {adj} like {n}',
   '힐링': 'A restful day, {adj} like {n}',
-  '우울함': 'A day {n} gently comforted me',
-  '외로움': 'A day {n} kept me company',
+  '우울함': 'A day when {n} gently comforted me',
+  '외로움': 'A day when {n} kept me company',
   '피곤함': 'A tired but {adj} day, like {n}',
 };
 
@@ -103,13 +103,13 @@ const _kindWordsJa = <NoteKind, List<String>>{
 const _moodTemplatesJa = <String, String>{
   '설레임': '{adj}{n}にときめく日',
   '행복함': '{adj}{n}で幸せな日',
-  '차분함': '{adj}{n}と静かな日',
+  '차분함': '{adj}{n}と静かに過ごす日',
   '상쾌함': '{adj}{n}で爽快な日',
-  '자신감': '{adj}{n}で自信の日',
-  '힐링': '{adj}{n}でひと休みの日',
+  '자신감': '{adj}{n}で自信がわく日',
+  '힐링': '{adj}{n}でひと休みする日',
   '우울함': '{n}がそっと寄り添う日',
   '외로움': '{n}がそばにいる日',
-  '피곤함': 'お疲れでも{adj}{n}の日',
+  '피곤함': '疲れていても{adj}{n}の日',
 };
 
 /// 하루치 기록 [logs]로 한 줄을 만듭니다. 향수를 찾을 수 없거나 기록이 없으면 null.

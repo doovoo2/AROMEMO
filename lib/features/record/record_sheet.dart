@@ -1589,7 +1589,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet> with WidgetsBindingOb
                     !_ownsAny
                         ? tr(
                             '보유 중인 향수가 없어요.\n향수 탭에서 컬렉션에 담거나 오른쪽에서 직접 추가해 보세요.',
-                            'No perfumes in your collection yet.\nBookmark scents in the Perfume tab or add one here.',
+                            'No perfumes in your collection yet.\nAdd scents to your collection in the Perfumes tab, or add one here.',
                           )
                         : tr('조건에 맞는 보유 향수가 없어요.', 'No owned perfumes match this filter.'),
                     style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.35),

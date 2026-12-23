@@ -83,7 +83,7 @@ See top, middle and base notes and the main accords as pictures. Add your own pe
 Keep your bottles in one place. Aromemo estimates how much is left and when a bottle will run out from your sprays.
 
 ■ Scent taste stats
-Your most worn perfumes, favourite notes and families, and your habits by time of day. Free covers the last week, PRO covers all time.
+Your most worn perfumes, favorite notes and families, and your habits by time of day. Free covers the last week, PRO covers all time.
 
 ■ A perfume for today’s weather
 Get a pick from your own collection for the weather where you are (optional) or in a city you choose.
@@ -118,7 +118,7 @@ Available in English, Korean and Japanese.
 Aromemoは、毎日の香りをダイアリーのように残せる香水記録アプリです。
 
 ■ タップひとつでつけた場所を記録
-ボディマップでつけた場所をタップすると回数が増えます。手首、首すじ、衣類、空中へのスプレーもそのまま残せます。
+ボディマップでつけた場所をタップすると回数が増えます。手首、首すじ、服、空中へのスプレーもそのまま残せます。
 
 ■ 写真とひとことのダイアリー
 その日の気分・場所・目的を選び、写真とメモを添えると、リングノートの1ページになります。めくりながら、その日の香りを思い出せます。

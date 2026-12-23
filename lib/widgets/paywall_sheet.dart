@@ -121,7 +121,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       ),
       (
         Icons.inventory_2_outlined,
-        tr('내 컬렉션 무제한 등록', 'Unlimited My Collection', 'マイコレクション無制限登録'),
+        tr('내 컬렉션 무제한 등록', 'Unlimited collection', 'マイコレクション無制限登録'),
         tr(
           '무료 5개 제한 없이 모든 향수를 담고 기록해요. 구독이 끝나면 최근에 담은 5개만 남아요',
           'Add and log every perfume beyond the free 5. When a subscription ends, the last 5 you added stay',
@@ -135,7 +135,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         tr(
           '최대 3종 레이어링과 나만의 시그니처 조합을 원터치로 기록해요',
           'Layer up to 3 scents and save signature combos',
-          '最大3種のレイヤリングと定番の組み合わせをワンタップ記録',
+          '最大3種のレイヤリングと定番の組み合わせをワンタップで記録',
         ),
         PaywallFeature.layering,
       ),
@@ -145,7 +145,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         tr(
           '1주일뿐 아니라 이번 달 · 3개월 · 전체 리포트를 모두 열람해요',
           'Unlock Monthly, 3-Month & All-Time recaps',
-          '1週間だけでなく今月・3ヶ月・全期間のレポートを閲覧',
+          '1週間だけでなく今月・3か月・全期間のレポートを閲覧',
         ),
         PaywallFeature.stats,
       ),
@@ -209,7 +209,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
               fit: BoxFit.scaleDown,
               child: Text(
                 pro.isPro
-                    ? tr('현재 이용 중인 플랜이에요', 'Current active plan', '現在ご利用中のプランです')
+                    ? tr('현재 이용 중인 플랜이에요', 'Your current plan', '現在ご利用中のプランです')
                     : _purchaseLabel(selected, offer),
                 maxLines: 1,
                 textAlign: TextAlign.center,

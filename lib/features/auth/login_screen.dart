@@ -14,7 +14,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import 'social_brand_logo.dart';
 
-String get loginInAppMessage => tr('로그인은 앱에서 할 수 있어요', 'Sign in using the app', 'ログインはアプリでできます');
+String get loginInAppMessage => tr('로그인은 앱에서 할 수 있어요', 'Sign in using the app', 'ログインはアプリから行えます');
 
 /// 앱 최초 실행 시 또는 설정의 계정 카드에서 열립니다.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -302,8 +302,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         // 한국어·일본어는 글자 단위로 줄이 바뀌어 한 글자만 다음 줄에 남기 쉬워,
                         // 쉼표 뒤에서 줄을 나눕니다.
                         '오늘의 향기를 기록하고,\n나만의 아카이브를 지켜보세요',
-                        'Capture today’s scent and safeguard your personal archive',
-                        '今日の香りを記録し、\nあなただけのアーカイブを守りましょう',
+                        'Log today’s scent and watch your personal archive grow',
+                        '今日の香りを記録して、\nあなただけのアーカイブを育てましょう',
                       ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.45),

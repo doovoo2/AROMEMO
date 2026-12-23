@@ -557,7 +557,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                                     tr(
                                       '한 벌로 이어진 옷이라 위 색 하나로 바뀌어요',
                                       'This is a one-piece, so the color above changes all of it',
-                                      'ひと続きの服なので上の色ひとつで変わります',
+                                      'ひと続きの服なので、上の色を変えると全体が変わります',
                                     ),
                                   ),
                                 ],

@@ -284,7 +284,8 @@ class Perfume {
     for (final k in known) {
       if (trimmed.contains(k)) return k;
     }
-    return firstWord;
+    // 영어 화면은 오리엔탈을 amber로 부릅니다(향수 업계가 oriental 대신 쓰는 말). 묶음이 둘로 갈리지 않게 합칩니다.
+    return firstWord == '오리엔탈' ? '앰버' : firstWord;
   }
 
   /// 검색용 브랜드·이름. 조각을 줄바꿈으로 이어, 서로 다른 조각에 걸친 우연한 일치를 막습니다.
@@ -392,7 +393,7 @@ enum Occasion {
   goingOut('going_out', '외출 전', 'Before going out', Icons.directions_walk_rounded),
   afterShower('after_shower', '샤워 후', 'After a shower', Icons.shower_outlined),
   afterWorkout('after_workout', '운동 후', 'After a workout', Icons.fitness_center_rounded),
-  beforeDate('before_date', '약속 전', 'Before plans', Icons.favorite_border_rounded),
+  beforeDate('before_date', '약속 전', 'Before a date', Icons.favorite_border_rounded),
   bedtime('bedtime', '잠들기 전', 'Before bed', Icons.bedtime_outlined),
   custom('custom', '기타', 'Other', Icons.more_horiz_rounded);
 

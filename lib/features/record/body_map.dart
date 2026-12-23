@@ -159,8 +159,8 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
           container: true,
           explicitChildNodes: true,
           label: front
-              ? tr('앞모습 아바타 분사 부위', 'Spray spots on the front avatar')
-              : tr('뒷모습 아바타 분사 부위', 'Spray spots on the back avatar'),
+              ? tr('앞모습 아바타 분사 부위', 'Spray spots on the front of the avatar')
+              : tr('뒷모습 아바타 분사 부위', 'Spray spots on the back of the avatar'),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             // 그림 전체가 버튼 하나로 읽히지 않게 하고, 아래 부위별 칸이 대신 읽힙니다.

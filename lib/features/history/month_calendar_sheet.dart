@@ -159,7 +159,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
               ),
             const SizedBox(height: 4),
             Text(
-              tr('날짜를 누르면 그날의 기록이 펼쳐져요', 'Tap a day to open its page', '日付を押すとその日の記録が開きます'),
+              tr('날짜를 누르면 그날의 기록이 펼쳐져요', 'Tap a day to open its page', '日付をタップするとその日の記録が開きます'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
