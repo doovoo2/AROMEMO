@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth_backend.dart';
+import 'support/settings_harness.dart';
 
 class _PendingRestoreStore extends PrefsDiaryStore {
   _PendingRestoreStore(super.prefs, this.shouldFail);
@@ -98,11 +99,8 @@ Future<void> _runRestoreDialogTest(WidgetTester tester, {required bool shouldFai
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
-  final loadBackup = find.text(tr('백업 불러오기', 'Load a backup'));
-  await tester.ensureVisible(loadBackup);
-  await tester.tap(loadBackup);
-  await tester.pumpAndSettle(const Duration(milliseconds: 100));
-  await tester.tap(find.text(tr('클립보드 붙여넣기', 'Paste from clipboard')));
+  await openTextBackup(tester, copy: false);
+  await tester.tap(find.text('붙여 넣기'));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
   await tester.tap(find.text(tr('다음', 'Next')));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
@@ -113,7 +111,7 @@ Future<void> _runRestoreDialogTest(WidgetTester tester, {required bool shouldFai
   store.restoreGate.complete();
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
   expect(find.text(tr('백업을 복원하고 있어요…', 'Restoring backup…', 'バックアップを復元しています…')), findsNothing);
-  expect(loadBackup, findsOneWidget, reason: '설정 시트가 열린 상태여야 한다');
+  expect(find.text('글자로 옮기기'), findsOneWidget, reason: '설정 시트가 열린 상태여야 한다');
   if (shouldFail) {
     expect(find.textContaining('백업을 저장하지 못했어요'), findsOneWidget);
   } else {
@@ -154,18 +152,15 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    final load = find.text('백업 불러오기');
-    await tester.ensureVisible(load);
-    await tester.tap(load);
-    await tester.pumpAndSettle();
+    await openTextBackup(tester, copy: false);
     await tester.enterText(find.byType(TextField), DiaryBackupData.fromPrefs(prefs).toJsonString());
     await tester.pumpAndSettle();
     expect(find.textContaining('복원 예정'), findsOneWidget);
-    await tester.tap(find.text('클립보드 붙여넣기'));
+    await tester.tap(find.text('붙여 넣기'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.textContaining('복원 예정'), findsNothing);
-    expect(find.text('클립보드를 읽지 못했어요.'), findsOneWidget);
+    expect(find.text('복사한 글자를 읽지 못했어요.'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '다음')).onPressed, isNull);
   });
 
@@ -243,11 +238,8 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    final loadBackup = find.text(tr('백업 불러오기', 'Load a backup'));
-    await tester.ensureVisible(loadBackup);
-    await tester.tap(loadBackup);
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    await tester.tap(find.text(tr('클립보드 붙여넣기', 'Paste from clipboard')));
+    await openTextBackup(tester, copy: false);
+    await tester.tap(find.text('붙여 넣기'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     expect(find.textContaining('항목 5건 제외'), findsOneWidget);
@@ -316,11 +308,8 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    final loadBackup = find.text(tr('백업 불러오기', 'Load a backup'));
-    await tester.ensureVisible(loadBackup);
-    await tester.tap(loadBackup);
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    await tester.tap(find.text(tr('클립보드 붙여넣기', 'Paste from clipboard')));
+    await openTextBackup(tester, copy: false);
+    await tester.tap(find.text('붙여 넣기'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     expect(find.textContaining('사진 2장 제외'), findsOneWidget);

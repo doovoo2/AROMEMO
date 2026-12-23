@@ -26,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth_backend.dart';
 import 'support/fake_billing.dart';
+import 'support/settings_harness.dart';
 
 /// 2026-12-22 앱 점검: 백업·복원 화면이 무엇을 잃는지 말하고, 막힐 때 다른 길을 주는지(D4~D7, S4~S6).
 const _native = MethodChannel('com.fragrancediary/native');
@@ -99,7 +100,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: diaryFileButtons(restore ?? (_) async => fail('unexpected restore')),
+            body: diaryFileButtons(restore ?? (_) async => fail('unexpected restore'))!,
           ),
         ),
       ),
@@ -107,7 +108,7 @@ void main() {
   }
 
   Future<void> startSave(WidgetTester tester) async {
-    await tester.tap(find.text('사진 포함 파일 저장'));
+    await tester.tap(find.text('백업 파일 만들기'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, _password);
     await tester.enterText(find.byType(TextField).last, _password);
@@ -228,7 +229,7 @@ void main() {
       DiaryBackupData? restored;
       await pumpButtons(tester, store, restore: (data) async => restored = data);
       Future<void> openFile() async {
-        await tester.tap(find.text('파일에서 복원'));
+        await tester.tap(find.text('백업 파일 불러오기'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), _password);
         await tester.pump();
@@ -350,13 +351,10 @@ void main() {
       await tester.pumpAndSettle();
 
       Future<void> toQuestion() async {
-        await tester.ensureVisible(find.text('백업 불러오기'));
+        await openTextBackup(tester, copy: false);
+        await tester.ensureVisible(find.text('붙여 넣기'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('백업 불러오기'));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('클립보드 붙여넣기'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('클립보드 붙여넣기'));
+        await tester.tap(find.text('붙여 넣기'));
         await tester.pumpAndSettle();
         expect(find.textContaining('복원 예정: 기록 1건'), findsOneWidget);
         await tester.tap(find.widgetWithText(FilledButton, '다음'));
@@ -391,13 +389,16 @@ void main() {
     });
     final store = (await tester.runAsync(open))!;
     await pumpButtons(tester, store);
-    await tester.tap(find.text('파일에서 복원'));
+    await tester.tap(find.text('백업 파일 불러오기'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), _password);
     await tester.pump();
     await tester.tap(find.byType(FilledButton).last);
     await settle(tester, find.textContaining('Aromemo를 업데이트한 뒤'));
-    expect(find.textContaining('비밀번호'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('비밀번호')),
+      findsNothing,
+    );
     await tester.runAsync(store.close);
     debugDefaultTargetPlatformOverride = null;
   });
@@ -417,6 +418,7 @@ void main() {
       await tester.pumpWidget(_opener(container, showSettingsSheet));
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+      await openAccountSheet(tester);
       await tester.tap(find.text('로그아웃'));
       await tester.pumpAndSettle();
       if (pro) {
@@ -424,6 +426,7 @@ void main() {
         await tester.tap(find.text('취소'));
         await tester.pumpAndSettle();
         expect(backend.current, isNotNull, reason: '취소하면 로그인을 유지한다');
+        await openAccountSheet(tester);
         await tester.tap(find.text('로그아웃'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, '로그아웃'));

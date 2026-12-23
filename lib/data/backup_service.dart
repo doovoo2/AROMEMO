@@ -214,7 +214,13 @@ class DiaryBackupData {
     try {
       decoded = jsonDecode(trimmed);
     } catch (_) {
-      throw FormatException(tr('올바른 JSON 형식이 아니에요.', 'This is not valid JSON.'));
+      throw FormatException(
+        tr(
+          '붙여 넣은 글자가 백업이 아니거나 일부가 빠졌어요.',
+          'This isn’t a backup, or part of it is missing.',
+          '貼り付けた文字はバックアップではないか、一部が欠けています。',
+        ),
+      );
     }
     if (decoded is! Map) {
       throw FormatException(tr('백업 데이터 구조가 올바르지 않아요.', 'The backup data structure is not valid.'));

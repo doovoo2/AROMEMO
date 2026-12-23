@@ -43,8 +43,10 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         await seedDiarySamplesOnce(prefs, now: DateTime.now());
         L.current = lang;
-        await tester.binding.setSurfaceSize(entry.value);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = entry.value;
+        addTearDown(tester.view.reset);
 
         Future<void> settle() async {
           for (var i = 0; i < 6; i++) {

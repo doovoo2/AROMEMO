@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth_backend.dart';
+import 'support/settings_harness.dart';
 
 void main() {
   tearDown(() => L.current = AppLang.ko);
@@ -364,10 +365,14 @@ void main() {
         await pumpSettings(tester, backend: backend, lang: lang, ready: false);
 
         expect(find.text(tr('확인 중…', 'Checking…', '確認中…')), findsOneWidget);
-        expect(find.text(tr('게스트 모드', 'Guest Mode', 'ゲストモード')), findsNothing);
+        expect(find.text(tr('로그인하지 않았어요', 'Not signed in', 'ログインしていません')), findsNothing);
         expect(find.text(tr('로그인', 'Sign in', 'ログイン')), findsNothing);
         expect(find.text(tr('로그아웃', 'Sign out', 'ログアウト')), findsNothing);
         expect(find.text(tr('계정 삭제', 'Delete account', 'アカウントを削除')), findsNothing);
+        // 확인이 끝나기 전에는 카드를 눌러도 아무 창도 열리지 않습니다.
+        await tester.tap(find.byKey(const Key('settings_account_card')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(BottomSheet), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
@@ -394,6 +399,7 @@ void main() {
         await pumpSettings(tester, backend: backend, lang: AppLang.ko);
 
         expect(find.byType(SocialProviderBadge), findsOneWidget);
+        await openAccountSheet(tester);
         await tester.tap(find.text('계정 삭제'));
         await tester.pumpAndSettle();
 
@@ -436,6 +442,7 @@ void main() {
 
         // 1) accountMismatch
         backend.deleteResult = AuthOutcome.accountMismatch;
+        await openAccountSheet(tester);
         await tester.tap(find.text('계정 삭제'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, '계정 삭제'));
@@ -446,6 +453,7 @@ void main() {
 
         // 2) network
         backend.deleteResult = AuthOutcome.network;
+        await openAccountSheet(tester);
         await tester.tap(find.text('계정 삭제'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, '계정 삭제'));
@@ -466,8 +474,11 @@ void main() {
         testWidgets('${sizeEntry.key} ${lang.name}: 로그인(다크)·14세 확인·설정·삭제 창 넘침과 한글 혼입 없음', (
           tester,
         ) async {
-          await tester.binding.setSurfaceSize(sizeEntry.value);
-          addTearDown(() => tester.binding.setSurfaceSize(null));
+          // setSurfaceSize는 화면 크기 정보(MediaQuery)를 바꾸지 않아 시트가 800×600 기준으로 열립니다.
+          tester.view
+            ..devicePixelRatio = 1
+            ..physicalSize = sizeEntry.value;
+          addTearDown(tester.view.reset);
 
           final backend = FakeAuthBackend(
             supported: const [
@@ -533,7 +544,11 @@ void main() {
           assertNoHangul('SettingsSignedIn');
 
           final deleteLabel = tr('계정 삭제', 'Delete account', 'アカウントを削除');
+          await openAccountSheet(tester);
+          expect(tester.takeException(), isNull);
+          assertNoHangul('AccountSheet');
           await tester.ensureVisible(find.text(deleteLabel));
+          await tester.pumpAndSettle();
           await tester.tap(find.text(deleteLabel));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

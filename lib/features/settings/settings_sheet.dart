@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../core/app_version.dart';
 import '../../core/auth/auth_backend.dart';
 import '../../core/billing/subscription_links.dart';
 import '../../core/crash_reporting.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
@@ -21,7 +23,6 @@ import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/glass_sheet_style.dart';
 import '../../widgets/paywall_sheet.dart';
-import '../../widgets/pill_toggle.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
 import '../auth/social_brand_logo.dart';
@@ -29,13 +30,16 @@ import '../avatar/avatar_editor_screen.dart';
 import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
 import 'restore_notice.dart';
+import 'settings_rows.dart';
 
-/// 설정 시트: 글래스 품질 비교(Phase 0 성능 검증용)와 테스트 데이터.
+/// 설정 창. 찾는 것이 화면 아래에 숨지 않게 처음부터 다 펼쳐서 엽니다.
 Future<void> showSettingsSheet(BuildContext context) {
   return GlassModalSheet.show<void>(
     context: context,
-    initialState: GlassSheetState.half,
-    detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
+    initialState: GlassSheetState.full,
+    // 플립 커버처럼 아주 낮은 화면에서는 위쪽 여백을 줄여 내용을 더 보여 줍니다(PRO 안내와 같음).
+    fullSize: MediaQuery.sizeOf(context).height < 480 ? 0.94 : null,
+    detents: const {GlassSheetDetent.large},
     barrierColor: appSheetBarrier(context),
     settings: appSheetGlass(context),
     quality: appSheetQuality(context),
@@ -222,7 +226,7 @@ Future<void> _signOut(BuildContext context, WidgetRef ref) async {
   showAppToast(
     context,
     success
-        ? tr('로그아웃했어요', 'Signed out', 'サインアウトしました')
+        ? tr('로그아웃했어요', 'Signed out', 'ログアウトしました')
         : tr(
             '로그아웃하지 못했어요. 다시 시도해 주세요',
             'Could not sign out. Please try again.',
@@ -232,449 +236,549 @@ Future<void> _signOut(BuildContext context, WidgetRef ref) async {
   );
 }
 
-class _SettingsBody extends ConsumerWidget {
-  const _SettingsBody();
+/// 계정 카드. 로그인한 뒤에는 누르면 로그아웃·계정 삭제(양쪽 스토어 필수)를 고르는 창이 올라옵니다.
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard();
 
-  /// 전환 버튼의 보이는 크기(40)는 그대로 두고 위아래로 더 눌리는 여백.
-  static const _toggleTap = EdgeInsets.symmetric(vertical: 4);
-
-  static const _options = <GlassQuality>[GlassQuality.standard, GlassQuality.minimal];
-  static List<String> get _labels => [tr('표준', 'Standard', '標準'), tr('최소', 'Minimal', '最小')];
+  static String _signedInLabel(SocialProvider provider) => tr(
+    '${provider.label} 계정으로 로그인했어요',
+    'Signed in with ${provider.label}',
+    '${provider.label}でログイン中',
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final quality = ref.watch(glassQualityProvider);
-    final avatar = ref.watch(avatarProvider);
-    final lang = ref.watch(appLangProvider);
-    final pro = ref.watch(proProvider);
-    final ads = ref.watch(adsProvider);
+    final accent = theme.colorScheme.primary;
     final auth = ref.watch(authProvider);
-    final authReady = ref.watch(authReadyProvider);
-    final provider = authReady ? auth.account?.provider : null;
+    final ready = ref.watch(authReadyProvider);
+    final provider = ready ? auth.account?.provider : null;
     final backend = ref.watch(authBackendProvider);
     final canSignIn =
-        authReady && !kIsWeb && SocialProvider.forLanguage(lang).any(backend.supports);
+        ready &&
+        provider == null &&
+        !kIsWeb &&
+        SocialProvider.forLanguage(ref.watch(appLangProvider)).any(backend.supports);
+    final subtitle = switch ((ready, provider)) {
+      (false, _) => null,
+      _ when kIsWeb => loginInAppMessage,
+      (true, null) => tr(
+        '일기는 로그인 없이도 저장돼요',
+        'Your diary is saved without signing in',
+        '日記はログインしなくても保存されます',
+      ),
+      _ => '${tr('로그아웃', 'Sign out', 'ログアウト')} · ${tr('계정 삭제', 'Delete account', 'アカウントを削除')}',
+    };
     final busy = auth.busyProvider != null;
-    final accent = theme.colorScheme.primary;
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.72);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(tr('설정', 'Settings', '設定'), style: theme.textTheme.titleLarge),
-          const SizedBox(height: 14),
-          // 계정 & 소셜 로그인 카드
-          SurfaceCard(
-            key: const Key('settings_account_card'),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                if (!authReady)
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: accent.withValues(alpha: 0.14),
-                    child: SizedBox(
+    final row = SettingsCardRow(
+      leading: provider != null
+          ? SocialProviderBadge(provider: provider)
+          : CircleAvatar(
+              radius: 20,
+              backgroundColor: accent.withValues(alpha: 0.14),
+              child: ready
+                  ? Icon(Icons.person_outline_rounded, color: accent, size: 21)
+                  : SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: accent),
                     ),
+            ),
+      title: !ready
+          ? tr('확인 중…', 'Checking…', '確認中…')
+          : provider == null
+          ? tr('로그인하지 않았어요', 'Not signed in', 'ログインしていません')
+          : _signedInLabel(provider),
+      details: [
+        if (subtitle != null)
+          Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: settingsMuted(theme))),
+      ],
+      chevron: provider != null,
+      button: canSignIn
+          ? FilledButton.tonal(
+              onPressed: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(LoginScreen.route());
+              },
+              child: Text(tr('로그인', 'Sign in', 'ログイン')),
+            )
+          : null,
+    );
+    return SettingsCard(
+      key: const Key('settings_account_card'),
+      child: provider == null
+          ? row
+          : MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: busy ? null : () => _manage(context, ref, provider),
+                  child: row,
+                ),
+              ),
+            ),
+    );
+  }
+
+  Future<void> _manage(BuildContext context, WidgetRef ref, SocialProvider provider) async {
+    final delete = await showSettingsChoices<bool>(
+      context,
+      leading: SocialProviderBadge(provider: provider),
+      title: _signedInLabel(provider),
+      choices: [
+        SettingsChoice(
+          value: false,
+          icon: Icons.logout_rounded,
+          title: tr('로그아웃', 'Sign out', 'ログアウト'),
+          subtitle: tr('일기는 이 휴대폰에 그대로 남아요', 'Your diary stays on this phone', '日記はこの端末に残ります'),
+        ),
+        SettingsChoice(
+          value: true,
+          icon: Icons.person_remove_outlined,
+          title: tr('계정 삭제', 'Delete account', 'アカウントを削除'),
+          subtitle: tr('되돌릴 수 없어요', 'This can’t be undone', '元に戻せません'),
+          danger: true,
+        ),
+      ],
+    );
+    if (delete == null || !context.mounted) return;
+    await (delete ? _confirmDeleteAccount(context, ref) : _signOut(context, ref));
+  }
+}
+
+/// PRO 카드. 구독 중이면 다음 결제일과 구독 관리도 여기서 봅니다.
+class _ProCard extends ConsumerWidget {
+  const _ProCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
+    final pro = ref.watch(proProvider);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            accent.withValues(alpha: dark ? 0.24 : 0.14),
+            const Color(0xFFD4A34A).withValues(alpha: dark ? 0.16 : 0.12),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.26)),
+      ),
+      child: SettingsCardRow(
+        leading: Icon(
+          pro.isPro ? Icons.workspace_premium_rounded : Icons.auto_awesome_rounded,
+          color: accent,
+          size: 24,
+        ),
+        title: pro.isPro && pro.plan != null ? 'AROMEMO PRO · ${pro.plan!.label}' : 'AROMEMO PRO',
+        details: [
+          Text(
+            pro.isPro
+                ? tr(
+                    '광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
+                    'All PRO features unlocked',
+                    '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
                   )
-                else if (provider != null)
-                  SocialProviderBadge(provider: provider)
-                else
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: accent.withValues(alpha: 0.14),
-                    child: Icon(Icons.person_outline_rounded, color: accent, size: 20),
-                  ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        !authReady
-                            ? tr('확인 중…', 'Checking…', '確認中…')
-                            : provider == null
-                            ? tr('게스트 모드', 'Guest Mode', 'ゲストモード')
-                            : tr(
-                                '${provider.label} 계정으로 로그인됨',
-                                'Signed in with ${provider.label}',
-                                '${provider.label}でログイン中',
-                              ),
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      if (authReady && kIsWeb)
-                        Text(
-                          loginInAppMessage,
-                          style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (authReady && auth.isSignedIn)
-                  TextButton(
-                    onPressed: busy ? null : () => _signOut(context, ref),
-                    child: Text(tr('로그아웃', 'Sign out', 'ログアウト')),
-                  )
-                else if (canSignIn)
-                  FilledButton.tonal(
-                    onPressed: () {
-                      final nav = Navigator.of(context);
-                      nav.pop();
-                      nav.push(LoginScreen.route());
-                    },
-                    child: Text(tr('로그인', 'Sign in', 'ログイン')),
-                  ),
-              ],
-            ),
+                : tr('광고 없이 모든 기능 쓰기', 'Every feature, no ads', '広告なしで全機能'),
+            style: theme.textTheme.bodySmall?.copyWith(color: settingsMuted(theme)),
           ),
-          // 계정 삭제(양쪽 스토어 필수). 인증 연결이 끝나고 로그인한 계정이 있을 때만 보입니다.
-          if (authReady && auth.isSignedIn)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: busy ? null : () => _confirmDeleteAccount(context, ref),
-                child: Text(tr('계정 삭제', 'Delete account', 'アカウントを削除')),
+          if (pro.isSubscription) ...[
+            Text(_subscriptionDate(pro), style: theme.textTheme.bodySmall),
+            const _ManageSubscription(),
+          ],
+        ],
+        button: pro.isPro
+            ? null
+            : FilledButton.tonal(
+                onPressed: () => showPaywallSheet(context),
+                child: Text(tr('업그레이드', 'Upgrade', 'アップグレード')),
               ),
-            ),
-          const SizedBox(height: 12),
-          // Aromemo PRO 멤버십 카드
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  accent.withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
-                  const Color(0xFFD4A34A)
-                      .withValues(alpha: theme.brightness == Brightness.dark ? 0.16 : 0.08),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: accent.withValues(alpha: 0.26)),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  pro.isPro ? Icons.workspace_premium_rounded : Icons.auto_awesome_rounded,
-                  color: accent,
-                  size: 24,
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pro.isPro && pro.plan != null
-                            ? 'AROMEMO PRO · ${pro.plan!.label}'
-                            : 'AROMEMO PRO',
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        pro.isPro
-                            ? tr(
-                                '광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
-                                'All PRO features unlocked',
-                                '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
-                              )
-                            : tr(
-                                '광고 없이 모든 기능을 이용해 보세요.',
-                                'Unlock all features without ads.',
-                                '広告なしですべての機能を使えます。',
-                              ),
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
-                      ),
-                      if (pro.isSubscription) ...[
-                        Text(_subscriptionDate(pro), style: theme.textTheme.bodySmall),
-                        const _ManageSubscription(),
-                      ],
-                    ],
-                  ),
-                ),
-                if (!pro.isPro) ...[
-                  const SizedBox(width: 8),
-                  FilledButton.tonal(
-                    onPressed: () => showPaywallSheet(context),
-                    child: Text(tr('업그레이드', 'Upgrade', 'アップグレード')),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: AvatarView(avatar: avatar ?? const Avatar(), viewport: AvatarViewport.head),
-              ),
-              const SizedBox(width: 12),
+      ),
+    );
+  }
+}
+
+/// 앱 색 4가지를 한 줄에 보여 주고, 누르면 바로 바뀝니다.
+class _PresetRow extends ConsumerWidget {
+  const _PresetRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(appPresetProvider);
+    return SettingsRow(
+      icon: Icons.palette_outlined,
+      title: tr('앱 색', 'App color', 'アプリの色'),
+      subtitle: current.mood,
+      below: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 1, 14, 10),
+        child: Row(
+          children: [
+            for (final (i, preset) in AppPreset.values.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      avatar == null
-                          ? tr(
-                              '아바타를 아직 만들지 않았어요',
-                              "You haven't made an avatar yet",
-                              'まだアバターを作成していません',
-                            )
-                          : tr(
-                              '${trData(avatar.nickname)}의 아바타',
-                              '${enOwner(avatar.nickname)} avatar',
-                              '${trData(avatar.nickname)}のアバター',
-                            ),
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      tr(
-                        '뿌리기 기록의 인체 맵에 쓰여요',
-                        'Used on the body map when you log sprays',
-                        'スプレー記録のボディマップに使われます',
-                      ),
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                  ],
+                child: _PresetSwatch(
+                  preset: preset,
+                  selected: preset == current,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    ref.read(appPresetProvider.notifier).select(preset);
+                  },
                 ),
               ),
-              FilledButton.tonal(
-                onPressed: () {
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetSwatch extends StatelessWidget {
+  const _PresetSwatch({required this.preset, required this.selected, required this.onTap});
+
+  final AppPreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final palette = preset.palette(Brightness.light);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tr('${preset.label} 컬러', '${preset.label} color', '${preset.label} カラー'),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Pressable(
+        onTap: onTap,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [palette.blobs[0], palette.blobs[1], palette.bgBottom],
+                ),
+                border: Border.all(
+                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.12),
+                  width: selected ? 2.4 : 1,
+                ),
+              ),
+              // 네 색 모두 밝은 바탕이라, 어두운 화면에서도 밝은 화면의 강조색으로 표시합니다.
+              child: selected
+                  ? Icon(Icons.check_circle_rounded, size: 20, color: palette.accent)
+                  : null,
+            ),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                preset.label,
+                maxLines: 1,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  color: selected ? accent : settingsMuted(theme),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsBody extends ConsumerWidget {
+  const _SettingsBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final avatar = ref.watch(avatarProvider);
+    final lang = ref.watch(appLangProvider);
+    final pro = ref.watch(proProvider);
+    final ads = ref.watch(adsProvider);
+    final fileRows = diaryFileButtons(
+      (data) => _restoreConfirmed(context, ProviderScope.containerOf(context, listen: false), data),
+    );
+    return SettingsFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _AccountCard(),
+          const SizedBox(height: 10),
+          const _ProCard(),
+          const SizedBox(height: 20),
+          SettingsGroup(
+            title: tr('꾸미기', 'Personalize', '着せ替え'),
+            children: [
+              SettingsRow(
+                leading: SizedBox(
+                  height: 34,
+                  child: OverflowBox(
+                    minWidth: 38,
+                    maxWidth: 38,
+                    minHeight: 38,
+                    maxHeight: 38,
+                    child: AvatarView(
+                      avatar: avatar ?? const Avatar(),
+                      viewport: AvatarViewport.head,
+                    ),
+                  ),
+                ),
+                title: tr('내 아바타', 'My avatar', 'マイアバター'),
+                value: avatar == null ? tr('만들기', 'Create', '作成') : trData(avatar.nickname),
+                onTap: () {
                   final nav = Navigator.of(context);
                   nav.pop();
                   nav.push(AvatarEditorScreen.route());
                 },
-                child: Text(avatar == null ? tr('만들기', 'Create', '作成') : tr('편집', 'Edit', '編集')),
+              ),
+              const _PresetRow(),
+              SettingsRow(
+                icon: Icons.translate_rounded,
+                // 잘못 고른 언어에서도 찾을 수 있게 세 언어로 씁니다.
+                title: _languageTitle,
+                value: lang.label,
+                onTap: () => _pickLanguage(context, ref),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          // 잘못 고른 언어에서도 찾을 수 있게 세 언어로 씁니다.
-          const Text(
-            '언어 · Language · 言語',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          PillToggle(
-            labels: [for (final l in AppLang.values) l.label],
-            index: AppLang.values.indexOf(lang),
-            width: double.infinity,
-            tapPadding: _toggleTap,
-            onChanged: (i) {
-              HapticFeedback.selectionClick();
-              ref.read(appLangProvider.notifier).select(AppLang.values[i]);
-            },
-          ),
-          const SizedBox(height: 20),
-          Text(
-            tr('앱 컬러', 'App color', 'アプリカラー'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            tr(
-              '향조에서 이름을 딴 4가지 분위기예요.',
-              'Four moods named after scent families.',
-              '香調から名付けた4つのテーマカラーです。',
-            ),
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-          ),
-          const SizedBox(height: 12),
-          const _PresetPicker(),
-          const SizedBox(height: 24),
-          Text(
-            tr('글래스 효과 품질', 'Glass effect quality', 'グラス効果の品質'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            tr(
-              '폰이 따뜻해지거나 끊기면 최소로 바꿔 보세요. 열린 창은 다시 열면 바뀌어요.',
-              'If your phone gets warm or stutters, try Minimal. Reopen a sheet to see the change.',
-              '本体が温かくなったりカクついたりするときは「最小」をお試しください。シートは開き直すと変わります。',
-            ),
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-          ),
-          const SizedBox(height: 8),
-          PillToggle(
-            labels: _labels,
-            index: _options.indexOf(quality),
-            width: double.infinity,
-            tapPadding: _toggleTap,
-            onChanged: (i) {
-              HapticFeedback.selectionClick();
-              ref.read(glassQualityProvider.notifier).select(_options[i]);
-            },
-          ),
-          const SizedBox(height: 20),
-          Text(
-            tr('다이어리 백업 · 복원', 'Diary backup · Restore', 'ダイアリーのバックアップ・復元'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+          SettingsGroup(
+            title: tr('내 일기 지키기', 'Keep your diary safe', '日記を守る'),
+            note: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
                 ? tr(
-                    '개인정보 보호를 위해 기록과 사진은 iCloud 자동 백업에서 제외돼 있어요'
+                    '일기와 사진은 이 휴대폰에만 있고, iCloud 자동 백업에서 제외돼 있어요'
                         '(기본 앱 설정은 iOS 기기 백업에 포함될 수 있어요). '
-                        '휴대폰을 바꿀 때는 아래에서 파일로 저장해 옮겨 주세요.',
-                    'Your logs and photos are excluded from automatic iCloud backup to protect your privacy '
-                        '(basic app settings may still be included in iOS device backups). '
-                        'When you change phones, save a file below to move everything over.',
-                    'プライバシー保護のため、記録と写真はiCloudの自動バックアップから除外されています'
+                        '휴대폰을 바꾸기 전에 백업 파일을 꼭 만들어 주세요.',
+                    'Your diary and photos stay only on this phone and are excluded from automatic iCloud '
+                        'backup (basic app settings may still be included in iOS device backups). '
+                        'Make a backup file before you change phones.',
+                    '日記と写真はこの端末だけにあり、iCloudの自動バックアップから除外されています'
                         '（基本のアプリ設定はiOS端末バックアップに含まれる場合があります）。'
-                        '機種変更時は、下からファイルに保存して移行してください。',
+                        '機種変更の前に必ずバックアップファイルを作ってください。',
                   )
                 : tr(
-                    '개인정보 보호를 위해 기록과 사진의 자동 클라우드 백업은 꺼져 있어요. '
-                        '기기 변경 시 기록·컬렉션·아바타를 백업해 옮길 수 있어요.',
-                    'Automatic cloud backup of your logs and photos is off to protect your privacy. '
-                        'When you change phones, back up your logs, collection, and avatar to move them over.',
-                    'プライバシー保護のため、記録と写真の自動クラウドバックアップはオフです。'
-                        '機種変更時は記録・コレクション・アバターをバックアップして移行できます。',
+                    '일기와 사진은 이 휴대폰에만 있고, 자동 클라우드 백업은 꺼져 있어요. '
+                        '휴대폰을 바꾸기 전에 백업 파일을 꼭 만들어 주세요.',
+                    'Your diary and photos stay only on this phone, and automatic cloud backup is off. '
+                        'Make a backup file before you change phones.',
+                    '日記と写真はこの端末だけにあり、自動クラウドバックアップはオフです。'
+                        '機種変更の前に必ずバックアップファイルを作ってください。',
                   ),
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-          ),
-          const SizedBox(height: 10),
-          diaryFileButtons(
-            (data) =>
-                _restoreConfirmed(context, ProviderScope.containerOf(context, listen: false), data),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
             children: [
-              FilledButton.tonalIcon(
-                onPressed: () async {
-                  HapticFeedback.selectionClick();
-                  final store = ref.read(diaryStoreProvider);
-                  final copied = await copyBackupToClipboard(
-                    ref.read(sharedPreferencesProvider),
-                    store: store,
-                  );
-                  if (!context.mounted) return;
-                  if (copied == null) {
-                    showAppToast(
-                      context,
-                      tr(
-                        '백업을 복사하지 못했어요. 잠시 후 다시 시도해 주세요',
-                        "Couldn't copy the backup. Please try again in a moment",
-                        'バックアップをコピーできませんでした。少ししてからもう一度お試しください',
-                      ),
-                      icon: Icons.error_outline_rounded,
-                    );
-                    return;
-                  }
-                  final b = copied.data;
-                  final unread = store.unreadableLogCount;
-                  final summary = [
-                    tr(
-                      '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
-                      '${enCount(b.logs.length, 'log')} · ${enCount(b.collection.length, 'perfume')}',
-                      '記録${b.logs.length}件 · コレクション${b.collection.length}種',
-                    ),
-                    if (unread > 0)
-                      tr(
-                        '읽지 못한 기록 $unread건 제외',
-                        '${enCount(unread, 'unreadable log')} left out',
-                        '読み取れない記録$unread件を除外',
-                      ),
-                  ].join(' · ');
-                  showAppToast(
-                    context,
-                    copied.photosIncluded
-                        ? tr(
-                            '$summary 백업을 복사했어요',
-                            'Copied the backup ($summary)',
-                            'バックアップをコピーしました（$summary）',
-                          )
-                        : tr(
-                            '사진을 제외하고 백업을 복사했어요 ($summary)',
-                            'Copied the backup without photos ($summary)',
-                            '写真を除いてバックアップをコピーしました（$summary）',
-                          ),
-                    icon: Icons.copy_all_rounded,
-                  );
-                },
-                icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: Text(tr('백업 JSON 복사', 'Copy backup JSON', 'バックアップJSONをコピー')),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _showRestoreDialog(context, ref),
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: Text(tr('백업 불러오기', 'Load a backup', 'バックアップを復元')),
+              ?fileRows,
+              SettingsRow(
+                icon: Icons.content_copy_rounded,
+                title: _textBackupTitle,
+                subtitle: tr('파일을 쓸 수 없을 때만 써요', 'Only when you can’t use a file', 'ファイルが使えないときだけ'),
+                onTap: () => _textBackup(context, ref),
               ),
             ],
           ),
-          if (CrashReporting.supported) ...[
-            const SizedBox(height: 20),
-            CrashReportingSetting(reporting: CrashReporting.instance),
-          ],
-          if (showSampleTools) ...[
-            const SizedBox(height: 24),
-            Text(
-              tr('테스트 데이터', 'Test data', 'テストデータ'),
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          SettingsGroup(
+            title: tr('문제가 있을 때', 'If something’s wrong', '困ったとき'),
+            children: [
+              SettingsSwitchRow(
+                icon: Icons.bolt_rounded,
+                title: tr('화면 효과 줄이기', 'Reduce visual effects', '画面効果を減らす'),
+                subtitle: tr(
+                  '폰이 뜨겁거나 화면이 끊길 때 켜 보세요',
+                  'Try this if your phone gets warm or stutters',
+                  '本体が熱いときやカクつくときにお試しください',
+                ),
+                value: ref.watch(glassQualityProvider) == GlassQuality.minimal,
+                onChanged: (on) => ref
+                    .read(glassQualityProvider.notifier)
+                    .select(on ? GlassQuality.minimal : GlassQuality.standard),
+              ),
+              if (CrashReporting.supported)
+                CrashReportingSetting(reporting: CrashReporting.instance),
+            ],
+          ),
+          SettingsGroup(
+            title: tr('앱 정보', 'About', 'アプリ情報'),
+            children: [
+              SettingsRow(
+                icon: Icons.article_outlined,
+                title: tr('이용약관', 'Terms of Service', '利用規約'),
+                onTap: () => openLegalLink(context, ref, LegalLinks.terms(lang)),
+              ),
+              SettingsRow(
+                icon: Icons.shield_outlined,
+                title: tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'),
+                onTap: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
+              ),
+              if (!pro.isPro && ads.privacyOptionsRequired)
+                SettingsRow(
+                  key: const ValueKey('settings_ad_privacy_options'),
+                  icon: Icons.privacy_tip_outlined,
+                  title: tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定'),
+                  onTap: () => ref.read(adsProvider.notifier).showPrivacyOptionsForm(),
+                ),
+              SettingsRow(
+                icon: Icons.code_rounded,
+                title: tr('오픈소스 라이선스', 'Open-source licenses', 'オープンソースライセンス'),
+                onTap: () => showLicensePage(context: context, applicationName: 'AROMEMO'),
+              ),
+              SettingsRow(
+                icon: Icons.info_outline_rounded,
+                title: tr('버전', 'Version', 'バージョン'),
+                value: appVersion,
+              ),
+            ],
+          ),
+          if (showSampleTools)
+            SettingsGroup(
+              title: tr('테스트 데이터', 'Test data', 'テストデータ'),
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: () {
+                SettingsRow(
+                  icon: Icons.auto_awesome_rounded,
+                  title: tr('샘플 기록 넣기', 'Add sample logs', 'サンプル記録を追加'),
+                  onTap: () {
                     ref.read(logsProvider.notifier).addDemoData();
                     showAppToast(context, tr('샘플 기록을 넣었어요', 'Added sample logs', 'サンプル記録を追加しました'));
                   },
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: Text(tr('샘플 기록 넣기', 'Add sample logs', 'サンプル記録を追加')),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _confirmClearAllLogs(context, ref),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: Text(tr('모든 기록 지우기', 'Delete all logs', 'すべての記録を削除')),
+                SettingsRow(
+                  icon: Icons.delete_outline_rounded,
+                  title: tr('모든 기록 지우기', 'Delete all logs', 'すべての記録を削除'),
+                  color: theme.colorScheme.error,
+                  onTap: () => _confirmClearAllLogs(context, ref),
                 ),
               ],
             ),
-          ],
-          const SizedBox(height: 12),
-          if (!pro.isPro && ads.privacyOptionsRequired)
-            TextButton.icon(
-              key: const ValueKey('settings_ad_privacy_options'),
-              onPressed: () => ref.read(adsProvider.notifier).showPrivacyOptionsForm(),
-              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-              label: Text(tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定')),
-            ),
-          TextButton.icon(
-            onPressed: () => showLicensePage(context: context, applicationName: 'AROMEMO'),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            icon: const Icon(Icons.description_outlined, size: 18),
-            label: Text(tr('오픈소스 라이선스', 'Open-source licenses', 'オープンソースライセンス')),
-          ),
-          const SizedBox(height: 6),
-          const BrandDisclaimer(padding: EdgeInsets.zero),
+          const BrandDisclaimer(padding: EdgeInsets.symmetric(horizontal: 6), compact: true),
           const SizedBox(height: 8),
-          Text(
-            tr(
-              'AROMEMO · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
-              'AROMEMO · All bottle, note, and avatar illustrations are original in-house studio assets.',
-              'AROMEMO · 香水ボトル・ノート・アバターのイラストはすべて自社制作のアセットを使用しています。',
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              tr(
+                'AROMEMO · 모든 향수병·노트·아바타 일러스트는 자체 제작 스튜디오 에셋을 사용합니다.',
+                'AROMEMO · All bottle, note, and avatar illustrations are original in-house studio assets.',
+                'AROMEMO · 香水ボトル・ノート・アバターのイラストはすべて自社制作のアセットを使用しています。',
+              ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: settingsMuted(theme),
+                height: 1.45,
+              ),
             ),
-            style: theme.textTheme.labelSmall?.copyWith(color: muted),
           ),
         ],
       ),
+    );
+  }
+
+  static const _languageTitle = '언어 · Language · 言語';
+
+  static String get _textBackupTitle => tr('글자로 옮기기', 'Move as text', '文字で移す');
+
+  static Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(appLangProvider);
+    final picked = await showSettingsChoices<AppLang>(
+      context,
+      title: _languageTitle,
+      choices: [
+        for (final lang in AppLang.values)
+          SettingsChoice(
+            value: lang,
+            icon: Icons.translate_rounded,
+            title: lang.label,
+            selected: lang == current,
+          ),
+      ],
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    HapticFeedback.selectionClick();
+    ref.read(appLangProvider.notifier).select(picked);
+  }
+
+  /// 파일을 쓸 수 없을 때의 다른 길: 일기를 글자로 복사하거나, 복사해 온 글자로 되돌립니다.
+  Future<void> _textBackup(BuildContext context, WidgetRef ref) async {
+    final copy = await showSettingsChoices<bool>(
+      context,
+      title: _textBackupTitle,
+      note: tr(
+        '일기를 글자로 복사해 새 휴대폰에 붙여 넣는 방법이에요. 비밀번호로 잠기지 않고 사진이 빠질 수 있으니, '
+            '되도록 백업 파일을 써 주세요.',
+        'Copy your diary as text and paste it on your new phone. It isn’t locked with a password and '
+            'photos may be left out, so use a backup file whenever you can.',
+        '日記を文字でコピーして新しい端末に貼り付ける方法です。パスワードで保護されず、写真が含まれない場合があるので、'
+            'できるだけバックアップファイルを使ってください。',
+      ),
+      choices: [
+        SettingsChoice(
+          value: true,
+          icon: Icons.content_copy_rounded,
+          title: tr('일기를 글자로 복사하기', 'Copy the diary as text', '日記を文字でコピー'),
+          subtitle: tr('지금 쓰는 휴대폰에서', 'On the phone you use now', '今の端末で'),
+        ),
+        SettingsChoice(
+          value: false,
+          icon: Icons.content_paste_rounded,
+          title: _pasteTitle,
+          subtitle: tr('새 휴대폰에서', 'On your new phone', '新しい端末で'),
+        ),
+      ],
+    );
+    if (copy == null || !context.mounted) return;
+    await (copy ? _copyAsText(context, ref) : _showRestoreDialog(context, ref));
+  }
+
+  static String get _pasteTitle => tr('복사한 글자 붙여 넣기', 'Paste the copied text', 'コピーした文字を貼り付け');
+
+  Future<void> _copyAsText(BuildContext context, WidgetRef ref) async {
+    final store = ref.read(diaryStoreProvider);
+    final copied = await copyBackupToClipboard(ref.read(sharedPreferencesProvider), store: store);
+    if (!context.mounted) return;
+    if (copied == null) {
+      showAppToast(
+        context,
+        tr(
+          '일기를 복사하지 못했어요. 잠시 후 다시 시도해 주세요',
+          "Couldn't copy the diary. Please try again in a moment",
+          '日記をコピーできませんでした。少ししてからもう一度お試しください',
+        ),
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+    final b = copied.data;
+    final unread = store.unreadableLogCount;
+    final summary = [
+      tr(
+        '기록 ${b.logs.length}건 · 컬렉션 ${b.collection.length}종',
+        '${enCount(b.logs.length, 'log')} · ${enCount(b.collection.length, 'perfume')}',
+        '記録${b.logs.length}件 · コレクション${b.collection.length}種',
+      ),
+      if (unread > 0)
+        tr(
+          '읽지 못한 기록 $unread건 제외',
+          '${enCount(unread, 'unreadable log')} left out',
+          '読み取れない記録$unread件を除外',
+        ),
+    ].join(' · ');
+    showAppToast(
+      context,
+      copied.photosIncluded
+          ? tr('일기를 복사했어요 ($summary)', 'Copied the diary ($summary)', '日記をコピーしました（$summary）')
+          : tr(
+              '사진을 빼고 일기를 복사했어요 ($summary)',
+              'Copied the diary without photos ($summary)',
+              '写真を除いて日記をコピーしました（$summary）',
+            ),
+      icon: Icons.copy_all_rounded,
     );
   }
 
@@ -756,7 +860,7 @@ class _SettingsBody extends ConsumerWidget {
 
               return AlertDialog(
                 scrollable: true,
-                title: Text(tr('백업 데이터 불러오기', 'Load backup data', 'バックアップデータを復元')),
+                title: Text(_pasteTitle),
                 content: SizedBox(
                   width: 340,
                   child: Column(
@@ -765,12 +869,12 @@ class _SettingsBody extends ConsumerWidget {
                     children: [
                       Text(
                         tr(
-                          '복사해 둔 백업 JSON을 붙여넣으면 현재 기기의 기록·컬렉션·아바타가 복원돼요. '
-                              '지금 이 기기에 있는 기록·컬렉션은 백업 내용으로 바뀌어요.',
-                          "Paste a backup JSON you copied to restore this phone's logs, collection and avatar. "
-                              "The logs and collection on this phone now will be replaced by the backup.",
-                          'コピーしたバックアップJSONを貼り付けると、この端末の記録・コレクション・アバターが復元されます。'
-                              '現在の記録とコレクションはバックアップの内容に置き換わります。',
+                          '전에 쓰던 휴대폰에서 복사한 글자를 붙여 넣으면 일기·컬렉션·아바타가 돌아와요. '
+                              '지금 이 휴대폰에 있는 기록과 컬렉션은 그 내용으로 바뀌어요.',
+                          'Paste the text you copied on your old phone to bring back your diary, collection and avatar. '
+                              'The logs and collection on this phone now will be replaced.',
+                          '前の端末でコピーした文字を貼り付けると、日記・コレクション・アバターが戻ります。'
+                              'この端末の今の記録とコレクションはその内容に置き換わります。',
                         ),
                         style: theme.textTheme.bodySmall,
                       ),
@@ -783,7 +887,7 @@ class _SettingsBody extends ConsumerWidget {
                           validate(value);
                         },
                         decoration: InputDecoration(
-                          hintText: '{"schema":"fragrance_diary_backup", ...}',
+                          hintText: tr('복사한 글자', 'Copied text', 'コピーした文字'),
                           border: const OutlineInputBorder(),
                           errorText: errorText,
                         ),
@@ -803,9 +907,9 @@ class _SettingsBody extends ConsumerWidget {
                                 parsed = null;
                                 pastedChars = 0;
                                 errorText = tr(
-                                  '클립보드를 읽지 못했어요.',
-                                  'Could not read the clipboard.',
-                                  'クリップボードを読み取れませんでした。',
+                                  '복사한 글자를 읽지 못했어요.',
+                                  'Could not read the copied text.',
+                                  'コピーした文字を読み取れませんでした。',
                                 );
                               });
                               return;
@@ -820,7 +924,7 @@ class _SettingsBody extends ConsumerWidget {
                             validate(text);
                           },
                           icon: const Icon(Icons.content_paste_rounded, size: 16),
-                          label: Text(tr('클립보드 붙여넣기', 'Paste from clipboard', 'クリップボードから貼り付け')),
+                          label: Text(tr('붙여 넣기', 'Paste', '貼り付け')),
                         ),
                       ),
                       if (pastedChars > 0)
@@ -828,9 +932,9 @@ class _SettingsBody extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Text(
                             tr(
-                              '클립보드의 백업(${(pastedChars / 1024).ceil()}KB)을 불러왔어요.',
-                              'Loaded the backup from the clipboard (${(pastedChars / 1024).ceil()}KB).',
-                              'クリップボードのバックアップ（${(pastedChars / 1024).ceil()}KB）を読み込みました。',
+                              '복사한 글자(${(pastedChars / 1024).ceil()}KB)를 불러왔어요.',
+                              'Loaded the copied text (${(pastedChars / 1024).ceil()}KB).',
+                              'コピーした文字（${(pastedChars / 1024).ceil()}KB）を読み込みました。',
                             ),
                             style: theme.textTheme.labelSmall,
                           ),
@@ -967,132 +1071,6 @@ class _SettingsBody extends ConsumerWidget {
               '日記は復元しましたが、$failedSettingsの設定を保存できませんでした。',
             ),
       icon: preferenceErrors.isEmpty ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-    );
-  }
-}
-
-/// 앱 컬러 프리셋 4종을 2×2로 보여 주고, 누르면 바로 바뀝니다.
-class _PresetPicker extends ConsumerWidget {
-  const _PresetPicker();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(appPresetProvider);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = (constraints.maxWidth - 10) / 2;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final preset in AppPreset.values)
-              SizedBox(
-                width: w,
-                child: _PresetCard(
-                  preset: preset,
-                  selected: preset == current,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    ref.read(appPresetProvider.notifier).select(preset);
-                  },
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _PresetCard extends StatelessWidget {
-  const _PresetCard({required this.preset, required this.selected, required this.onTap});
-
-  final AppPreset preset;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = preset.palette(theme.brightness);
-    final light = preset.palette(Brightness.light);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: tr('${preset.label} 컬러', '${preset.label} color', '${preset.label} カラー'),
-      child: Pressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [p.bgTop, Color.lerp(p.bgBottom, p.blobs[0], 0.35)!],
-            ),
-            border: Border.all(
-              color: selected ? p.accent : theme.colorScheme.onSurface.withValues(alpha: 0.08),
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // 아주 좁은 폰(320)에서는 색 점 네 개와 체크 표시가 카드 폭을 1px 넘어, 점을 살짝 줄입니다.
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final c in [
-                              light.blobs[0],
-                              light.blobs[1],
-                              light.blobs[2],
-                              p.accent,
-                            ])
-                              Container(
-                                width: 16,
-                                height: 16,
-                                margin: const EdgeInsets.only(right: 4),
-                                decoration: BoxDecoration(
-                                  color: c,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (selected) Icon(Icons.check_circle_rounded, size: 18, color: p.accent),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                preset.label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: p.ink,
-                ),
-              ),
-              Text(
-                preset.mood,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(color: p.inkSoft),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

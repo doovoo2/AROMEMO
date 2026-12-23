@@ -256,7 +256,7 @@ void main() {
     }
   });
 
-  testWidgets('기록 탭: 달 알약과 "통계" 글자가 잘리지 않는다', (tester) async {
+  testWidgets('기록 탭: 달 이름·장 수와 "통계" 글자가 잘리지 않는다', (tester) async {
     for (final (scale, lang) in [
       (1.0, AppLang.ko),
       (1.5, AppLang.ko),
@@ -272,12 +272,8 @@ void main() {
         size: const Size(360, 740),
         text: scale,
       );
-      _expectNotCut(tester, _type('_MonthPill'), '$scale $lang');
-      _expectNotCut(
-        tester,
-        find.ancestor(of: find.byIcon(Icons.bar_chart_rounded), matching: find.byType(InkWell)),
-        '$scale $lang',
-      );
+      _expectNotCut(tester, _type('_MonthRow'), '$scale $lang');
+      _expectNotCut(tester, _type('_StatsButton'), '$scale $lang');
       expect(tester.takeException(), isNull);
       await closeScreen(tester);
     }

@@ -15,7 +15,9 @@ import 'package:fragrance_diary/data/spray_guide.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
+import 'package:fragrance_diary/features/history/day_dot.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
+import 'package:fragrance_diary/features/history/month_calendar_sheet.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/record/spray_effect.dart';
@@ -565,7 +567,7 @@ void main() {
       expect(coldTop3.first.perfume.id, isNot(hotTop3.first.perfume.id));
     });
 
-    testWidgets('두 달치 샘플 시딩과 주차·월별·페이지 넘김 버튼이 정상 동작한다', (tester) async {
+    testWidgets('두 달치 샘플 시딩과 지난 기록·한 달 달력으로 넘기기가 정상 동작한다', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
@@ -585,18 +587,24 @@ void main() {
 
       // 기본 4건 + 확장 14건 = 총 18장
       expect(find.text('18 / 18'), findsOneWidget);
-      expect(find.byTooltip('이전 주'), findsOneWidget);
-      expect(find.byTooltip('이전 달'), findsOneWidget);
-      expect(find.byTooltip('이전 장'), findsOneWidget);
 
-      // 이전 장 화살표 탭 → 17 / 18로 이동
-      await tester.tap(find.byTooltip('이전 장'));
+      // 지난 기록 → 17 / 18로 이동
+      await tester.tap(find.text('지난 기록'));
       await tester.pumpAndSettle();
       expect(find.text('17 / 18'), findsOneWidget);
 
-      // 이전 달 버튼 탭 → 이전 달 기록으로 점프
+      // 달 이름 → 한 달 달력 → 이전 달의 기록 있는 날 → 그날의 기록
+      await tester.tap(find.byIcon(Icons.expand_more_rounded));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
+      final recorded = find.descendant(
+        of: find.byType(MonthCalendar),
+        matching: find.byWidgetPredicate((w) => w is DayDot && w.recorded),
+      );
+      await tester.tap(recorded.first);
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthCalendar), findsNothing);
       expect(find.text('17 / 18'), findsNothing);
       expect(tester.takeException(), isNull);
     });

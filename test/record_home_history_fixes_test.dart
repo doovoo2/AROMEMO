@@ -12,6 +12,7 @@ import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/weather_cities.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/history/day_dot.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
@@ -224,10 +225,10 @@ void main() {
       final now = DateTime.now();
       c.read(logsProvider.notifier).add(log('a', 1, now));
       await settle(tester, 6);
-      expect(shown('1d · 1 page'), findsOneWidget);
+      expect(shown('1 page this month'), findsOneWidget);
       c.read(logsProvider.notifier).add(log('b', 1, now));
       await settle(tester, 6);
-      expect(shown('1d · 2 pages'), findsOneWidget);
+      expect(shown('2 pages this month'), findsOneWidget);
       await closeScreen(tester);
 
       await bootScreen(
@@ -527,11 +528,11 @@ void main() {
             );
       }
       await settle(tester, 6);
-      final dots = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_DayDot');
+      final dots = find.byType(DayDot);
       final phrases = <String?>{};
       for (final i in [0, 1, 0, 2, 0, 1]) {
-        final dot = tester.widget(dots.at(i)) as dynamic;
-        phrases.add((dot.phrase as dynamic)?.text as String?);
+        final dot = tester.widget<DayDot>(dots.at(i));
+        phrases.add(dot.phrase?.text);
         dot.onTap();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 30));

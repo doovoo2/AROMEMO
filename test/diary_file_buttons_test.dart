@@ -27,12 +27,12 @@ void main() {
     });
     try {
       for (final (platform, lang, save, submit, cancel) in [
-        (TargetPlatform.android, AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
-        (TargetPlatform.android, AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
-        (TargetPlatform.android, AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
-        (TargetPlatform.iOS, AppLang.ko, '사진 포함 파일 저장', '저장 위치 선택', '취소'),
-        (TargetPlatform.iOS, AppLang.en, 'Save with photos', 'Choose location', 'Cancel'),
-        (TargetPlatform.iOS, AppLang.ja, '写真付きで保存', '保存先を選ぶ', 'キャンセル'),
+        (TargetPlatform.android, AppLang.ko, '백업 파일 만들기', '저장 위치 선택', '취소'),
+        (TargetPlatform.android, AppLang.en, 'Make a backup file', 'Choose location', 'Cancel'),
+        (TargetPlatform.android, AppLang.ja, 'バックアップファイルを作る', '保存先を選ぶ', 'キャンセル'),
+        (TargetPlatform.iOS, AppLang.ko, '백업 파일 만들기', '저장 위치 선택', '취소'),
+        (TargetPlatform.iOS, AppLang.en, 'Make a backup file', 'Choose location', 'Cancel'),
+        (TargetPlatform.iOS, AppLang.ja, 'バックアップファイルを作る', '保存先を選ぶ', 'キャンセル'),
       ]) {
         debugDefaultTargetPlatformOverride = platform;
         L.current = lang;
@@ -40,7 +40,7 @@ void main() {
           ProviderScope(
             overrides: [diaryStoreProvider.overrideWithValue(store!)],
             child: MaterialApp(
-              home: Scaffold(body: diaryFileButtons((_) async => fail('unexpected restore'))),
+              home: Scaffold(body: diaryFileButtons((_) async => fail('unexpected restore'))!),
             ),
           ),
         );

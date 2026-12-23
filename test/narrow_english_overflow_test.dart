@@ -117,7 +117,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
         expect(find.byIcon(Icons.ios_share_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 2));

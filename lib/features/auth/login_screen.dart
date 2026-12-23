@@ -116,7 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       AuthOutcome.success => tr(
         '${provider.labelKo} 계정으로 연결했어요',
         'Signed in with ${provider.labelEn}',
-        '${provider.labelJa}でサインインしました',
+        '${provider.labelJa}でログインしました',
       ),
       AuthOutcome.network => tr(
         '인터넷 연결을 확인하고 다시 시도해 주세요',

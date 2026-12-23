@@ -25,7 +25,7 @@ LiquidGlassSettings appSheetGlass(BuildContext context) {
   );
 }
 
-/// 설정의 '글래스 효과 품질'. 시트는 열릴 때의 값을 씁니다.
+/// 설정의 '화면 효과 줄이기'를 켜면 최소, 아니면 표준. 시트는 열릴 때의 값을 씁니다.
 GlassQuality appSheetQuality(BuildContext context) {
   try {
     return ProviderScope.containerOf(context, listen: false).read(glassQualityProvider);

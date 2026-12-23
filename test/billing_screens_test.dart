@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth_backend.dart';
 import 'support/fake_billing.dart';
+import 'support/settings_harness.dart';
 
 const _buy = ValueKey('billing-purchase');
 const _restore = ValueKey('billing-restore');
@@ -334,6 +335,7 @@ void main() {
       await _open(tester, FakeBilling(), settings: _subscription(url: url));
       await _tap(tester, find.text('구독 관리'));
       expect(opened, [expected]);
+      await openAccountSheet(tester);
       await _tap(tester, find.text('계정 삭제'));
       await tester.pumpAndSettle();
       await _tap(
@@ -354,6 +356,7 @@ void main() {
       await _open(tester, FakeBilling(), settings: value);
       expect(find.text('구독 관리'), value.isSubscription ? findsOneWidget : findsNothing);
       if (value.isSubscription) expect(find.textContaining('만료일'), findsOneWidget);
+      await openAccountSheet(tester);
       await _tap(tester, find.text('계정 삭제'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -462,6 +465,7 @@ void main() {
               final manage = tr('구독 관리', 'Manage subscription', '定期購入を管理');
               expect(find.text(manage), findsOneWidget);
               expect(find.textContaining('2099'), findsOneWidget);
+              await openAccountSheet(tester);
               await _tap(tester, find.text(tr('계정 삭제', 'Delete account', 'アカウントを削除')));
               await tester.pumpAndSettle();
               expect(tester.takeException(), isNull);

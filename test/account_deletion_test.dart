@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth_backend.dart';
+import 'support/settings_harness.dart';
 
 void main() {
   tearDown(() => L.current = AppLang.ko);
@@ -108,11 +109,13 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
       expect(
-        find.text(tr('Google 계정으로 로그인됨', 'Signed in with Google', 'Googleでログイン中')),
+        find.text(tr('Google 계정으로 로그인했어요', 'Signed in with Google', 'Googleでログイン中')),
         findsOneWidget,
       );
       expect(find.textContaining(backend.current!.uid), findsNothing);
       final label = tr('계정 삭제', 'Delete account', 'アカウントを削除');
+      expect(find.text(label), findsNothing);
+      await openAccountSheet(tester);
       await tester.tap(find.text(label));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(tester.takeException(), isNull);
@@ -124,6 +127,7 @@ void main() {
 
       // 삭제를 확인했더라도 계정 선택을 취소하면 조용히 설정으로 돌아갑니다.
       backend.deleteResult = AuthOutcome.canceled;
+      await openAccountSheet(tester);
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, label));
@@ -133,6 +137,7 @@ void main() {
       expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
 
       backend.deleteResult = AuthOutcome.success;
+      await openAccountSheet(tester);
       await tester.tap(find.text(label));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.tap(find.widgetWithText(FilledButton, label));

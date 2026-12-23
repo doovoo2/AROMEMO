@@ -28,7 +28,7 @@ class BrandDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.52);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.68);
     if (compact) {
       return Padding(
         padding: padding,

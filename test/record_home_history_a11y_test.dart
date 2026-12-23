@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
+import 'package:fragrance_diary/features/history/month_calendar_sheet.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -226,7 +227,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('기록 탭의 달·주·장 화살표는 둘레를 눌러도 눌린다', (tester) async {
+    testWidgets('기록 탭의 지난·다음 기록과 달 이름은 둘레를 눌러도 눌린다', (tester) async {
       final c = await bootScreen(
         tester,
         const Scaffold(body: HistoryScreen()),
@@ -238,80 +239,76 @@ void main() {
       }
       await settle(tester);
 
-      String month() => RegExp(r'^\d\d\.\d\d$').stringMatch(
-        plain(
-          tester
-              .widgetList<RichText>(find.byType(RichText))
-              .map((w) => w.text.toPlainText())
-              .firstWhere((t) => RegExp(r'^\d\d\.\d\d$').hasMatch(plain(t))),
-        ),
-      )!;
-      String week() => plain(
-        tester
-            .widgetList<RichText>(find.byType(RichText))
-            .map((w) => plain(w.text.toPlainText()))
-            .firstWhere((t) => t.contains('주차')),
-      );
       String page() => plain(
         tester
             .widgetList<RichText>(find.byType(RichText))
             .map((w) => plain(w.text.toPlainText()))
             .firstWhere((t) => RegExp(r'^\d+ / \d+$').hasMatch(t)),
       );
-      Offset iconOf(String tooltip) => tester.getCenter(
-        find.descendant(of: find.byTooltip(tooltip), matching: find.byType(Icon)).last,
-      );
 
       var before = page();
-      await tapAround(tester, iconOf('이전 장'), const EdgeInsets.fromLTRB(26, 11, 16, 14), (
-        at,
-      ) async {
-        expect(page(), isNot(before), reason: '이전 장 $at');
-        before = page();
-        await settle(tester, 6);
-      });
-      await tapAround(tester, iconOf('다음 장'), const EdgeInsets.fromLTRB(16, 11, 26, 14), (
-        at,
-      ) async {
-        expect(page(), isNot(before), reason: '다음 장 $at');
-        before = page();
-        await settle(tester, 6);
-      });
+      expect(before, '20 / 20');
+      await tapAround(
+        tester,
+        tester.getCenter(shown('지난 기록')),
+        const EdgeInsets.fromLTRB(40, 18, 30, 18),
+        (at) async {
+          expect(page(), isNot(before), reason: '지난 기록 $at');
+          before = page();
+          await settle(tester, 6);
+        },
+      );
+      expect(before, '15 / 20');
+      await tapAround(
+        tester,
+        tester.getCenter(shown('다음 기록')),
+        const EdgeInsets.fromLTRB(30, 18, 40, 18),
+        (at) async {
+          expect(page(), isNot(before), reason: '다음 기록 $at');
+          before = page();
+          await settle(tester, 6);
+        },
+      );
       expect(before, '20 / 20');
 
-      before = week();
-      await tapAround(tester, iconOf('이전 주'), const EdgeInsets.fromLTRB(21, 23, 11, 23), (
-        at,
-      ) async {
-        expect(week(), isNot(before), reason: '이전 주 $at');
-        before = week();
-      });
-      await tapAround(tester, iconOf('다음 주'), const EdgeInsets.fromLTRB(11, 23, 21, 23), (
-        at,
-      ) async {
-        expect(week(), isNot(before), reason: '다음 주 $at');
-        before = week();
-      });
-
-      before = month();
+      // 달 이름을 누르면 한 달 달력이 열리고, 달 화살표도 둘레까지 눌립니다.
       await tapAround(
         tester,
-        tester.getCenter(find.byIcon(Icons.chevron_left_rounded).first),
-        const EdgeInsets.fromLTRB(22, 18, 24, 18),
+        tester.getCenter(shown('2026년 11월')),
+        const EdgeInsets.fromLTRB(40, 20, 50, 20),
         (at) async {
-          expect(month(), isNot(before), reason: '이전 달 $at');
-          before = month();
+          expect(find.byType(MonthCalendar), findsOneWidget, reason: '달 이름 $at');
+          Navigator.of(tester.element(find.byType(MonthCalendar))).pop();
+          await settle(tester, 4);
         },
       );
-      await tapAround(
-        tester,
-        tester.getCenter(find.byIcon(Icons.chevron_right_rounded).first),
-        const EdgeInsets.fromLTRB(24, 18, 22, 18),
-        (at) async {
-          expect(month(), isNot(before), reason: '다음 달 $at');
-          before = month();
-        },
+      await tester.tap(shown('2026년 11월'));
+      await settle(tester, 4);
+      String month() => plain(
+        tester
+            .widget<RichText>(
+              find
+                  .descendant(of: find.byType(MonthCalendar), matching: shownContaining('년 '))
+                  .first,
+            )
+            .text
+            .toPlainText(),
       );
+      // 달마다 주 수가 달라 창 높이가 바뀌므로, 누를 때마다 자리를 다시 찾습니다.
+      for (final (tooltip, by) in [
+        ('이전 달', Offset.zero),
+        ('이전 달', const Offset(-22, 0)),
+        ('이전 달', const Offset(0, -22)),
+        ('다음 달', Offset.zero),
+        ('다음 달', const Offset(22, 0)),
+        ('다음 달', const Offset(0, 22)),
+      ]) {
+        before = month();
+        await tester.tapAt(tester.getCenter(find.byTooltip(tooltip)) + by);
+        await settle(tester, 2);
+        expect(month(), isNot(before), reason: '$tooltip $by');
+      }
+      expect(month(), '2026년 11월');
       await closeScreen(tester);
     });
 

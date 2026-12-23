@@ -17,6 +17,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/handwritten_text.dart';
 import '../../widgets/log_tile.dart';
+import '../../widgets/masking_tape.dart';
 import '../../widgets/perfume_image.dart';
 import '../catalog/perfume_detail_screen.dart';
 
@@ -41,7 +42,7 @@ class DiaryEntryCard extends ConsumerWidget {
     final photo = sprayPhotoImage(log);
     final place = DiaryPlace.fromTags(log.tags, occasion: log.occasion);
     final seed = log.id.hashCode & 0x7fffffff;
-    final tilt = ((seed % 7) - 3) * 0.012;
+    final tilt = ((seed % 7) - 3) * 0.018;
     final tape = palette.tapes[seed % palette.tapes.length];
     final memo = log.memo?.trim() ?? '';
     final placeColor = RecordTagCategory.place.color;
@@ -276,7 +277,7 @@ class DiaryEntryCard extends ConsumerWidget {
                 ),
               ),
             ),
-            // 마스킹 테이프
+            // 손으로 뜯어 붙인 마스킹 테이프
             Positioned(
               top: -8,
               left: 0,
@@ -285,14 +286,7 @@ class DiaryEntryCard extends ConsumerWidget {
                 child: Center(
                   child: Transform.rotate(
                     angle: tilt,
-                    child: Container(
-                      width: 72,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: tape.withValues(alpha: 0.82),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
+                    child: MaskingTape(color: tape, seed: seed),
                   ),
                 ),
               ),

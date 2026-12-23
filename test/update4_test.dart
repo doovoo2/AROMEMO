@@ -209,8 +209,7 @@ void main() {
     testWidgets('오른쪽으로 넘기면 지난 장, 왼쪽으로 넘기면 다시 최근 장', (tester) async {
       await pumpHistory(tester);
       expect(find.text('4 / 4'), findsOneWidget);
-      // 위쪽 카드(낱말 단위 줄바꿈)와 다이어리 장 머리에 같은 한 줄이 보입니다.
-      expect(find.textContaining('하⁠루'), findsOneWidget);
+      // 그날의 한 줄은 장 머리 한 곳에만 나옵니다.
       expect(find.textContaining('하루'), findsOneWidget);
 
       await tester.drag(find.byType(DiaryBook), const Offset(300, 0));
@@ -239,9 +238,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('휴지통을 눌러 확인하면 그 장이 빠진다', (tester) async {
+    testWidgets('더 보기에서 지우기를 골라 확인하면 그 장이 빠진다', (tester) async {
       await pumpHistory(tester);
-      await tester.tap(find.byTooltip('이 기록 지우기'));
+      expect(find.text('이 기록 지우기'), findsNothing);
+      await tester.tap(find.byTooltip('더 보기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('이 기록 지우기'));
       await tester.pumpAndSettle();
       expect(find.text('이 기록을 지울까요?'), findsOneWidget);
       await tester.tap(find.text('지우기'));

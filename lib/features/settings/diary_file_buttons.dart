@@ -17,22 +17,28 @@ import '../../data/store/drift_diary_store.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import 'restore_notice.dart';
+import 'settings_rows.dart';
 
 const _channel = MethodChannel('com.fragrancediary/native');
 
-Widget diaryFileButtons(Future<void> Function(DiaryBackupData) restore) {
+/// 설정의 '백업 파일 만들기·불러오기' 두 줄. 파일을 쓸 수 없는 기기에서는 null입니다.
+Widget? diaryFileButtons(Future<void> Function(DiaryBackupData) restore) {
   if (defaultTargetPlatform != TargetPlatform.android &&
       defaultTargetPlatform != TargetPlatform.iOS) {
-    return const SizedBox.shrink();
+    return null;
   }
   return Consumer(
     builder: (context, ref, _) => switch (ref.watch(diaryStoreProvider)) {
       final DriftDiaryStore store => _FileButtons(store: store, restore: restore),
-      _ => Text(
-        tr(
-          '파일 백업은 일기 저장소를 다시 연 뒤 사용할 수 있어요.',
-          'Reopen the diary database to use file backup.',
-          'ファイルのバックアップには日記のデータベースを開き直してください。',
+      _ => Padding(
+        padding: const EdgeInsets.fromLTRB(52, 12, 14, 12),
+        child: Text(
+          tr(
+            '백업 파일은 앱을 완전히 닫았다가 다시 연 뒤 쓸 수 있어요.',
+            'Close the app fully and open it again to use backup files.',
+            'バックアップファイルは、アプリを完全に閉じて開き直すと使えます。',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
     },
@@ -59,15 +65,17 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          tr(
-            '사진까지 옮기려면 암호화 파일을 사용하세요. 클립보드 JSON은 암호화되지 않으며 사진이 빠질 수 있어요.',
-            'Use an encrypted file to move photos. Clipboard JSON is unencrypted and may omit photos.',
-            '写真も移すには暗号化ファイルを使ってください。クリップボードのJSONは暗号化されず、写真が含まれない場合があります。',
+        SettingsRow(
+          icon: Icons.lock_outline_rounded,
+          title: _saveTitle,
+          subtitle: tr(
+            '사진까지 비밀번호로 잠가 저장해요',
+            'Photos included, locked with a password',
+            '写真も含めてパスワードで保護します',
           ),
-          style: theme.textTheme.bodySmall,
+          onTap: () => _start(save: true),
         ),
         FutureBuilder(
           future: _photoBytes,
@@ -76,7 +84,7 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
             if (bytes < _warnBytes) return const SizedBox.shrink();
             final size = _mib(bytes);
             return Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.fromLTRB(52, 0, 14, 10),
               child: Text(
                 bytes <= DiaryArchive.maxBytes
                     ? tr(
@@ -97,24 +105,17 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
             );
           },
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.tonalIcon(
-              onPressed: () => _start(save: true),
-              icon: const Icon(Icons.lock_outline_rounded, size: 18),
-              label: Text(tr('사진 포함 파일 저장', 'Save with photos', '写真付きで保存')),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _start(save: false),
-              icon: const Icon(Icons.folder_open_rounded, size: 18),
-              label: Text(tr('파일에서 복원', 'Restore from file', 'ファイルから復元')),
-            ),
-          ],
+        const SettingsDivider(),
+        SettingsRow(
+          icon: Icons.folder_open_rounded,
+          title: _openTitle,
+          subtitle: tr(
+            '만들어 둔 파일로 일기를 되돌려요',
+            'Bring your diary back from a file',
+            '作っておいたファイルから日記を戻します',
+          ),
+          onTap: () => _start(save: false),
         ),
-        const SizedBox(height: 12),
       ],
     );
   }
@@ -332,6 +333,10 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
   );
 }
 
+String get _saveTitle => tr('백업 파일 만들기', 'Make a backup file', 'バックアップファイルを作る');
+
+String get _openTitle => tr('백업 파일 불러오기', 'Open a backup file', 'バックアップファイルを開く');
+
 String get _failedTitle => tr('백업 파일 오류', 'Backup file error', 'バックアップエラー');
 
 String _mib(int bytes) => '${(bytes / (1024 * 1024)).ceil()} MiB';
@@ -455,11 +460,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
     );
     return AlertDialog(
       scrollable: true,
-      title: Text(
-        save
-            ? tr('백업 파일 만들기', 'Create a backup', 'バックアップを作成')
-            : tr('백업 파일 열기', 'Open a backup', 'バックアップを開く'),
-      ),
+      title: Text(save ? _saveTitle : _openTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

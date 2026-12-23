@@ -229,17 +229,13 @@ void main() {
           expected: 'excluded from automatic iCloud backup',
         ),
         (platform: TargetPlatform.iOS, lang: AppLang.ja, expected: 'iCloudの自動バックアップから除外されています'),
-        (
-          platform: TargetPlatform.android,
-          lang: AppLang.ko,
-          expected: '기록과 사진의 자동 클라우드 백업은 꺼져 있어요',
-        ),
+        (platform: TargetPlatform.android, lang: AppLang.ko, expected: '자동 클라우드 백업은 꺼져 있어요'),
         (
           platform: TargetPlatform.android,
           lang: AppLang.en,
-          expected: 'Automatic cloud backup of your logs and photos is off',
+          expected: 'automatic cloud backup is off',
         ),
-        (platform: TargetPlatform.android, lang: AppLang.ja, expected: '記録と写真の自動クラウドバックアップはオフです'),
+        (platform: TargetPlatform.android, lang: AppLang.ja, expected: '自動クラウドバックアップはオフです'),
       ];
 
       for (final c in cases) {

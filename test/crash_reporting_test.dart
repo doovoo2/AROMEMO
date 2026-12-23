@@ -188,25 +188,45 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('Firebase Crashlytics'), findsOneWidget);
-      expect(find.byType(TextButton), findsNothing);
+      // 보내는 내용은 언제든 볼 수 있고, 켤 때는 먼저 보여 준 뒤 동의해야 켜집니다.
+      final details = find.textContaining('Firebase Crashlytics');
+      expect(details, findsNothing);
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      expect(details, findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      await tester.tap(
+        find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(sdk.isCrashlyticsCollectionEnabled, isFalse);
+
       await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(details, findsOneWidget);
+      expect(sdk.isCrashlyticsCollectionEnabled, isFalse, reason: '묻는 동안은 꺼져 있다');
+      await tester.tap(find.text(tr('취소', 'Cancel', 'キャンセル')));
+      await tester.pumpAndSettle();
+      expect(sdk.isCrashlyticsCollectionEnabled, isFalse, reason: '취소하면 그대로');
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(sdk.isCrashlyticsCollectionEnabled, isTrue);
       if (CrashReporting.testReportEnabled) {
-        expect(find.byType(TextButton), findsOneWidget);
-        await tester.tap(find.byType(TextButton));
+        expect(find.byType(TextButton), findsNWidgets(2));
+        await tester.tap(find.byType(TextButton).last);
         await tester.pumpAndSettle();
         expect(sdk.events.last.$1, 'AromemoTestReport|null||false');
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
       } else {
-        expect(find.byType(TextButton), findsNothing);
+        expect(find.byType(TextButton), findsOneWidget);
       }
       await tester.tap(find.byType(SwitchListTile));
       await tester.pumpAndSettle();
-      expect(sdk.isCrashlyticsCollectionEnabled, isFalse);
-      expect(find.byType(TextButton), findsNothing);
+      expect(sdk.isCrashlyticsCollectionEnabled, isFalse, reason: '끌 때는 묻지 않는다');
+      expect(find.byType(TextButton), findsOneWidget);
     }
   });
 }
