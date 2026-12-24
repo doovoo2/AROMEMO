@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/format.dart';
 import 'app_text.dart';
+import 'brand_wordmark.dart';
 import 'glass_sheet_style.dart';
 
 /// 제목 뒤로 목록이 지나갈 때 깔리는 반투명 바.
@@ -163,16 +164,6 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
         fit == 1 ? null : TextScaler.linear(scaler.scale(fontSize) / fontSize * fit);
     final brandOpacity = Curves.easeOut.transform(clamp01(1 - t * brandFade));
 
-    // 'My Fragrance Diary' 양옆의 가는 줄.
-    Widget rule(EdgeInsets margin) => SizedBox(
-      width: 22,
-      child: Container(
-        height: 0.9,
-        margin: margin,
-        color: (dark ? const Color(0xFFE8B8AC) : const Color(0xFFB97D70)).withValues(alpha: 0.58),
-      ),
-    );
-
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -224,52 +215,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: IntrinsicWidth(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'AROMEMO',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 5.4,
-                                    height: 1.12,
-                                    color: dark
-                                        ? const Color(0xFFF3EAE6).withValues(alpha: 0.94)
-                                        : const Color(0xFF2B2428).withValues(alpha: 0.90),
-                                  ),
-                                ),
-                                const SizedBox(height: 1),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    rule(const EdgeInsets.only(right: 8)),
-                                    Text(
-                                      'My Fragrance Diary',
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontFamily: 'Allura',
-                                        fontSize: 23,
-                                        fontWeight: FontWeight.w400,
-                                        letterSpacing: 0.4,
-                                        height: 1.0,
-                                        color: dark
-                                            ? const Color(0xFFE8B8AC)
-                                            : const Color(0xFFB5786B),
-                                      ),
-                                    ),
-                                    rule(const EdgeInsets.only(left: 8)),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
+                          child: const BrandWordmark(),
                         ),
                       ),
                     ),

@@ -109,6 +109,22 @@ const _moodTemplatesJa = <String, String>{
   '피곤함': '疲れていても{adj}{n}の日',
 };
 
+/// [day] 하루의 한 줄. [logs]에서 그날 기록만 골라 만들어, 기록 탭과 공유 카드가 늘 같은 문장을 보입니다.
+DayPhrase? dayPhraseOn(
+  DateTime day,
+  Iterable<SprayLog> logs,
+  Perfume? Function(String id) perfumeOf,
+) {
+  bool sameDay(DateTime t) => t.year == day.year && t.month == day.month && t.day == day.day;
+  return dayPhraseFor(
+    [
+      for (final l in logs)
+        if (sameDay(l.sprayedAt)) l,
+    ]..sort((a, b) => a.sprayedAt.compareTo(b.sprayedAt)),
+    perfumeOf,
+  );
+}
+
 /// 하루치 기록 [logs]로 한 줄을 만듭니다. 향수를 찾을 수 없거나 기록이 없으면 null.
 DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfumeOf) {
   if (logs.isEmpty) return null;

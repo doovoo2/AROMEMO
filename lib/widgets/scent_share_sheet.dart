@@ -14,12 +14,16 @@ import '../core/photo_picker.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/tokens.dart';
 import '../data/avatar.dart';
+import '../data/day_phrase.dart';
 import '../data/models.dart';
+import '../data/record_tags.dart';
 import '../data/scent_stats.dart';
+import '../features/history/day_dot.dart' show NoteBadge;
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
 import 'avatar_painter.dart';
+import 'brand_wordmark.dart';
 import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
@@ -93,7 +97,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       final prefix = widget.log != null ? 'scent_card' : 'scent_recap';
       // 같은 날 카드를 두 번 공유해도 먼저 보낸 파일을 덮어쓰지 않게 이름을 다르게 합니다.
       final unique = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
-      final filename = 'fragrance_diary_${prefix}_${stamp}_$unique.png';
+      final filename = 'aromemo_${prefix}_${stamp}_$unique.png';
       final ok = await shareOrDownloadCardPng(
         bytes: bytes,
         filename: filename,
@@ -137,7 +141,13 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         ? (
             _LogPoster9x16.designSize,
             _LogPoster9x16.exportPixelRatio,
-            _LogPoster9x16(log: widget.log!, avatar: avatar, byId: byId, palette: palette),
+            _LogPoster9x16(
+              log: widget.log!,
+              phrase: dayPhraseOn(widget.log!.sprayedAt, ref.watch(logsProvider), (id) => byId[id]),
+              avatar: avatar,
+              byId: byId,
+              palette: palette,
+            ),
           )
         : (
             _StatsPoster9x16.designSize,
@@ -261,6 +271,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
 class _LogPoster9x16 extends StatelessWidget {
   const _LogPoster9x16({
     required this.log,
+    required this.phrase,
     required this.avatar,
     required this.byId,
     required this.palette,
@@ -271,6 +282,9 @@ class _LogPoster9x16 extends StatelessWidget {
   static const exportPixelRatio = 4.0;
 
   final SprayLog log;
+
+  /// 기록 탭의 날짜 밑에 보이는 그날의 한 줄. 카탈로그에 없는 향수면 null.
+  final DayPhrase? phrase;
   final Avatar avatar;
   final Map<String, Perfume> byId;
   final AppPalette palette;
@@ -282,10 +296,25 @@ class _LogPoster9x16 extends StatelessWidget {
     final spec = diarySceneSpecFor(log);
     final memo = log.memo?.trim() ?? '';
     final photo = sprayPhotoImage(log);
-    final glassInkShadows = [
-      Shadow(color: Colors.white.withValues(alpha: 0.78), blurRadius: 8),
-      Shadow(color: Colors.white.withValues(alpha: 0.45), blurRadius: 2),
-    ];
+    // 장소 태그를 해시태그 줄 맨 앞에 둡니다. 고르지 않았으면 그려진 장면의 장소를 적되,
+    // 사진이 있으면 짐작한 장소가 사진과 어긋날 수 있어 적지 않습니다.
+    final placeTags = log.tags.where(
+      (t) => categoryOfRecordTag(normalizeRecordTag(t)) == RecordTagCategory.place,
+    );
+    final tags = {
+      if (placeTags.isEmpty && photo == null) spec.place.label,
+      ...placeTags.map(trData),
+      ...log.tags.map(trData),
+    };
+    final dateLine = '${formatDateLong(log.sprayedAt)} · ${formatTime(log.sprayedAt)}';
+    final theme = Theme.of(context);
+    // 글자 둘레를 종이색으로 옅게 감싸 읽기 쉽게 합니다. 어두운 화면의 밝은 글자에는 흰 번짐이 글자를 뭉개므로 뺍니다.
+    final glassInkShadows = theme.brightness == Brightness.dark
+        ? const <Shadow>[]
+        : [
+            Shadow(color: Colors.white.withValues(alpha: 0.78), blurRadius: 8),
+            Shadow(color: Colors.white.withValues(alpha: 0.45), blurRadius: 2),
+          ];
 
     // 가장자리가 비치지 않게 조금 키워서 흐립니다.
     Widget blurred(Widget child) => ClipRect(
@@ -318,67 +347,42 @@ class _LogPoster9x16 extends StatelessWidget {
         // 2) 글자가 잘 읽히도록 종이색을 얇게 덮습니다.
         ColoredBox(color: palette.paper.withValues(alpha: photo != null ? 0.68 : 0.54)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          // 스토리에 올리면 맨 위에 프로필 줄이 겹치므로, 그날의 한 줄이 가려지지 않게 위를 더 비웁니다.
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 상단 날짜 & 장소 칩
+              // 날짜와 그날의 한 줄(기록 탭과 같은 모양)
               Row(
                 children: [
+                  if (phrase != null) ...[
+                    NoteBadge(phrase: phrase, size: 36),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SCENT OF THE DAY',
+                          dateLine,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.6,
-                            color: palette.ink.withValues(alpha: 0.72),
+                            fontSize: phrase == null ? 13 : 10.5,
+                            fontWeight: phrase == null ? FontWeight.w800 : FontWeight.w700,
+                            color: phrase == null ? palette.ink : palette.inkSoft,
                           ),
                         ),
-                        Text(
-                          '${formatDateLong(log.sprayedAt)} · ${formatTime(log.sprayedAt)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: palette.ink,
-                          ),
-                        ),
+                        if (phrase case final phrase?) ...[
+                          const SizedBox(height: 2),
+                          _PosterPhrase(phrase: phrase, color: palette.accent),
+                        ],
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 96),
-                    child: _PosterGlassCard(
-                      radius: 999,
-                      blur: 8,
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      baseColor: Colors.white,
-                      topAlpha: 0.42,
-                      bottomAlpha: 0.28,
-                      child: Text(
-                        '#${spec.place.label}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: palette.accent,
-                          shadows: glassInkShadows,
-                        ),
-                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: 8),
               // 다이어리에서 보던 그림: 사진은 원본 비율 그대로, 사진이 없으면 아바타 장면.
               Expanded(
                 child: Center(
@@ -395,7 +399,7 @@ class _LogPoster9x16 extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: 8),
               // 하단 향수 카드
               _PosterGlassCard(
                 radius: 18,
@@ -427,15 +431,23 @@ class _LogPoster9x16 extends StatelessWidget {
                                     shadows: glassInkShadows,
                                   ),
                                 ),
-                                Text(
-                                  p.nameLocal,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: palette.ink,
-                                    shadows: glassInkShadows,
+                                // 긴 이름은 먼저 글자를 조금 줄이고, 그래도 길면 끝을 줄입니다.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 205),
+                                    child: Text(
+                                      p.nameLocal,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: palette.ink,
+                                        shadows: glassInkShadows,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -451,32 +463,12 @@ class _LogPoster9x16 extends StatelessWidget {
                                     shadows: glassInkShadows,
                                   ),
                                 ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                                decoration: BoxDecoration(
-                                  color: palette.accent,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  tr(
-                                    '${log.total}회 분사',
-                                    enCount(log.total, 'spray'),
-                                    '${log.total}プッシュ',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                         ),
                         if (p != null) ...[
                           const SizedBox(width: 8),
-                          PerfumeImage(perfume: p, size: 58),
+                          PerfumeImage(perfume: p, size: photo == null ? 52 : 46),
                         ],
                       ],
                     ),
@@ -514,41 +506,165 @@ class _LogPoster9x16 extends StatelessWidget {
                       const SizedBox(height: 5),
                       HandwrittenText('“$memo”', fontSize: 18, maxLines: 2, color: palette.ink),
                     ],
-                    if (log.tags.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        log.tags.take(4).map((t) => '#${trData(t)}').join('  '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: palette.inkSoft,
-                          shadows: glassInkShadows,
+                    // 손글씨 아래에는 이미 여백이 있습니다.
+                    SizedBox(height: memo.isEmpty ? 5 : 1),
+                    Row(
+                      children: [
+                        // 한 줄에 다 안 들어가는 태그는 중간에 자르지 않고 통째로 뺍니다.
+                        Expanded(
+                          child: SizedBox(
+                            height: 14,
+                            child: Wrap(
+                              spacing: 6,
+                              clipBehavior: Clip.hardEdge,
+                              children: [
+                                for (final tag in tags)
+                                  Text(
+                                    '#$tag',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      height: 14 / 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.inkSoft,
+                                      shadows: glassInkShadows,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: palette.accent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            tr('${log.total}회 분사', enCount(log.total, 'spray'), '${log.total}プッシュ'),
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  'FRAGRANCE DIARY',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2.2,
-                    color: palette.ink.withValues(alpha: 0.72),
-                  ),
-                ),
-              ),
+              const _PosterBrand(),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// 공유 카드 제목 자리에 손글씨로 적는 그날의 한 줄.
+///
+/// 한 줄로 두면 글자가 너무 작아지는 긴 문장만 두 줄로 나눕니다. 자르지 않고 끝까지 보입니다.
+class _PosterPhrase extends StatelessWidget {
+  const _PosterPhrase({required this.phrase, required this.color});
+
+  final DayPhrase phrase;
+  final Color color;
+
+  /// 나눠도 되는 자리: 띄어쓰기. 띄어쓰기가 없는 일본어는 '疲れていても' 뒤, 노트 이름 앞, 노트 이름과 조사('で' 등) 뒤.
+  Iterable<int> get _breaks sync* {
+    final text = phrase.text;
+    if (text.contains(' ')) {
+      yield* ' '.allMatches(text).map((m) => m.end);
+      return;
+    }
+    const tired = '疲れていても';
+    if (text.startsWith(tired)) yield tired.length;
+    final note = trData(phrase.note);
+    final start = text.indexOf(note);
+    if (start < 0) return;
+    if (start > 0) yield start;
+    // 'の日'처럼 한두 글자만 남는 자리는 뺍니다.
+    final end = start + note.length + 1;
+    if (end + 2 < text.length) yield end;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // 손글씨 글꼴에 없는 일본어는 더 넓은 기기 글꼴로 보이므로 조금 작게 씁니다.
+      TextStyle hand(double size) =>
+          TextStyle(fontFamily: 'NanumPen', fontSize: size, height: 1.05, color: color);
+      final one = hand(L.isJa ? 16 : 23);
+      final two = hand(L.isJa ? 14.5 : 20);
+      double width(String text, TextStyle style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      var text = phrase.text;
+      var style = one;
+      if (width(text, one) * 0.8 > box.maxWidth) {
+        // 쉼표 뒤에서 나눠 다 들어가면 그 자리, 아니면 두 줄 길이가 가장 비슷한 자리.
+        var best = double.infinity;
+        for (final at in _breaks) {
+          final lines = [phrase.text.substring(0, at).trimRight(), phrase.text.substring(at)];
+          final widest = math.max(width(lines[0], two), width(lines[1], two));
+          final cost = lines[0].endsWith(',') && widest <= box.maxWidth ? 0.0 : widest;
+          if (cost >= best) continue;
+          best = cost;
+          text = lines.join('\n');
+          style = two;
+        }
+      }
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(text, softWrap: false, semanticsLabel: phrase.text, style: style),
+      );
+    },
+  );
+}
+
+/// 공유 카드 맨 아래의 서명: 앱 아이콘과 앱 이름(화면 머리글과 같은 모양).
+class _PosterBrand extends StatelessWidget {
+  const _PosterBrand();
+
+  static const double _height = 28;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          'assets/app_icon.webp',
+          width: _height,
+          height: _height,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+        ),
+      ),
+      const SizedBox(width: 8),
+      const Flexible(
+        child: SizedBox(
+          height: _height,
+          child: FittedBox(child: BrandWordmark()),
+        ),
+      ),
+    ],
+  );
 }
 
 /// 공유 카드 속 사진·장면을 감싸는 흰 테두리 액자(그림 비율에 맞춰 크기가 정해집니다).
@@ -620,9 +736,14 @@ class _StatsPoster9x16 extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              report.periodTitle,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: palette.ink),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                report.periodTitle,
+                maxLines: 1,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: palette.ink),
+              ),
             ),
             const SizedBox(height: 10),
             // 아바타 + 핵심 수치 3종
@@ -822,18 +943,8 @@ class _StatsPoster9x16 extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: Text(
-                'FRAGRANCE DIARY',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.2,
-                  color: palette.inkSoft,
-                ),
-              ),
-            ),
+            const SizedBox(height: 10),
+            const _PosterBrand(),
           ],
         ),
       ),

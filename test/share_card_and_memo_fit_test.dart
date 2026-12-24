@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -6,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/day_phrase.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -16,6 +19,8 @@ import 'package:fragrance_diary/widgets/handwritten_text.dart';
 import 'package:fragrance_diary/widgets/scent_share_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/screen_boot.dart';
 
 const _photo = 'assets/diary/cafe_latte.jpg';
 
@@ -113,20 +118,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  Future<void> openShareCard(WidgetTester tester, SprayLog log) async {
+  Future<void> openShareCard(
+    WidgetTester tester,
+    SprayLog log, {
+    List<SprayLog> diary = const [],
+    bool dark = false,
+  }) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     // 폰의 글자 크기를 키워도 내보내는 그림은 같아야 합니다.
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      LogsController.storageKey: jsonEncode([for (final l in diary) l.toJson()]),
+      diarySamplesSeededKey: true,
+      diaryTwoMonthSeededKey: true,
+    });
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: MaterialApp(
-          theme: AppTheme.light(AppPreset.values.first),
+          theme: (dark ? AppTheme.dark : AppTheme.light)(AppPreset.values.first),
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -148,6 +162,94 @@ void main() {
     expect(tester.renderObject<RenderBox>(poster).size, const Size(270, 480));
     expect(tester.takeException(), isNull);
   }
+
+  Finder onPoster(String type, String text) => find.descendant(
+    of: find.byWidgetPredicate((w) => w.runtimeType.toString() == type),
+    matching: shownText(text),
+  );
+
+  // 12-24 사용자 요청: 공유한 그림만 봐도 어느 앱인지 알 수 있고, 기록 탭의 한 줄이 그대로 보여야 합니다.
+  for (final lang in AppLang.values) {
+    testWidgets('기록 카드에 AROMEMO와 기록 탭의 그날 한 줄이 들어간다 (${lang.name})', (tester) async {
+      L.current = lang;
+      addTearDown(() => L.current = AppLang.ko);
+      final log = _log(photoAsset: _photo);
+      final phrase = dayPhraseFor([log], perfumeById)!.text;
+      await openShareCard(tester, log, diary: [log]);
+      const card = '_LogPoster9x16';
+      expect(onPoster(card, 'AROMEMO'), findsOneWidget);
+      expect(onPoster(card, 'My Fragrance Diary'), findsOneWidget);
+      // 두 줄로 나뉘어도 빠지는 글자 없이 보입니다.
+      final shown = tester
+          .widgetList<RichText>(
+            find.descendant(
+              of: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PosterPhrase'),
+              matching: find.byType(RichText),
+            ),
+          )
+          .map((w) => plain(w.text.toPlainText()).replaceAll('\n', phrase.contains(' ') ? ' ' : ''))
+          .single;
+      expect(shown, phrase);
+      // 장소는 해시태그 줄에 한 번만.
+      expect(onPoster(card, '#${trData('카페')}'), findsOneWidget);
+    });
+  }
+
+  testWidgets('같은 날 기록이 여러 장이면 공유 카드도 기록 탭처럼 그날의 한 줄을 보인다', (tester) async {
+    final small = _log();
+    final main = SprayLog(
+      id: 'main',
+      perfumeId: 'byredo_blanche',
+      sprayedAt: DateTime(2026, 12, 12, 20),
+      occasion: Occasion.beforeDate,
+      points: const {BodyPart.neckL: 3},
+      tags: const ['행복함'],
+    );
+    final other = SprayLog(
+      id: 'other',
+      perfumeId: 'pdm_delina',
+      sprayedAt: DateTime(2026, 12, 11, 20),
+      occasion: Occasion.beforeDate,
+      points: const {BodyPart.neckL: 5},
+    );
+    final phrase = dayPhraseFor([small, main], perfumeById)!.text;
+    expect(phrase, isNot(dayPhraseFor([small], perfumeById)!.text));
+    expect(dayPhraseOn(small.sprayedAt, [other, main, small], perfumeById)!.text, phrase);
+    await openShareCard(tester, small, diary: [other, main, small]);
+    expect(onPoster('_LogPoster9x16', phrase), findsOneWidget);
+  });
+
+  testWidgets('장소를 고르지 않은 기록: 장면을 그린 카드에만 장소를 적고, 사진 카드에는 적지 않는다', (tester) async {
+    SprayLog log({String? photo}) => SprayLog(
+      id: 'noplace',
+      perfumeId: 'creed_aventus',
+      sprayedAt: DateTime(2026, 12, 12, 9),
+      occasion: Occasion.goingOut,
+      points: const {BodyPart.neckL: 1},
+      tags: const ['행복함', '생일'],
+      photoAsset: photo,
+    );
+    await openShareCard(tester, log(photo: _photo));
+    expect(onPoster('_LogPoster9x16', '#드레스룸'), findsNothing);
+    expect(onPoster('_LogPoster9x16', '#행복함'), findsOneWidget);
+    expect(onPoster('_LogPoster9x16', '#생일'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await openShareCard(tester, log());
+    expect(onPoster('_LogPoster9x16', '#드레스룸'), findsOneWidget);
+  });
+
+  testWidgets('카탈로그에 없는 향수의 기록은 한 줄 없이 날짜와 AROMEMO만 보인다', (tester) async {
+    final log = SprayLog(
+      id: 'gone',
+      perfumeId: 'gone_perfume',
+      sprayedAt: DateTime(2026, 12, 12, 20),
+      occasion: Occasion.bedtime,
+      points: const {BodyPart.neckL: 1},
+    );
+    await openShareCard(tester, log, dark: true);
+    expect(onPoster('_LogPoster9x16', '12월 12일'), findsOneWidget);
+    expect(onPoster('_LogPoster9x16', 'AROMEMO'), findsOneWidget);
+  });
 
   testWidgets('9:16 카드는 첨부 사진을 원본 비율 그대로 담는다', (tester) async {
     await openShareCard(tester, _log(photoAsset: _photo));
@@ -218,6 +320,7 @@ void main() {
       }
       final poster = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_StatsPoster9x16');
       expect(tester.renderObject<RenderBox>(poster).size, const Size(306, 544));
+      expect(onPoster('_StatsPoster9x16', 'AROMEMO'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
