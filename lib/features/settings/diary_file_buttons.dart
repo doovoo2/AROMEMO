@@ -83,20 +83,20 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
           builder: (context, snapshot) {
             final bytes = snapshot.data ?? 0;
             if (bytes < _warnBytes) return const SizedBox.shrink();
-            final size = _mib(bytes);
+            final size = _size(bytes);
             return Padding(
               padding: const EdgeInsets.fromLTRB(52, 0, 14, 10),
               child: Text(
                 bytes <= DiaryArchive.maxBytes
                     ? tr(
-                        '사진이 $size예요. 파일 하나에는 64 MiB까지 담을 수 있으니 지금 한 번 저장해 두세요.',
-                        'Your photos take up $size. One file holds up to 64 MiB, so save a backup now.',
-                        '写真は$sizeです。ファイル1つの上限は64 MiBなので、今のうちに保存してください。',
+                        '사진이 모두 $size예요. 파일 하나에는 $_limit까지 담을 수 있으니 지금 한 번 저장해 두세요.',
+                        'Your photos take up $size. One file holds up to $_limit, so save a backup now.',
+                        '写真は合計$sizeです。ファイル1つの上限は$_limitなので、今のうちに保存してください。',
                       )
                     : tr(
-                        '사진이 $size라 파일 하나(64 MiB)에 담을 수 없어요. 사진 없이 저장할 수 있어요.',
-                        'Your photos take up $size, more than one file can hold (64 MiB). You can save without photos.',
-                        '写真が$sizeあり、ファイル1つ（64 MiB）に入りません。写真なしで保存できます。',
+                        '사진이 모두 $size라 파일 하나($_limit)에 담을 수 없어요. 사진 없이 저장할 수 있어요.',
+                        'Your photos take up $size, more than one file can hold ($_limit). You can save without photos.',
+                        '写真が合計$sizeあり、ファイル1つ（$_limit）に入りません。写真なしで保存できます。',
                       ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -141,14 +141,20 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
       try {
         saved = await _withTempFile(
           tr('사진과 기록을 암호화하고 있어요…', 'Encrypting your diary and photos…', '日記と写真を暗号化しています…'),
-          (file, name) async {
+          (file, name, onProgress) async {
             await store.flush();
             final data = DiaryBackupData.fileSnapshot(
               store,
               prefs,
               store.verifiedFileBackupLogs(skipGaps: skipGaps || !photos),
             );
-            final info = await DiaryArchive.write(file, data, password, photos: photos);
+            final info = await DiaryArchive.write(
+              file,
+              data,
+              password,
+              photos: photos,
+              onProgress: onProgress,
+            );
             return await pickDiaryFile(name, save: true) ? info : null;
           },
         );
@@ -177,30 +183,37 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
   }
 
   Future<void> _open(String password) async {
-    final (DiaryBackupData, ArchiveSummary)? opened;
+    // 기록 사진은 메모리가 아니라 이 폴더에 풀어 두고, 복원할 때 사진 폴더로 옮깁니다.
+    Directory? photoDir;
     try {
-      opened = await _withTempFile(
+      final opened = await _withTempFile(
         tr('백업 파일을 확인하고 있어요…', 'Checking your backup…', 'バックアップを確認しています…'),
-        (file, name) async {
+        (file, name, onProgress) async {
           if (!await pickDiaryFile(name, save: false)) return null;
-          final data = await DiaryArchive.read(file, password);
-          return (
-            data,
-            (
-              logs: data.logs.length,
-              photos:
-                  data.perfumePhotos.length + data.logs.where((l) => l.photoBase64 != null).length,
-              bytes: await file.length(),
-            ),
+          final data = await DiaryArchive.read(
+            file,
+            password,
+            photoDir: photoDir = Directory('${file.path}.d'),
+            onProgress: onProgress,
           );
+          final ArchiveSummary info = (
+            logs: data.logs.length,
+            photos: data.perfumePhotos.length + data.logs.where((l) => l.photoFile != null).length,
+            bytes: await file.length(),
+          );
+          return (data, info);
         },
       );
+      if (opened != null) await _confirmAndRestore(opened.$1, opened.$2);
     } catch (e) {
       if (mounted) await _showMessage(_failedTitle, _openError(e));
-      return;
+    } finally {
+      await _discard(photoDir);
     }
-    if (opened == null || !mounted) return;
-    final (data, info) = opened;
+  }
+
+  Future<void> _confirmAndRestore(DiaryBackupData data, ArchiveSummary info) async {
+    if (!mounted) return;
     final confirmed = await confirmRestore(
       context,
       backup: data,
@@ -218,21 +231,41 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
     if (confirmed && mounted) await widget.restore(data);
   }
 
+  /// 앱을 열 때 [clearTempCopies]가 다시 치우므로, 지우지 못해도 알리지 않습니다.
+  static Future<void> _discard(FileSystemEntity? entry) async {
+    try {
+      if (entry != null && await entry.exists()) await entry.delete(recursive: true);
+    } on FileSystemException {
+      // 앱 전용 캐시에만 남습니다.
+    }
+  }
+
   /// 진행 창을 띄운 채 앱 전용 임시 파일로 [work]를 하고, 끝나면 파일과 창을 치웁니다.
-  Future<T> _withTempFile<T>(String label, Future<T> Function(File file, String name) work) async {
+  /// 사진이 많으면 1분 넘게 걸리므로 [work]가 알려 주는 진행률을 함께 보여 줍니다.
+  Future<T> _withTempFile<T>(
+    String label,
+    Future<T> Function(File file, String name, void Function(int percent) onProgress) work,
+  ) async {
     final nav = Navigator.of(context, rootNavigator: true);
+    final progressPercent = ValueNotifier<int?>(null);
     final progress = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          content: Row(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(width: 16),
-              Expanded(child: Text(label)),
-            ],
+          content: ValueListenableBuilder(
+            valueListenable: progressPercent,
+            builder: (_, percent, _) => Row(
+              children: [
+                // 100% 뒤에도 고른 위치로 옮기고 확인하는 일이 남아 있어 계속 돕니다.
+                CircularProgressIndicator(
+                  value: percent == null || percent == 100 ? null : percent / 100,
+                ),
+                const SizedBox(width: 16),
+                Expanded(child: Text(percent == null ? label : '$label $percent%')),
+              ],
+            ),
           ),
         ),
       ),
@@ -244,13 +277,9 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
       final name =
           'aromemo-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}.tmp';
       temp = File('${(await getTemporaryDirectory()).path}/$name');
-      return await work(temp, name);
+      return await work(temp, name, (percent) => progressPercent.value = percent);
     } finally {
-      try {
-        if (temp != null && await temp.exists()) await temp.delete();
-      } on FileSystemException {
-        // 앱 전용 캐시에 있는 암호화 파일만 남습니다.
-      }
+      await _discard(temp);
       if (nav.mounted && progress.isActive) nav.removeRoute(progress);
     }
   }
@@ -298,9 +327,9 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
   Future<bool> _askWithoutPhotos() => _confirm(
     tr('사진이 너무 커요', 'Your photos are too large', '写真の容量が大きすぎます'),
     tr(
-      '파일 하나에는 64 MiB까지 담을 수 있어요. 사진 없이 기록·컬렉션·조합·아바타만 저장할까요? 휴대폰의 사진은 그대로 남아요.',
-      'One file holds up to 64 MiB. Save only your logs, collection, combinations and avatar, without photos? Photos stay on this phone.',
-      'ファイル1つの上限は64 MiBです。写真を除いて記録・コレクション・組み合わせ・アバターだけを保存しますか？端末の写真はそのまま残ります。',
+      '파일 하나에는 $_limit까지 담을 수 있어요. 사진 없이 기록·컬렉션·조합·아바타만 저장할까요? 휴대폰의 사진은 그대로 남아요.',
+      'One file holds up to $_limit. Save only your logs, collection, combinations and avatar, without photos? Photos stay on this phone.',
+      'ファイル1つの上限は$_limitです。写真を除いて記録・コレクション・組み合わせ・アバターだけを保存しますか？端末の写真はそのまま残ります。',
     ),
     tr('사진 없이 저장', 'Save without photos', '写真なしで保存'),
   );
@@ -325,10 +354,18 @@ String get _openTitle => tr('백업 파일 불러오기', 'Open a backup file', 
 
 String get _failedTitle => tr('백업 파일 오류', 'Backup file error', 'バックアップエラー');
 
-String _mib(int bytes) => '${(bytes / (1024 * 1024)).ceil()} MiB';
+/// [DiaryArchive.maxBytes]. 숫자와 단위가 두 줄로 갈라지지 않게 붙입니다.
+const _limit = '1\u00a0GB';
+
+/// 파일 앱이 보여 주는 크기와 같게 1000 단위로 적습니다.
+String _size(int bytes) => switch (bytes) {
+  < 1000 * 1000 => '${(bytes / 1000).ceil()}\u00a0KB',
+  < 1000 * 1000 * 1000 => '${(bytes / (1000 * 1000)).ceil()}\u00a0MB',
+  _ => '${((bytes / (100 * 1000 * 1000)).ceil() / 10).toStringAsFixed(1)}\u00a0GB',
+};
 
 String _summary(ArchiveSummary info) {
-  final size = '${(info.bytes / 1024).ceil()} KiB';
+  final size = _size(info.bytes);
   return tr(
     '기록 ${info.logs}건 · 사진 ${info.photos}장 · $size',
     '${enCount(info.logs, 'log')} · ${enCount(info.photos, 'photo')} · $size',
@@ -337,9 +374,9 @@ String _summary(ArchiveSummary info) {
 }
 
 String get _sizeError => tr(
-  '백업 용량 한도를 넘었어요. 파일은 최대 64 MiB예요.',
-  'Backup size limit exceeded. Files are limited to 64 MiB.',
-  'バックアップの容量制限を超えました。ファイルの上限は64 MiBです。',
+  '백업 용량 한도를 넘었어요. 파일은 최대 $_limit예요.',
+  'Backup size limit exceeded. Files are limited to $_limit.',
+  'バックアップの容量制限を超えました。ファイルの上限は$_limitです。',
 );
 
 String get _storageError => tr(
@@ -453,9 +490,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
           Text(
             save
                 ? tr(
-                    '12자 이상의 비밀번호를 정해 따로 보관하세요. 잊으면 복원할 수 없어요. 파일은 최대 64 MiB예요.',
-                    'Use at least 12 characters. Keep this password separately. Without it, recovery is impossible. File limit 64 MiB.',
-                    '12文字以上のパスワードを設定し、別に保管してください。忘れると復元できません。上限は64 MiBです。',
+                    '12자 이상의 비밀번호를 정해 따로 보관하세요. 잊으면 복원할 수 없어요.',
+                    'Use at least 12 characters. Keep this password separately. Without it, recovery is impossible.',
+                    '12文字以上のパスワードを設定し、別に保管してください。忘れると復元できません。',
                   )
                 : tr(
                     '파일을 만들 때 정한 비밀번호를 입력한 뒤 .aromemo 파일을 선택하세요.',

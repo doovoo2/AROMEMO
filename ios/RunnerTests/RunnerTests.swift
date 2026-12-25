@@ -75,6 +75,18 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: cache), sample)
   }
 
+  // 저장 위치를 고르는 동안 앱이 꺼지면 cleanup()이 불리지 않습니다.
+  func testStaleExportIsRemovedOnNextLaunch() throws {
+    try sample.write(to: cache)
+    try sample.write(to: selected)
+    let file = try XCTUnwrap(DiaryTransfer(name: cacheName, save: true).export)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    DiaryTransfer.removeStaleExports()
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+    XCTAssertEqual(try Data(contentsOf: selected), sample)
+    XCTAssertEqual(try Data(contentsOf: cache), sample)
+  }
+
   func testCacheLinkAndRaceNeverOverwrite() throws {
     try sample.write(to: selected)
     let job = try DiaryTransfer(name: cacheName, save: false)
@@ -97,15 +109,17 @@ final class RunnerTests: XCTestCase {
     try sample.write(to: selected)
     let file = try FileHandle(forWritingTo: selected)
     defer { try? file.close() }
-    let limit: UInt64 = 64 * 1024 * 1024
-    try file.truncate(atOffset: limit + 1)
+    XCTAssertEqual(DiaryTransfer.limit, 1_000_000_000)
+    try file.truncate(atOffset: UInt64(DiaryTransfer.limit + 1))
     XCTAssertThrowsError(try job.complete(at: selected)) {
       XCTAssertEqual($0 as? DiaryTransfer.Failure, .size)
     }
     XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
-    try file.truncate(atOffset: limit)
+    // 예전 한도(64 MiB)를 넘는 파일도 받습니다.
+    let size = 70 * 1024 * 1024
+    try file.truncate(atOffset: UInt64(size))
     try job.complete(at: selected)
-    XCTAssertEqual(try cache.resourceValues(forKeys: [.fileSizeKey]).fileSize, Int(limit))
+    XCTAssertEqual(try cache.resourceValues(forKeys: [.fileSizeKey]).fileSize, size)
   }
 
   // 새 앱이 만든 형식(AROMEMO2…)도 그대로 넘겨야 Dart가 앱을 업데이트하라고 안내할 수 있습니다.

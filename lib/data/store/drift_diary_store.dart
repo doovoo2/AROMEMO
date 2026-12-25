@@ -79,6 +79,9 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
 
   /// 사진이 든 백업으로 복원해, 옮기지 못한 예전 사진을 더 묻지 않아도 되는 표시.
   static const _legacyPhotosReplacedKey = 'legacy_photos_replaced';
+
+  /// 복원한 일기에 딸린 설정을 shared_preferences에 다 쓸 때까지 적어 두는 자리.
+  static const _restoredSettingsKey = 'restored_settings';
   final Map<String, String?> _dirtyPerfumePhotos = {};
   final Map<String, int> _dirtyPerfumePhotoRevisions = {};
 
@@ -161,6 +164,41 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     await flush();
     await _db.close();
     super.dispose();
+  }
+
+  /// 복원 뒤에, 그리고 앱을 열 때 부릅니다(지난번 복원이 설정을 쓰기 전에 끊겼으면 마저 씀).
+  @override
+  Future<Set<String>> applyRestoredSettings(SharedPreferences prefs) async {
+    try {
+      final raw = await _meta(_restoredSettingsKey);
+      if (raw == null) return const {};
+      final failed = await writeSettings(prefs, jsonDecode(raw) as Map<String, dynamic>);
+      // 쓰지 못한 것은 화면에서 알립니다. 남겨 두면 나중에 사용자가 바꾼 아바타를 덮어씁니다.
+      await (_db.delete(_db.metaRows)..where((t) => t.key.equals(_restoredSettingsKey))).go();
+      return failed;
+    } catch (_) {
+      return const {}; // 적어 둔 것이 남아 있으므로 다음에 앱을 열 때 다시 합니다.
+    }
+  }
+
+  /// 아무 기록도 가리키지 않는 사진 파일을 지웁니다(복원하거나 저장하다 앱이 꺼지면 남음).
+  ///
+  /// 읽지 못한 기록이나 따로 남겨 둔 원본의 사진도 이름이 DB에 있으므로 지우지 않습니다. 다른 저장과 차례로
+  /// 하므로 방금 붙인 사진도 안전합니다. DB에 사진이 하나도 없으면 DB만 잃은 것일 수 있어 그대로 둡니다.
+  Future<void> clearUnusedPhotos() {
+    _enqueue(() async {
+      try {
+        final used = await _referencedPhotoNames();
+        if (used.isEmpty) return;
+        await _deletePhotosExcept(used, [
+          await for (final entry in _photoDir.list(followLinks: false))
+            if (entry is File) _nameOf(entry.path),
+        ]);
+      } catch (_) {
+        // 치우지 못한 사진은 다음에 앱을 열 때 다시 봅니다.
+      }
+    });
+    return flush();
   }
 
   // ── 옮기기 ────────────────────────────────────────────────────────────────
@@ -1110,6 +1148,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
+    Map<String, Object?> settings = const {},
   }) {
     final cutoff = _revision;
     final copiedLogs = List<SprayLog>.unmodifiable(logs);
@@ -1130,6 +1169,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         perfumePhotos: copiedPhotos,
         layeringCombos: copiedCombos,
         photosIncluded: photosIncluded,
+        settings: settings,
         cutoff: cutoff,
         logsAtRequest: logsAtRequest,
       ),
@@ -1147,6 +1187,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
+    required Map<String, Object?> settings,
     required int cutoff,
     required List<SprayLog> logsAtRequest,
   }) async {
@@ -1162,6 +1203,8 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         if (photosIncluded && log.photoBase64 != null) {
           photoName = await _writePhoto('log', log.id, log.photoBase64!, newFiles: createdFiles);
           if (photoName == null) throw StateError('The backup contains an invalid log photo.');
+        } else if (photosIncluded && log.photoFile != null) {
+          photoName = await _takePhoto(log.id, File(log.photoFile!), newFiles: createdFiles);
         } else if (!photosIncluded) {
           photoName = _logPhotoNames[log.id];
         }
@@ -1235,6 +1278,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         });
         await _setMeta(_collectionSetKey, '1');
         if (photosIncluded) await _setMeta(_legacyPhotosReplacedKey, '1');
+        if (settings.isNotEmpty) await _setMeta(_restoredSettingsKey, jsonEncode(settings));
       });
 
       // DB 커밋 이후에는 메모리 참조만 교체합니다. 이후 사진 삭제는 실패해도 복원을 취소하지 않습니다.
@@ -1282,11 +1326,14 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         _badPhotoLogs.clear();
       }
 
-      for (final name in oldFileNames.difference({
+      final stale = oldFileNames.difference({
         ..._logPhotoNames.values.nonNulls,
         ...nextPhotoNames.values,
-      })) {
-        await _deletePhotoIfUnreferenced(name);
+      });
+      if (stale.isNotEmpty) {
+        try {
+          await _deletePhotosExcept(await _referencedPhotoNames(), stale);
+        } catch (_) {}
       }
       await _notifyStorageDirReady();
     } catch (_) {
@@ -1406,6 +1453,27 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       return null;
     }
     if (bytes.isEmpty || bytes.length > SprayLog.maxPhotoBytes) return null;
+    return _storePhoto(kind, id, bytes, newFiles: newFiles);
+  }
+
+  /// 백업에서 풀어 둔 기록 사진을 사진 폴더로 옮기고 이름을 돌려줍니다.
+  Future<String> _takePhoto(String id, File staged, {required Set<String> newFiles}) async {
+    final bytes = await staged.readAsBytes();
+    if (bytes.isEmpty || bytes.length > SprayLog.maxPhotoBytes) {
+      throw StateError('The backup contains an invalid log photo.');
+    }
+    final name = await _storePhoto('log', id, bytes, newFiles: newFiles, staged: staged);
+    return name ?? (throw StateError('The backup contains an invalid log photo.'));
+  }
+
+  /// [staged]가 있으면 새로 쓰지 않고 그 파일을 옮깁니다(사진이 많아도 저장 공간을 두 배로 쓰지 않음).
+  Future<String?> _storePhoto(
+    String kind,
+    String id,
+    Uint8List bytes, {
+    Set<String>? newFiles,
+    File? staged,
+  }) async {
     if (!_photoDir.existsSync()) {
       await _photoDir.create(recursive: true);
       await _notifyStorageDirReady();
@@ -1429,12 +1497,33 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         }
         continue;
       }
+      if (staged != null) {
+        try {
+          await staged.rename(file.path);
+          newFiles?.add(name);
+          return name;
+        } on FileSystemException {
+          // 임시 폴더가 다른 저장 공간에 있으면 옮길 수 없습니다. 아래에서 새로 씁니다.
+        }
+      }
       await file.create(exclusive: true);
       newFiles?.add(name);
       await file.writeAsBytes(bytes, flush: true);
       return name;
     }
     throw FileSystemException('Could not allocate a unique photo file.', _photoDir.path);
+  }
+
+  /// DB의 어느 줄이든(읽지 못한 기록 포함) 가리키는 사진 이름.
+  Future<Set<String>> _referencedPhotoNames() async {
+    final logs = _db.selectOnly(_db.logRows)
+      ..addColumns([_db.logRows.photoFile])
+      ..where(_db.logRows.photoFile.isNotNull());
+    final bottles = _db.selectOnly(_db.perfumePhotoRows)..addColumns([_db.perfumePhotoRows.file]);
+    return {
+      for (final row in await logs.get()) _nameOf(row.read(_db.logRows.photoFile)!),
+      for (final row in await bottles.get()) _nameOf(row.read(_db.perfumePhotoRows.file)!),
+    };
   }
 
   Future<void> _deletePhotoIfUnreferenced(String name) async {
@@ -1449,13 +1538,22 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
         _db.perfumePhotoRows,
       )..where((t) => t.file.equals(name))).get();
       if (referencedByBottles.isNotEmpty) return;
-      final requestedByPendingLog = _dirtyLogs.values.any((log) {
-        final path = log?.photoFile;
-        return path != null && _nameOf(path) == name;
-      });
-      if (requestedByPendingLog) return;
+      if (_wantedByPendingLog(name)) return;
       await candidate.delete();
     } catch (_) {}
+  }
+
+  /// 아직 저장하지 않은 기록이 이 사진을 가리키는지(되돌리기).
+  bool _wantedByPendingLog(String name) => _dirtyLogs.values.any((log) {
+    final path = log?.photoFile;
+    return path != null && _nameOf(path) == name;
+  });
+
+  /// [names] 가운데 [used]에 없는 사진을 지웁니다. 수천 장이어도 DB를 한 번만 읽으면 됩니다.
+  Future<void> _deletePhotosExcept(Set<String> used, Iterable<String> names) async {
+    for (final name in names) {
+      if (!used.contains(name) && !_wantedByPendingLog(name)) await _deleteQuietly(name);
+    }
   }
 
   static bool _sameBytes(List<int> left, List<int> right) {

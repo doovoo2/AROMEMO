@@ -9,6 +9,12 @@ final class DiaryDocuments: NSObject, UIDocumentPickerDelegate, UIAdaptivePresen
   private var transfer: DiaryTransfer?
   private let queue = DispatchQueue(label: "com.aromemo.diary.transfer", qos: .userInitiated)
 
+  override init() {
+    super.init()
+    // 저장·불러오기와 같은 줄에서 하므로 지금 만드는 사본은 건드리지 않습니다.
+    queue.async { DiaryTransfer.removeStaleExports() }
+  }
+
   func pick(name: String?, save: Bool, result: @escaping FlutterResult) {
     guard pending == nil, let name, DiaryTransfer.validName(name) else {
       result(Self.error(.invalid))

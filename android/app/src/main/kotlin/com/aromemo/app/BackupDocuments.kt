@@ -17,7 +17,8 @@ import java.util.Locale
 class BackupDocuments(private val activity: Activity) {
     private val saveCode = 4103
     private val openCode = 4104
-    private val maxBytes = 64L * 1024 * 1024
+    /** `DiaryArchive.maxBytes`와 같아야 합니다. */
+    private val maxBytes = 1000L * 1000 * 1000
     private data class Job(val file: File, val save: Boolean, val reply: MethodChannel.Result)
     private var pending: Job? = null
 

@@ -96,7 +96,19 @@ abstract class DiaryStore {
   /// 실패한 최신 메모리 값을 다시 저장합니다.
   Future<void> retryFailedWrites() async {}
 
+  Map<String, Object?> _restoredSettings = const {};
+
+  /// 마지막 복원이 넘긴 설정을 [prefs]에 쓰고 잊습니다. 쓰지 못한 키를 돌려줍니다.
+  Future<Set<String>> applyRestoredSettings(SharedPreferences prefs) {
+    final settings = _restoredSettings;
+    _restoredSettings = const {};
+    return writeSettings(prefs, settings);
+  }
+
   /// 백업의 다이어리 데이터를 한 번에 교체합니다.
+  ///
+  /// [settings]는 아바타·테마처럼 여기가 아니라 shared_preferences에 둘 값입니다. 일기와 함께 적어 두기만
+  /// 하고, 쓰는 것은 [applyRestoredSettings]가 합니다.
   Future<void> replaceAllFromBackup({
     required List<SprayLog> logs,
     required Set<String> collection,
@@ -106,7 +118,9 @@ abstract class DiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
+    Map<String, Object?> settings = const {},
   }) async {
+    _restoredSettings = settings;
     writeLogs(logs);
     writeCollection(collection);
     writeBottleSettings(bottleSettings);
@@ -116,6 +130,24 @@ abstract class DiaryStore {
     writeCombos(layeringCombos);
     await flush();
   }
+}
+
+/// [settings]를 [prefs]에 씁니다(값이 null이면 지움). 쓰지 못한 키를 돌려줍니다.
+Future<Set<String>> writeSettings(SharedPreferences prefs, Map<String, Object?> settings) async {
+  final failed = <String>{};
+  for (final MapEntry(:key, :value) in settings.entries) {
+    try {
+      final ok = await switch (value) {
+        final String text => prefs.setString(key, text),
+        final bool on => prefs.setBool(key, on),
+        _ => prefs.remove(key),
+      };
+      if (!ok) failed.add(key);
+    } catch (_) {
+      failed.add(key);
+    }
+  }
+  return failed;
 }
 
 /// 저장된 JSON 목록을 항목별로 읽습니다.
@@ -325,6 +357,7 @@ class PrefsDiaryStore extends DiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
+    Map<String, Object?> settings = const {},
   }) {
     final current = {for (final log in readLogs()) log.id: log};
     return super.replaceAllFromBackup(
@@ -342,6 +375,7 @@ class PrefsDiaryStore extends DiaryStore {
       perfumePhotos: perfumePhotos,
       layeringCombos: layeringCombos,
       photosIncluded: photosIncluded,
+      settings: settings,
     );
   }
 }

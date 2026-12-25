@@ -305,7 +305,7 @@ void main() {
       final data = DiaryBackupData.fileSnapshot(s, prefs, s.verifiedFileBackupLogs());
       final file = File('${root.path}/a.aromemo');
       await DiaryArchive.write(file, data, 'test-only-12345');
-      final back = await DiaryArchive.read(file, 'test-only-12345');
+      final back = await DiaryArchive.read(file, 'test-only-12345', photoDir: root);
       expect(back.perfumePhotos.keys, [_a]);
     });
 
@@ -328,7 +328,10 @@ void main() {
       final data = DiaryBackupData.fileSnapshot(s, prefs, s.verifiedFileBackupLogs());
       final file = File('${root.path}/b.aromemo');
       await DiaryArchive.write(file, data, 'test-only-12345');
-      expect((await DiaryArchive.read(file, 'test-only-12345')).logs.single.weatherPlace, place);
+      expect(
+        (await DiaryArchive.read(file, 'test-only-12345', photoDir: root)).logs.single.weatherPlace,
+        place,
+      );
     });
   });
 

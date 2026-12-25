@@ -53,4 +53,5 @@ final _pickedName = RegExp(
   r'^(scaled_.+|image_picker_.+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(\d*\.jpg)?)$',
 );
 
-final _backupName = RegExp(r'^aromemo-[0-9a-f]{32}\.tmp$');
+/// 백업 임시 파일과, 불러온 백업의 사진을 풀어 둔 폴더(`….tmp.d`).
+final _backupName = RegExp(r'^aromemo-[0-9a-f]{32}\.tmp(\.d)?$');

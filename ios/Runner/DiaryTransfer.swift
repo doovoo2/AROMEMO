@@ -7,7 +7,9 @@ struct DiaryTransfer {
     case invalid, picker, io, size
   }
 
-  static let limit = 64 * 1024 * 1024
+  /// `DiaryArchive.maxBytes`와 같아야 합니다.
+  static let limit = 1000 * 1000 * 1000
+  private static let stagePrefix = "aromemo-export-"
   let cache: URL
   let export: URL?
   private let expected: SHA256.Digest?
@@ -34,7 +36,8 @@ struct DiaryTransfer {
     }
 
     // 파일 앱은 이 사본을 이동합니다. Dart가 관리하는 원본은 건드리지 않습니다.
-    let stage = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let stage = fm.temporaryDirectory.appendingPathComponent(
+      Self.stagePrefix + UUID().uuidString, isDirectory: true)
     try fm.createDirectory(at: stage, withIntermediateDirectories: false)
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -46,6 +49,15 @@ struct DiaryTransfer {
     } catch {
       try? fm.removeItem(at: stage)
       throw error
+    }
+  }
+
+  /// 저장 위치를 고르는 동안 앱이 꺼져 남은 사본을 지웁니다. 앱을 열 때 첫 요청보다 먼저 부릅니다.
+  static func removeStaleExports() {
+    let fm = FileManager.default
+    let names = (try? fm.contentsOfDirectory(atPath: fm.temporaryDirectory.path)) ?? []
+    for name in names where name.hasPrefix(stagePrefix) {
+      try? fm.removeItem(at: fm.temporaryDirectory.appendingPathComponent(name))
     }
   }
 

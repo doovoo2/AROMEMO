@@ -33,8 +33,12 @@ void main() {
     final transfer = File('ios/Runner/DiaryTransfer.swift').readAsStringSync();
     expect(transfer, contains('.cachesDirectory'));
     expect(transfer, contains('AROMEMO1'));
-    expect(DiaryArchive.maxBytes, 64 * 1024 * 1024);
-    expect(transfer, contains('64 * 1024 * 1024'));
+    expect(DiaryArchive.maxBytes, 1000 * 1000 * 1000);
+    expect(transfer, contains('limit = 1000 * 1000 * 1000'));
+    expect(
+      File('android/app/src/main/kotlin/com/aromemo/app/BackupDocuments.kt').readAsStringSync(),
+      contains('maxBytes = 1000L * 1000 * 1000'),
+    );
     final manifest = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
     expect(manifest, contains('<string>3B52.1</string>'));
   });

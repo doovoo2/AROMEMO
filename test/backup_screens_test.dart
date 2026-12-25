@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -87,6 +88,15 @@ void main() {
     expect(until, findsOneWidget);
   }
 
+  /// 임시 파일과 폴더를 모두 치울 때까지 기다립니다.
+  Future<void> expectCacheCleared(WidgetTester tester) async {
+    for (var i = 0; i < 100 && cache.listSync().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(cache.listSync(), isEmpty, reason: '임시 파일은 남기지 않는다');
+  }
+
   Future<void> pumpButtons(
     WidgetTester tester,
     DriftDiaryStore store, {
@@ -155,11 +165,11 @@ void main() {
       expect(find.textContaining('기록 3건 · 사진 1장'), findsOneWidget);
       final data = (await tester.runAsync(() async {
         final file = File('${root.path}/saved.aromemo')..writeAsBytesSync(saved!);
-        return DiaryArchive.read(file, _password);
+        return DiaryArchive.read(file, _password, photoDir: Directory('${root.path}/unpacked'));
       }))!;
       expect([for (final l in data.logs) l.memo], ['메모 3', '메모 2', '메모 1']);
-      expect(data.logs.first.photoBase64, isNull);
-      expect(data.logs[1].photoBase64, 'BAUG');
+      expect(data.logs.first.photoFile, isNull);
+      expect(base64Encode(File(data.logs[1].photoFile!).readAsBytesSync()), 'BAUG');
       expect(cache.listSync(), isEmpty, reason: '임시 파일은 남기지 않는다');
     } finally {
       debugDefaultTargetPlatformOverride = null;
@@ -192,10 +202,78 @@ void main() {
       expect(find.textContaining('기록 1건 · 사진 0장'), findsOneWidget);
       final data = (await tester.runAsync(() async {
         final file = File('${root.path}/saved.aromemo')..writeAsBytesSync(saved.last);
-        return DiaryArchive.read(file, _password);
+        return DiaryArchive.read(file, _password, photoDir: Directory('${root.path}/unpacked'));
       }))!;
       expect(data.photosIncluded, isFalse);
       expect(data.logs.single.memo, '메모 1');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('백업을 만드는 동안 얼마나 됐는지 보여 준다', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final picked = Completer<Object?>();
+    mockChannels(tester, (call) => picked.future);
+    final store = (await tester.runAsync(() async {
+      final store = await open();
+      store.writeLogs([_log(1, photo: 'AQID')]);
+      await store.flush();
+      return store;
+    }))!;
+    addTearDown(store.close);
+    try {
+      await pumpButtons(tester, store);
+      await startSave(tester);
+      expect(find.text('사진과 기록을 암호화하고 있어요…'), findsOneWidget);
+      await settle(tester, find.text('사진과 기록을 암호화하고 있어요… 100%'));
+      picked.complete(true);
+      await settle(tester, find.text('파일 저장 및 확인 완료'));
+      await expectCacheCleared(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('사진이 1 GB에 가까워지면 미리, 넘으면 다른 방법을 알린다', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      for (final (bytes, texts) in const [
+        (790000000, null),
+        (850000000, ['모두 850\u00a0MB예요', 'take up 850\u00a0MB', '合計850\u00a0MBです']),
+        (
+          1010000000,
+          ['모두 1.1\u00a0GB라 파일 하나(1\u00a0GB)', 'take up 1.1\u00a0GB, more', '合計1.1\u00a0GBあり'],
+        ),
+      ]) {
+        final store = (await tester.runAsync(() async {
+          final store = await open();
+          store.writeLogs([_log(1, photo: 'AQID')]);
+          await store.flush();
+          final photo = File(Directory('${root.path}/photos').listSync().single.path);
+          final handle = await photo.open(mode: FileMode.append);
+          await handle.truncate(bytes);
+          await handle.close();
+          return store;
+        }))!;
+        for (final lang in AppLang.values) {
+          L.current = lang;
+          await tester.pumpWidget(const SizedBox());
+          await pumpButtons(tester, store);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await tester.pump();
+          if (texts == null) {
+            expect(find.textContaining(RegExp('MB|GB')), findsNothing);
+          } else {
+            expect(find.textContaining(texts[lang.index]), findsOneWidget);
+          }
+        }
+        L.current = AppLang.ko;
+        await tester.runAsync(() async {
+          await store.close();
+          Directory('${root.path}/photos').deleteSync(recursive: true);
+        });
+      }
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -206,7 +284,7 @@ void main() {
     late File archive;
     final store = (await tester.runAsync(() async {
       final store = await open();
-      store.writeLogs([_log(1)]);
+      store.writeLogs([_log(1, photo: 'AQID')]);
       await store.flush();
       archive = File('${root.path}/old.aromemo');
       await DiaryArchive.write(
@@ -227,7 +305,15 @@ void main() {
     });
     try {
       DiaryBackupData? restored;
-      await pumpButtons(tester, store, restore: (data) async => restored = data);
+      List<int>? photo;
+      await pumpButtons(
+        tester,
+        store,
+        restore: (data) async {
+          restored = data;
+          photo = File(data.logs.single.photoFile!).readAsBytesSync();
+        },
+      );
       Future<void> openFile() async {
         await tester.tap(find.text('백업 파일 불러오기'));
         await tester.pumpAndSettle();
@@ -242,14 +328,18 @@ void main() {
       expect(find.textContaining('백업한 날: ${DateTime.now().year}년'), findsOneWidget);
       expect(find.textContaining('지금 휴대폰: 기록 3건(마지막 2026년 12월 9일)'), findsOneWidget);
       expect(find.text('이 휴대폰에만 있는 기록 2건이 사라져요.'), findsOneWidget);
+      expect(find.textContaining('기록 1건 · 사진 1장 · 1\u00a0KB'), findsOneWidget);
       await tester.tap(find.text('취소'));
       await tester.pumpAndSettle();
       expect(restored, isNull);
+      await expectCacheCleared(tester);
 
       await openFile();
       await tester.tap(find.text('복원하기'));
       await tester.pumpAndSettle();
       expect(restored?.logs.single.id, 'log-1');
+      expect(photo, [1, 2, 3], reason: '복원하는 동안에는 풀어 둔 사진이 있어야 한다');
+      await expectCacheCleared(tester);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

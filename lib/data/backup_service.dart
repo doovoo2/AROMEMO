@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,7 +101,7 @@ class DiaryBackupData {
     if (data._hasDuplicateIds ||
         data.layeringCombos.length > maxCombos ||
         data.perfumePhotos.length > maxPerfumePhotos ||
-        (prefs.containsKey('avatar_v1') && data.avatar == null)) {
+        (prefs.containsKey(_avatarKey) && data.avatar == null)) {
       throw const FormatException('Incomplete diary');
     }
     return data;
@@ -149,7 +150,7 @@ class DiaryBackupData {
     final perfumePhotos = photosIncluded ? store.readPerfumePhotos() : const <String, String>{};
 
     Avatar? avatar;
-    final rawAvatar = prefs.getString('avatar_v1');
+    final rawAvatar = prefs.getString(_avatarKey);
     if (rawAvatar != null) {
       try {
         avatar = Avatar.fromJson(jsonDecode(rawAvatar) as Map<String, dynamic>);
@@ -158,7 +159,7 @@ class DiaryBackupData {
 
     final layeringCombos = store.readCombos();
 
-    final presetName = prefs.getString('app_preset_v1');
+    final presetName = prefs.getString(_presetKey);
     final appPreset = presetName == null ? null : AppPreset.fromName(presetName);
 
     return DiaryBackupData(
@@ -447,33 +448,25 @@ class DiaryBackupData {
       perfumePhotos: perfumePhotos,
       layeringCombos: layeringCombos,
       photosIncluded: photosIncluded,
+      settings: settings,
     );
-
-    // DB 교체가 성공한 뒤에만 예시 다이어리 플래그를 기록합니다.
-    try {
-      await prefs.setBool(diarySamplesSeededKey, true);
-      await prefs.setBool(diaryTwoMonthSeededKey, true);
-    } catch (_) {}
-
-    // 설정 저장은 다이어리 DB 복원과 별개로 알립니다.
-    try {
-      final ok = avatar != null
-          ? await prefs.setString('avatar_v1', jsonEncode(avatar!.toJson()))
-          : await prefs.remove('avatar_v1');
-      if (!ok) onPreferenceSaveError?.call('avatar');
-    } catch (_) {
-      onPreferenceSaveError?.call('avatar');
-    }
-    if (appPreset != null) {
-      try {
-        if (!await prefs.setString('app_preset_v1', appPreset!.name)) {
-          onPreferenceSaveError?.call('theme');
-        }
-      } catch (_) {
-        onPreferenceSaveError?.call('theme');
-      }
-    }
+    // 여기서 앱이 꺼져도 다음에 열 때 마저 씁니다(openDiaryStore). 설정 오류는 일기 복원과 별개로 알립니다.
+    final failed = await store.applyRestoredSettings(prefs);
+    if (failed.contains(_avatarKey)) onPreferenceSaveError?.call('avatar');
+    if (failed.contains(_presetKey)) onPreferenceSaveError?.call('theme');
   }
+
+  static const _avatarKey = 'avatar_v1';
+  static const _presetKey = 'app_preset_v1';
+
+  /// 일기와 함께 바꿀 shared_preferences 값. 복원한 일기에 예시 다이어리가 섞이지 않게 하는 표시도 넣습니다.
+  @visibleForTesting
+  Map<String, Object?> get settings => {
+    diarySamplesSeededKey: true,
+    diaryTwoMonthSeededKey: true,
+    _avatarKey: avatar == null ? null : jsonEncode(avatar!.toJson()),
+    _presetKey: ?appPreset?.name,
+  };
 }
 
 /// 백업 복원 직후 모든 상태 프로바이더를 새 저장본으로 다시 읽어 화면에 즉시 반영합니다.

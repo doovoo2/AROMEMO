@@ -38,6 +38,7 @@ class _PendingRestoreStore extends PrefsDiaryStore {
     required Map<String, String> perfumePhotos,
     required List<LayeringCombo> layeringCombos,
     required bool photosIncluded,
+    Map<String, Object?> settings = const {},
   }) async {
     await restoreGate.future;
     if (shouldFail) throw StateError('restore failed');
@@ -50,6 +51,7 @@ class _PendingRestoreStore extends PrefsDiaryStore {
       perfumePhotos: perfumePhotos,
       layeringCombos: layeringCombos,
       photosIncluded: photosIncluded,
+      settings: settings,
     );
   }
 }

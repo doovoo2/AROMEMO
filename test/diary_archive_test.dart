@@ -37,6 +37,8 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
   tearDown(() => root.deleteSync(recursive: true));
+  Future<DiaryBackupData> read(File file, String password) =>
+      DiaryArchive.read(file, password, photoDir: Directory('${root.path}/unpacked'));
   SprayLog log(int id, String photo) => SprayLog(
     id: '$id',
     perfumeId: 'bottle',
@@ -86,7 +88,7 @@ void main() {
     expect(info.photos, 13);
     await original.close();
     expect(latin1.decode(archive.readAsBytesSync()), isNot(contains('PRIVATE')));
-    final data = await DiaryArchive.read(archive, password);
+    final data = await read(archive, password);
     SharedPreferences.setMockInitialValues({
       'auth_session_v1': 'other',
       'onboarding_done_v1': false,
@@ -122,14 +124,14 @@ void main() {
     final snapshot = DiaryBackupData.fileSnapshot(store, prefs, store.verifiedFileBackupLogs());
     await DiaryArchive.write(archive, snapshot, password);
     final bytes = archive.readAsBytesSync();
-    await expectLater(DiaryArchive.read(archive, 'another password'), throwsA(anything));
+    await expectLater(read(archive, 'another password'), throwsA(anything));
     for (final broken in [
       bytes.sublist(0, bytes.length - 1),
       [...bytes, 0],
       [...bytes]..last ^= 1,
     ]) {
       archive.writeAsBytesSync(broken);
-      await expectLater(DiaryArchive.read(archive, password), throwsA(anything));
+      await expectLater(read(archive, password), throwsA(anything));
     }
     expect(store.readLogs().single.memo, 'PRIVATE 💜');
   }, timeout: const Timeout(Duration(minutes: 2)));
@@ -161,7 +163,7 @@ void main() {
 
     final newer = throwsA(isA<BackupFromNewerApp>());
     archive.writeAsBytesSync([...ascii.encode('AROMEMO2'), 1, 2, 3]);
-    await expectLater(DiaryArchive.read(archive, password), newer, reason: '파일 형식이 새것');
+    await expectLater(read(archive, password), newer, reason: '파일 형식이 새것');
 
     final v2 = jsonEncode({
       'schema': DiaryBackupData.schemaTag,
@@ -171,19 +173,19 @@ void main() {
       'photos_included': false,
     });
     await writeV1([v2, <int>[], <String>[]]);
-    await expectLater(DiaryArchive.read(archive, password), newer, reason: '내용의 버전이 새것');
+    await expectLater(read(archive, password), newer, reason: '내용의 버전이 새것');
     await expectLater(
-      DiaryArchive.read(archive, 'another password'),
+      read(archive, 'another password'),
       throwsA(isNot(isA<BackupFromNewerApp>())),
       reason: '비밀번호가 틀리면 전처럼 확인하라고 한다',
     );
     await writeV1({'shape': 'new'});
-    await expectLater(DiaryArchive.read(archive, password), newer, reason: '첫 묶음의 모양이 새것');
+    await expectLater(read(archive, password), newer, reason: '첫 묶음의 모양이 새것');
 
     for (final other in ['AROMEMO0', 'PK\x03\x04zip!', '{"logs":[]']) {
       archive.writeAsBytesSync([...ascii.encode(other), 1, 2, 3]);
       await expectLater(
-        DiaryArchive.read(archive, password),
+        read(archive, password),
         throwsA(isNot(isA<BackupFromNewerApp>())),
         reason: other,
       );
@@ -227,7 +229,7 @@ void main() {
     final handle = await archive.open(mode: FileMode.write);
     await handle.truncate(DiaryArchive.maxBytes + 1);
     await handle.close();
-    await expectLater(DiaryArchive.read(archive, password), throwsA(isA<ArchiveTooLarge>()));
+    await expectLater(read(archive, password), throwsA(isA<ArchiveTooLarge>()));
   });
 
   test('오류로 건너뛴 일기가 있으면 완전한 백업을 만들지 않는다', () async {
@@ -282,8 +284,14 @@ void main() {
       );
       final info = await DiaryArchive.write(archive, data, password);
       expect((info.logs, info.photos), (2, 1));
-      final back = await DiaryArchive.read(archive, password);
-      expect({for (final l in back.logs) l.id: l.photoBase64}, {'1': 'AQID', '2': null});
+      final back = await read(archive, password);
+      expect(
+        {
+          for (final l in back.logs)
+            l.id: l.photoFile == null ? null : base64Encode(File(l.photoFile!).readAsBytesSync()),
+        },
+        {'1': 'AQID', '2': null},
+      );
       expect(back.logs.map((l) => l.memo).toSet(), {'PRIVATE 💜'});
       expect(back.customPerfumes.single.id, 'bottle');
     });
@@ -319,7 +327,7 @@ void main() {
       final data = DiaryBackupData.fileSnapshot(store, prefs, store.verifiedFileBackupLogs());
       final info = await DiaryArchive.write(archive, data, password, photos: false);
       expect((info.logs, info.photos), (1, 0));
-      final back = await DiaryArchive.read(archive, password);
+      final back = await read(archive, password);
       expect(back.photosIncluded, isFalse);
       expect(back.exportDateKnown, isTrue);
       expect(back.exportedAt, data.exportedAt);
@@ -353,7 +361,7 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
       final info = await DiaryArchive.write(archive, data, password, photos: false);
       expect(info.logs, data.logs.length);
-      expect((await DiaryArchive.read(archive, password)).logs, hasLength(data.logs.length));
+      expect((await read(archive, password)).logs, hasLength(data.logs.length));
     });
 
     test('사진 크기 합을 미리 알 수 있다', () async {
@@ -377,7 +385,7 @@ void main() {
       await store.flush();
       final data = DiaryBackupData.fileSnapshot(store, prefs, store.verifiedFileBackupLogs());
       await DiaryArchive.write(archive, data, password);
-      final back = (await DiaryArchive.read(archive, password)).logs.single;
+      final back = (await read(archive, password)).logs.single;
       expect(back.weatherPlace, '가' * 39);
       expect(back.tags, ['다' * (SprayLog.maxTagLength - 1)]);
     });
@@ -387,7 +395,7 @@ void main() {
     // 12-17에 향수 3종을 합치기 바로 전 코드(c7dd775)로 만든 진짜 파일입니다. 기록 50건 중 한 건이
     // 합쳐진 향수를 가리킵니다. 이 파일이 안 열리면 사용자의 예전 백업도 안 열립니다.
     test('향수를 합친 뒤에도 열린다', () async {
-      final data = await DiaryArchive.read(
+      final data = await read(
         File('test/fixtures/backup_2026-12-17_before_merge.aromemo'),
         'test-only-12345',
       );
@@ -400,7 +408,7 @@ void main() {
       await _writeRaw(archive, _oldJson('lelabo_fleur_doranger_27'), password, {
         'lelabo_fleur_doranger_27': [1, 2, 3],
       });
-      final data = await DiaryArchive.read(archive, password);
+      final data = await read(archive, password);
       expect(data.logs.single.perfumeId, 'lelabo_fleur_doranger27');
       expect(data.collection, {'lelabo_fleur_doranger27'});
       expect(data.perfumePhotos, {'lelabo_fleur_doranger27': 'AQID'});
@@ -411,7 +419,7 @@ void main() {
       ((map['logs'] as List).first as Map)['new_field'] = 1;
       map['app_preset'] = 'preset_from_another_version';
       await _writeRaw(archive, jsonEncode(map), password, {});
-      final data = await DiaryArchive.read(archive, password);
+      final data = await read(archive, password);
       expect(data.logs.single.memo, '지우면 안 되는 일기');
       expect(data.skippedItemCount, 1, reason: '빠진 것이 있으면 화면에서 알린다');
     });
@@ -420,7 +428,7 @@ void main() {
       final map = jsonDecode(_oldJson('creed_aventus')) as Map<String, dynamic>;
       (map['logs'] as List).insert(0, {'id': 'broken'});
       await _writeRaw(archive, jsonEncode(map), password, {});
-      await expectLater(DiaryArchive.read(archive, password), throwsFormatException);
+      await expectLater(read(archive, password), throwsFormatException);
     });
   });
 }

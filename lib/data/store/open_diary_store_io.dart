@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift_flutter/drift_flutter.dart';
@@ -36,6 +37,9 @@ Future<DiaryStore> openDiaryStore(
       onStorageDirReady: excludeIosDiaryFromBackup,
     );
     await excludeIosDiaryFromBackup();
+    // 지난번 복원이 도중에 끊겼으면 아바타·테마를 마저 쓰고, 쓰이지 않게 된 사진은 뒤에서 치웁니다.
+    await store.applyRestoredSettings(prefs);
+    unawaited(store.clearUnusedPhotos());
     return store;
   } catch (e, st) {
     if (kDebugMode) debugPrint('SQLite 저장소를 열지 못해 예전 방식으로 씁니다: $e\n$st');
