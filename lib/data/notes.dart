@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 
 /// 향 계열. 그림이 없는 직접 입력 노트의 대체 그림과 분사 이펙트의 입자 모양을 정합니다.
-/// 모든 대체 그림도 99종 나노바나나 보태니컬 수채화(`nb_*`) 화풍으로 통일됩니다.
+/// 모든 대체 그림도 100종 나노바나나 보태니컬 수채화(`nb_*`) 화풍으로 통일됩니다.
 enum NoteKind {
   citrus('시트러스', 'Citrus', Color(0xFFF2C230), 'nb_lemon'),
   fruity('프루티', 'Fruity', Color(0xFFF59A45), 'nb_peach'),
@@ -38,7 +38,7 @@ class NoteInfo {
   String get assetPath => 'assets/notes/$asset.webp';
 }
 
-/// 노트 이름(한글) → 99종 나노바나나 보태니컬 수채화 일러스트·계열 사전.
+/// 노트 이름(한글) → 100종 나노바나나 보태니컬 수채화 일러스트·계열 사전.
 /// 750종 전체 카탈로그의 690개 고유 노트 전량을 정확한 보태니컬 일러스트에 매핑합니다.
 const Map<String, NoteInfo> noteDictionary = {
   // ── 1. 시트러스 ──
@@ -437,9 +437,9 @@ const Map<String, NoteInfo> noteDictionary = {
   '타바코': NoteInfo('nb_tobacco', NoteKind.smoky),
   '담배': NoteInfo('nb_tobacco', NoteKind.smoky),
   '건초': NoteInfo('nb_tobacco', NoteKind.green),
-  '밀': NoteInfo('nb_tobacco', NoteKind.sweet),
-  '밀기울': NoteInfo('nb_tobacco', NoteKind.sweet),
-  '몰트': NoteInfo('nb_tobacco', NoteKind.sweet),
+  '밀': NoteInfo('nb_wheat', NoteKind.sweet),
+  '밀기울': NoteInfo('nb_wheat', NoteKind.sweet),
+  '몰트': NoteInfo('nb_wheat', NoteKind.sweet),
   '가죽': NoteInfo('nb_leather', NoteKind.leather),
   '레더': NoteInfo('nb_leather', NoteKind.leather),
   '스웨이드': NoteInfo('nb_leather', NoteKind.leather),

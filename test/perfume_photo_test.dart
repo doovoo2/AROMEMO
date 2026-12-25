@@ -10,8 +10,6 @@ import 'package:fragrance_diary/widgets/perfume_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/waiting_bottles.dart';
-
 /// 1×1 PNG.
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -35,10 +33,9 @@ const _customPerfume = Perfume(
 
 void main() {
   group('실제 향수병 이미지 & 내 병 사진', () {
-    test('그림을 기다리는 향수 말고는 카탈로그 향수 모두 실제 투명 향수병 그림 파일이 존재한다', () {
+    test('카탈로그 향수 모두 실제 투명 향수병 그림 파일이 존재한다', () {
       for (final p in sampleCatalog) {
         final asset = bottleAssetPathFor(p);
-        if (waitingBottleIds.contains(p.id)) continue;
         expect(asset, isNotNull, reason: p.id);
         expect(File(asset!).existsSync(), isTrue, reason: asset);
       }

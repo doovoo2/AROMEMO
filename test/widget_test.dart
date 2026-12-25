@@ -31,8 +31,6 @@ import 'package:fragrance_diary/widgets/spray_guide_diagram.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/waiting_bottles.dart';
-
 const _rare = Perfume(
   id: 'custom-rare',
   brand: '',
@@ -394,7 +392,6 @@ void main() {
       }
       for (final p in sampleCatalog) {
         final bottleAsset = bottleAssetPathFor(p);
-        if (waitingBottleIds.contains(p.id)) continue;
         expect(bottleAsset, isNotNull, reason: p.id);
         expect(File(bottleAsset!).existsSync(), isTrue, reason: '$bottleAsset (${p.id})');
       }

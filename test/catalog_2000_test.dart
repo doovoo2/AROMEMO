@@ -6,8 +6,6 @@ import 'package:fragrance_diary/data/perfume_metadata.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/widgets/perfume_image.dart';
 
-import 'support/waiting_bottles.dart';
-
 /// 2,000종 확장(12-25): 기존 브랜드 안에서만, 니치·디자이너 85% / 중동 15%, 아시아 브랜드 제외.
 void main() {
   final added = [...catalogExpand2000A, ...catalogExpand2000B];
@@ -58,15 +56,11 @@ void main() {
     expect(genders.where((g) => g == PerfumeGender.unisex), hasLength(283));
   });
 
-  test('그림이 없는 향수는 그림을 기다리는 목록과 정확히 같다', () {
-    final without = {
-      for (final p in sampleCatalog)
-        if (bottleAssetPathFor(p) == null) p.id,
-    };
-    expect(without, waitingBottleIds);
+  test('새로 넣은 향수도 모두 병 그림이 있다', () {
     for (final p in added) {
       final asset = bottleAssetPathFor(p);
-      if (asset != null) expect(File(asset).existsSync(), isTrue, reason: '$asset (${p.id})');
+      expect(asset, isNotNull, reason: p.id);
+      expect(File(asset!).existsSync(), isTrue, reason: '$asset (${p.id})');
     }
   });
 }

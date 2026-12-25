@@ -409,6 +409,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFECE7DF),
     shape: BottleShape.classic,
     signature: ['튜베로즈', '장미', '오리스'],
+    bottleKey: 'b27_creed',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2216,6 +2217,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF2B2622),
     shape: BottleShape.tall,
     signature: ['레몬', '라벤더', '오크모스'],
+    bottleKey: 'b27_lemon',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2234,6 +2236,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFB98A4A),
     shape: BottleShape.tall,
     signature: ['체리', '헬리오트로프', '마다가스카르 바닐라'],
+    bottleKey: 'b27_cherry',
     brandTier: BrandTier.niche,
   ),
   // ── 마크 앙투안 바로와 (Marc-Antoine Barrois) ──
@@ -2369,6 +2372,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFE3B79A),
     shape: BottleShape.square,
     signature: ['바닐라', '위스키', '팝콘'],
+    bottleKey: 'b27_siwa',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2387,6 +2391,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF2C2622),
     shape: BottleShape.square,
     signature: ['가죽', '사프란', '로즈마리'],
+    bottleKey: 'b27_iberian',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2405,6 +2410,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF3A3024),
     shape: BottleShape.square,
     signature: ['레몬', '가죽', '시더우드'],
+    bottleKey: 'b27_sicilian',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2423,6 +2429,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF2A2420),
     shape: BottleShape.square,
     signature: ['가죽', '시나몬', '티'],
+    bottleKey: 'b27_oriental',
     brandTier: BrandTier.niche,
   ),
   // ── 밀러 해리스 (Miller Harris) ──
@@ -2634,6 +2641,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF4A4440),
     shape: BottleShape.square,
     signature: ['자작나무', '가죽', '스웨이드'],
+    bottleKey: 'b27_blamage',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2652,6 +2660,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF8E98A2),
     shape: BottleShape.square,
     signature: ['멜론', '스모크', '카라멜'],
+    bottleKey: 'b27_fantomas',
     brandTier: BrandTier.niche,
   ),
   // ── 니콜라이 (Nicolai Parfumeur Créateur) ──
@@ -2710,6 +2719,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFD9A04A),
     shape: BottleShape.classic,
     signature: ['사프란', '핑크 자몽', '가죽'],
+    bottleKey: 'b27_safran',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2728,6 +2738,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF1E1E20),
     shape: BottleShape.square,
     signature: ['미르', '가죽', '오드'],
+    bottleKey: 'b27_olifant',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -2784,6 +2795,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFC23A34),
     shape: BottleShape.square,
     signature: ['프랄린', '오렌지 블로썸', '바닐라'],
+    bottleKey: 'b27_tempfluo',
     brandTier: BrandTier.niche,
   ),
   // ── 오르몽드 제인 (Ormonde Jayne) ──
@@ -3053,6 +3065,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF1F1D1E),
     shape: BottleShape.classic,
     signature: ['버지니아 시더', '럼', '복숭아'],
+    bottleKey: 'b27_halfeti',
     brandTier: BrandTier.niche,
   ),
   // ── 플러 (Phlur) ──
@@ -3246,6 +3259,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFD9A860),
     shape: BottleShape.round,
     signature: ['밀', '밀크', '샌달우드'],
+    bottleKey: 'b27_sl_bell_jeux',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3321,6 +3335,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF1C1B1C),
     shape: BottleShape.tall,
     signature: ['튜베로즈', '정향', '스티락스'],
+    bottleKey: 'b27_gratte',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3339,6 +3354,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFD9B878),
     shape: BottleShape.round,
     signature: ['시벳', '쿠민', '장미'],
+    bottleKey: 'b27_sl_bell_khan',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3357,6 +3373,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFE2C48C),
     shape: BottleShape.round,
     signature: ['스웨이드', '살구', '아이리스'],
+    bottleKey: 'b27_sl_bell_daim',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3394,6 +3411,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFE6CE8E),
     shape: BottleShape.round,
     signature: ['이집트 자스민', '꿀', '머스크'],
+    bottleKey: 'b27_sl_bell_nuit',
     brandTier: BrandTier.niche,
   ),
   // ── 티지아나 테렌지 (Tiziana Terenzi) ──
@@ -3413,6 +3431,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFF2A2522),
     shape: BottleShape.square,
     signature: ['코냑', '토바코', '인센스'],
+    bottleKey: 'b27_laudano',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3872,6 +3891,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFD9A8C4),
     shape: BottleShape.classic,
     signature: ['불가리안 로즈', '레몬', '바이올렛 잎'],
+    bottleKey: 'b27_tosca',
     brandTier: BrandTier.niche,
   ),
   Perfume(
@@ -3909,6 +3929,7 @@ const catalogExpand2000A = <Perfume>[
     color: Color(0xFFC9C8C6),
     shape: BottleShape.classic,
     signature: ['오리스', '화이트 플라워', '화이트 머스크'],
+    bottleKey: 'b27_apollonia',
     brandTier: BrandTier.niche,
   ),
   Perfume(
