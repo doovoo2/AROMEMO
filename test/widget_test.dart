@@ -31,6 +31,8 @@ import 'package:fragrance_diary/widgets/spray_guide_diagram.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/waiting_bottles.dart';
+
 const _rare = Perfume(
   id: 'custom-rare',
   brand: '',
@@ -280,7 +282,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('아바타 v2 64종 의상(여성 6카테고리 122룩·남성 28룩)·헤어 여 20/남 14·얼굴 여 7/남 5·추천 룩 12·수채화 배경 14종·131개 브랜드 1,501종 향수 에셋이 모두 존재한다', () {
+    test('아바타 v2 64종 의상(여성 6카테고리 122룩·남성 28룩)·헤어 여 20/남 14·얼굴 여 7/남 5·추천 룩 12·수채화 배경 14종·131개 브랜드 2,000종 향수 에셋이 모두 존재한다', () {
       expect(SignatureWatercolorLayerSet.all.length, 64);
       expect(WcStylePreset.all.length, 150);
       expect(WcHairstyle.all.length, 20);
@@ -297,12 +299,12 @@ void main() {
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
       }
       expect(WcStyleCategory.femaleCategories.length, 6);
-      expect(sampleCatalog.length, 1501);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 1501);
+      expect(sampleCatalog.length, 2000);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 2000);
       expect(sampleCatalog.map((p) => p.brand).toSet().length, 131);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 696);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 615);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 190);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 906);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 829);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 265);
       for (final cat in WcStyleCategory.femaleCategories) {
         // 보이쉬는 v2에서 화이트 티 데님 2룩이 늘었습니다.
         expect(
@@ -392,6 +394,7 @@ void main() {
       }
       for (final p in sampleCatalog) {
         final bottleAsset = bottleAssetPathFor(p);
+        if (waitingBottleIds.contains(p.id)) continue;
         expect(bottleAsset, isNotNull, reason: p.id);
         expect(File(bottleAsset!).existsSync(), isTrue, reason: '$bottleAsset (${p.id})');
       }

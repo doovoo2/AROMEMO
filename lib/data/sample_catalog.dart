@@ -6,6 +6,8 @@ import 'catalog_expand_1120.dart';
 import 'catalog_expand_1206.dart';
 import 'catalog_expand_1266.dart';
 import 'catalog_expand_1500.dart';
+import 'catalog_expand_2000_a.dart';
+import 'catalog_expand_2000_b.dart';
 import 'catalog_expand_750_a.dart';
 import 'catalog_expand_750_b.dart';
 import 'catalog_expand_new.dart';
@@ -23,6 +25,8 @@ export 'catalog_expand_1120.dart';
 export 'catalog_expand_1206.dart';
 export 'catalog_expand_1266.dart';
 export 'catalog_expand_1500.dart';
+export 'catalog_expand_2000_a.dart';
+export 'catalog_expand_2000_b.dart';
 export 'catalog_expand_750_a.dart';
 export 'catalog_expand_750_b.dart';
 export 'catalog_expand_new.dart';
@@ -49,6 +53,8 @@ const sampleCatalog = <Perfume>[
   ...catalogExpand1206,
   ...catalogExpand1266,
   ...catalogExpand1500,
+  ...catalogExpand2000A,
+  ...catalogExpand2000B,
 ];
 
 final Map<String, Perfume> _sampleById = {for (final p in sampleCatalog) p.id: p};

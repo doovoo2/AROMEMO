@@ -16,7 +16,7 @@ void main() {
 
   test('BDK는 "BDK 퍼퓸"으로 보이고 "비디케이"로 찾아도 모두 나온다', () {
     final bdk = sampleCatalog.where((p) => p.brand == 'BDK Parfums').toList();
-    expect(bdk, hasLength(16));
+    expect(bdk, hasLength(18));
     for (final p in bdk) {
       expect(p.brandKo, 'BDK 퍼퓸');
       expect(p.matches('비디케이') && p.matches('bdk 퍼퓸'), isTrue, reason: p.id);
@@ -25,7 +25,7 @@ void main() {
 
   test('킬리안은 리뷰·평점 사이트 세 곳 모두 "Kilian"으로 검색한다', () {
     final kilian = sampleCatalog.where((p) => p.brandKo == '킬리안').toList();
-    expect(kilian, hasLength(29));
+    expect(kilian, hasLength(34));
     for (final p in kilian) {
       final links = ratingLinksFor(p);
       expect(links, hasLength(3));

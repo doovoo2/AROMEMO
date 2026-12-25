@@ -187,6 +187,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: tr('닫기', 'Close', '閉じる'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
