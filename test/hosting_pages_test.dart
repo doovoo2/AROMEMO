@@ -205,6 +205,7 @@ void main() {
         '14歳未満の利用者について',
         'Cookie・広告識別子について',
         '外部送信について',
+        '個人情報の消去手続きおよび方法',
         '安全管理措置',
         '開示等の請求窓口',
         '苦情・相談窓口',
@@ -213,7 +214,7 @@ void main() {
       'en': [
         'Information Processed, Purposes, and Retention',
         'Location Data and Photos',
-        'Third-Party Provision, Sale, and Service Providers',
+        'Disclosure to Third Parties, Sale, and Service Providers',
         'International Data Transfers',
         'Data Deletion Procedures',
         'Your Rights and How to Exercise Them',
@@ -252,6 +253,49 @@ void main() {
       expect(priceNumber.hasMatch(terms), isFalse, reason: '$lang/terms 에 가격 숫자가 있습니다');
       expect(terms, isNot(contains('주소지')));
       expect(terms, isNot(contains('본점 소재지')));
+    }
+  });
+
+  test('세 언어가 같은 조건을 말한다: 환불 기한 두 가지를 모두 지켜야 하고, 직접 고른 도시와 기본 도시의 좌표 전송, 카카오 회원 식별자를 알린다', () {
+    String page(String lang, String slug) =>
+        File('$publicRoot/$lang/$slug/index.html').readAsStringSync();
+
+    // 전자상거래법 제17조 제3항: 3개월과 30일 중 하나라도 지나면 청약철회를 할 수 없다(법제처 14-0404).
+    expect(page('ko', 'terms'), contains('3개월 이내, 그 사실을 안 날 또는 알 수 있었던 날부터 30일 이내'));
+    expect(page('en', 'terms'), contains('both within 3 months of supply and within 30 days'));
+    expect(page('ja', 'terms'), contains('3か月以内、かつ、その事実を知った日または知り得た日から30日以内'));
+
+    for (final (lang, texts) in [
+      ('ko', ['선택한 도시의 좌표', '기본 도시(서울)의 좌표', '카카오 회원 식별자', '법령에 따라 제공해야 하는 경우를 제외하고']),
+      (
+        'en',
+        [
+          'coordinates of the city you selected',
+          'default city (Seoul)',
+          'Kakao user identifier during account deletion',
+          'except where required by law',
+        ],
+      ),
+      ('ja', ['選択した都市の座標', '既定の都市（ソウル）の座標', 'Kakao会員識別子', '法令に基づく場合を除き']),
+    ]) {
+      for (final text in texts) {
+        expect(page(lang, 'privacy'), contains(text), reason: '$lang/privacy');
+      }
+    }
+  });
+
+  test('일본어 쪽에 어색한 표현이 다시 들어오지 않는다', () {
+    for (final slug in docSlugs) {
+      final html = File('$publicRoot/ja/$slug/index.html').readAsStringSync();
+      for (final bad in ['香水記録日記', '天気おすすめ', 'のためのみに', '第9項', '<em>', '運営者非経由']) {
+        expect(html, isNot(contains(bad)), reason: 'ja/$slug: $bad');
+      }
+      // 절 번호는 1부터 빠짐없이 이어진다.
+      final numbers = [
+        for (final m in RegExp(r'<h2>(?:第)?(\d+)(?:条|\.)').allMatches(html)) int.parse(m[1]!),
+      ];
+      expect(numbers, [for (var i = 1; i <= numbers.length; i++) i], reason: 'ja/$slug 절 번호');
+      expect(numbers, isNotEmpty, reason: slug);
     }
   });
 

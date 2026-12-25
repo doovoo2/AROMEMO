@@ -283,10 +283,12 @@ void main() {
     });
 
     /// 화면에서 시작한 파일 읽기·쓰기는 실제 시간과 화면 시간을 번갈아 흘려야 끝납니다.
-    Future<void> diskWork(WidgetTester tester) async {
-      for (var i = 0; i < 25; i++) {
+    /// 컴퓨터가 바쁘면 오래 걸리므로 시간을 정해 두지 않고 [done]이 될 때까지 기다립니다(최대 약 10초).
+    Future<void> diskWork(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 1000 && (i < 25 || !done()); i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-        await tester.pump(const Duration(milliseconds: 40));
+        // 안내 토스트가 사라지지 않게, 처음에만 화면 시간을 흘립니다.
+        await tester.pump(i < 25 ? const Duration(milliseconds: 40) : Duration.zero);
       }
     }
 
@@ -312,13 +314,17 @@ void main() {
       await settle(tester, 2);
       expect(_changes(tester), '사진');
       await tester.tap(find.text('저장'));
-      await diskWork(tester);
+      await diskWork(tester, () => files().isEmpty);
       expect(sprayPhotoImage(_read(c, 'a')), isNull);
       expect(files(), isEmpty);
 
       await tester.tap(find.text('되돌리기'));
-      await diskWork(tester);
-      expect(File(files().single).readAsBytesSync(), base64Decode(_png));
+      final original = base64Decode(_png);
+      await diskWork(
+        tester,
+        () => files().length == 1 && File(files().single).lengthSync() == original.length,
+      );
+      expect(File(files().single).readAsBytesSync(), original);
       expect(sprayPhotoImage(_read(c, 'a')), isNotNull);
       await closeScreen(tester);
     });

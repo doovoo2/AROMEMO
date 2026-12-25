@@ -46,7 +46,7 @@
           <li><strong>운영자는 위치정보를 수집·저장하지 않습니다.</strong> 날씨 추천에 대략적 위치를 허용한 경우, 약 1km 단위로 반올림한 좌표가 기기에서 날씨 제공자(OpenWeather)로 직접 전송됩니다. 지역 이름을 표시할 때는 기기 운영체제의 기능을 씁니다(2번 참고).</li>
           <li>오류 보고(Firebase Crashlytics)는 기본 꺼짐이며, 사용자가 설정에서 직접 켠 경우에만 전송됩니다.</li>
           <li>이 웹페이지는 쿠키와 분석 스크립트를 쓰지 않습니다. 앱의 무료 버전에는 Google 광고가 표시되며 Google이 광고 ID 등을 직접 수집합니다(10번 참고). PRO 이용 시에는 광고 SDK가 동작하지 않습니다.</li>
-          <li>운영자는 개인정보를 판매하지 않으며 제3자에게 제공하지 않습니다(무료 버전의 광고 SDK 직접 수집은 10번, 기기에서 OpenWeather로 직접 요청하는 날씨 조회는 2번 참고).</li>
+          <li>운영자는 개인정보를 판매하지 않으며, 법령에 따라 제공해야 하는 경우를 제외하고 제3자에게 제공하지 않습니다(무료 버전의 광고 SDK 직접 수집은 10번, 기기에서 OpenWeather로 직접 요청하는 날씨 조회는 2번 참고).</li>
         </ul>
       </div>
 
@@ -107,7 +107,7 @@
             </div>
             <div class="kv-item">
               <dt>처리 항목</dt>
-              <dd>카카오 액세스 토큰, 네이버 접근 토큰, LINE ID 토큰(계정 삭제 시 LINE 액세스 토큰)</dd>
+              <dd>카카오 액세스 토큰(계정 삭제 시 카카오 회원 식별자), 네이버 접근 토큰, LINE ID 토큰(계정 삭제 시 LINE 액세스 토큰)</dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
@@ -129,7 +129,7 @@
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>
-              <dd>로그인 계정의 RevenueCat 고객 기록은 계정 삭제 시 RevenueCat에 삭제를 요청합니다(RevenueCat이 비동기로 삭제 처리). 비로그인 익명 ID 기록은 RevenueCat 보관 정책을 따릅니다. 결제·계약·청약철회 기록은 전자상거래법 등 관계 법령에 따라 결제를 처리한 Google Play 주문 기록으로 보존되며, 운영자는 Google Play Console에서 조회합니다(관계 법령이 정한 기간, 예: 계약·청약철회 및 대금결제·공급 기록 5년, 분쟁 처리 기록 3년).</dd>
+              <dd>로그인 계정의 RevenueCat 고객 기록은 계정 삭제 시 RevenueCat에 삭제를 요청합니다(RevenueCat이 비동기로 삭제 처리). 비로그인 익명 ID 기록은 RevenueCat 보관 정책을 따릅니다. 결제·계약·청약철회 기록은 전자상거래법 등 관계 법령에 따라 결제를 처리한 Google Play 주문 기록으로 보존되며, 운영자는 Google Play Console에서 조회합니다(관계 법령이 정한 기간, 예: 계약·청약철회 및 대금결제·공급 기록 5년, 소비자 불만 또는 분쟁 처리 기록 3년).</dd>
             </div>
           </dl>
         </div>
@@ -213,7 +213,7 @@
           <li><strong>위치정보 미수집 원칙</strong>: 운영자는 위치정보를 수집·저장하지 않으며, 이용자의 위도·경도를 운영자 서버로 전송하지 않습니다.</li>
           <li><strong>날씨 추천 시 직접 전송</strong>: 날씨 기반 향수 추천 기능을 이용할 때 이용자가 기기의 대략적 위치 권한(Android <span class="mono">ACCESS_COARSE_LOCATION</span>)을 허용한 경우에 한하여, 소수 둘째 자리(약 1km)로 반올림한 대략적 좌표가 <strong>이용자 기기에서 날씨 제공자 OpenWeather(Openweather Ltd, 영국)의 <span class="mono">api.openweathermap.org</span>로 직접 전송</strong>됩니다.</li>
           <li><strong>지역 이름 표시</strong>: 같은 경우에 지역 이름(시·구)을 표시하기 위해 기기 운영체제의 주소 변환 기능(Android <span class="mono">Geocoder</span>)을 사용하며, 이때 위와 같이 반올림한 대략적 좌표가 이용자 기기에서 운영체제 제공자(예: Google)의 서버로 전송될 수 있습니다. 운영자는 이 좌표를 받지 않으며, 자세한 처리는 해당 제공자의 방침(Google: <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a>)을 따릅니다.</li>
-          <li><strong>위치 권한 없이 이용 가능</strong>: 위치 권한을 허용하지 않더라도 앱에서 도시를 직접 선택하여 날씨 추천 기능을 이용할 수 있습니다.</li>
+          <li><strong>위치 권한 없이 이용 가능</strong>: 위치 권한을 허용하지 않더라도 앱에서 도시를 직접 선택하여 날씨 추천 기능을 이용할 수 있습니다. 이 경우 이용자의 위치가 아니라 선택한 도시의 좌표가 기기에서 OpenWeather로 직접 전송됩니다. 도시도 선택하지 않으면 기본 도시(서울)의 좌표가 전송됩니다.</li>
           <li><strong>OpenWeather 처리 기준</strong>: Openweather Ltd는 공식 개인정보처리방침(<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)에서 API 요청 매개변수(위치·도시명·단위 등)와 IP 주소·사용자 에이전트를 수집·저장하지 않는다고 밝히고 있으며, 자세한 처리는 해당 회사 방침을 따릅니다.</li>
           <li><strong>사진 및 기록의 온디바이스 처리</strong>: 사용자가 일기나 향수 등록을 위해 직접 고른 사진과 일기·컬렉션·레이어링 기록은 기기 앱 내부 저장소에만 보관되며 외부 서버로 전송되지 않습니다. 앱을 삭제하면 기기에서 삭제됩니다(이용자가 직접 만든 백업 파일 제외).</li>
         </ul>
@@ -221,8 +221,8 @@
 
       <section class="doc-section" id="third-party">
         <h2>3. 개인정보의 제3자 제공 및 판매</h2>
-        <p>운영자는 이용자의 개인정보를 제3자에게 제공하거나 판매하지 않습니다. 다만, 무료 버전 앱에서는 Google 광고 배너 표시를 위해 Google Mobile Ads SDK가 광고 ID 등을 직접 수집하며, 이에 관한 세부 사항과 거부 방법은 아래 <a href="#cookies">10번(개인정보 자동 수집 장치)</a>에 안내합니다.</p>
-        <p>또한 이용자가 카카오, 네이버 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하거나 계정 삭제 시 연동을 해제(토큰 폐기)하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>네이버 주식회사</strong>(대한민국, <a href="https://policy.naver.com/policy/privacy.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy.html</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 날씨 추천에 대략적 위치 권한을 허용한 경우에는 이용자 기기에서 OpenWeather(Openweather Ltd, 영국, <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)로 직접 날씨 요청을 보냅니다. 인앱 결제의 결제 수단 정보는 Google Play 등 앱 스토어가 직접 처리하며 운영자는 받지 않습니다.</p>
+        <p>운영자는 이용자의 개인정보를 판매하지 않으며, 법령에 따라 제공해야 하는 경우를 제외하고 제3자에게 제공하지 않습니다. 다만, 무료 버전 앱에서는 Google 광고 배너 표시를 위해 Google Mobile Ads SDK가 광고 ID 등을 직접 수집하며, 이에 관한 세부 사항과 거부 방법은 아래 <a href="#cookies">10번(개인정보 자동 수집 장치)</a>에 안내합니다.</p>
+        <p>또한 이용자가 카카오, 네이버 또는 LINE 로그인을 선택한 경우 로그인 토큰의 진위를 확인하거나 계정 삭제 시 연동을 해제(토큰 폐기)하기 위해 Cloud Functions(서울 리전)가 <strong>주식회사 카카오</strong>(대한민국, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>네이버 주식회사</strong>(대한민국, <a href="https://policy.naver.com/policy/privacy.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy.html</a>) 또는 <strong>LY Corporation</strong>(LINE, 일본, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>)의 공식 API에 요청을 보낸 뒤 토큰을 즉시 폐기합니다. 날씨 추천에 대략적 위치 권한을 허용하거나 도시를 직접 선택한 경우에는 이용자 기기에서 OpenWeather(Openweather Ltd, 영국, <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>)로 직접 날씨 요청을 보냅니다. 인앱 결제의 결제 수단 정보는 Google Play 등 앱 스토어가 직접 처리하며 운영자는 받지 않습니다.</p>
       </section>
 
       <section class="doc-section" id="entrustment">
@@ -394,7 +394,7 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">5-4. Openweather Ltd (OpenWeather) — 위치 권한 허용 시 기기에서 직접 전송(운영자 미이전)</p>
+          <p class="info-box-title">5-4. Openweather Ltd (OpenWeather) — 날씨 조회 시 기기에서 직접 전송(운영자 미이전)</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>전송 대상</dt>
@@ -410,7 +410,7 @@
             </div>
             <div class="kv-item">
               <dt>전송 항목</dt>
-              <dd>소수 둘째 자리(약 1km)로 반올림한 대략적 위도·경도 좌표(운영자 서버를 거치지 않고 기기에서 <span class="mono">api.openweathermap.org</span>로 직접 전송)</dd>
+              <dd>소수 둘째 자리(약 1km)로 반올림한 대략적 위도·경도 좌표, 도시를 직접 선택한 경우에는 선택한 도시의 좌표(운영자 서버를 거치지 않고 기기에서 <span class="mono">api.openweathermap.org</span>로 직접 전송)</dd>
             </div>
             <div class="kv-item">
               <dt>전송 시기 및 방법</dt>
@@ -418,7 +418,7 @@
             </div>
             <div class="kv-item">
               <dt>이용 목적</dt>
-              <dd>현재 위치의 날씨 조회 및 날씨 기반 향수 추천 제공</dd>
+              <dd>현재 위치 또는 선택한 도시의 날씨 조회 및 날씨 기반 향수 추천 제공</dd>
             </div>
             <div class="kv-item">
               <dt>보유·이용 기간</dt>

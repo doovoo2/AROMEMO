@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/i18n.dart';
 
 /// 향 계열. 그림이 없는 직접 입력 노트의 대체 그림과 분사 이펙트의 입자 모양을 정합니다.
-/// 모든 대체 그림도 100종 나노바나나 보태니컬 수채화(`nb_*`) 화풍으로 통일됩니다.
+/// 모든 대체 그림도 104종 나노바나나 보태니컬 수채화(`nb_*`) 화풍으로 통일됩니다.
 enum NoteKind {
   citrus('시트러스', 'Citrus', Color(0xFFF2C230), 'nb_lemon'),
   fruity('프루티', 'Fruity', Color(0xFFF59A45), 'nb_peach'),
@@ -38,7 +38,7 @@ class NoteInfo {
   String get assetPath => 'assets/notes/$asset.webp';
 }
 
-/// 노트 이름(한글) → 100종 나노바나나 보태니컬 수채화 일러스트·계열 사전.
+/// 노트 이름(한글) → 104종 나노바나나 보태니컬 수채화 일러스트·계열 사전.
 /// 750종 전체 카탈로그의 690개 고유 노트 전량을 정확한 보태니컬 일러스트에 매핑합니다.
 const Map<String, NoteInfo> noteDictionary = {
   // ── 1. 시트러스 ──
@@ -131,8 +131,8 @@ const Map<String, NoteInfo> noteDictionary = {
   '열대 과일': NoteInfo('nb_mango', NoteKind.fruity),
   '지중해 과일 바구니': NoteInfo('nb_mango', NoteKind.fruity),
   '수박': NoteInfo('nb_watermelon', NoteKind.fruity),
-  '멜론': NoteInfo('nb_watermelon', NoteKind.fruity),
-  '키위': NoteInfo('nb_watermelon', NoteKind.fruity),
+  '멜론': NoteInfo('nb_melon', NoteKind.fruity),
+  '키위': NoteInfo('nb_kiwi', NoteKind.fruity),
   '루바브': NoteInfo('nb_rhubarb', NoteKind.fruity),
   '프루티 노트': NoteInfo('nb_peach', NoteKind.fruity),
 
@@ -338,7 +338,7 @@ const Map<String, NoteInfo> noteDictionary = {
   '아티초크': NoteInfo('nb_bamboo_green', NoteKind.green),
   '스네이크 플랜트': NoteInfo('nb_bamboo_green', NoteKind.green),
   '단풍': NoteInfo('nb_bamboo_green', NoteKind.green),
-  '오이': NoteInfo('nb_watermelon', NoteKind.green),
+  '오이': NoteInfo('nb_cucumber', NoteKind.green),
   '해초': NoteInfo('nb_bamboo_green', NoteKind.aquatic),
   '해조류': NoteInfo('nb_bamboo_green', NoteKind.aquatic),
   '레드 씨위드': NoteInfo('nb_bamboo_green', NoteKind.aquatic),
@@ -436,7 +436,7 @@ const Map<String, NoteInfo> noteDictionary = {
   '토바코': NoteInfo('nb_tobacco', NoteKind.smoky),
   '타바코': NoteInfo('nb_tobacco', NoteKind.smoky),
   '담배': NoteInfo('nb_tobacco', NoteKind.smoky),
-  '건초': NoteInfo('nb_tobacco', NoteKind.green),
+  '건초': NoteInfo('nb_hay', NoteKind.green),
   '밀': NoteInfo('nb_wheat', NoteKind.sweet),
   '밀기울': NoteInfo('nb_wheat', NoteKind.sweet),
   '몰트': NoteInfo('nb_wheat', NoteKind.sweet),

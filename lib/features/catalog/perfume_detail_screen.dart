@@ -295,34 +295,41 @@ class PerfumeDetailScreen extends ConsumerWidget {
                     onTap: canRecord
                         ? () => showRecordSheet(context, initial: perfume)
                         : () => _addToCollection(context, ref),
-                    width: 232,
+                    // 큰 글씨에서는 버튼도 화면 안에서 넓혀 글자가 가장자리에 붙지 않게 합니다.
+                    width: math.min(
+                      math.max(232, MediaQuery.textScalerOf(context).scale(232)),
+                      MediaQuery.sizeOf(context).width - 48,
+                    ),
                     height: 58,
                     useOwnLayer: true,
                     quality: quality,
                     label: mainLabel,
                     shape: const LiquidRoundedSuperellipse(borderRadius: 29),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        // 버튼 폭이 정해져 있어 큰 글씨·영어에서는 살짝 줄여 한 줄로 둡니다.
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              mainLabel,
-                              maxLines: 1,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          // 그래도 넘치면 살짝 줄여 한 줄로 둡니다.
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                mainLabel,
+                                maxLines: 1,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -501,8 +508,6 @@ class _MainAccordsCard extends StatelessWidget {
                 Flexible(
                   child: Text(
                     tr('메인 어코드 (Main Accords)', 'Main Accords'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),

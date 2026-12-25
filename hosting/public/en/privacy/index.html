@@ -41,12 +41,12 @@
       <div class="callout">
         <p><strong>Summary</strong></p>
         <ul>
-          <li>Your fragrance logs, photos, collection, layering records, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the operator's servers.</li>
+          <li>Your fragrance logs, photos, collection, layering records, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the Operator's servers.</li>
           <li>Signing in is optional. You can use all diary features in guest mode without creating an account.</li>
-          <li><strong>The operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends coordinates rounded to ~1 km directly to OpenWeather. Area names are looked up with your device's operating system (see Section 2).</li>
+          <li><strong>The Operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends coordinates rounded to ~1 km directly to OpenWeather. Area names are looked up with your device's operating system (see Section 2).</li>
           <li>Error reporting (Firebase Crashlytics) is off by default and is sent only if you turn it on in Settings.</li>
           <li>These web pages do not use cookies or analytics scripts. The free version of the App displays Google ads, and Google directly collects data such as your Advertising ID (see Section 9). For PRO users, the advertising SDK is never initialized.</li>
-          <li>The Operator never sells your personal information and does not provide it to third parties (direct collection by Google's advertising SDK in the free version is described in Section 9, and direct device requests to OpenWeather are described in Section 2).</li>
+          <li>The Operator never sells your personal information and does not disclose it to third parties except where required by law (direct collection by Google's advertising SDK in the free version is described in Section 9, and direct device requests to OpenWeather are described in Section 2).</li>
         </ul>
       </div>
 
@@ -107,7 +107,7 @@
             </div>
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Kakao access token, Naver access token, or LINE ID token (and LINE access token during account deletion).</dd>
+              <dd>Kakao access token (and Kakao user identifier during account deletion), Naver access token, or LINE ID token (and LINE access token during account deletion).</dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
@@ -129,7 +129,7 @@
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
-              <dd>For signed-in accounts, our server requests deletion of the corresponding RevenueCat customer record when you delete your account (processed asynchronously by RevenueCat). Anonymous guest ID records follow RevenueCat's retention policy. Payment, contract, and withdrawal records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console for the periods required by applicable law (for example, 5 years for contract, withdrawal, and payment/supply records and 3 years for consumer complaint and dispute records under Korean e-commerce law).</dd>
+              <dd>For signed-in accounts, our server requests deletion of the corresponding RevenueCat customer record when you delete your account (processed asynchronously by RevenueCat). Anonymous guest ID records follow RevenueCat's retention policy. Payment, contract, and order-cancellation (statutory withdrawal) records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console for the periods required by applicable law (for example, 5 years for contract, order-cancellation, and payment/supply records and 3 years for consumer complaint and dispute records under Korean e-commerce law).</dd>
             </div>
           </dl>
         </div>
@@ -179,7 +179,7 @@
             </div>
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Device model, OS information, App version, Firebase Installation ID, and error stack location. <strong>Diary content, photo paths, user IDs, and location data are never included.</strong></dd>
+              <dd>Device model, OS information, App version, installation ID, and the location of the error (stack trace). <strong>Diary content, photo paths, user IDs, and location data are never included.</strong></dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
@@ -201,7 +201,7 @@
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
-              <dd>Emails related to refunds or disputes are retained for the period required by applicable law (for example, 3 years for consumer dispute records) and then deleted. General inquiries without a statutory retention requirement are deleted promptly once resolved.</dd>
+              <dd>Emails related to refunds or disputes are retained for the period required by applicable law (for example, 3 years for consumer complaint or dispute records) and then deleted. General inquiries without a statutory retention requirement are deleted promptly once resolved.</dd>
             </div>
           </dl>
         </div>
@@ -211,17 +211,17 @@
         <h2>2. Location Data and Photos</h2>
         <ul>
           <li><strong>No Location Collection by the Operator</strong>: The Operator does not collect or store location data, and coordinates are never sent to the Operator's servers.</li>
-          <li><strong>Direct Device Request for Weather Recommendations</strong>: When you choose to grant approximate location permission (Android <span class="mono">ACCESS_COARSE_LOCATION</span>) for weather-based recommendations, coordinates rounded to two decimal places (~1 km) are sent <strong>directly from your device to OpenWeather (Openweather Ltd, United Kingdom) at <span class="mono">api.openweathermap.org</span></strong>.</li>
+          <li><strong>Direct Device Request for Weather Recommendations</strong>: Your approximate coordinates, rounded to two decimal places (~1 km), are sent <strong>directly from your device to OpenWeather (Openweather Ltd, United Kingdom) at <span class="mono">api.openweathermap.org</span></strong> only if you grant approximate location permission (Android <span class="mono">ACCESS_COARSE_LOCATION</span>) for weather-based recommendations.</li>
           <li><strong>Area Name Display</strong>: In the same case, the App uses your device operating system's address lookup feature (Android <span class="mono">Geocoder</span>) to show the name of your area (city or district). When this happens, the same rounded coordinates may be sent from your device to the servers of the operating system provider (for example, Google). The Operator does not receive these coordinates. Detailed handling is governed by that provider's policy (Google: <a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a>).</li>
-          <li><strong>Manual City Selection</strong>: If you do not grant location permission, you can select a city manually in the App to use weather recommendations.</li>
+          <li><strong>Manual City Selection</strong>: If you do not grant location permission, you can select a city manually in the App to use weather recommendations. In that case, the coordinates of the city you selected, not your own location, are sent directly from your device to OpenWeather. If you do not select a city either, the coordinates of the default city (Seoul) are sent instead.</li>
           <li><strong>OpenWeather Privacy Practices</strong>: In its official Privacy Policy (<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>), Openweather Ltd states that it does not collect or store parameters from API requests (such as locations, city names, or units) and does not collect or store IP addresses or user agents when API requests are made. Detailed handling is governed by Openweather Ltd's Privacy Policy.</li>
           <li><strong>Photos and On-Device Records</strong>: Only the photos you explicitly choose are copied into the App's local storage on your device, and your diary entries, photos, collection, and layering records are not transmitted to external servers. Uninstalling the App deletes them from your device (excluding backup files you created yourself).</li>
         </ul>
       </section>
 
       <section class="doc-section" id="third-party">
-        <h2>3. Third-Party Provision, Sale, and Service Providers</h2>
-        <p>The Operator does not sell or provide your personal information to third parties. In the free version of the App, Google Mobile Ads SDK directly collects advertising identifiers and related data to serve ads, as described separately in <a href="#cookies">Section 9 (Cookies and Automated Tracking)</a>.</p>
+        <h2>3. Disclosure to Third Parties, Sale, and Service Providers</h2>
+        <p>The Operator does not sell your personal information and does not disclose it to third parties except where required by law. In the free version of the App, Google Mobile Ads SDK directly collects advertising identifiers and related data to serve ads, as described separately in <a href="#cookies">Section 9 (Cookies and Automated Tracking)</a>.</p>
         <p>To operate authentication, server functions, app configuration delivery, in-app purchase status management, optional error reporting, and these static pages, the Operator engages the following service providers:</p>
         <div class="info-box">
           <dl class="kv-list">
@@ -256,7 +256,7 @@
             </div>
           </dl>
         </div>
-        <p>When you choose Kakao, Naver, or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>NAVER Corp.</strong> (Republic of Korea, <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>), or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward. Payment instrument information for in-app purchases is handled directly by Google Play or the applicable app store and is never received by the Operator.</p>
+        <p>When you choose Kakao, Naver, or LINE sign-in, Cloud Functions sends your token to <strong>Kakao Corp.</strong> (Republic of Korea, <a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>), <strong>NAVER Corp.</strong> (Republic of Korea, <a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>), or <strong>LY Corporation</strong> (LINE, Japan, <a href="https://www.lycorp.co.jp/en/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/en/company/privacypolicy/</a>) solely to verify the token or revoke access, and discards the token immediately afterward. If you allow approximate location or select a city manually for weather recommendations, your device sends weather requests directly to OpenWeather (Openweather Ltd, United Kingdom, <a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>). Payment instrument information for in-app purchases is handled directly by Google Play or the applicable app store and is never received by the Operator.</p>
       </section>
 
       <section class="doc-section" id="transfers">
@@ -298,7 +298,7 @@
             </div>
             <div class="kv-item">
               <dt>Purpose &amp; Retention</dt>
-              <dd>Verifying PRO entitlement status, processing and restoring purchases, and deleting customer records upon account deletion. For signed-in accounts, deletion is requested from RevenueCat upon account deletion (processed asynchronously; backups expire under RevenueCat's policy). Anonymous guest ID records follow RevenueCat's retention policy.</dd>
+              <dd>Verifying PRO entitlement status, processing and restoring purchases, and deleting customer records upon account deletion. Retained until the service agreement with RevenueCat ends or, for signed-in accounts, until deletion is requested upon account deletion (processed asynchronously by RevenueCat; backups expire within a limited period under RevenueCat's policy). Anonymous guest ID records follow RevenueCat's retention policy.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
@@ -316,11 +316,11 @@
             </div>
             <div class="kv-item">
               <dt>Data, Purpose &amp; Retention</dt>
-              <dd>LINE ID token (and access token on deletion) sent over HTTPS/TLS from Cloud Functions to verify login or revoke authorization; discarded immediately by the Operator without storage.</dd>
+              <dd>LINE ID token (and access token on deletion) sent over HTTPS/TLS from Cloud Functions to verify login or revoke authorization; discarded immediately by the Operator without storage. LY Corporation's own handling is governed by its privacy policy.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
-              <dd>Do not use LINE Login (use guest mode or another provider) or delete your account in Settings.</dd>
+              <dd>Do not use LINE Login (use guest mode or another provider) or delete your account in Settings. Only sign-in with a LINE account will be unavailable.</dd>
             </div>
           </dl>
         </div>
@@ -334,7 +334,7 @@
             </div>
             <div class="kv-item">
               <dt>Data, Purpose &amp; Retention</dt>
-              <dd>Kakao access token sent over HTTPS/TLS from Cloud Functions to verify login (and user ID on account unlink); discarded immediately by the Operator without storage.</dd>
+              <dd>Kakao access token sent over HTTPS/TLS from Cloud Functions to verify login (and user ID on account unlink). The token is discarded immediately by the Operator without storage; the user identifier is kept in your account record until you delete your account (see Section 1).</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
@@ -362,7 +362,7 @@
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">4-6. Openweather Ltd / OpenWeather (United Kingdom) &mdash; Sent Directly from Device Only If Location Permission Is Granted</p>
+          <p class="info-box-title">4-6. Openweather Ltd / OpenWeather (United Kingdom) &mdash; Sent Directly from Your Device for Weather Lookups</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Recipient &amp; Country</dt>
@@ -370,11 +370,11 @@
             </div>
             <div class="kv-item">
               <dt>Data, Purpose &amp; Retention</dt>
-              <dd>Approximate latitude and longitude rounded to two decimal places (~1 km) sent directly from your device over HTTPS to <span class="mono">api.openweathermap.org</span> to retrieve local weather for recommendations. The Operator never receives, stores, or transfers location data. Openweather Ltd states in its Privacy Policy that it does not collect or store API request parameters, IP addresses, or user agents; detailed handling follows its policy.</dd>
+              <dd>Approximate latitude and longitude rounded to two decimal places (~1 km), or the coordinates of the city you selected manually, sent directly from your device over HTTPS to <span class="mono">api.openweathermap.org</span> to retrieve weather for recommendations. The Operator never receives, stores, or transfers location data. Openweather Ltd states in its Privacy Policy that it does not collect or store API request parameters, IP addresses, or user agents; detailed handling follows its policy.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
-              <dd>Decline or revoke location permission in your device settings and select a city manually in the App.</dd>
+              <dd>Decline or revoke location permission in your device settings. You can still use all features, including weather recommendations, by selecting a city manually in the App.</dd>
             </div>
           </dl>
         </div>
@@ -384,9 +384,10 @@
         <h2>5. Data Deletion Procedures</h2>
         <ul>
           <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, Naver token revocation, LINE authorization revocation, or Google disconnect) is removed. Our server function also requests deletion of your account's customer record from RevenueCat (processed asynchronously by RevenueCat). Deleting your account does not cancel app store subscriptions.</li>
-          <li><strong>Transaction Record Retention Under Applicable Law</strong>: Payment, contract, and withdrawal records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console. Refund and dispute inquiry emails and other records subject to statutory retention are kept for the period required by applicable law (for example, 5 years for contract, withdrawal, and payment records and 3 years for consumer complaint and dispute records under Korean e-commerce law) and then deleted without delay.</li>
+          <li><strong>Transaction Record Retention Under Applicable Law</strong>: Payment, contract, and order-cancellation (statutory withdrawal) records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console. Refund and dispute inquiry emails and other records subject to statutory retention are kept for the period required by applicable law (for example, 5 years for contract, order-cancellation, and payment/supply records and 3 years for consumer complaint and dispute records under Korean e-commerce law) and then deleted without delay.</li>
           <li><strong>On-Device Records</strong>: Diary entries, photos, collections, layering records, avatar data, and settings are not transmitted to external servers and are stored only on your device, so deleting your account does not erase them. Remove them by deleting items in the App or uninstalling the App (excluding backup files you created yourself).</li>
           <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (up to 90 days) expire automatically.</li>
+          <li><strong>Deletion Method</strong>: Information in electronic form is deleted using technical methods that make it unrecoverable.</li>
         </ul>
       </section>
 
@@ -395,7 +396,7 @@
         <p>You may request access to, correction of, or deletion of your personal information, or object to / request suspension of its processing at any time.</p>
         <ul>
           <li><strong>Direct Controls in the App and Device</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), disable error reporting via <em>Settings &rarr; Send error reports</em>, or manage location permission and your Advertising ID in device settings. In regions where ad consent is required, free users can revisit consent choices anytime via <em>Settings &rarr; Ad privacy settings</em>.</li>
-          <li><strong>Email Requests</strong>: If you cannot access the App or wish to request access, correction, deletion, or objection to processing, email <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>. After verifying your identity, we will respond and take action without undue delay.</li>
+          <li><strong>Email Requests</strong>: If you cannot access the App or wish to request access, correction, deletion, or suspension of processing, email <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>. After verifying your identity, we will respond and take action without undue delay.</li>
         </ul>
       </section>
 

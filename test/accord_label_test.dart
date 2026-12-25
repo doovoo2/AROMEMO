@@ -5,6 +5,7 @@ import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/perfume_metadata.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
@@ -89,4 +90,39 @@ void main() {
       expect(shown[i].$2 / shown.first.$2, closeTo(a.strength, 0.001), reason: a.key);
     }
   });
+
+  for (final (lang, title, button) in [
+    (AppLang.ko, '메인 어코드 (Main Accords)', '컬렉션에 담기'),
+    (AppLang.en, 'Main Accords', 'Add to collection'),
+    (AppLang.ja, 'メインアコード (Main Accords)', 'コレクションに追加'),
+  ]) {
+    testWidgets('아주 큰 글자에서도 카드 제목이 잘리지 않고 큰 버튼의 글자가 가장자리에 붙지 않는다: ${lang.name}', (tester) async {
+      for (final (width, text) in [(320.0, 1.0), (375.0, 1.94), (320.0, 2.0)]) {
+        await bootScreen(
+          tester,
+          PerfumeDetailScreen(perfume: sampleCatalog.first),
+          lang: lang,
+          text: text,
+          size: Size(width, 2400),
+        );
+        final why = '폭 ${width.round()} 글자 $text배';
+        final heading = tester.renderObject<RenderParagraph>(
+          find.descendant(of: card, matching: find.byType(RichText)).at(1),
+        );
+        expect(plain(heading.text.toPlainText()), title, reason: why);
+        expect(heading.didExceedMaxLines, isFalse, reason: why);
+
+        final label = tester.getRect(find.text(button));
+        final glass = tester.getRect(
+          find.ancestor(of: find.text(button), matching: find.byType(GlassButton)).first,
+        );
+        final icon = tester.getRect(find.byIcon(Icons.bookmark_add_rounded));
+        expect(glass.right - label.right, greaterThanOrEqualTo(14), reason: why);
+        expect(icon.left - glass.left, greaterThanOrEqualTo(14), reason: why);
+        expect(glass.left, greaterThanOrEqualTo(16), reason: why);
+        expect(tester.takeException(), isNull);
+        await closeScreen(tester);
+      }
+    });
+  }
 }
