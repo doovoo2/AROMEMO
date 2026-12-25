@@ -107,11 +107,11 @@ const _brandAliases = <String, List<String>>{
   'Yves Saint Laurent': ['이브생로랑', '생로랑', 'YSL'],
   'Maison Francis Kurkdjian': ['메종프랑시스커정', 'MFK'],
   'Diptyque': ['딥디크'],
-  'Giorgio Armani': ['알마니'],
+  'Giorgio Armani': ['아르마니', '알마니', 'Armani'],
   'Dior': ['크리스찬디올', '크리스챤디올'],
   'Dolce & Gabbana': ['돌체가바나', 'D&G'],
   'Comme des Garçons': ['CDG'],
-  'Salvatore Ferragamo': ['살바토레페라가모'],
+  'Salvatore Ferragamo': ['페라가모', '살바토레페라가모', 'Ferragamo'],
   'Rabanne': ['파코라반', 'Paco Rabanne'],
   'Parfums de Marly': ['PDM'],
   'Kilian Paris': ['바이킬리안', '킬리안파리스', 'By Kilian'],
@@ -248,6 +248,8 @@ class Perfume {
   static final _primaryFamilyCache = Expando<String>('Perfume.primaryFamily');
   static final _searchHayCache = Expando<String>('Perfume.searchHay');
   static final _nameHayCache = Expando<String>('Perfume.nameHay');
+  static final _wordHayCache = Expando<String>('Perfume.wordHay');
+  static final _exactHayCache = Expando<String>('Perfume.exactHay');
   static final _dataKeyCache = <String, String>{};
 
   /// 컬렉션 향조별 정렬·분류에 쓰는 대표 향조(예: '플로럴 머스크' → '플로럴').
@@ -281,24 +283,49 @@ class Perfume {
 
   /// 검색용 브랜드·이름. 조각을 줄바꿈으로 이어, 서로 다른 조각에 걸친 우연한 일치를 막습니다.
   /// 이어 붙여 쓴 검색어("루이비통리멍시떼")도 찾도록 브랜드와 이름은 한 조각으로 둡니다.
-  String get _nameHay => _nameHayCache[this] ??= [
-    for (final name in {
-      nameKo,
-      // N°5는 "넘버5", "No5", "5"로도 찾습니다.
-      if (nameKo.contains('N°')) ...[
-        for (final no in const ['넘버', 'No', '']) nameKo.replaceAll('N°', no),
+  String get _nameHay => _nameHayCache[this] ??= _soundKey(
+    [
+      for (final name in _koNames) ...['$brandKo$name', '$name$brandKo'],
+      '$brand$name',
+      '$name$brand',
+      for (final alias in _perfumeAliases[id] ?? const <String>[]) ...[
+        '$brandKo$alias',
+        '$alias$brandKo',
+        '$brand$alias',
+        '$alias$brand',
       ],
-    }) ...['$brandKo$name', '$name$brandKo'],
-    '$brand$name',
-    '$name$brand',
-    for (final alias in _perfumeAliases[id] ?? const <String>[]) ...[
-      '$brandKo$alias',
-      '$alias$brandKo',
-      '$brand$alias',
-      '$alias$brand',
-    ],
-    ...?_brandAliases[brand],
-  ].map((s) => _soundKey(searchKey(s))).join('\n');
+      ...?_brandAliases[brand],
+    ].map(searchKey).join('\n'),
+  );
+
+  /// 한글 이름. N°5는 "넘버5", "No5", "5"로도 찾습니다.
+  Set<String> get _koNames => {
+    nameKo,
+    if (nameKo.contains('N°'))
+      for (final no in const ['넘버', 'No', '']) nameKo.replaceAll('N°', no),
+  };
+
+  /// 이름과 브랜드를 낱말 사이 띄어쓰기를 살려 적은 것. 한 줄에 하나, 앞뒤는 줄바꿈입니다.
+  /// 검색 결과의 순서를 정할 때 'Oud'로 시작하는 낱말과 'Cloud'의 일부를 가립니다. 브랜드도 넣어야
+  /// '샤넬'을 쳤을 때 이름에 샤넬이 든 '블루 드 샤넬'만 앞으로 몰리지 않습니다.
+  String get _wordHay => _wordHayCache[this] ??= _soundKey(
+    [
+      '',
+      for (final s in {..._koNames, name, ...?_perfumeAliases[id], brandKo, brand}) _spaced(s),
+      '',
+    ].join('\n'),
+  );
+
+  /// 이름만, 브랜드만, 둘을 다 적은 것. 띄어쓰기는 없고, 한 줄에 하나, 앞뒤는 줄바꿈입니다.
+  String get _exactHay => _exactHayCache[this] ??= '${_wordHay.replaceAll(' ', '')}$_nameHay\n';
+
+  static final _wordGap = RegExp(r"[\s\-–—'’‘´·・&/]+");
+
+  /// [searchKey]와 같되 낱말 사이를 한 칸씩 띄웁니다.
+  static String _spaced(String text) => [
+    for (final w in text.split(_wordGap).map(searchKey))
+      if (w.isNotEmpty) w,
+  ].join(' ');
 
   /// 검색용 부향률·향조·노트. 노트는 영어·일본어 이름으로도 찾을 수 있게(장미 → rose, ローズ).
   String get _searchHay => _searchHayCache[this] ??= [
@@ -314,7 +341,7 @@ class Perfume {
   bool matches(String query) => matcher(query)(this);
 
   /// [matches]와 같은 판정을 하는 함수. 목록 전체를 거를 때는 이것을 한 번 만들어 씁니다
-  /// (검색어를 향수마다 다시 다듬지 않아, 글자를 칠 때마다 1,253종을 훑는 시간이 줄어듭니다).
+  /// (검색어를 향수마다 다시 다듬지 않아, 글자를 칠 때마다 목록 전체를 훑는 시간이 줄어듭니다).
   static bool Function(Perfume perfume) matcher(String query) {
     if (query.trim().isEmpty) return (_) => true;
     final joined = searchKey(query);
@@ -328,6 +355,31 @@ class Perfume {
         if (w.isNotEmpty) keys(w),
     ];
     return (p) => has(p, whole) || (words.length > 1 && words.every((k) => has(p, k)));
+  }
+
+  /// 검색 결과([matcher]로 거른 [items])를 이름이 잘 맞는 것부터 다시 늘어놓습니다. 똑같이 맞으면
+  /// [items]의 순서 그대로입니다. 낱말이 노트에만 있는 향수가 앞을 차지해, 이름을 그대로 쳐도 한참 내려야
+  /// 찾던 것을 고칩니다(12-25).
+  static List<Perfume> rankByQuery(List<Perfume> items, String query) {
+    final joined = _soundKey(searchKey(query));
+    if (joined.isEmpty || items.length < 2) return items;
+    final spaced = _soundKey(_spaced(query));
+    final words = spaced.split(' ');
+    final (exact, start, word) = ('\n$joined\n', '\n$spaced', ' $spaced');
+    int rank(Perfume p) {
+      if (p._exactHay.contains(exact)) return 0; // 이름이나 브랜드 그대로
+      if (p._wordHay.contains(start)) return 1; // 첫 낱말부터
+      if (p._wordHay.contains(word)) return 2; // 중간 낱말부터
+      if (p._nameHay.contains(joined)) return 3; // 낱말의 일부, 붙여 쓴 검색어
+      // 낱말이 흩어져 있으면 이름·브랜드에 없는 낱말(노트·부향률)이 적은 것부터.
+      return 4 + words.where((w) => !p._nameHay.contains(w)).length;
+    }
+
+    final byRank = List.generate(5 + words.length, (_) => <Perfume>[]);
+    for (final p in items) {
+      byRank[rank(p)].add(p);
+    }
+    return [for (final same in byRank) ...same];
   }
 
   Map<String, Object?> toJson() => {

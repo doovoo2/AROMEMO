@@ -487,8 +487,6 @@ class _MainAccordsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accords = mainAccordsFor(perfume);
-    Color shade(Color base, double black, double alpha) =>
-        Color.lerp(base, Colors.black, black)!.withValues(alpha: alpha);
 
     return StaggerIn(
       index: 1,
@@ -511,79 +509,128 @@ class _MainAccordsCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            for (final (idx, accord) in accords.indexed) ...[
-              if (idx > 0) const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: accord.strength,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(6),
-                      bottomLeft: Radius.circular(6),
-                      topRight: Radius.circular(999),
-                      bottomRight: Radius.circular(999),
-                    ),
-                    child: SizedBox(
-                      height: math.max(30, MediaQuery.textScalerOf(context).scale(11.5) * 1.5 + 4),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // 1) 나노바나나 수채화 향조 일러스트 텍스처 배경
-                          Image.asset(
-                            accord.assetPath,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerRight,
-                            errorBuilder: (_, _, _) => ColoredBox(color: accord.baseColor),
-                          ),
-                          // 2) 글자 가독성을 지키면서 오른쪽 텍스처 일러스트를 자연스럽게 살리는 그라데이션 스크림
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                colors: [
-                                  shade(accord.baseColor, 0.42, 0.78),
-                                  shade(accord.baseColor, 0.24, 0.56),
-                                  shade(accord.baseColor, 0.14, 0.28),
-                                ],
-                                stops: const [0.0, 0.52, 1.0],
-                              ),
-                            ),
-                          ),
-                          // 3) 고대비 볼드 라벨 텍스트
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                accord.displayLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.65,
-                                  color: Colors.white,
-                                  shadows: [
-                                    Shadow(
-                                      color: Color(0xBB000000),
-                                      blurRadius: 5,
-                                      offset: Offset(0, 1),
-                                    ),
-                                    Shadow(color: Color(0x66000000), blurRadius: 2),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final (:widths, :labels) = _fit(context, accords, box.maxWidth);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (idx, accord) in accords.indexed) ...[
+                      if (idx > 0) const SizedBox(height: 6),
+                      SizedBox(width: widths[idx], child: _bar(context, accord, labels[idx])),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _labelPad = 12.0;
+  static const _labelStyle = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.65,
+    color: Colors.white,
+    shadows: [
+      Shadow(color: Color(0xBB000000), blurRadius: 5, offset: Offset(0, 1)),
+      Shadow(color: Color(0x66000000), blurRadius: 2),
+    ],
+  );
+
+  /// 막대의 길이와 그 안에 적을 이름. 길이는 향조의 세기대로이되, 짧은 막대에서 이름이 '파우…'처럼 잘리면
+  /// 가장 짧은 막대를 이름이 다 들어갈 만큼 늘이고 나머지도 같은 비율로 맞춥니다(센 향조가 늘 더 김).
+  /// 그러느라 막대들이 거의 같은 길이가 되면 짧은 이름으로 바꿉니다.
+  static ({List<double> widths, List<String> labels}) _fit(
+    BuildContext context,
+    List<MainAccord> accords,
+    double full,
+  ) {
+    const floor = MainAccord.minStrength;
+    final ruler = textRuler(context, _labelStyle);
+    double shortest(List<String> labels) {
+      var least = full * floor;
+      for (final (i, accord) in accords.indexed) {
+        // 0 = 가장 짧은 막대, 1 = 꽉 찬 막대.
+        final t = (accord.strength - floor) / (1 - floor);
+        if (t >= 1) continue;
+        final need = (rulerWidth(ruler, labels[i]) + _labelPad * 2).ceilToDouble() + 1;
+        least = math.max(least, (need - full * t) / (1 - t));
+      }
+      return math.min(least, full);
+    }
+
+    var labels = [for (final a in accords) a.displayLabel];
+    var least = shortest(labels);
+    if (least > full * 0.7) {
+      labels = [for (final a in accords) a.shortLabel];
+      least = shortest(labels);
+    }
+    ruler.dispose();
+    return (
+      widths: [
+        for (final a in accords) least + (full - least) * (a.strength - floor) / (1 - floor),
+      ],
+      labels: labels,
+    );
+  }
+
+  Widget _bar(BuildContext context, MainAccord accord, String label) {
+    Color shade(Color base, double black, double alpha) =>
+        Color.lerp(base, Colors.black, black)!.withValues(alpha: alpha);
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(6),
+        bottomLeft: Radius.circular(6),
+        topRight: Radius.circular(999),
+        bottomRight: Radius.circular(999),
+      ),
+      child: SizedBox(
+        height: math.max(
+          30,
+          MediaQuery.textScalerOf(context).scale(_labelStyle.fontSize!) * 1.5 + 4,
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // 1) 나노바나나 수채화 향조 일러스트 텍스처 배경
+            Image.asset(
+              accord.assetPath,
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              errorBuilder: (_, _, _) => ColoredBox(color: accord.baseColor),
+            ),
+            // 2) 글자 가독성을 지키면서 오른쪽 텍스처 일러스트를 자연스럽게 살리는 그라데이션 스크림
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    shade(accord.baseColor, 0.42, 0.78),
+                    shade(accord.baseColor, 0.24, 0.56),
+                    shade(accord.baseColor, 0.14, 0.28),
+                  ],
+                  stops: const [0.0, 0.52, 1.0],
                 ),
               ),
-            ],
+            ),
+            // 3) 고대비 볼드 라벨 텍스트
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _labelPad),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _labelStyle,
+                ),
+              ),
+            ),
           ],
         ),
       ),

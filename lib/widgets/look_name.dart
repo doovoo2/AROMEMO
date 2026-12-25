@@ -109,40 +109,16 @@ class LookName extends StatelessWidget {
   /// 나눌 수 있는 줄 수(없으면 카드 기준: 한국어 한 줄, 영어·일본어 두 줄).
   final int? maxLines;
 
-  /// 이름의 폭을 재는 도구. 그릴 때와 같은 언어·굵기·글자 크기로 재야 합니다. 언어를 빼면 휴대폰이
-  /// 다른 나라 글꼴로 재어 일본어가 실제보다 좁게 나오고, 넘치는데도 줄을 나누지 않았습니다(12-23 iPhone).
-  @visibleForTesting
-  static TextPainter painterOf(BuildContext context, TextStyle? style) {
-    var painted = DefaultTextStyle.of(context).style.merge(style);
-    if (MediaQuery.boldTextOf(context)) {
-      painted = painted.merge(const TextStyle(fontWeight: FontWeight.bold));
-    }
-    return TextPainter(
-      text: TextSpan(style: painted),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      locale: Localizations.maybeLocaleOf(context),
-      maxLines: 1,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final painter = painterOf(context, style);
-        final painted = painter.text?.style;
-        double measure(String text) {
-          painter
-            ..text = TextSpan(text: text, style: painted)
-            ..layout();
-          return painter.width;
-        }
+        final painter = textRuler(context, style);
 
         final lines = lookNameLines(
           name,
           box.maxWidth,
-          measure,
+          (text) => rulerWidth(painter, text),
           maxLines: maxLines ?? (_oneLine ? 1 : 2),
         );
         painter.dispose();

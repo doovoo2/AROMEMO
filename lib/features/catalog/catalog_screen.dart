@@ -110,6 +110,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       sort: _sort,
       ascending: _ascending,
       categoryFilter: activeCategory,
+      query: _query,
     );
     // 아무것도 안 보일 때만, 왜 안 보이는지 말하려고 한 번 더 셉니다.
     final empty = groups.isEmpty;

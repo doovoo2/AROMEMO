@@ -5,6 +5,7 @@ import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/app_text.dart' show textRuler;
 import 'package:fragrance_diary/widgets/look_name.dart';
 import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
 import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
@@ -173,7 +174,7 @@ void main() {
           data: const MediaQueryData(boldText: true, textScaler: TextScaler.linear(1.3)),
           child: Builder(
             builder: (context) {
-              painter = LookName.painterOf(context, const TextStyle(fontSize: 10.2));
+              painter = textRuler(context, const TextStyle(fontSize: 10.2));
               return const LookName('ピーチフローラルラップ', style: TextStyle(fontSize: 10.2));
             },
           ),

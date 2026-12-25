@@ -2,6 +2,31 @@ import 'package:flutter/widgets.dart' as w;
 
 import '../core/format.dart';
 
+/// 글자의 폭을 재는 도구. 그릴 때와 같은 언어·굵기·글자 크기로 재야 합니다. 언어를 빼면 휴대폰이
+/// 다른 나라 글꼴로 재어 일본어가 실제보다 좁게 나오고, 넘치는데도 줄을 나누지 않았습니다(12-23 iPhone).
+/// 다 쓰면 `dispose`합니다.
+w.TextPainter textRuler(w.BuildContext context, w.TextStyle? style) {
+  var painted = w.DefaultTextStyle.of(context).style.merge(style);
+  if (w.MediaQuery.boldTextOf(context)) {
+    painted = painted.merge(const w.TextStyle(fontWeight: w.FontWeight.bold));
+  }
+  return w.TextPainter(
+    text: w.TextSpan(style: painted),
+    textDirection: w.Directionality.of(context),
+    textScaler: w.MediaQuery.textScalerOf(context),
+    locale: w.Localizations.maybeLocaleOf(context),
+    maxLines: 1,
+  );
+}
+
+/// [ruler]로 잰 [text] 한 줄의 폭.
+double rulerWidth(w.TextPainter ruler, String text) {
+  ruler
+    ..text = w.TextSpan(text: text, style: ruler.text?.style)
+    ..layout();
+  return ruler.width;
+}
+
 /// 앱의 모든 글자 표시. Flutter의 [w.Text]와 똑같이 쓰되, 줄이 바뀔 때 한두 글자만 남지 않습니다.
 ///
 /// 화면 파일은 material_ui의 Text를 숨기고(`hide Text`) 이것을 씁니다. [data]는 원래 문구 그대로이고

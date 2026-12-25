@@ -106,12 +106,14 @@ List<Perfume> mixBrands(List<Perfume> items) {
   return mixed..addAll(custom);
 }
 
-/// 향수 목록을 정렬·카테고리 필터·그룹핑합니다.
+/// 향수 목록을 정렬·카테고리 필터·그룹핑합니다. 검색 중([query])이면 기본순은 이름이 잘 맞는 향수부터이고,
+/// 사용자가 다른 순서를 골랐으면 그 순서를 지킵니다.
 List<PerfumeGroup> organizeCatalog(
   List<Perfume> items, {
   required CatalogSort sort,
   bool ascending = true,
   String? categoryFilter,
+  String query = '',
 }) {
   if (items.isEmpty) return const [];
 
@@ -122,7 +124,7 @@ List<PerfumeGroup> organizeCatalog(
 
   switch (sort) {
     case CatalogSort.defaultOrder:
-      return [PerfumeGroup(title: '', items: mixBrands(items))];
+      return [PerfumeGroup(title: '', items: Perfume.rankByQuery(mixBrands(items), query))];
 
     case CatalogSort.name:
       final sorted = List.of(items)..sort((a, b) => ascending ? byName(a, b) : byName(b, a));

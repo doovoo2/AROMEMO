@@ -31,14 +31,18 @@ class MainAccord {
   final String labelEn;
   final String labelKo;
 
-  /// 막대 가로 길이 비율 (`0.42` ~ `1.0`).
+  /// 막대 가로 길이 비율 ([minStrength] ~ `1.0`).
   final double strength;
+  static const double minStrength = 0.44;
 
   /// 이미지 로딩 전/폴백 및 보강 틴트에 쓰이는 대표 컬러.
   final Color baseColor;
 
   String get assetPath => 'assets/accords/$key.jpg';
   String get displayLabel => L.current == AppLang.ko ? '$labelEn · $labelKo' : labelEn;
+
+  /// [displayLabel]이 너무 길 때(글자를 크게 쓰는 경우) 쓰는 짧은 이름.
+  String get shortLabel => L.current == AppLang.ko ? labelKo : labelEn;
 }
 
 final _genderCache = Expando<PerfumeGender>('Perfume.gender');
@@ -1897,7 +1901,10 @@ List<MainAccord> _computeMainAccordsFor(Perfume p) {
         final meta = metaByKey[e.key]!;
         final rawRatio = maxScore > 0 ? e.value / maxScore : 1.0;
         // 프래그런티카 특유의 계단식 오른쪽 펼침 실루엣이 예쁘게 나오도록 보정
-        final stepped = (rawRatio * 0.72 + (1.0 - i * 0.11) * 0.28).clamp(0.44, 1.0);
+        final stepped = (rawRatio * 0.72 + (1.0 - i * 0.11) * 0.28).clamp(
+          MainAccord.minStrength,
+          1.0,
+        );
         final strength = i == 0 ? 1.0 : stepped;
         return MainAccord(
           key: meta.key,

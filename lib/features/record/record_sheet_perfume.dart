@@ -567,7 +567,10 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = widget.perfumes.where(Perfume.matcher(_search.text)).take(60).toList();
+    final filtered = Perfume.rankByQuery(
+      widget.perfumes.where(Perfume.matcher(_search.text)).toList(),
+      _search.text,
+    ).take(60).toList();
     final kb = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: Padding(

@@ -1130,12 +1130,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       for (final id in widget.keepIds)
         if (byId[id] case final p? when !catalog.contains(p)) p,
     ]..sort((a, b) => rank[a.id]!.compareTo(rank[b.id]!));
-    final matches = Perfume.matcher(_searching ? _query : '');
+    final query = _searching ? _query : '';
+    final matches = Perfume.matcher(query);
     _ownsAny = pool.isNotEmpty;
-    _pickList = [
+    _pickList = Perfume.rankByQuery([
       for (final p in pool)
         if (matches(p)) p,
-    ];
+    ], query);
     _lastTime = _findLastTime(collection, isPro);
   }
 
