@@ -144,3 +144,67 @@ final loginNudgeProvider = Provider<bool>(
       !ref.watch(authProvider).isSignedIn &&
       !ref.watch(loginNudgeClosedProvider),
 );
+
+/// 지금까지 만난 향기 캐릭터와 다음 캐릭터까지 모인 기록. 기록이 바뀌거나 앱으로 돌아오면 다시 계산합니다.
+final characterTimelineProvider = Provider<CharacterTimeline>((ref) {
+  _refreshOnResume(ref);
+  return characterTimeline(
+    ref.watch(logsProvider),
+    ref.watch(catalogByIdProvider),
+    ref.watch(diaryClockProvider)(),
+  );
+});
+
+/// 언제까지의 향기 캐릭터를 열어 봤는지(기간이 끝난 날, 20270101). 새 캐릭터가 도착했다고 알릴 때 씁니다.
+/// 순번으로 기억하면 옛 기록을 불러오거나 지울 때 순번이 밀려 잘못 알리므로 날짜로 견줍니다.
+class SeenCharacterController extends Notifier<int> {
+  static const _key = 'scent_character_seen_v1';
+
+  @override
+  int build() => ref.watch(sharedPreferencesProvider).getInt(_key) ?? 0;
+
+  static int _day(DateTime t) => t.year * 10000 + t.month * 100 + t.day;
+
+  /// 열어 본 기간이 끝난 뒤의 기록이 들어 있으면 새 캐릭터입니다.
+  bool isNew(CharacterResult result) => _day(result.logs.last.sprayedAt) >= state;
+
+  Future<bool> mark(CharacterResult result) async {
+    if (!isNew(result)) return true;
+    state = _day(result.end);
+    return _savePreference(ref.read(sharedPreferencesProvider).setInt(_key, state));
+  }
+}
+
+final seenCharacterProvider = NotifierProvider<SeenCharacterController, int>(
+  SeenCharacterController.new,
+);
+
+/// 아직 열어 보지 않은 새 캐릭터.
+final arrivedCharacterProvider = Provider<CharacterResult?>((ref) {
+  final latest = ref.watch(characterTimelineProvider).latest;
+  ref.watch(seenCharacterProvider);
+  return latest != null && ref.read(seenCharacterProvider.notifier).isNew(latest) ? latest : null;
+});
+
+/// 켜고 끈 것을 기억하는 스위치(처음에는 켜짐).
+class RememberedSwitch extends Notifier<bool> {
+  RememberedSwitch(this._key);
+
+  final String _key;
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? true;
+
+  Future<bool> set(bool on) {
+    state = on;
+    return _savePreference(ref.read(sharedPreferencesProvider).setBool(_key, on));
+  }
+}
+
+/// 캐릭터 카드를 공유할 때 가라앉은 기분·장소를 넣을지.
+final shareLowMoodProvider = NotifierProvider<RememberedSwitch, bool>(
+  () => RememberedSwitch('character_share_low_mood_v1'),
+);
+final sharePlaceProvider = NotifierProvider<RememberedSwitch, bool>(
+  () => RememberedSwitch('character_share_place_v1'),
+);

@@ -18,6 +18,7 @@ class HandwrittenText extends StatefulWidget {
     this.color,
     this.maxLines = 3,
     this.useAppFont = false,
+    this.tight = false,
   });
 
   final String text;
@@ -27,6 +28,9 @@ class HandwrittenText extends StatefulWidget {
 
   /// 글에 일본어가 없어도 앱 기본 글꼴로 그립니다(일본어 줄과 나란히 놓이는 값 줄).
   final bool useAppFont;
+
+  /// 아래 여백 없이 붙입니다. 여러 줄을 따로 그려 이어 놓을 때, 줄 사이가 한 글 안에서와 같아집니다.
+  final bool tight;
 
   @override
   State<HandwrittenText> createState() => _HandwrittenTextState();
@@ -76,7 +80,10 @@ class _HandwrittenTextState extends State<HandwrittenText> {
           final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
           final layout = _resolve(ink, width, base);
           return RepaintBoundary(
-            child: CustomPaint(size: Size(width, layout.height), painter: _HandPainter(layout)),
+            child: CustomPaint(
+              size: Size(width, layout.height - (widget.tight ? layout.margin : 0)),
+              painter: _HandPainter(layout),
+            ),
           );
         },
       ),
@@ -126,10 +133,13 @@ class _Glyph {
 }
 
 class _HandLayout {
-  _HandLayout(this.glyphs, this.height, this.key, {required this.endsLonely});
+  _HandLayout(this.glyphs, this.height, this.margin, this.key, {required this.endsLonely});
 
   final List<_Glyph> glyphs;
   final double height;
+
+  /// [height]에 들어 있는 마지막 줄 아래 여백.
+  final double margin;
   final String key;
 
   /// 마지막 낱말이 가운데서 잘려 마지막 줄에 한두 글자만 남았는지.
@@ -259,6 +269,7 @@ class _HandLayout {
     return _HandLayout(
       glyphs,
       (line + 1) * lineHeight + size * 0.3,
+      size * 0.3,
       key,
       endsLonely: tail == 1 || tail == 2,
     );

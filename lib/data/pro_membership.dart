@@ -40,7 +40,8 @@ enum PaywallFeature {
   unlimitedCollection,
   layering,
   verdict,
-  stats;
+  stats,
+  character;
 
   String get headline => switch (this) {
     PaywallFeature.general => tr(
@@ -67,6 +68,11 @@ enum PaywallFeature {
     PaywallFeature.stats => tr(
       '이번 달 · 3개월 · 전체 향기 통계를 확인하세요',
       'Unlock Monthly, 3-Month & All-Time scent stats',
+    ),
+    PaywallFeature.character => tr(
+      '내 향기 캐릭터의 성격과 궁합까지 모두 만나 보세요',
+      'Meet the personality and matches of your Scent Character',
+      '香りキャラの性格も相性も、\nぜんぶ見られます',
     ),
   };
 }

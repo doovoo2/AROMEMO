@@ -70,7 +70,8 @@ enum DiaryPlace {
   ];
 
   /// 장소 프리셋 태그나 직접 입력한 태그만 봅니다(기분·목적 프리셋은 장소가 아님).
-  static DiaryPlace fromTags(Iterable<String> tags, {Occasion? occasion}) {
+  /// 장소를 적지 않았으면 null.
+  static DiaryPlace? tagged(Iterable<String> tags) {
     for (final raw in tags) {
       final tag = normalizeRecordTag(raw);
       final category = categoryOfRecordTag(tag);
@@ -80,8 +81,12 @@ enum DiaryPlace {
         if (p.keywords.any(lower.contains)) return p;
       }
     }
-    return occasion == null ? myRoom : forOccasion(occasion);
+    return null;
   }
+
+  /// 태그로 적은 장소. 없으면 뿌린 시점에 어울리는 곳, 그것도 모르면 내 방.
+  static DiaryPlace fromTags(Iterable<String> tags, {Occasion? occasion}) =>
+      tagged(tags) ?? (occasion == null ? myRoom : forOccasion(occasion));
 
   /// 장소 태그가 없을 때: 뿌린 시점에 어울리는 곳.
   static DiaryPlace forOccasion(Occasion o) => switch (o) {

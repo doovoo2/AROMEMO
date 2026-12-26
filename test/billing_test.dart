@@ -548,6 +548,7 @@ void main() {
       'lib/features/catalog/add_perfume_screen.dart': 1,
       'lib/features/catalog/custom_perfume_screen.dart': 1,
       'lib/features/catalog/my_bottle_card.dart': 1,
+      'lib/features/character/scent_character_screen.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
@@ -584,7 +585,7 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 10);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
 
     // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)도 사용자 탭 처리 안에서만 부릅니다.
     final verdictCallers = {

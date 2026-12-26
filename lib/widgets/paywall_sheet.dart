@@ -196,6 +196,16 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         PaywallFeature.stats,
       ),
       (
+        Icons.theater_comedy_outlined,
+        tr('이달의 향기 캐릭터, 성격과 궁합까지', 'Your Scent Character in full', '今月の香りキャラを、性格と相性まで'),
+        tr(
+          '내 기록으로 쓴 성격 소개, 잘 맞는 캐릭터와 상극, 지난 캐릭터 모아 보기까지 열려요',
+          'A personality written from your logs, your best match and opposite, and every past character',
+          '記録から書いた性格紹介、相性ぴったり・正反対のキャラ、これまでのキャラまで見られます',
+        ),
+        PaywallFeature.character,
+      ),
+      (
         Icons.layers_rounded,
         tr('향수 세 개까지 겹쳐 뿌린 기록', 'Perfume layering & combos', '最大3種のレイヤリング＆組み合わせ保存'),
         tr(
@@ -402,7 +412,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       // 내 기록으로 만든 작은 종이 두 장(없으면 예시 표시)
       _PaywallPreviewCards(lang: lang, verdict: previewVerdict, cost: previewCost),
       const SizedBox(height: 14),
-      // PRO 혜택 리스트(광고 꺼짐 기본 4줄, 켜졌을 때만 5줄)
+      // PRO 혜택 리스트(광고 꺼짐 기본 5줄, 켜졌을 때만 6줄)
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(

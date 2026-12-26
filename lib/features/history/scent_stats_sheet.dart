@@ -10,10 +10,13 @@ import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/diary_place.dart';
 import '../../data/models.dart';
+import '../../data/notes.dart';
 import '../../data/pro_membership.dart';
+import '../../data/scent_character.dart';
 import '../../data/scent_stats.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/character_card.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/pill_toggle.dart';
@@ -80,9 +83,31 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
         ? _buildLockedPreviewReport(range: _range, now: now, catalogById: byId)
         : rawReport;
 
+    final weekly = _range == StatsRange.lastWeek ? weeklyScentLine(logs, byId, now) : null;
     final statsContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (weekly != null) ...[
+          SurfaceCard(
+            key: const Key('weekly_scent_line'),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Row(
+              children: [
+                if (weekly.note case final note?) ...[
+                  Image.asset(
+                    noteInfo(note).assetPath,
+                    width: 44,
+                    height: 44,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(child: HandLines(weekly.text, size: 22, color: accent)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         // 핵심 KPI 4종
         Row(
           children: [

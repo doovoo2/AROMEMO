@@ -14,7 +14,7 @@ import 'wear_check_card.dart';
 
 /// 홈 '오늘' 카드 아래에 나오는 작은 로그인 권유 카드.
 ///
-/// 기록이 3개 이상이고 로그아웃 상태이며 다시 묻기 카드(질문·완료 상태 모두 포함)가 없을 때만 보입니다.
+/// 기록이 3개 이상이고 로그아웃 상태이며 다시 묻기 카드(질문·완료 상태 모두 포함)와 캐릭터 도착 카드가 없을 때만 보입니다.
 class LoginNudgeCard extends ConsumerWidget {
   const LoginNudgeCard({super.key});
 
@@ -25,6 +25,7 @@ class LoginNudgeCard extends ConsumerWidget {
     if (!ref.watch(authReadyProvider)) return const SizedBox.shrink();
     if (ref.watch(pendingWearCheckProvider) != null) return const SizedBox.shrink();
     if (ref.watch(wearCheckAnsweredProvider) != null) return const SizedBox.shrink();
+    if (ref.watch(arrivedCharacterProvider) != null) return const SizedBox.shrink();
     final lang = ref.watch(appLangProvider);
     final backend = ref.watch(authBackendProvider);
     if (!SocialProvider.forLanguage(lang).any(backend.supports)) return const SizedBox.shrink();

@@ -16,6 +16,7 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/surface_card.dart';
+import '../character/scent_character_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/diary_file_buttons_stub.dart'
     if (dart.library.io) '../settings/diary_file_buttons.dart';
@@ -225,7 +226,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
           ),
-          const _StatsButton(),
+          _HeaderPill(
+            key: const Key('open_character'),
+            icon: Icons.theater_comedy_outlined,
+            label: tr('캐릭터', 'Character', 'キャラ'),
+            iconOnly: textScale >= 1.3 || MediaQuery.sizeOf(context).width < 340,
+            dot: ref.watch(arrivedCharacterProvider) != null,
+            onTap: () => Navigator.of(context).push(ScentCharacterScreen.route()),
+          ),
+          _HeaderPill(
+            icon: Icons.bar_chart_rounded,
+            label: tr('통계', 'Stats'),
+            onTap: () => showScentStatsSheet(context),
+          ),
         ],
       ),
     );
@@ -329,9 +342,26 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 }
 
-/// 머리줄 오른쪽 끝의 통계 단추. 보이는 알약 둘레까지 눌립니다(높이 44).
-class _StatsButton extends StatelessWidget {
-  const _StatsButton();
+/// 머리줄 오른쪽의 알약 단추. 보이는 알약 둘레까지 눌립니다(높이 44).
+class _HeaderPill extends StatelessWidget {
+  const _HeaderPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.iconOnly = false,
+    this.dot = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// 좁은 화면·큰 글씨에서는 그림만 보이고 이름은 화면 낭독기로 읽습니다.
+  final bool iconOnly;
+
+  /// 새 소식이 있다는 점.
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -339,32 +369,40 @@ class _StatsButton extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     return Semantics(
       button: true,
+      label: iconOnly ? label : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => showScentStatsSheet(context),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 5, 0, 5),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 34),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadii.chip),
-              border: Border.all(color: accent.withValues(alpha: 0.28)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.bar_chart_rounded, size: 17, color: accent),
-                const SizedBox(width: 4),
-                Text(
-                  tr('통계', 'Stats'),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: accent,
-                  ),
-                ),
-              ],
+          padding: const EdgeInsets.fromLTRB(7, 5, 0, 5),
+          child: Badge(
+            isLabelVisible: dot,
+            smallSize: 9,
+            backgroundColor: accent,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 34),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadii.chip),
+                border: Border.all(color: accent.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 17, color: accent),
+                  if (!iconOnly) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

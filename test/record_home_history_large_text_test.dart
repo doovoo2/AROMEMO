@@ -343,7 +343,7 @@ void main() {
         text: scale,
       );
       _expectNotCut(tester, _type('_MonthRow'), '$scale $lang');
-      _expectNotCut(tester, _type('_StatsButton'), '$scale $lang');
+      _expectNotCut(tester, _type('_HeaderPill'), '$scale $lang');
       expect(tester.takeException(), isNull);
       await closeScreen(tester);
     }

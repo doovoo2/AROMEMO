@@ -70,26 +70,49 @@ class _SceneImage extends StatelessWidget {
 
 /// 다이어리 장면: 장소 배경 그림 위에 그날의 아바타를 세웁니다. 부모가 준 칸을 가득 채웁니다.
 class DiarySceneView extends StatelessWidget {
-  const DiarySceneView({super.key, required this.log, required this.avatar});
+  const DiarySceneView({super.key, required SprayLog this.log, required this.avatar})
+    : place = null,
+      silhouette = false;
 
-  final SprayLog log;
+  /// 기록 없이 장소만 정해 그립니다. [silhouette]이면 아바타를 그림자로만 보입니다(향기 캐릭터).
+  const DiarySceneView.at({
+    super.key,
+    required DiarySceneSpec this.place,
+    required this.avatar,
+    this.silhouette = false,
+  }) : log = null;
+
+  final SprayLog? log;
+  final DiarySceneSpec? place;
   final Avatar avatar;
+  final bool silhouette;
 
   @override
   Widget build(BuildContext context) {
-    final spec = diarySceneSpecFor(log);
+    final spec = place ?? diarySceneSpecFor(log!);
     final phaseVeil = _phaseBackdropOverlay(spec.phase);
     final tint = _avatarTint(spec.phase);
-    final sprite = PaperDollSprite(avatar: avatar, view: BodyView.front);
+    final Widget doll = PaperDollSprite(avatar: avatar, view: BodyView.front);
+    final sprite = silhouette
+        ? Opacity(
+            opacity: 0.34,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(Color(0xFF2B3350), BlendMode.srcIn),
+              child: doll,
+            ),
+          )
+        : doll;
     final boxed = Semantics(
       image: true,
-      label: tr(
-        '${spec.place.label}에서 향수를 뿌린 ${trData(avatar.nickname)}',
-        avatar.nickname == const Avatar().nickname
-            ? 'Spraying perfume at ${spec.place.label}'
-            : '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
-        '${spec.place.label}で香水をつけた${trData(avatar.nickname)}',
-      ),
+      label: silhouette
+          ? tr('아직 보이지 않는 향기 캐릭터', 'A Scent Character still in the shadows', 'まだ影しか見えない香りキャラ')
+          : tr(
+              '${spec.place.label}에서 향수를 뿌린 ${trData(avatar.nickname)}',
+              avatar.nickname == const Avatar().nickname
+                  ? 'Spraying perfume at ${spec.place.label}'
+                  : '${trData(avatar.nickname)} spraying perfume at ${spec.place.label}',
+              '${spec.place.label}で香水をつけた${trData(avatar.nickname)}',
+            ),
       child: RepaintBoundary(
         child: LayoutBuilder(
           builder: (context, constraints) {

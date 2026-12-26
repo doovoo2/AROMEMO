@@ -38,6 +38,7 @@ import '../catalog/add_perfume_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/settings_sheet.dart';
+import 'character_arrival_card.dart';
 import 'login_nudge_card.dart';
 import 'wear_check_card.dart';
 
@@ -201,7 +202,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
         const SliverToBoxAdapter(child: WearCheckCard()),
-        // ── 로그인 권유 카드(다시 묻기 카드가 없을 때만) ──
+        // ── 새 향기 캐릭터 도착 카드 ──
+        const SliverToBoxAdapter(child: CharacterArrivalCard()),
+        // ── 로그인 권유 카드(다른 카드가 없을 때만) ──
         const SliverToBoxAdapter(child: LoginNudgeCard()),
         // ── 위치·날씨 기반 보유 향수 Top 3 추천 ──
         if (weatherPicks.isNotEmpty)

@@ -25,6 +25,7 @@ import '../data/pro_membership.dart';
 import '../data/sample_catalog.dart';
 import '../data/sample_logs.dart';
 import '../data/sample_verdict.dart';
+import '../data/scent_character.dart';
 import '../data/store/diary_store.dart';
 
 export '../data/store/diary_store.dart'

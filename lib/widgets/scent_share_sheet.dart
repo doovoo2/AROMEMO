@@ -15,9 +15,11 @@ import '../core/theme/app_palette.dart';
 import '../core/theme/tokens.dart';
 import '../data/avatar.dart';
 import '../data/day_phrase.dart';
+import '../data/diary_place.dart';
 import '../data/models.dart';
 import '../data/record_tags.dart';
 import '../data/sample_verdict.dart';
+import '../data/scent_character.dart';
 import '../data/scent_stats.dart';
 import '../features/history/day_dot.dart' show NoteBadge;
 import '../features/history/diary_book.dart' show DiaryPaperSheet;
@@ -28,6 +30,7 @@ import 'app_toast.dart';
 import 'avatar_painter.dart';
 import 'bottle_badges.dart';
 import 'brand_wordmark.dart';
+import 'character_card.dart';
 import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
@@ -69,24 +72,44 @@ Future<void> showVerdictShareCardSheet(
   );
 }
 
+/// 이달의 향기 캐릭터를 9:16 카드로 미리 보고 PNG로 저장/공유합니다. 가라앉은 기분과 장소는 따로 뺄 수 있습니다.
+Future<void> showCharacterShareCardSheet(BuildContext context, {required CharacterResult result}) {
+  HapticFeedback.selectionClick();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _ScentShareSheet.character(character: result),
+  );
+}
+
 class _ScentShareSheet extends ConsumerStatefulWidget {
   const _ScentShareSheet.log({required this.log})
     : report = null,
       verdictPerfume = null,
-      verdict = null;
+      verdict = null,
+      character = null;
   const _ScentShareSheet.stats({required this.report})
     : log = null,
       verdictPerfume = null,
-      verdict = null;
+      verdict = null,
+      character = null;
   const _ScentShareSheet.verdict({required Perfume perfume, required this.verdict})
     : log = null,
       report = null,
-      verdictPerfume = perfume;
+      verdictPerfume = perfume,
+      character = null;
+  const _ScentShareSheet.character({required this.character})
+    : log = null,
+      report = null,
+      verdictPerfume = null,
+      verdict = null;
 
   final SprayLog? log;
   final ScentStatsReport? report;
   final Perfume? verdictPerfume;
   final SampleVerdict? verdict;
+  final CharacterResult? character;
 
   @override
   ConsumerState<_ScentShareSheet> createState() => _ScentShareSheetState();
@@ -113,6 +136,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             ? _LogPoster9x16.exportPixelRatio
             : widget.verdict != null
             ? _VerdictPoster9x16.exportPixelRatio
+            : widget.character != null
+            ? _CharacterPoster9x16.exportPixelRatio
             : _StatsPoster9x16.exportPixelRatio,
       );
       final ByteData? byteData;
@@ -132,6 +157,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
           ? 'scent_card'
           : widget.verdict != null
           ? 'sample_verdict'
+          : widget.character != null
+          ? 'scent_character'
           : 'scent_recap';
       // 같은 날 카드를 두 번 공유해도 먼저 보낸 파일을 덮어쓰지 않게 이름을 다르게 합니다.
       final unique = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
@@ -143,6 +170,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             ? tr('오늘의 향기 카드 · AROMEMO', "Today's Scent Card · AROMEMO")
             : widget.verdict != null
             ? tr('살까 말까 · AROMEMO', 'Buy or skip? · AROMEMO', '買う？やめる？ · AROMEMO')
+            : widget.character != null
+            ? '${widget.character!.title} · ${widget.character!.character.name} · AROMEMO'
             : '${widget.report!.periodTitle} · AROMEMO',
       );
       if (!mounted) return;
@@ -178,6 +207,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
     final byId = ref.watch(catalogByIdProvider);
     final isLog = widget.log != null;
     final isVerdict = widget.verdict != null;
+    final character = widget.character;
     final (posterSize, posterRatio, Widget poster) = isLog
         ? (
             _LogPoster9x16.designSize,
@@ -200,11 +230,63 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
               palette: palette,
             ),
           )
+        : character != null
+        ? (
+            _CharacterPoster9x16.designSize,
+            _CharacterPoster9x16.exportPixelRatio,
+            _CharacterPoster9x16(
+              result: character,
+              avatar: avatar,
+              palette: palette,
+              lowMood: ref.watch(shareLowMoodProvider),
+              place: ref.watch(sharePlaceProvider),
+              chemistry: ref.watch(isProProvider),
+            ),
+          )
         : (
             _StatsPoster9x16.designSize,
             _StatsPoster9x16.exportPixelRatio,
             _StatsPoster9x16(report: widget.report!, avatar: avatar, palette: palette),
           );
+
+    final preview = Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+          maxWidth: 320,
+        ),
+        child: AspectRatio(
+          aspectRatio: 9 / 16,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
+              // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
+              child: FittedBox(
+                child: SizedBox.fromSize(
+                  size: posterSize,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.noScaling, devicePixelRatio: posterRatio),
+                    child: RepaintBoundary(key: _cardKey, child: poster),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
     return SafeArea(
       child: Padding(
@@ -224,6 +306,12 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                             ? tr('오늘의 향기 카드 (9:16)', "Today's Scent Card (9:16)")
                             : isVerdict
                             ? tr('살까 말까 카드 (9:16)', 'Buy or Skip Card (9:16)', '買う？やめる？カード (9:16)')
+                            : character != null
+                            ? tr(
+                                '향기 캐릭터 카드 (9:16)',
+                                'Scent Character Card (9:16)',
+                                '香りキャラカード (9:16)',
+                              )
                             : tr('향기 결산 카드 (9:16)', 'Scent Recap Card (9:16)'),
                         style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                       ),
@@ -248,48 +336,22 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             ),
             const SizedBox(height: 12),
             // 글자를 크게 써서 자리가 모자라면 미리보기가 줄어듭니다(내보내는 그림 크기는 그대로).
-            Flexible(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.62,
-                    maxWidth: 320,
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 9 / 16,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.16),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        // 폰 크기·글자 크기 설정과 관계없이 늘 같은 그림(1080×1920)이 나오게
-                        // 정해진 크기로 그리고, 미리보기는 그 그림을 맞춰 보여 줍니다.
-                        child: FittedBox(
-                          child: SizedBox.fromSize(
-                            size: posterSize,
-                            child: MediaQuery(
-                              data: MediaQuery.of(context).copyWith(
-                                textScaler: TextScaler.noScaling,
-                                devicePixelRatio: posterRatio,
-                              ),
-                              child: RepaintBoundary(key: _cardKey, child: poster),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+            // 캐릭터 카드는 아래에 스위치도 있어, 아주 큰 글씨에서는 둘을 함께 스크롤합니다.
+            if (character != null && MediaQuery.textScalerOf(context).scale(1) >= 1.4)
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      preview,
+                      _CharacterShareSwitches(result: character),
+                    ],
                   ),
                 ),
-              ),
-            ),
+              )
+            else ...[
+              Flexible(child: preview),
+              if (character != null) _CharacterShareSwitches(result: character),
+            ],
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _exporting ? null : _exportPng,
@@ -1228,6 +1290,209 @@ class _VerdictPoster9x16 extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 9:16 이달의 향기 캐릭터 포스터: 결과 화면의 종이 카드 + 자주 적은 기분·장소.
+class _CharacterPoster9x16 extends StatelessWidget {
+  const _CharacterPoster9x16({
+    required this.result,
+    required this.avatar,
+    required this.palette,
+    required this.lowMood,
+    required this.place,
+    required this.chemistry,
+  });
+
+  static const designSize = Size(306, 544);
+  static const exportPixelRatio = 1080 / 306;
+
+  final CharacterResult result;
+  final Avatar avatar;
+  final AppPalette palette;
+
+  /// 가라앉은 기분·장소를 넣을지.
+  final bool lowMood;
+  final bool place;
+
+  /// 잘 맞는 캐릭터·상극을 함께 적을지(PRO).
+  final bool chemistry;
+
+  @override
+  Widget build(BuildContext context) {
+    final character = result.character;
+    final moods = result.moods.where((m) => lowMood || !kLowMoods.contains(m)).take(3);
+    final places = place ? result.places.take(2) : const <DiaryPlace>[];
+    Widget pair(String label, ScentCharacter other) => Expanded(
+      child: Row(
+        children: [
+          CharacterBadge(other, size: 30),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 9, color: palette.inkSoft),
+                ),
+                Text(
+                  other.name,
+                  maxLines: 2,
+                  style: TextStyle(
+                    // 일본어 이름이 '…のレモ/ン'처럼 한 글자만 넘어가지 않는 크기.
+                    fontSize: L.isJa ? 9.2 : 10,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: palette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return DecoratedBox(
+      key: const Key('character_share_poster'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            palette.bgTop,
+            Color.lerp(palette.bgBottom, palette.blobs[0], 0.30)!,
+            Color.lerp(palette.paper, palette.blobs[1], 0.22)!,
+          ],
+        ),
+      ),
+      child: Padding(
+        // 스토리에 올리면 맨 위에 프로필 줄이 겹치므로 위를 조금 더 비웁니다.
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              result.title,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: palette.ink),
+            ),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 266,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 12),
+                        CharacterPaperCard(result: result, avatar: avatar, poster: true),
+                        if (moods.isNotEmpty || places.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 5,
+                            runSpacing: 5,
+                            children: [
+                              for (final mood in moods)
+                                CharacterChip(
+                                  '#${trData(mood)}',
+                                  compact: true,
+                                  color: RecordTagCategory.mood.color,
+                                ),
+                              for (final p in places)
+                                CharacterChip(
+                                  '#${characterPlaceLabel(p)}',
+                                  compact: true,
+                                  color: RecordTagCategory.place.color,
+                                ),
+                            ],
+                          ),
+                        ],
+                        if (chemistry) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              pair(tr('잘 맞는 캐릭터', 'Best match', '相性ぴったり'), character.match),
+                              const SizedBox(width: 8),
+                              pair(tr('상극 캐릭터', 'Total opposite', '正反対のキャラ'), character.opposite),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const _PosterBrand(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 캐릭터 카드에 넣고 뺄 것. 해당하는 태그가 있을 때만 보이고, 고른 값은 다음에도 그대로입니다.
+class _CharacterShareSwitches extends ConsumerWidget {
+  const _CharacterShareSwitches({required this.result});
+
+  final CharacterResult result;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final low = result.moods.where(kLowMoods.contains).map(trData);
+    final places = result.places.take(2).map(characterPlaceLabel);
+    Widget row(
+      Key key,
+      String title,
+      Iterable<String> tags,
+      NotifierProvider<RememberedSwitch, bool> provider,
+    ) => SwitchListTile.adaptive(
+      key: key,
+      value: ref.watch(provider),
+      onChanged: (on) {
+        HapticFeedback.selectionClick();
+        ref.read(provider.notifier).set(on);
+      },
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      title: Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+      subtitle: Text(
+        tags.join(' · '),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (low.isNotEmpty || places.isNotEmpty) const SizedBox(height: 8),
+        if (low.isNotEmpty)
+          row(
+            const Key('character_share_low_mood'),
+            tr('가라앉은 기분 넣기', 'Show low moods', '沈んだ気分も入れる'),
+            low,
+            shareLowMoodProvider,
+          ),
+        if (places.isNotEmpty)
+          row(
+            const Key('character_share_place'),
+            tr('장소 넣기', 'Show places', '場所も入れる'),
+            places,
+            sharePlaceProvider,
+          ),
+      ],
     );
   }
 }
