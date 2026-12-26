@@ -135,6 +135,9 @@ void main() {
     expect(find.text('날씨를 받지 못했어요'), findsOneWidget);
     expect(find.textContaining('서울'), findsNothing);
     expect(find.textContaining('습도'), findsNothing);
+    // 추천 문장에도 받지 않은 기온을 적지 않는다(계절로 고른 것이라고만 말한다).
+    expect(find.textContaining('°'), findsNothing);
+    expect(find.text('지금 계절에 어울리는 향이에요'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

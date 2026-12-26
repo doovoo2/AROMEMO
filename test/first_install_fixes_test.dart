@@ -15,6 +15,7 @@ import 'package:fragrance_diary/features/start/start_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/app_toast.dart';
 import 'package:fragrance_diary/widgets/handwritten_text.dart';
+import 'package:fragrance_diary/widgets/paywall_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -226,6 +227,19 @@ void main() {
       pendingWearCheck([log('new', 'a', 3), log('old', 'a', 9, answered: true)], settings, now)?.id,
       'new',
     );
+  });
+
+  testWidgets('일본어 PRO 카드의 값은 윗줄과 같은 글꼴·크기로 나온다', (tester) async {
+    for (final lang in AppLang.values) {
+      await bootScreen(tester, opener(showPaywallSheet), lang: lang, pro: const ProState());
+      await tester.tap(find.text('open'));
+      await settle(tester, 5);
+      final lines = tester.widgetList<HandwrittenText>(find.byType(HandwrittenText)).toList();
+      expect(lines, hasLength(4), reason: lang.name);
+      expect(lines.map((l) => l.useAppFont), everyElement(lang == AppLang.ja), reason: lang.name);
+      expect(lines.map((l) => l.fontSize).toSet(), hasLength(1), reason: lang.name);
+      await closeScreen(tester);
+    }
   });
 
   group('일본어 손글씨', () {

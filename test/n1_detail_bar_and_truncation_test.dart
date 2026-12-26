@@ -158,11 +158,7 @@ void main() {
             expect(tester.renderObject<RenderParagraph>(checking).didExceedMaxLines, isFalse);
 
             final reason = shownText(
-              tr(
-                '쌀쌀한 4°에 따뜻한 우디·앰버가 오래 남아요',
-                'Warm woods and amber linger in the chilly 4°',
-                '肌寒い4°に、あたたかいウッディ・アンバーが長く残ります',
-              ),
+              tr('지금 계절에 어울리는 향이에요', 'Picks that suit this season', '今の季節に合う香りです'),
             );
             expect(reason, findsOneWidget);
             expect(tester.renderObject<RenderParagraph>(reason).didExceedMaxLines, isFalse);

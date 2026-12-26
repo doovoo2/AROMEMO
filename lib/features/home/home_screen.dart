@@ -864,8 +864,9 @@ class _WeatherTop3Card extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
+            // 날씨를 받기 전에는 계절로 고른 것이라, 문장에 든 기온을 실제 값처럼 보여 주지 않습니다.
             weather.isPlaceholder
-                ? picks.first.reason
+                ? tr('지금 계절에 어울리는 향이에요', 'Picks that suit this season', '今の季節に合う香りです')
                 : tr(
                     '습도 ${weather.humidity}% · ${picks.first.reason}',
                     'Humidity ${weather.humidity}% · ${picks.first.reason}',

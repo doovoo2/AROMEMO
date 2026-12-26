@@ -807,8 +807,10 @@ class _PaywallPreviewCards extends StatelessWidget {
               for (final line in text.split('\n'))
                 HandwrittenText(
                   line,
-                  // 일본어 글자는 손글씨 글꼴보다 커서 작게 씁니다(값만 있는 줄은 손글씨 크기 그대로).
-                  fontSize: isJapaneseText(line) ? 13.5 : 17.5,
+                  // 일본어는 앱 글꼴로 그려 손글씨보다 크게 보이므로 작게 씁니다.
+                  // 값만 있는 줄도 같은 글꼴로 맞춰야 숫자가 윗줄보다 작아지지 않습니다.
+                  fontSize: L.isJa ? 13.5 : 17.5,
+                  useAppFont: L.isJa,
                   maxLines: 2,
                   color: accent,
                 ),

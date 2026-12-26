@@ -11,12 +11,22 @@ import '../core/theme/app_palette.dart';
 /// 이 글꼴에는 일본어 글자가 없어, 일본어 글은 숫자까지 모두 앱 기본 글꼴로 그립니다(숫자만 작고 떠 보임).
 /// [maxLines]를 넘으면 글씨를 조금씩 줄여, 적은 글이 화면 밖으로 나가거나 빠지지 않게 합니다.
 class HandwrittenText extends StatefulWidget {
-  const HandwrittenText(this.text, {super.key, this.fontSize = 22, this.color, this.maxLines = 3});
+  const HandwrittenText(
+    this.text, {
+    super.key,
+    this.fontSize = 22,
+    this.color,
+    this.maxLines = 3,
+    this.useAppFont = false,
+  });
 
   final String text;
   final double fontSize;
   final Color? color;
   final int maxLines;
+
+  /// 글에 일본어가 없어도 앱 기본 글꼴로 그립니다(일본어 줄과 나란히 놓이는 값 줄).
+  final bool useAppFont;
 
   @override
   State<HandwrittenText> createState() => _HandwrittenTextState();
@@ -28,7 +38,8 @@ class _HandwrittenTextState extends State<HandwrittenText> {
   _HandLayout _resolve(Color ink, double width, TextStyle base) {
     final roundedW = width.roundToDouble();
     final key =
-        '${widget.text}|${widget.fontSize}|${ink.toARGB32()}|$roundedW|${widget.maxLines}|${base.fontFamily}';
+        '${widget.text}|${widget.fontSize}|${ink.toARGB32()}|$roundedW|${widget.maxLines}|${base.fontFamily}'
+        '|${widget.useAppFont}';
     final existing = _cached;
     if (existing != null && existing.key == key) return existing;
     existing?.dispose();
@@ -40,6 +51,7 @@ class _HandwrittenTextState extends State<HandwrittenText> {
       widget.maxLines,
       key,
       base,
+      useAppFont: widget.useAppFont,
     );
     _cached = next;
     return next;
@@ -136,9 +148,10 @@ class _HandLayout {
     double maxWidth,
     int maxLines,
     String key,
-    TextStyle base,
-  ) {
-    final style = isJapaneseText(text)
+    TextStyle base, {
+    bool useAppFont = false,
+  }) {
+    final style = useAppFont || isJapaneseText(text)
         ? TextStyle(
             fontFamily: base.fontFamily,
             fontFamilyFallback: base.fontFamilyFallback,
