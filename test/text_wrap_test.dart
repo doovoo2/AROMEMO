@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/format.dart';
+import 'package:fragrance_diary/data/sticker_text.dart';
 import 'package:fragrance_diary/widgets/app_text.dart' as app;
 import 'package:material_ui/material_ui.dart';
 
@@ -61,6 +63,47 @@ void main() {
           expect(lines.last.length, greaterThanOrEqualTo(4), reason: '$width $lines');
         }
       }
+    }
+  });
+
+  test('스티커 칸의 일본어 이름·조건은 말 덩어리 사이에서만 줄이 바뀐다', () {
+    final style = RegExp('[\u2060\u200B]');
+    final texts = [
+      for (final copy in kStickerTexts.values) ...[copy.name.$3, copy.how.$3],
+      for (final how in kStickerMaleHow.values) how.$3,
+    ];
+    expect(texts.length, greaterThan(150));
+    for (final text in texts) {
+      final phrases = keepJapanesePhrases(text).split(RegExp('[\u200B\n]')).map(plain).toList();
+      expect(keepJapanesePhrases(text).replaceAll(style, ''), text);
+      final longest = phrases.map((p) => p.length).reduce(max);
+      // 칸 하나에는 10자 안팎이 들어갑니다. 덩어리가 그보다 길면 어쩔 수 없이 가운데서 나뉩니다.
+      for (var width = max(longest, 9) * 10.0; width <= 140; width += 10) {
+        final lines = linesOf(safeWrap(keepJapanesePhrases(text)), width);
+        var at = 0;
+        final ends = {for (final p in phrases) at += p.length};
+        var end = 0;
+        for (final line in lines) {
+          end += line.length;
+          expect(ends, contains(end), reason: '폭 $width: $lines');
+        }
+      }
+    }
+    // 규칙이 없으면 낱말 가운데서 끊긴다(재현).
+    expect(linesOf(safeWrap('7日間毎日ちがう香水'), 90), isNot(contains('香水')));
+    expect(linesOf(safeWrap(keepJapanesePhrases('7日間毎日ちがう香水')), 90), ['7日間毎日ちがう', '香水']);
+  });
+
+  testWidgets('일본어는 좁힌 자간을 쓰지 않는다(끝 글자 잘림)', (tester) async {
+    double? spacing() => tester.widget<RichText>(find.byType(RichText)).text.style?.letterSpacing;
+    for (final (text, want) in [('ランウェイの主役', 0.0), ('런웨이 주인공', -0.2)]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: app.Text(text, style: const TextStyle(letterSpacing: -0.2)),
+        ),
+      );
+      expect(spacing(), want, reason: text);
     }
   });
 

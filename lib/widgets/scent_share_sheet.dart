@@ -1563,6 +1563,15 @@ class _ShareSwitches extends ConsumerWidget {
                 label: Text(item.short, semanticsLabel: item.label),
                 labelStyle: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
                 visualDensity: VisualDensity.compact,
+                // 켜고 꺼도 단추 폭이 바뀌지 않게, 체크 표시 자리를 늘 둡니다.
+                showCheckmark: false,
+                avatar: Icon(
+                  ref.watch(item.provider)
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
                 selected: ref.watch(item.provider),
                 onSelected: (on) => set(item, on),
               ),

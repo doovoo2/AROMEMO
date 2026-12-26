@@ -148,13 +148,15 @@ final _hiragana = RegExp('[ぁ-ん、。」）”]');
 
 /// 일본어 짧은 문구를 말 덩어리 사이에서만 줄바꿈합니다. 히라가나 다음에 한자·가타카나·숫자가 오는 곳을
 /// 덩어리의 시작으로 봅니다(毎日ちがう|香水). 띄어쓰기가 없는 이름·조건 문구를 좁은 칸에 넣을 때 씁니다.
+/// 그 자리에는 U+200B를 넣어, 뒤에 [safeWrap]이 끝의 네 글자를 묶어도 줄을 바꿀 수 있습니다.
 String keepJapanesePhrases(String text) {
   final chars = text.characters.toList();
   final out = StringBuffer();
   for (final (i, char) in chars.indexed) {
     out.write(char);
     if (i == chars.length - 1 || char == '\n' || chars[i + 1] == '\n') continue;
-    if (!(_hiragana.hasMatch(char) && _phraseStart.hasMatch(chars[i + 1]))) out.write('\u2060');
+    final next = _hiragana.hasMatch(char) && _phraseStart.hasMatch(chars[i + 1]);
+    out.write(next ? '\u200B' : '\u2060');
   }
   return out.toString();
 }

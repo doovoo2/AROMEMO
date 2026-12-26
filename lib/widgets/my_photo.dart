@@ -223,7 +223,14 @@ Future<void> showMyPhotoSheet(BuildContext context) async {
       final ok = await showDialog<bool>(
         context: navigator.context,
         builder: (context) => AlertDialog(
-          title: Text(tr('내 사진을 지울까요?', 'Remove your photo?', '自分の写真を削除しますか？')),
+          title: Text(
+            tr(
+              '내 사진을 지울까요?',
+              'Remove your photo?',
+              '自\u2060分\u2060の\u200B写\u2060真\u2060を\u200B削\u2060除\u2060し\u2060ま\u2060す\u2060か\u2060？',
+            ),
+            semanticsLabel: tr('내 사진을 지울까요?', 'Remove your photo?', '自分の写真を削除しますか？'),
+          ),
           content: Text(
             tr(
               '앱에서 찍은 사진은 앨범에 없어서 되돌릴 수 없어요. 아바타로 보기만 바꾸면 사진은 그대로 있어요.',
