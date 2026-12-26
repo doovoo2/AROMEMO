@@ -10,6 +10,7 @@ import '../../core/usage/usage.dart';
 import '../../data/weather_service.dart' show weatherHoldProvider;
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
+import '../../widgets/app_splash_overlay.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../catalog/catalog_screen.dart';
@@ -47,6 +48,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   void initState() {
     super.initState();
     activeToastCount.addListener(_onToastChanged);
+    splashVisible.addListener(_onSplashChanged);
     takeInterruptedBackup().then((interrupted) {
       if (interrupted && mounted) setState(() => _backupInterrupted = true);
     });
@@ -55,6 +57,10 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
 
   void _onToastChanged() {
     if (activeToastCount.value == 0) _scheduleDrain();
+  }
+
+  void _onSplashChanged() {
+    if (!splashVisible.value) _scheduleDrain();
   }
 
   @override
@@ -75,6 +81,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   @override
   void dispose() {
     activeToastCount.removeListener(_onToastChanged);
+    splashVisible.removeListener(_onSplashChanged);
     if (_subscribedRoute != null) {
       appRouteObserver.unsubscribe(this);
       _subscribedRoute = null;
@@ -126,6 +133,8 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     if (!mounted) return;
     if (activeToastCount.value > 0) return; // 안내가 사라지면 다시 불립니다.
     if (!_consentShownThisRun && ref.read(usageConsentAskProvider)) {
+      // 시작 그림 위로 뜨면 화면을 누르다 창 밖을 눌러, 읽기도 전에 거절로 정해질 수 있습니다.
+      if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
       _consentShownThisRun = true;
       _sheetBusy = true;
       try {

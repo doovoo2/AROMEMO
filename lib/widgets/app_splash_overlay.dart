@@ -7,6 +7,9 @@ import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
 import 'app_text.dart';
 
+/// 시작 그림이 보이는 동안 `true`입니다. 저절로 뜨는 창(동의 창)은 이 그림이 사라진 뒤에 엽니다.
+final ValueNotifier<bool> splashVisible = ValueNotifier<bool>(false);
+
 /// 앱 실행 직후 2초간 플로럴 수채화 배경 위로 AROMEMO 브랜드 로고를 띄우는 스플래시 오버레이.
 class AppSplashOverlay extends StatefulWidget {
   const AppSplashOverlay({super.key, required this.child, this.enabled = true});
@@ -39,13 +42,16 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
     _exitCurve = CurvedAnimation(parent: _exitController, curve: Curves.easeInOutCubic);
     _exitOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(_exitCurve);
     _exitScale = Tween<double>(begin: 1.0, end: 1.035).animate(_exitCurve);
+    splashVisible.value = widget.enabled;
     if (widget.enabled) {
       _introController.forward();
       _dismissTimer = Timer(const Duration(milliseconds: 1580), () async {
         if (!mounted) return;
         setState(() => _exiting = true);
         await _exitController.forward();
-        if (mounted) setState(() => _visible = false);
+        if (!mounted) return;
+        setState(() => _visible = false);
+        splashVisible.value = false;
       });
     }
   }
@@ -53,6 +59,7 @@ class _AppSplashOverlayState extends State<AppSplashOverlay> with TickerProvider
   @override
   void dispose() {
     _dismissTimer?.cancel();
+    splashVisible.value = false;
     _exitCurve.dispose();
     _introController.dispose();
     _exitController.dispose();

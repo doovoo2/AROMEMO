@@ -1108,16 +1108,18 @@ class _GuideCardState extends ConsumerState<_GuideCard> {
                 const SizedBox(width: 6),
                 // 플립 커버처럼 아주 좁은 화면에선 태그를 살짝 줄입니다.
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+                  child: Align(
                     alignment: Alignment.centerRight,
-                    child: _Tag(
-                      tr(
-                        '${widget.perfume.concentration.short} 권장',
-                        '${widget.perfume.concentration.short} guide',
-                        '${widget.perfume.concentration.short}の目安',
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _Tag(
+                        tr(
+                          '${widget.perfume.concentration.short} 권장',
+                          '${widget.perfume.concentration.short} guide',
+                          '${widget.perfume.concentration.short}の目安',
+                        ),
+                        subtle: true,
                       ),
-                      subtle: true,
                     ),
                   ),
                 ),
