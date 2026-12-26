@@ -144,21 +144,32 @@ String keepWords(String text) =>
     text.split(' ').map((word) => word.characters.join('\u2060')).join(' ');
 
 final _phraseStart = RegExp('[ァ-ヶ一-龠々0-9A-Za-z「（“]');
-final _hiragana = RegExp('[ぁ-ん、。」）”]');
 
-/// 일본어 짧은 문구를 말 덩어리 사이에서만 줄바꿈합니다. 히라가나 다음에 한자·가타카나·숫자가 오는 곳을
+/// 조사나 활용 끝처럼 말이 한 번 끊기는 글자. 접두사 お(お呼ばれ)나 낱말 가운데의 み(組み合わせ)는 넣지 않습니다.
+final _phraseEnd = RegExp('[をにでとのはがもやてへたなういじるくれ、。・」）”]');
+
+/// 일본어 짧은 문구를 말 덩어리 사이에서만 줄바꿈합니다. 조사 다음에 한자·가타카나·숫자가 오는 곳을
 /// 덩어리의 시작으로 봅니다(毎日ちがう|香水). 띄어쓰기가 없는 이름·조건 문구를 좁은 칸에 넣을 때 씁니다.
+/// 조사가 없는 긴 낱말은 문구에 U+200B를 직접 넣어 나눌 곳을 알려 줍니다(ボーイッシュ|コーデで記録).
+/// 마지막 덩어리가 두 글자 이하면 앞 덩어리에 붙여, 다음 줄에 두 글자만 남지 않게 합니다
+/// (コーデを|全種類着て記録). 덩어리가 둘뿐이면 붙일 곳이 없으므로 그대로 나눕니다.
 /// 그 자리에는 U+200B를 넣어, 뒤에 [safeWrap]이 끝의 네 글자를 묶어도 줄을 바꿀 수 있습니다.
-String keepJapanesePhrases(String text) {
-  final chars = text.characters.toList();
-  final out = StringBuffer();
-  for (final (i, char) in chars.indexed) {
-    out.write(char);
-    if (i == chars.length - 1 || char == '\n' || chars[i + 1] == '\n') continue;
-    final next = _hiragana.hasMatch(char) && _phraseStart.hasMatch(chars[i + 1]);
-    out.write(next ? '\u200B' : '\u2060');
+String keepJapanesePhrases(String text) => text.split('\n').map(_japanesePhrases).join('\n');
+
+String _japanesePhrases(String line) {
+  final phrases = <String>[];
+  var phrase = '';
+  for (final char in line.characters) {
+    final marked = char == '\u200B';
+    if (phrase.isNotEmpty &&
+        (marked || _phraseStart.hasMatch(char) && _phraseEnd.hasMatch(phrase.characters.last))) {
+      phrases.add(phrase);
+      phrase = '';
+    }
+    if (!marked) phrase += char;
   }
-  return out.toString();
+  if (phrases.length > 1 && phrase.characters.length <= 2) phrase = phrases.removeLast() + phrase;
+  return [...phrases, phrase].map((p) => p.characters.join('\u2060')).join('\u200B');
 }
 
 final _hangul = RegExp('[가-힣]');

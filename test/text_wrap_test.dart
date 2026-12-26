@@ -67,7 +67,6 @@ void main() {
   });
 
   test('스티커 칸의 일본어 이름·조건은 말 덩어리 사이에서만 줄이 바뀐다', () {
-    final style = RegExp('[\u2060\u200B]');
     final texts = [
       for (final copy in kStickerTexts.values) ...[copy.name.$3, copy.how.$3],
       for (final how in kStickerMaleHow.values) how.$3,
@@ -75,7 +74,15 @@ void main() {
     expect(texts.length, greaterThan(150));
     for (final text in texts) {
       final phrases = keepJapanesePhrases(text).split(RegExp('[\u200B\n]')).map(plain).toList();
-      expect(keepJapanesePhrases(text).replaceAll(style, ''), text);
+      expect(plain(keepJapanesePhrases(text)), plain(text));
+      // 앞에서 나눌 곳이 있으면 마지막 줄에 두 글자만 남기지 않는다.
+      for (final line in keepJapanesePhrases(text).split('\n')) {
+        final parts = line.split('\u200B').map(plain).toList();
+        if (parts.length > 2) expect(parts.last.length, greaterThan(2), reason: '$parts');
+      }
+      // 두 덩어리뿐인 문구는 10자가 들어가는 칸에서 한 줄이거나, 마지막 줄이 세 글자 이상이다.
+      final tile = linesOf(safeWrap(keepJapanesePhrases(text)), 100);
+      if (tile.length > 1) expect(tile.last.length, greaterThan(2), reason: '$tile');
       final longest = phrases.map((p) => p.length).reduce(max);
       // 칸 하나에는 10자 안팎이 들어갑니다. 덩어리가 그보다 길면 어쩔 수 없이 가운데서 나뉩니다.
       for (var width = max(longest, 9) * 10.0; width <= 140; width += 10) {
@@ -91,7 +98,17 @@ void main() {
     }
     // 규칙이 없으면 낱말 가운데서 끊긴다(재현).
     expect(linesOf(safeWrap('7日間毎日ちがう香水'), 90), isNot(contains('香水')));
-    expect(linesOf(safeWrap(keepJapanesePhrases('7日間毎日ちがう香水')), 90), ['7日間毎日ちがう', '香水']);
+    for (final (text, lines) in [
+      ('7日間毎日\u200Bちがう香水', ['7日間毎日', 'ちがう香水']),
+      ('同じ香水で3種類の天気', ['同じ香水で', '3種類の天気']),
+      ('お呼ばれコーデで記録', ['お呼ばれ', 'コーデで記録']),
+      ('コーデを全種類着て記録', ['コーデを', '全種類着て記録']),
+      ('ばっさり、新しい気分', ['ばっさり、', '新しい気分']),
+      ('組み合わせを3つ保存', ['組み合わせを', '3つ保存']),
+      ('同じ組み合わせを5回', ['同じ', '組み合わせを5回']),
+    ]) {
+      expect(linesOf(safeWrap(keepJapanesePhrases(text)), 90), lines, reason: text);
+    }
   });
 
   testWidgets('일본어는 좁힌 자간을 쓰지 않는다(끝 글자 잘림)', (tester) async {

@@ -55,20 +55,15 @@ class NoteTile extends StatelessWidget {
 
   static final Map<String, double> _measureCache = {};
 
+  /// 그릴 때와 같은 언어·글꼴로 잽니다. 언어를 빼면 iPhone이 일본어를 좁게 재어, 넘친 한 글자가
+  /// 다음 줄로 내려갔습니다(12-27).
   static double _measure(BuildContext context, String text, TextStyle? style) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final key = '$text|${style?.fontSize}|${style?.fontWeight?.value}|${scaler.scale(14)}';
-    final cached = _measureCache[key];
-    if (cached != null) return cached;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    final w = painter.width.ceilToDouble() + 2;
-    painter.dispose();
-    if (_measureCache.length < 1024) _measureCache[key] = w;
+    final ruler = textRuler(context, style);
+    final key =
+        '$text|${ruler.locale}|${ruler.text?.style?.hashCode}|${ruler.textScaler.scale(14)}';
+    final w = _measureCache[key] ??= rulerWidth(ruler, text).ceilToDouble() + 2;
+    ruler.dispose();
+    if (_measureCache.length > 1024) _measureCache.clear();
     return w;
   }
 

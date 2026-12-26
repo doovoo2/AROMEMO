@@ -124,7 +124,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.weekPilgrim: (
     name: ('일주일 향수 순례', 'Seven-Day Tour', '1週間の香り巡り'),
-    how: ('7일 매일 다른 향수', 'A different scent 7 days in a row', '7日間毎日ちがう香水'),
+    how: ('7일 매일 다른 향수', 'A different scent 7 days in a row', '7日間毎日\u200Bちがう香水'),
     line: (
       '일곱 날, 일곱 향.\n향수장이 뿌듯해해요.',
       'Seven days, seven scents.\nYour shelf is proud.',
@@ -270,7 +270,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
     ),
   ),
   Sticker.insteadOfPassport: (
-    name: ('여권 대신 향수', 'Passport of Scent', 'パスポート代わりの香水'),
+    name: ('여권 대신 향수', 'Passport of Scent', '香りのパスポート'),
     how: ('여행지에서 기록', 'Log on a trip', '旅先で記録'),
     line: ('이 향을 맡으면\n다시 거기로 가요.', 'One sniff and\nyou’re back there.', 'この香りをかぐと、\nまたあの場所へ。'),
   ),
@@ -301,12 +301,12 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.sneakers: (
     name: ('운동화가 제일 편해', 'Sneakers Forever', 'やっぱりスニーカー'),
-    how: ('보이쉬룩 입고 기록', 'Log in a boyish look', 'ボーイッシュコーデで記録'),
+    how: ('보이쉬룩 입고 기록', 'Log in a boyish look', 'ボーイッシュ\u200Bコーデで記録'),
     line: ('편한 옷에도\n향기는 챙겨 입어요.', 'Dressed down,\nscented up.', '楽な服でも、\n香りはちゃんと着ます。'),
   ),
   Sticker.heartAlert: (
     name: ('심장 조심', 'Heart Alert', 'ときめき注意報'),
-    how: ('데이트룩 입고 기록', 'Log in a date look', 'デートコーデで記録'),
+    how: ('데이트룩 입고 기록', 'Log in a date look', 'デート\u200Bコーデで記録'),
     line: (
       '가까이 오면\n향기가 먼저 인사해요.',
       'Come closer and\nthe scent says hi first.',
@@ -320,7 +320,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.snip: (
     name: ('싹둑, 새 기분', 'Snip, New Mood', 'ばっさり、新しい気分'),
-    how: ('숏컷 하고 기록', 'Log with short hair', 'ショートヘアで記録'),
+    how: ('숏컷 하고 기록', 'Log with short hair', 'ショート\u200Bヘアで記録'),
     line: ('목덜미에\n향이 더 잘 머물러요.', 'More neck,\nmore room for scent.', '首すじに、\n香りがよく残ります。'),
   ),
   Sticker.curlsAlive: (
@@ -473,7 +473,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
     ),
   ),
   Sticker.signatureBlend: (
-    name: ('시그니처 블렌딩', 'Signature Blend', 'シグネチャーブレンド'),
+    name: ('시그니처 블렌딩', 'Signature Blend', 'いつものブレンド'),
     how: ('같은 조합 5번', 'The same mix 5 times', '同じ組み合わせを5回'),
     line: ('세상에 한 사람만\n뿌리는 향.', 'A scent only\none person wears.', '世界でひとりだけが、\nつけている香り。'),
   ),
@@ -596,7 +596,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.fourSeasonsOfMe: (
     name: ('사계절의 나', 'Me in Four Seasons', '四季の私'),
-    how: ('봄·여름·가을·겨울 모두', 'Log in all four seasons', '春夏秋冬すべてで記録'),
+    how: ('봄·여름·가을·겨울 모두', 'Log in all four seasons', '春夏秋冬\u200Bすべてで記録'),
     line: (
       '계절은 네 번 바뀌었고\n향기는 더 많이.',
       'Four seasons passed.\nMore scents than that.',
@@ -605,7 +605,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.eightFaces: (
     name: ('여덟 얼굴의 나', 'Eight Faces of Me', '8つの顔の私'),
-    how: ('향기 캐릭터 8가지 모두', 'Meet all 8 characters', '香りキャラ8種類すべて'),
+    how: ('향기 캐릭터 8가지 모두', 'Meet all 8 characters', '香りキャラ\u200B8種類すべて'),
     line: ('한 사람 안에\n여덟 명이 살아요.', 'Eight people live\nin one person.', 'ひとりの中に、\n8人が住んでいます。'),
   ),
   Sticker.yearOfScent: (
@@ -617,10 +617,10 @@ const kStickerTexts = <Sticker, StickerCopy>{
 
 /// 남성 아바타에는 없는 룩의 짝.
 const kStickerMaleHow = <Sticker, L3>{
-  Sticker.commuteRunway: ('비즈니스 캐주얼 입고 기록', 'Log in business casual', 'ビジネスカジュアルで記録'),
-  Sticker.bestGuest: ('댄디룩 입고 기록', 'Log in a dandy look', 'ダンディコーデで記録'),
-  Sticker.sneakers: ('스포티룩 입고 기록', 'Log in a sporty look', 'スポーティコーデで記録'),
-  Sticker.heartAlert: ('캐주얼룩 입고 기록', 'Log in a casual look', 'カジュアルコーデで記録'),
+  Sticker.commuteRunway: ('비즈니스 캐주얼 입고 기록', 'Log in business casual', 'ビジネス\u200Bカジュアルで記録'),
+  Sticker.bestGuest: ('댄디룩 입고 기록', 'Log in a dandy look', 'ダンディ\u200Bコーデで記録'),
+  Sticker.sneakers: ('스포티룩 입고 기록', 'Log in a sporty look', 'スポーティ\u200Bコーデで記録'),
+  Sticker.heartAlert: ('캐주얼룩 입고 기록', 'Log in a casual look', 'カジュアル\u200Bコーデで記録'),
 };
 
 /// 스티커를 눌렀을 때의 도움말(묶음 전체 → 스티커마다).
