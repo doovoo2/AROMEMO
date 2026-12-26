@@ -7,12 +7,15 @@ import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
+import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
+import 'package:fragrance_diary/features/home/wear_check_card.dart';
 import 'package:fragrance_diary/features/settings/settings_rows.dart';
+import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/brand_wordmark.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'support/screen_boot.dart' show plain;
+import 'support/screen_boot.dart' show bootScreen, closeScreen, plain;
 
 /// 갤럭시 점검 전에 고친 작은 문제들입니다.
 void main() {
@@ -167,6 +170,43 @@ void main() {
         expect(find.bySemanticsLabel(RegExp(title)), findsWidgets);
       }
     }
+  });
+
+  testWidgets('다시 묻는 카드의 닫기 단추는 바깥 틀의 파란색을 물려받지 않는다', (tester) async {
+    const blue = Color(0xFF007AFF);
+    final now = DateTime(2026, 12, 26, 12);
+    final c = await bootScreen(
+      tester,
+      const IconTheme(
+        data: IconThemeData(color: blue),
+        child: Scaffold(body: WearCheckCard()),
+      ),
+      collection: const {'lelabo_santal33'},
+      overrides: [diaryClockProvider.overrideWithValue(() => now)],
+    );
+    c
+        .read(bottleSettingsProvider.notifier)
+        .set('lelabo_santal33', const BottleSetting(kind: BottleKind.sample));
+    c
+        .read(logsProvider.notifier)
+        .add(
+          SprayLog(
+            id: 'check',
+            perfumeId: 'lelabo_santal33',
+            sprayedAt: now.subtract(const Duration(hours: 3)),
+            occasion: Occasion.beforeWork,
+            points: const {BodyPart.wristL: 1},
+          ),
+        );
+    await tester.pump(const Duration(seconds: 1));
+    final close = tester.widget<RichText>(
+      find.descendant(
+        of: find.byKey(const Key('wear_check_close')),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(close.text.style?.color, isNot(blue));
+    await closeScreen(tester);
   });
 
   test('광고 없이 출시하므로 광고 SDK가 더하는 권한 네 개를 뺀다', () {

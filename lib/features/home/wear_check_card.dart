@@ -352,7 +352,8 @@ class _AskingCard extends StatelessWidget {
                 tooltip: tr('닫기', 'Close', '閉じる'),
                 constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                 onPressed: saving ? null : onClose,
-                icon: const Icon(Icons.close_rounded, size: 20),
+                // 색을 정하지 않으면 홈 화면 틀의 기본값인 파란색을 물려받습니다.
+                icon: Icon(Icons.close_rounded, size: 20, color: muted),
               ),
             ],
           ),
@@ -474,7 +475,8 @@ class _AnsweredCard extends StatelessWidget {
                 tooltip: tr('닫기', 'Close', '閉じる'),
                 constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                 onPressed: onClose,
-                icon: const Icon(Icons.close_rounded, size: 20),
+                // 색을 정하지 않으면 홈 화면 틀의 기본값인 파란색을 물려받습니다.
+                icon: Icon(Icons.close_rounded, size: 20, color: muted),
               ),
             ],
           ),
