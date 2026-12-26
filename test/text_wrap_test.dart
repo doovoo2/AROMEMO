@@ -64,6 +64,26 @@ void main() {
     }
   });
 
+  test('일본어 한자·가타카나 낱말은 가운데서 끊기지 않는다', () {
+    const words = {
+      'すべての結果と機能を使う': ['結果', '機能を'],
+      'フルボトル5本・サンプル8本を超えて記録': ['5本', '8本を', '超え'],
+      'すべてのコレクションとレイヤリングを使う': ['コレクション', 'レイヤリング'],
+      'バックアップファイルを作る': ['ファイル'],
+      '3回中2回、12時間後も香りが残りました': ['3回中2回', '12時間後'],
+      // 가나 없이 한자만 있는 줄도 같다.
+      'Delina · 午前\u00A08:10': ['午前 8:10'],
+    };
+    for (final MapEntry(key: text, value: kept) in words.entries) {
+      for (var width = 90.0; width <= 300; width += 5) {
+        final lines = linesOf(safeWrap(text), width);
+        for (final word in kept) {
+          expect(lines.any((l) => l.contains(word)), isTrue, reason: '$width $lines');
+        }
+      }
+    }
+  });
+
   test('보이는 글자는 바뀌지 않고, 영어·이모지·여러 문단도 그대로다', () {
     for (final text in [
       ...korean,

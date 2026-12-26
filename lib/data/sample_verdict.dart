@@ -53,16 +53,26 @@ SampleVerdict sampleVerdictFor(String perfumeId, List<SprayLog> logs) {
   );
 }
 
+/// 다시 물을 샘플 기록 하나(2~24시간 전, 아직 답하지 않은 것 중 가장 최근).
+/// 같은 향수를 더 나중에 뿌린 기록에 이미 답했으면 그 전 기록은 묻지 않습니다. 답하자마자 같은 질문이
+/// 또 나오면 답이 저장되지 않은 것처럼 보입니다.
 SprayLog? pendingWearCheck(
   List<SprayLog> logs,
   Map<String, BottleSetting> bottleSettings,
   DateTime now, {
   String? dismissedLogId,
 }) {
+  final answeredAt = <String, DateTime>{};
+  for (final log in logs) {
+    if (log.isLayered || log.check == null) continue;
+    final last = answeredAt[log.perfumeId];
+    if (last == null || log.sprayedAt.isAfter(last)) answeredAt[log.perfumeId] = log.sprayedAt;
+  }
   SprayLog? newest;
   for (final log in logs) {
     if (log.isLayered ||
         log.check != null ||
+        (answeredAt[log.perfumeId]?.isAfter(log.sprayedAt) ?? false) ||
         bottleSettings[log.perfumeId]?.kind != BottleKind.sample) {
       continue;
     }

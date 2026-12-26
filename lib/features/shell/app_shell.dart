@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 import '../../app.dart' show appRouteObserver;
 import '../../core/i18n.dart';
 import '../../core/usage/usage.dart';
+import '../../data/weather_service.dart' show weatherHoldProvider;
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
@@ -123,7 +124,8 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         break;
     }
     if (!mounted) return;
-    if (!_consentShownThisRun && activeToastCount.value == 0 && ref.read(usageConsentAskProvider)) {
+    if (activeToastCount.value > 0) return; // 안내가 사라지면 다시 불립니다.
+    if (!_consentShownThisRun && ref.read(usageConsentAskProvider)) {
       _consentShownThisRun = true;
       _sheetBusy = true;
       try {
@@ -135,7 +137,10 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         _sheetBusy = false;
       }
       if (mounted) _scheduleDrain();
+      return;
     }
+    // 이어서 열 창이 더 없으면, 미뤄 둔 위치 확인(홈 날씨)을 시작합니다.
+    ref.read(weatherHoldProvider.notifier).release();
   }
 
   @override

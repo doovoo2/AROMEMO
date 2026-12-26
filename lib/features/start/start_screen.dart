@@ -216,6 +216,8 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           const Positioned.fill(child: AppBackground()),
           Column(
             children: [
+              // 목록을 올려도 상태 표시줄의 시계와 겹치지 않게 그 아래에서 자릅니다.
+              SizedBox(height: pad.top),
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
@@ -225,7 +227,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                       slivers: [
                         SliverPadding(
-                          padding: EdgeInsets.fromLTRB(18, pad.top + 8, 18, 12),
+                          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
                           sliver: SliverToBoxAdapter(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -664,18 +666,29 @@ class _StarterTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        perfume.brandLocal.isEmpty
-                            ? tr('직접 등록', 'Added by me', '自分で登録')
-                            : perfume.brandLocal,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10.5,
-                          color: accent,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
+                      SizedBox(
+                        height: MediaQuery.textScalerOf(context).scale(10.5) * 1.25,
+                        child: LayoutBuilder(
+                          // 긴 브랜드 이름은 0.78배까지 줄여 보이고, 그래도 길면 줄임표로 끝냅니다.
+                          builder: (context, box) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: box.maxWidth / 0.78),
+                              child: Text(
+                                perfume.brandLocal.isEmpty
+                                    ? tr('직접 등록', 'Added by me', '自分で登録')
+                                    : perfume.brandLocal,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10.5,
+                                  color: accent,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 1),

@@ -57,6 +57,21 @@ final weatherStatusProvider = NotifierProvider<WeatherStatusController, WeatherF
   WeatherStatusController.new,
 );
 
+/// 처음 시작한 사람에게 첫 기록 창이나 백업 설정이 이어서 열리는 동안 위치를 묻지 않게 미룹니다.
+/// 위치 허용 창이 그 위에 겹치면 왜 묻는지 알 수 없습니다. 창이 모두 닫히면 `AppShell`이 풉니다.
+class WeatherHoldController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void hold() => state = true;
+
+  void release() => state = false;
+}
+
+final weatherHoldProvider = NotifierProvider<WeatherHoldController, bool>(
+  WeatherHoldController.new,
+);
+
 /// 위치 기반 오늘의 날씨 상태 관리 (GPS 자동 조회 + 수동 도시 선택 + 새로고침).
 class WeatherController extends Notifier<WeatherSnapshot> {
   /// 앱 실행 중 최근 조회된 실시간 날씨 캐시(기록 저장 시 부수 효과 없이 참조).
@@ -75,6 +90,9 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   WeatherSnapshot build() {
     final resumed = AppLifecycleListener(onResume: ensureFresh);
     ref.onDispose(resumed.dispose);
+    ref.listen(weatherHoldProvider, (_, held) {
+      if (!held) ensureFresh();
+    });
     final city = ref.watch(weatherCityProvider);
     final lang = ref.watch(appLangProvider);
     final key = '${city?.id ?? 'auto'}|${lang.name}';
@@ -85,17 +103,20 @@ class WeatherController extends Notifier<WeatherSnapshot> {
         _scheduled = true;
         Future.microtask(() {
           _scheduled = false;
-          return refresh();
+          if (ref.mounted && !_held) unawaited(refresh());
         });
       }
     }
     return fallback;
   }
 
+  /// 도시를 직접 골랐으면 위치를 묻지 않으므로 미루지 않습니다.
+  bool get _held => ref.read(weatherHoldProvider) && ref.read(weatherCityProvider) == null;
+
   /// 지금 고른 도시의 새 날씨가 없을 때만 다시 받습니다(앱으로 돌아왔을 때·기록 화면을 열 때).
   /// 처음 조회가 실패했던 경우도 여기서 다시 시도합니다. 이미 받는 중이면 그대로 기다립니다.
   void ensureFresh() {
-    if (!autoFetch || !ref.mounted || _scheduled || _inFlight > 0) return;
+    if (!autoFetch || !ref.mounted || _scheduled || _inFlight > 0 || _held) return;
     final snapshot = latest;
     if (snapshot == null ||
         snapshot.cityId != ref.read(weatherCityProvider)?.id ||

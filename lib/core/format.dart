@@ -145,17 +145,31 @@ String keepWords(String text) =>
 
 final _hangul = RegExp('[가-힣]');
 final _kana = RegExp('[ぁ-んァ-ヶ]');
+final _kanji = RegExp('[一-龠々]');
+
+/// 가운데서 줄을 바꾸지 않을 일본어 낱말: 짧은 가타카나 낱말, 숫자·한자 묶음과 바로 뒤 한 글자(機能, 3回中2回,
+/// 超え), 긴 말 속의 ファイル.
+/// 더 긴 묶음은 좁은 칸에서 넘칠 수 있어 그대로 둡니다.
+final _japaneseWords = RegExp(
+  '(?<![ァ-ヶー])[ァ-ヶー]{2,8}(?![ァ-ヶー])|ファイル|'
+  '(?<![0-9一-龠々])[0-9一-龠々]{1,6}(?![0-9一-龠々])[ぁ-ん]?',
+);
+
+/// 가나나 한자가 있는 일본어 글인지(한글이 있으면 아님).
+bool isJapaneseText(String text) =>
+    _kana.hasMatch(text) || (_kanji.hasMatch(text) && !_hangul.hasMatch(text));
+
 final _safeWraps = <String, String>{};
 
 /// 줄이 바뀔 때 한두 글자만 다음 줄에 남지 않도록 [text]에 보이지 않는 글자를 넣습니다.
 ///
 /// - 한국어: 낱말 중간에서 줄을 바꾸지 않고(가운뎃점 뒤는 허용), 짧은 끝말은 앞 낱말과 함께 내립니다.
-/// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶고, 'ファイル'을 가운데서 나누지 않습니다.
+/// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶고, 짧은 낱말([_japaneseWords])을 가운데서 나누지 않습니다.
 ///
 /// 화면에 그릴 때만 씁니다(저장·공유·비교하는 문자열에는 쓰지 않음).
 String safeWrap(String text) {
   final hangul = _hangul.hasMatch(text);
-  if (!hangul && !_kana.hasMatch(text)) return text;
+  if (!hangul && !isJapaneseText(text)) return text;
   final cached = _safeWraps[text];
   if (cached != null) return cached;
   if (_safeWraps.length >= 500) _safeWraps.clear();
@@ -181,12 +195,11 @@ String _wrapJapanese(String line) {
   final chars = line.characters.toList();
   final tail = chars.length - 4;
   if (tail <= 0) return line;
-  const word = ['フ', 'ァ', 'イ', 'ル'];
   final joined = <int>{for (var i = tail; i < chars.length - 1; i++) i};
-  for (var i = 0; i <= tail; i++) {
-    if ([for (var k = 0; k < word.length; k++) chars[i + k] == word[k]].every((same) => same)) {
-      joined.addAll([i, i + 1, i + 2]);
-    }
+  for (final word in _japaneseWords.allMatches(line)) {
+    final start = line.substring(0, word.start).characters.length;
+    final length = word[0]!.characters.length;
+    joined.addAll([for (var i = start; i < start + length - 1; i++) i]);
   }
   final out = StringBuffer();
   for (final (i, char) in chars.indexed) {

@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/theme/app_palette.dart';
 
 /// 다이어리 손글씨(나눔손글씨 펜). 글자마다 기울기·높이·크기가 조금씩 달라서
 /// 줄에 딱 맞춰 쓴 글씨보다 자유롭게 적은 느낌이 납니다. 같은 글은 늘 같은 모양으로 그립니다.
 /// 낱말 사이에서 줄을 바꾸고, 띄어쓰기 없이 긴 글·이모지는 글자 사이에서 바꿉니다.
+/// 이 글꼴에는 일본어 글자가 없어, 일본어 글은 숫자까지 모두 앱 기본 글꼴로 그립니다(숫자만 작고 떠 보임).
 /// [maxLines]를 넘으면 글씨를 조금씩 줄여, 적은 글이 화면 밖으로 나가거나 빠지지 않게 합니다.
 class HandwrittenText extends StatefulWidget {
   const HandwrittenText(this.text, {super.key, this.fontSize = 22, this.color, this.maxLines = 3});
@@ -23,9 +25,10 @@ class HandwrittenText extends StatefulWidget {
 class _HandwrittenTextState extends State<HandwrittenText> {
   _HandLayout? _cached;
 
-  _HandLayout _resolve(Color ink, double width) {
+  _HandLayout _resolve(Color ink, double width, TextStyle base) {
     final roundedW = width.roundToDouble();
-    final key = '${widget.text}|${widget.fontSize}|${ink.toARGB32()}|$roundedW|${widget.maxLines}';
+    final key =
+        '${widget.text}|${widget.fontSize}|${ink.toARGB32()}|$roundedW|${widget.maxLines}|${base.fontFamily}';
     final existing = _cached;
     if (existing != null && existing.key == key) return existing;
     existing?.dispose();
@@ -36,6 +39,7 @@ class _HandwrittenTextState extends State<HandwrittenText> {
       width,
       widget.maxLines,
       key,
+      base,
     );
     _cached = next;
     return next;
@@ -51,13 +55,14 @@ class _HandwrittenTextState extends State<HandwrittenText> {
   @override
   Widget build(BuildContext context) {
     final ink = widget.color ?? AppPalette.of(context).ink;
+    final base = DefaultTextStyle.of(context).style;
     return Semantics(
       label: widget.text,
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
-          final layout = _resolve(ink, width);
+          final layout = _resolve(ink, width, base);
           return RepaintBoundary(
             child: CustomPaint(size: Size(width, layout.height), painter: _HandPainter(layout)),
           );
@@ -67,17 +72,31 @@ class _HandwrittenTextState extends State<HandwrittenText> {
   }
 }
 
-/// 테스트용: 글자마다 그려지는 가로 범위와 줄 높이 합을 돌려줍니다.
+/// 테스트용: 글자마다 그려지는 가로 범위와 글꼴, 줄마다 글자 수, 줄 높이 합을 돌려줍니다.
 @visibleForTesting
-({List<(double, double)> spans, double height}) debugHandwrittenLayout(
+({List<(double, double)> spans, List<String?> families, List<int> lines, double height})
+debugHandwrittenLayout(
   String text, {
   required double fontSize,
   required double width,
   required int maxLines,
 }) {
-  final layout = _HandLayout.compute(text, fontSize, Colors.black, width, maxLines, '');
+  final layout = _HandLayout.compute(
+    text,
+    fontSize,
+    Colors.black,
+    width,
+    maxLines,
+    '',
+    const TextStyle(),
+  );
   final result = (
     spans: [for (final g in layout.glyphs) (g.x, g.x + g.painter.width)],
+    families: [for (final g in layout.glyphs) g.painter.text?.style?.fontFamily],
+    lines: [
+      for (var i = 0; i <= (layout.glyphs.lastOrNull?.line ?? -1); i++)
+        layout.glyphs.where((g) => g.line == i).length,
+    ],
     height: layout.height,
   );
   layout.dispose();
@@ -85,20 +104,24 @@ class _HandwrittenTextState extends State<HandwrittenText> {
 }
 
 class _Glyph {
-  _Glyph(this.painter, this.x, this.baseline, this.angle);
+  _Glyph(this.painter, this.line, this.x, this.baseline, this.angle);
 
   final TextPainter painter;
+  final int line;
   final double x;
   final double baseline;
   final double angle;
 }
 
 class _HandLayout {
-  _HandLayout(this.glyphs, this.height, this.key);
+  _HandLayout(this.glyphs, this.height, this.key, {required this.endsLonely});
 
   final List<_Glyph> glyphs;
   final double height;
   final String key;
+
+  /// 마지막 낱말이 가운데서 잘려 마지막 줄에 한두 글자만 남았는지.
+  final bool endsLonely;
 
   void dispose() {
     for (final g in glyphs) {
@@ -113,13 +136,32 @@ class _HandLayout {
     double maxWidth,
     int maxLines,
     String key,
+    TextStyle base,
   ) {
+    final style = isJapaneseText(text)
+        ? TextStyle(
+            fontFamily: base.fontFamily,
+            fontFamilyFallback: base.fontFamilyFallback,
+            locale: const Locale('ja'),
+          )
+        : const TextStyle(fontFamily: 'NanumPen');
+    _HandLayout? lonely;
     for (final scale in const [1.0, 0.9, 0.8, 0.7]) {
-      final layout = _tryCompute(text, size * scale, ink, maxWidth, maxLines, key);
-      if (layout != null) return layout;
+      final layout = _tryCompute(text, size * scale, ink, maxWidth, maxLines, key, style);
+      if (layout == null) continue;
+      if (!layout.endsLonely) {
+        lonely?.dispose();
+        return layout;
+      }
+      // 낱말이 잘려 마지막 줄에 한두 글자만 남으면 조금 더 작은 글씨로도 해 봅니다.
+      if (lonely == null) {
+        lonely = layout;
+      } else {
+        layout.dispose();
+      }
     }
     // 가장 작은 글씨로도 넘치면 줄 수를 늘려서라도 모두 보여 줍니다.
-    return _tryCompute(text, size * 0.7, ink, maxWidth, null, key)!;
+    return lonely ?? _tryCompute(text, size * 0.7, ink, maxWidth, null, key, style)!;
   }
 
   /// 한 크기로 배치합니다. [maxLines]줄 안에 다 들어가지 않으면 null.
@@ -130,6 +172,7 @@ class _HandLayout {
     double maxWidth,
     int? maxLines,
     String key,
+    TextStyle style,
   ) {
     final rnd = math.Random(text.hashCode & 0x7fffffff);
     double jitter(double amount) => (rnd.nextDouble() * 2 - 1) * amount;
@@ -139,8 +182,7 @@ class _HandLayout {
       return TextPainter(
         text: TextSpan(
           text: ch,
-          style: TextStyle(
-            fontFamily: 'NanumPen',
+          style: style.copyWith(
             fontSize: size * scale,
             height: 1,
             color: ink.withValues(alpha: (0.86 + rnd.nextDouble() * 0.14) * ink.a),
@@ -169,7 +211,9 @@ class _HandLayout {
       return true;
     }
 
+    var tail = 0; // 마지막 낱말이 줄 가운데서 잘린 뒤 다음 줄에 남은 글자 수(안 잘렸으면 0)
     for (final word in words) {
+      tail = 0;
       // 글자 하나(이모지 묶음 포함)가 쪼개지지 않게 화면 글자 단위로 나눕니다.
       final painters = [for (final ch in word.characters) glyph(ch)];
       final wordWidth = painters.fold<double>(0, (s, p) => s + p.width * 0.96);
@@ -177,7 +221,10 @@ class _HandLayout {
       for (final (i, p) in painters.indexed) {
         // 닫는 따옴표만 다음 줄에 혼자 남지 않게, 끝의 따옴표는 줄 끝에 붙여 둡니다.
         final hanging = i > 0 && i == painters.length - 1 && word.endsWith('”');
-        if (fits && !hanging && x > 12 && x + p.width > maxWidth - 2) fits = breakLine();
+        if (fits && !hanging && x > 12 && x + p.width > maxWidth - 2) {
+          fits = breakLine();
+          if (i > 0) tail = painters.length - i;
+        }
         if (!fits) {
           for (final rest in painters.skip(i)) {
             rest.dispose();
@@ -185,7 +232,7 @@ class _HandLayout {
           break;
         }
         final baseline = line * lineHeight + size * 0.98 + lineDrop + x * slope + jitter(1.6);
-        glyphs.add(_Glyph(p, x, baseline, jitter(0.07)));
+        glyphs.add(_Glyph(p, line, x, baseline, jitter(0.07)));
         x += p.width * 0.96 + jitter(0.6);
       }
       if (!fits) {
@@ -196,7 +243,12 @@ class _HandLayout {
       }
       x += space + jitter(1.2);
     }
-    return _HandLayout(glyphs, (line + 1) * lineHeight + size * 0.3, key);
+    return _HandLayout(
+      glyphs,
+      (line + 1) * lineHeight + size * 0.3,
+      key,
+      endsLonely: tail == 1 || tail == 2,
+    );
   }
 }
 

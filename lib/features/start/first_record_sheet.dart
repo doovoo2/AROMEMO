@@ -27,6 +27,8 @@ Future<void> showFirstRecordSheet(BuildContext context, {required List<String> p
   final theme = Theme.of(context);
   final palette = AppPalette.of(context);
   final dark = theme.brightness == Brightness.dark;
+  final hold = ProviderScope.containerOf(context).read(weatherHoldProvider.notifier);
+  Future<void>? saving;
   final openFull = await showModalBottomSheet<Perfume>(
     context: context,
     isScrollControlled: true,
@@ -36,9 +38,12 @@ Future<void> showFirstRecordSheet(BuildContext context, {required List<String> p
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (_) => FirstRecordSheet(perfumeIds: perfumeIds),
+    builder: (_) => FirstRecordSheet(perfumeIds: perfumeIds, onSaving: (future) => saving = future),
   );
+  // 저장 안내가 나온 뒤에 끝나야, 다음 창(동의·위치 허용)이 안내를 가리지 않습니다.
+  await saving;
   if (openFull != null && context.mounted) {
+    hold.release(); // 기록 창에는 날씨 줄이 있어 여기서 위치를 물어도 됩니다.
     await showRecordSheet(context, initial: openFull);
   }
 }
@@ -62,9 +67,12 @@ enum _FirstPreset {
 }
 
 class FirstRecordSheet extends ConsumerStatefulWidget {
-  const FirstRecordSheet({super.key, required this.perfumeIds});
+  const FirstRecordSheet({super.key, required this.perfumeIds, this.onSaving});
 
   final List<String> perfumeIds;
+
+  /// 기록하기를 누르면 저장과 안내까지 끝나는 때를 알려 줍니다.
+  final ValueChanged<Future<void>>? onSaving;
 
   @override
   ConsumerState<FirstRecordSheet> createState() => _FirstRecordSheetState();
@@ -364,7 +372,12 @@ class _FirstRecordSheetState extends ConsumerState<FirstRecordSheet> {
             const SizedBox(height: 20),
             FilledButton.icon(
               key: const Key('first_record_submit'),
-              onPressed: _saving ? null : () => _save(active),
+              onPressed: _saving
+                  ? null
+                  : () {
+                      final saving = _save(active);
+                      widget.onSaving?.call(saving);
+                    },
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 50),
                 shape: const StadiumBorder(),

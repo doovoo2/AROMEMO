@@ -236,7 +236,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         tag = tr('포근한 잔향', 'Cozy dry-down');
         reason = tr(
           '쌀쌀한 ${weather.tempC.round()}°에 따뜻한 우디·앰버가 오래 남아요',
-          'Warm woods and amber linger in the chilly ${weather.tempC.round()}°',
+          'Warm woods and amber linger in the chilly\u00A0${weather.tempC.round()}°',
           '肌寒い${weather.tempC.round()}°に、あたたかいウッディ・アンバーが長く残ります',
         );
       }
@@ -266,7 +266,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         tag = tr('청량 상쾌', 'Cool and fresh');
         reason = tr(
           '더운 ${weather.tempC.round()}°에 맑은 시트러스·그린이 산뜻해요',
-          'Clear citrus and greens feel fresh in the hot ${weather.tempC.round()}°',
+          'Clear citrus and greens feel fresh in the hot\u00A0${weather.tempC.round()}°',
           '暑い${weather.tempC.round()}°に、澄んだシトラス・グリーンが爽やかです',
         );
       }
@@ -290,7 +290,7 @@ List<WeatherPerfumePick> recommendTop3ByWeather(List<Perfume> owned, WeatherSnap
         tag = tr('산들 플로럴', 'Breezy floral');
         reason = tr(
           '선선한 ${weather.tempC.round()}° 바람에 꽃향이 기분 좋게 퍼져요',
-          'Floral notes drift nicely on a cool ${weather.tempC.round()}° breeze',
+          'Floral notes drift nicely on a cool\u00A0${weather.tempC.round()}° breeze',
           '涼しい${weather.tempC.round()}°の風に、花の香りが心地よく広がります',
         );
       }

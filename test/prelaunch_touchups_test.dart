@@ -8,6 +8,8 @@ import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
+import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
 import 'package:fragrance_diary/features/home/wear_check_card.dart';
 import 'package:fragrance_diary/features/settings/settings_rows.dart';
@@ -227,6 +229,32 @@ void main() {
         ),
         reason: permission,
       );
+    }
+  });
+
+  test('영어 날씨 문장은 줄이 바뀌어도 기온만 다음 줄에 남지 않는다', () {
+    L.current = AppLang.en;
+    addTearDown(() => L.current = AppLang.ko);
+    const ids = {'mfk_br540_edp', 'pdm_delina', 'jm_wood_sage'};
+    final owned = [
+      for (final p in sampleCatalog)
+        if (ids.contains(p.id)) p,
+    ];
+    for (final temp in const [4.0, 16.0, 31.0]) {
+      final reasons = recommendTop3ByWeather(
+        owned,
+        WeatherSnapshot(
+          locationName: 'Seoul',
+          tempC: temp,
+          humidity: 44,
+          windKmh: 9,
+          kind: WeatherKind.clear,
+          isLiveLocation: false,
+          fetchedAt: DateTime(2026, 12, 26, 9),
+        ),
+      ).map((p) => p.reason).where((r) => r.contains('°')).toList();
+      expect(reasons, isNotEmpty, reason: '$temp');
+      expect(reasons, everyElement(contains('\u00A0${temp.round()}°')));
     }
   });
 

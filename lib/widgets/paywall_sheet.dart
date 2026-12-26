@@ -805,7 +805,13 @@ class _PaywallPreviewCards extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               for (final line in text.split('\n'))
-                HandwrittenText(line, fontSize: L.isJa ? 13.5 : 17.5, maxLines: 2, color: accent),
+                HandwrittenText(
+                  line,
+                  // 일본어 글자는 손글씨 글꼴보다 커서 작게 씁니다(값만 있는 줄은 손글씨 크기 그대로).
+                  fontSize: isJapaneseText(line) ? 13.5 : 17.5,
+                  maxLines: 2,
+                  color: accent,
+                ),
             ],
           ),
         ),
