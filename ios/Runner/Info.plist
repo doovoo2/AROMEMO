@@ -81,9 +81,9 @@
 	<key>NidUrlScheme</key>
 	<string>aromemonaver</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Aromemo uses the camera so you can take a photo and attach it to your scent log.</string>
+	<string>Aromemo uses the camera so you can take a photo for your scent log or for your own picture in the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Aromemo uses your photo library so you can attach photos to your scent log.</string>
+	<string>Aromemo uses your photo library so you can choose photos for your scent log or for your own picture in the app.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Aromemo needs permission to save your scent card to your photo library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

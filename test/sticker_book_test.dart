@@ -1,0 +1,658 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/core/theme/app_palette.dart';
+import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/backup_service.dart';
+import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/pro_membership.dart';
+import 'package:fragrance_diary/data/stickers.dart';
+import 'package:fragrance_diary/data/weather_recommender.dart';
+import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/character/scent_character_screen.dart';
+import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
+import 'package:fragrance_diary/features/home/home_screen.dart';
+import 'package:fragrance_diary/features/shell/app_shell.dart';
+import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
+import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
+import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/my_photo.dart';
+import 'package:fragrance_diary/widgets/scent_share_sheet.dart';
+import 'package:fragrance_diary/widgets/sticker_view.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
+    show ImagePickerOptions, ImagePickerPlatform, ImageSource, XFile;
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/character_logs.dart';
+import 'support/fake_auth_backend.dart';
+import 'support/fake_billing.dart';
+import 'support/screen_boot.dart';
+
+/// 스티커북 화면·저장·백업·알림과, 아바타 대신 쓰는 내 사진.
+class _Logs extends LogsController {
+  _Logs(this.logs);
+
+  final List<SprayLog> logs;
+
+  @override
+  List<SprayLog> build() => logs.reversed.toList();
+
+  void put(List<SprayLog> logs) => state = logs.reversed.toList();
+}
+
+class _Pro extends Notifier<ProState> {
+  @override
+  ProState build() => free;
+
+  void start() => state = paid;
+}
+
+class _StaticWeather extends WeatherController {
+  @override
+  WeatherSnapshot build() => WeatherSnapshot.seasonalFallback(DateTime(2026, 12, 27, 11));
+}
+
+class _Picker extends ImagePickerPlatform {
+  _Picker(this.bytes);
+
+  Uint8List? bytes;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async => bytes == null ? null : XFile.fromData(bytes!);
+}
+
+/// 1×1 PNG.
+const _photo =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+void main() {
+  setUpAll(loadKoreanFont);
+
+  final now = DateTime(2026, 12, 27, 12);
+  // 카페에서 30일: 첫 장·일곱 페이지·보름·카페 등.
+  final month = [
+    for (final l in everyDay(from: DateTime(2026, 11, 20), count: 30, tags: const ['카페', '차분함'])) l,
+  ];
+
+  Future<ProviderContainer> open(
+    WidgetTester tester,
+    Widget home, {
+    List<SprayLog>? logs,
+    ProState state = free,
+    AppLang lang = AppLang.ko,
+    Size size = const Size(390, 1700),
+    double text = 1,
+    FakeBilling? billing,
+    DateTime? at,
+  }) => bootScreen(
+    tester,
+    home,
+    lang: lang,
+    size: size,
+    text: text,
+    pro: state,
+    billing: billing,
+    overrides: [
+      logsProvider.overrideWith(() => _Logs(logs ?? month)),
+      diaryClockProvider.overrideWithValue(() => at ?? now),
+      weatherProvider.overrideWith(_StaticWeather.new),
+    ],
+  );
+
+  Finder ribbon(StickerTitle title) =>
+      find.byWidgetPredicate((w) => w is TitleRibbon && w.title == title);
+
+  testWidgets('받은 스티커는 기록을 지우거나 PRO가 끝나도 남고, 받은 날은 바뀌지 않는다', (tester) async {
+    final container = await open(tester, const SizedBox());
+    final got = container.read(stickerBookProvider);
+    expect(got.keys, containsAll([Sticker.firstPage, Sticker.sevenPages, Sticker.windowSeat]));
+    expect(got.values.toSet(), {20261227});
+    (container.read(logsProvider.notifier) as _Logs).put(const []);
+    expect(container.read(stickerBookProvider), got);
+    expect(container.read(stickerProgressProvider)[Sticker.firstPage]!.have, 0);
+
+    final prefs = container.read(sharedPreferencesProvider);
+    ProviderContainer again({required ProState pro, required DateTime at}) {
+      final c = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          proOverride(pro),
+          diaryClockProvider.overrideWithValue(() => at),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    final later = again(pro: paid, at: DateTime(2027, 3, 1, 9)).read(stickerBookProvider);
+    expect(later, {...got, Sticker.clubEntry: 20270301});
+    expect(again(pro: free, at: DateTime(2028)).read(stickerBookProvider), later);
+    await closeScreen(tester);
+  });
+
+  testWidgets('저장된 값이 깨져도 기록에서 다시 센다', (tester) async {
+    final container = await open(tester, const SizedBox());
+    final got = container.read(stickerBookProvider).keys.toSet();
+    final prefs = container.read(sharedPreferencesProvider);
+    for (final broken in ['{', '[]', '7', '{"firstPage":"x","unknown":1}']) {
+      await prefs.setString(StickerBookController.storageKey, broken);
+      container.invalidate(stickerBookProvider);
+      expect(container.read(stickerBookProvider).keys.toSet(), got, reason: broken);
+    }
+    await prefs.setString(StickerTitleController.storageKey, 'nope');
+    container.invalidate(chosenStickerTitleProvider);
+    expect(container.read(stickerTitleProvider), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets('홈에서 스티커북을 열고, 묶음을 보고 나오면 새 표시가 사라진다', (tester) async {
+    final container = await open(tester, const HomeScreen(), size: const Size(390, 900));
+    final count = container.read(stickerBookProvider).length;
+    expect(shownText('스티커 $count장'), findsOneWidget);
+    expect(find.byType(FreshDot), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_stickers')));
+    await settle(tester);
+    expect(find.byType(StickerBookScreen), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sticker_group_diary')));
+    await settle(tester);
+    expect(
+      container.read(freshStickersProvider).any((s) => s.group == StickerGroup.diary),
+      isFalse,
+    );
+    expect(container.read(freshStickersProvider), isNotEmpty);
+    await tester.goBack();
+    await tester.goBack();
+    expect(container.read(freshStickersProvider), isEmpty);
+    expect(find.byType(FreshDot), findsNothing);
+    await closeScreen(tester);
+  });
+
+  testWidgets('첫 화면: 무료는 PRO 23장을 따로 묶고, 숨은 스티커 이름은 어디에도 없다', (tester) async {
+    await open(tester, const StickerBookScreen());
+    expect(shownText('스티커 23장 더'), findsOneWidget);
+    for (final g in StickerGroup.values) {
+      expect(find.byKey(Key('sticker_group_${g.name}')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('sticker_group_hidden')));
+    await settle(tester);
+    final handle = tester.ensureSemantics();
+    for (final s in StickerGroup.hidden.stickers.where((s) => s != Sticker.firstSnow)) {
+      expect(shownText(s.how()), findsNothing, reason: s.name);
+      expect(find.bySemanticsLabel(RegExp(RegExp.escape(s.label))), findsNothing, reason: s.name);
+    }
+    await tester.tap(find.byKey(const Key('sticker_yearOfScent')));
+    await settle(tester);
+    expect(shownText('아직 비밀이에요'), findsOneWidget);
+    expect(shownText(Sticker.yearOfScent.label), findsNothing);
+    handle.dispose();
+    await closeScreen(tester);
+  });
+
+  testWidgets('스티커를 누르면 받은 날과 손글씨, 아직이면 얼마나 왔는지 보인다', (tester) async {
+    await open(tester, const StickerGroupScreen(group: StickerGroup.diary));
+    await tester.tap(find.byKey(const Key('sticker_sevenPages')));
+    await settle(tester);
+    expect(shownText('2026년 12월 27일에 받았어요'), findsOneWidget);
+    expect(find.bySemanticsLabel(Sticker.sevenPages.line.replaceAll('\n', ' ')), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('sticker_hundredth')));
+    await settle(tester);
+    expect(shownText('30 / 100'), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets('타이틀을 고르면 홈·공유 카드에 붙고, 안 쓰기로 하면 사라진다', (tester) async {
+    final container = await open(tester, const StickerTitleScreen());
+    final titles = StickerTitle.earnedBy(container.read(stickerBookProvider));
+    expect(titles.length, greaterThan(1));
+    final pick = titles.firstWhere((t) => t != container.read(stickerTitleProvider));
+    await tester.tap(find.byKey(Key('title_${pick.name}')));
+    await settle(tester);
+    expect(container.read(stickerTitleProvider), pick);
+    expect(ribbon(pick), findsNWidgets(2)); // 위 카드와 고르는 칸
+    // 다음 타이틀은 이름만, 그다음은 '?'.
+    expect(shownText(StickerTitle.legend.label), findsNothing);
+    await tester.tap(find.byKey(const Key('title_none')));
+    await settle(tester);
+    expect(container.read(stickerTitleProvider), isNull);
+    expect(find.byKey(const Key('title_none')), findsNothing);
+    await closeScreen(tester);
+  });
+
+  testWidgets('공유 카드의 타이틀은 스위치로 뺄 수 있다', (tester) async {
+    final container = await open(
+      tester,
+      opener((context) => showLogShareCardSheet(context, log: month.last)),
+      size: const Size(390, 844),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    final title = container.read(stickerTitleProvider)!;
+    expect(ribbon(title), findsOneWidget);
+    await tester.tap(find.byKey(const Key('share_title')));
+    await settle(tester);
+    expect(ribbon(title), findsNothing);
+    expect(container.read(shareTitleProvider), isFalse);
+    await closeScreen(tester);
+  });
+
+  testWidgets('무료의 PRO 클럽: 시작하면 붙는 스티커를 보여 주고 PRO 안내를 연다', (tester) async {
+    await open(tester, const StickerGroupScreen(group: StickerGroup.club), billing: FakeBilling());
+    expect(shownText('바로 2장'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sticker_start_pro')));
+    await settle(tester);
+    expect(shownText(plain(PaywallFeature.stickers.headline)), findsOneWidget);
+    expect(find.byKey(const Key('paywall_benefit_stickers')), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets('PRO가 3개월 통계를 보면 스티커가 붙고, 무료가 잠긴 칸을 누르면 붙지 않는다', (tester) async {
+    for (final (state, got) in [(free, false), (paid, true)]) {
+      final container = await open(
+        tester,
+        opener((context) => showScentStatsSheet(context)),
+        state: state,
+        size: const Size(390, 844),
+      );
+      container.listen(stickerBookProvider, (_, _) {});
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      await tester.tap(shownText('3개월').first);
+      await settle(tester);
+      expect(container.read(stickerBookProvider).containsKey(Sticker.seasonReview), got);
+      await closeScreen(tester);
+    }
+  });
+
+  testWidgets('잠긴 3개월 칸에서 바로 PRO를 시작해도 계절 결산 스티커가 붙는다', (tester) async {
+    final pro = NotifierProvider<_Pro, ProState>(_Pro.new);
+    final container = await bootScreen(
+      tester,
+      opener((context) => showScentStatsSheet(context)),
+      lang: AppLang.ko,
+      size: const Size(390, 844),
+      overrides: [
+        logsProvider.overrideWith(() => _Logs(month)),
+        diaryClockProvider.overrideWithValue(() => now),
+        weatherProvider.overrideWith(_StaticWeather.new),
+        proProvider.overrideWith((ref) => ref.watch(pro)),
+      ],
+    );
+    container.listen(stickerBookProvider, (_, _) {});
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(shownText('3개월').first);
+    await settle(tester);
+    expect(container.read(stickerBookProvider), isNot(contains(Sticker.seasonReview)));
+    container.read(pro.notifier).start();
+    await settle(tester);
+    expect(container.read(stickerBookProvider), contains(Sticker.seasonReview));
+    await closeScreen(tester);
+  });
+
+  group('새 스티커 알림', () {
+    Future<(ProviderContainer, _Logs)> shell(
+      WidgetTester tester,
+      List<SprayLog> logs, {
+      Map<String, Object> saved = const {},
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        ...saved,
+        AppLangController.storageKey: 'ko',
+        AuthController.onboardingKey: true,
+        PrefsDiaryStore.collectionKey: [warmId],
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final auth = FakeAuthBackend();
+      addTearDown(auth.close);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(411, 891);
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          ...authTestOverrides(auth),
+          weatherProvider.overrideWith(_StaticWeather.new),
+          logsProvider.overrideWith(() => _Logs(logs)),
+          diaryClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(AppPreset.floral),
+            home: const Material(child: AppShell()),
+          ),
+        ),
+      );
+      await settle(tester);
+      return (container, container.read(logsProvider.notifier) as _Logs);
+    }
+
+    testWidgets('앱을 켤 때 지난 기록으로 붙은 것은 조용히, 그 뒤 스티커만 붙으면 한 줄로 알린다', (tester) async {
+      final (container, logs) = await shell(tester, month.take(3).toList());
+      expect(container.read(stickerBookProvider), isNotEmpty);
+      expect(shownText('새 스티커'), findsNothing);
+      logs.put([
+        ...month.take(3),
+        SprayLog(
+          id: 'park',
+          perfumeId: warmId,
+          sprayedAt: DateTime(2026, 12, 27, 10),
+          occasion: Occasion.goingOut,
+          points: const {BodyPart.wristL: 1},
+          tags: const ['공원'],
+        ),
+      ]);
+      await settle(tester, 3);
+      expect(shownText('새 스티커 ‘${Sticker.walkingScent.label}’'), findsOneWidget);
+      expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+      await closeScreen(tester);
+    });
+
+    testWidgets('앱을 꺼 둔 사이 채워진 스티커는 다시 켤 때 한 줄로 알린다', (tester) async {
+      await shell(
+        tester,
+        month.take(3).toList(),
+        saved: {StickerBookController.storageKey: '{"dreamCode":20261120}'},
+      );
+      await settle(tester, 3);
+      expect(shownText('새 스티커'), findsOneWidget);
+      await closeScreen(tester);
+    });
+
+    testWidgets('백업에 들어 있던 스티커는 복원한 뒤 다시 알리지 않고, 자동 타이틀도 그대로다', (tester) async {
+      final (container, _) = await shell(tester, const []);
+      final earned = {
+        for (final s in StickerGroup.diary.stickers.take(3)) s.name: 20261201,
+        for (final s in StickerGroup.places.stickers.take(2)) s.name: 20261202,
+      };
+      final prefs = container.read(sharedPreferencesProvider);
+      await prefs.setString(StickerBookController.storageKey, jsonEncode(earned));
+      invalidateBackupProviders(container);
+      await settle(tester, 3);
+      expect(container.read(stickerBookProvider).length, greaterThanOrEqualTo(5));
+      expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+      expect(shownText('새 스티커'), findsNothing);
+      expect(container.read(chosenStickerTitleProvider), isNull);
+      expect(container.read(stickerTitleProvider), StickerTitle.diaryRookie);
+      await closeScreen(tester);
+    });
+
+    for (final use in [true, false]) {
+      testWidgets('새 타이틀이면 창이 한 번 뜨고, ${use ? '쓰기' : '나중에'}를 따른다', (tester) async {
+        final start = month.take(3).toList(); // 첫 장·취침 전 → 타이틀 없음
+        final (container, logs) = await shell(tester, start);
+        final before = container.read(stickerTitleProvider);
+        logs.put(month.take(7).toList()); // 일곱 페이지 → '향기 새내기'
+        await settle(tester);
+        expect(find.byKey(const Key('sticker_use_title')), findsOneWidget);
+        expect(shownText(Sticker.sevenPages.label), findsOneWidget);
+        expect(container.read(stickerTitleProvider), before, reason: '고르기 전에는 그대로');
+        await tester.tap(find.byKey(Key(use ? 'sticker_use_title' : 'sticker_title_later')));
+        await settle(tester);
+        expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+        expect(container.read(stickerTitleProvider), use ? StickerTitle.diaryRookie : before);
+        await closeScreen(tester);
+      });
+    }
+  });
+
+  group('내 사진', () {
+    test('보여 줄 부분은 사진 밖으로 나가지 않는다', () {
+      for (final aspect in [0.4, 0.75, 1.0, 1.2, 1.78, 3.0]) {
+        final first = MyPhotoFrame.initial(aspect);
+        for (final f in [
+          first,
+          MyPhotoFrame(centerX: -3, centerY: 9, width: first.width, imageAspect: aspect).fitted(),
+          MyPhotoFrame(centerX: 1, centerY: 0, width: 0.0001, imageAspect: aspect).fitted(),
+        ]) {
+          expect(f.centerX - f.width / 2, greaterThan(-1e-9));
+          expect(f.centerX + f.width / 2, lessThan(1 + 1e-9));
+          expect(f.centerY - f.height / 2, greaterThan(-1e-9));
+          expect(f.centerY + f.height / 2, lessThan(1 + 1e-9));
+          expect(f.width, greaterThan(0));
+          final back = MyPhotoFrame.decode(f.encode())!;
+          expect(back.centerX, closeTo(f.centerX, 1e-3));
+          expect(back.width, closeTo(f.width, 1e-3));
+        }
+      }
+      for (final bad in [null, '', '1,2,3', 'a,b,c,d', '0.5,0.5,0.5,NaN', '0.5,0.5,0.5,99']) {
+        expect(MyPhotoFrame.decode(bad), isNull, reason: '$bad');
+      }
+    });
+
+    testWidgets('캐릭터·공유 카드·스티커북에 사진이 나오고, 아바타로 되돌리거나 지울 수 있다', (tester) async {
+      final container = await open(
+        tester,
+        const ScentCharacterScreen(),
+        logs: everyDay(from: DateTime(2026, 11, 1), count: 30, tags: const ['카페']),
+        size: const Size(390, 2400),
+      );
+      expect(find.byType(MyPhotoImage), findsNothing);
+      container.read(perfumePhotosProvider.notifier).set(kMyPhotoId, _photo);
+      container.read(myPhotoFrameProvider.notifier).set(MyPhotoFrame.initial(1));
+      await settle(tester);
+      expect(find.byType(MyPhotoImage), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('character_share')));
+      await settle(tester);
+      expect(find.byType(MyPhotoImage), findsNWidgets(2));
+      await tester.tap(find.byKey(const Key('character_share_photo')));
+      await settle(tester);
+      // 공유 카드에서만 빠지고, 뒤의 캐릭터 화면에는 그대로 있습니다.
+      expect(find.byType(MyPhotoImage), findsOneWidget);
+      expect(container.read(showMyPhotoProvider), isTrue);
+      await tester.tap(find.byKey(const Key('character_share_photo')));
+      await settle(tester);
+      await tester.tap(find.byTooltip('닫기'));
+      await settle(tester);
+
+      Future<void> choose(String id) async {
+        await tester.tap(find.byKey(const Key('character_face')));
+        await settle(tester);
+        await tester.tap(find.byKey(Key('my_photo_$id')));
+        await settle(tester);
+      }
+
+      await choose('avatar');
+      expect(find.byType(MyPhotoImage), findsNothing);
+      await choose('photo');
+      expect(find.byType(MyPhotoImage), findsOneWidget);
+
+      await choose('adjust');
+      await tester.drag(find.byKey(const Key('my_photo_zoom')), const Offset(200, 0));
+      await tester.pump();
+      await tester.drag(find.byKey(const Key('my_photo_area')), const Offset(-60, 0));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('my_photo_done')));
+      await settle(tester);
+      final frame = container.read(myPhotoFrameProvider)!;
+      expect(frame.width, lessThan(0.6));
+      expect(frame.centerX, greaterThan(0.5));
+
+      await choose('remove');
+      expect(find.byType(MyPhotoImage), findsNothing);
+      expect(container.read(perfumePhotosProvider), isNot(contains(kMyPhotoId)));
+      expect(container.read(myPhotoFrameProvider), isNull);
+      final prefs = container.read(sharedPreferencesProvider);
+      expect(prefs.containsKey(MyPhotoFrameController.storageKey), isFalse);
+      await closeScreen(tester);
+    });
+
+    testWidgets('사진첩에서 고르면 위치를 맞춘 뒤 저장하고, 그만두면 저장하지 않는다', (tester) async {
+      final previous = ImagePickerPlatform.instance;
+      final picker = _Picker(base64Decode(_photo));
+      ImagePickerPlatform.instance = picker;
+      addTearDown(() => ImagePickerPlatform.instance = previous);
+      final container = await open(tester, const StickerBookScreen());
+
+      Future<void> pick() async {
+        await tester.tap(find.byKey(const Key('my_face')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('my_photo_gallery')));
+        // 사진을 읽는 일은 실제 시간이 걸립니다.
+        for (var i = 0; i < 40 && find.byType(MyPhotoFrameScreen).evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await settle(tester);
+        expect(find.byType(MyPhotoFrameScreen), findsOneWidget);
+      }
+
+      await tester.tap(find.byKey(const Key('my_face')));
+      await settle(tester);
+      for (final id in ['remove', 'adjust', 'avatar', 'photo']) {
+        expect(find.byKey(Key('my_photo_$id')), findsNothing, reason: '사진이 없을 때 $id');
+      }
+      await tester.tapAt(const Offset(20, 20));
+      await settle(tester);
+
+      await pick();
+      await tester.goBack();
+      expect(container.read(perfumePhotosProvider), isNot(contains(kMyPhotoId)));
+      expect(container.read(myPhotoProvider), isNull);
+
+      await pick();
+      await tester.tap(find.byKey(const Key('my_photo_done')));
+      await settle(tester);
+      expect(container.read(myPhotoProvider)!.bytes, base64Decode(_photo));
+      expect(container.read(myPhotoProvider)!.frame!.imageAspect, 1);
+      expect(find.byType(MyPhotoImage), findsOneWidget);
+
+      // 고르다 취소하면 쓰던 사진이 그대로 남습니다.
+      picker.bytes = null;
+      await tester.tap(find.byKey(const Key('my_face')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('my_photo_gallery')));
+      await settle(tester);
+      expect(container.read(myPhotoProvider), isNotNull);
+      await closeScreen(tester);
+    });
+  });
+
+  test('백업: 스티커·타이틀·내 사진과 위치가 새 기기로 옮겨지고, 예전 백업도 복원된다', () async {
+    SharedPreferences.setMockInitialValues({
+      StickerBookController.storageKey: '{"firstPage":20260601}',
+      SeenStickersController.storageKey: 'firstPage',
+      StickerTitleController.storageKey: 'diaryRookie',
+      MyPhotoFrameController.storageKey: '0.5,0.4,0.8,0.75',
+      PrefsDiaryStore.perfumePhotosKey: jsonEncode({kMyPhotoId: _photo}),
+      PrefsDiaryStore.collectionKey: <String>[],
+    });
+    var prefs = await SharedPreferences.getInstance();
+    final json = DiaryBackupData.fromPrefs(prefs).toJsonString();
+
+    SharedPreferences.setMockInitialValues({StickerTitleController.storageKey: 'lover'});
+    prefs = await SharedPreferences.getInstance();
+    await DiaryBackupData.parse(json).restoreToPrefs(prefs);
+    ProviderContainer read() {
+      final c = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs), proOverride(free)],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    final c = read();
+    expect(c.read(stickerBookProvider), {Sticker.firstPage: 20260601});
+    expect(c.read(seenStickersProvider), {Sticker.firstPage});
+    expect(c.read(chosenStickerTitleProvider), 'diaryRookie');
+    expect(c.read(myPhotoProvider)!.bytes, base64Decode(_photo));
+    expect(c.read(myPhotoProvider)!.frame!.centerY, closeTo(0.4, 1e-6));
+
+    // 스티커북이 없던 예전 백업: 이전 기기의 스티커가 섞이지 않게 비우고 기록에서 다시 셉니다.
+    final old = (jsonDecode(json) as Map<String, dynamic>)..remove('extras');
+    await DiaryBackupData.parse(jsonEncode(old)).restoreToPrefs(prefs);
+    expect(read().read(stickerBookProvider), isEmpty);
+    expect(prefs.getString(StickerTitleController.storageKey), isNull);
+    // '타이틀 안 쓰기'와 '아바타로 보기'도 옮겨집니다.
+    SharedPreferences.setMockInitialValues({
+      StickerTitleController.storageKey: '',
+      kShowMyPhotoKey: false,
+      PrefsDiaryStore.perfumePhotosKey: jsonEncode({kMyPhotoId: _photo}),
+      PrefsDiaryStore.collectionKey: <String>[],
+    });
+    final hidden = DiaryBackupData.fromPrefs(await SharedPreferences.getInstance()).toJsonString();
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    await DiaryBackupData.parse(hidden).restoreToPrefs(prefs);
+    expect(read().read(chosenStickerTitleProvider), '');
+    expect(read().read(myPhotoProvider), isNull);
+    // 이상한 값은 버립니다.
+    old['extras'] = {StickerBookController.storageKey: 7, 'auth_session_v1': 'x'};
+    expect(DiaryBackupData.parse(jsonEncode(old)).extras, isEmpty);
+  });
+
+  final screens = <String, Widget>{
+    'main': const StickerBookScreen(),
+    'titles': const StickerTitleScreen(),
+    for (final g in StickerGroup.values) g.name: StickerGroupScreen(group: g),
+  };
+  for (final lang in AppLang.values) {
+    for (final (size, text) in const [
+      (Size(320, 568), 1.0),
+      (Size(360, 780), 2.0),
+      (Size(673, 841), 1.0),
+    ]) {
+      testWidgets('넘침·한글 섞임 없음: ${lang.name} ${size.width.toInt()} 글자 $text배', (tester) async {
+        for (final state in [free, paid]) {
+          for (final MapEntry(key: name, value: home) in screens.entries) {
+            await open(tester, home, lang: lang, size: size, text: text, state: state);
+            expect(tester.takeException(), isNull, reason: name);
+            if (lang != AppLang.ko) {
+              for (final e in find.byType(RichText).evaluate()) {
+                final shown = plain((e.widget as RichText).text.toPlainText());
+                if (shown == '나') continue; // 기본 별명은 trData가 바꿉니다.
+                expect(shown, isNot(matches(RegExp('[가-힣]'))), reason: name);
+              }
+            }
+          }
+        }
+        final news = StickerNews.of(const {}, {
+          for (final s in StickerGroup.club.stickers) s: 20261227,
+        })!;
+        await open(
+          tester,
+          opener((context) => showStickerEarnedSheet(context, news)),
+          lang: lang,
+          size: size,
+          text: text,
+        );
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.byKey(const Key('sticker_title_later')));
+        await tester.tap(find.byKey(const Key('sticker_title_later')));
+        await settle(tester);
+        expect(find.byKey(const Key('sticker_title_later')), findsNothing);
+        await closeScreen(tester);
+      });
+    }
+  }
+
+  test('남성 아바타를 알아본다', () {
+    expect(isMaleAvatar(const Avatar()), isFalse);
+    expect(isMaleAvatar(const Avatar(wcStyleId: 'male_cas_cargo')), isTrue);
+  });
+}
+
+extension on WidgetTester {
+  Future<void> goBack() async {
+    await tap(find.byIcon(Icons.arrow_back_ios_new_rounded).last);
+    await settle(this);
+  }
+}

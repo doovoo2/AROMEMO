@@ -31,6 +31,7 @@ class DiaryBackupData {
     this.layeringCombos = const [],
     this.avatar,
     this.appPreset,
+    this.extras = const {},
     this.photosIncluded = true,
     this.excludedPhotoCount = 0,
     this.skippedItemCount = 0,
@@ -79,6 +80,19 @@ class DiaryBackupData {
   final List<LayeringCombo> layeringCombos;
   final Avatar? avatar;
   final AppPreset? appPreset;
+
+  /// 스티커북과 내 사진의 위치([extraKeys]). 설정에 저장된 글자 그대로 옮깁니다.
+  /// 이 값이 없던 예전 백업은 빈 값이고, 스티커는 복원한 기록에서 다시 셉니다.
+  final Map<String, String> extras;
+
+  static const Set<String> extraKeys = {
+    StickerBookController.storageKey,
+    SeenStickersController.storageKey,
+    StickerTitleController.storageKey,
+    MyPhotoFrameController.storageKey,
+    kShowMyPhotoKey,
+  };
+  static const int _maxExtraChars = 8000;
 
   bool get _exceedsLimits =>
       logs.length > maxLogs ||
@@ -179,6 +193,11 @@ class DiaryBackupData {
       layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,
+      extras: {
+        for (final key in extraKeys)
+          // 빈 타이틀은 '쓰지 않기'라서 그대로 옮깁니다. 사진을 켰는지는 'true'/'false'로 적습니다.
+          if (prefs.get(key) case final value?) key: '$value',
+      },
     );
   }
 
@@ -202,6 +221,7 @@ class DiaryBackupData {
         'layering_combos': [for (final c in layeringCombos) c.toJson()],
       if (avatar != null) 'avatar': avatar!.toJson(),
       if (appPreset != null) 'app_preset': appPreset!.name,
+      if (extras.isNotEmpty) 'extras': extras,
     };
     return jsonEncode(map);
   }
@@ -405,6 +425,14 @@ class DiaryBackupData {
       skippedItemCount++;
     }
 
+    final rawExtras = decoded['extras'];
+    final extras = {
+      if (rawExtras is Map)
+        for (final key in extraKeys)
+          if (rawExtras[key] case final String value when value.length <= _maxExtraChars)
+            key: value,
+    };
+
     final backup = DiaryBackupData(
       exportedAt: exportedAt ?? DateTime.now(),
       exportDateKnown: exportedAt != null,
@@ -417,6 +445,7 @@ class DiaryBackupData {
       layeringCombos: layeringCombos,
       avatar: avatar,
       appPreset: appPreset,
+      extras: extras,
       photosIncluded: photosIncluded,
       excludedPhotoCount: excludedPhotoCount,
       skippedItemCount: skippedItemCount + skippedLogCount,
@@ -476,6 +505,14 @@ class DiaryBackupData {
     if (exportDateKnown) LastBackupAtController.storageKey: exportedAt.toIso8601String(),
     _avatarKey: avatar == null ? null : jsonEncode(avatar!.toJson()),
     _presetKey: ?appPreset?.name,
+    StickerBookController.storageKey: extras[StickerBookController.storageKey],
+    SeenStickersController.storageKey: extras[SeenStickersController.storageKey],
+    StickerTitleController.storageKey: extras[StickerTitleController.storageKey],
+    // 사진을 뺀 백업은 기기에 있던 내 사진을 그대로 두므로 위치도 건드리지 않습니다.
+    if (photosIncluded) ...{
+      MyPhotoFrameController.storageKey: extras[MyPhotoFrameController.storageKey],
+      kShowMyPhotoKey: extras[kShowMyPhotoKey] == 'false' ? false : null,
+    },
   };
 }
 
@@ -493,6 +530,11 @@ void invalidateBackupProviders(ProviderContainer container) {
   container.invalidate(layeringCombosProvider);
   container.invalidate(avatarProvider);
   container.invalidate(appPresetProvider);
+  container.invalidate(myPhotoFrameProvider);
+  container.invalidate(showMyPhotoProvider);
+  container.invalidate(seenStickersProvider);
+  container.invalidate(chosenStickerTitleProvider);
+  container.invalidate(stickerBookProvider);
 }
 
 /// 클립보드에 복사한 백업과, 그 백업에 사진이 들어 있는지.

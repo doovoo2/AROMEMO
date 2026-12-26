@@ -15,6 +15,7 @@ import '../core/usage/usage.dart';
 import '../data/models.dart';
 import '../data/pro_membership.dart';
 import '../data/sample_verdict.dart';
+import '../data/stickers.dart';
 import '../data/wear_cost.dart';
 import '../features/verdict/sample_verdict_screen.dart' show verdictHeadline;
 import '../state/ads_controller.dart';
@@ -156,6 +157,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       }
     }
 
+    final proStickers = Sticker.values.length - kFreeStickerCount;
     final benefits = [
       (
         Icons.auto_stories_outlined,
@@ -204,6 +206,20 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           '記録から書いた性格紹介、相性ぴったり・正反対のキャラ、これまでのキャラまで見られます',
         ),
         PaywallFeature.character,
+      ),
+      (
+        Icons.star_border_rounded,
+        tr(
+          '스티커 $proStickers장과 PRO 타이틀',
+          '$proStickers PRO stickers & titles',
+          'ステッカー$proStickers枚とPROの称号',
+        ),
+        tr(
+          '레이어링과 PRO 클럽 스티커를 모을 수 있어요. 연간으로 시작하면 1년짜리 스티커도 바로 붙어요',
+          'Collect the Layering and PRO Club stickers. Start with annual and the one-year sticker is yours right away',
+          'レイヤリングとPROクラブのステッカーを集められます。年額で始めると1年のステッカーもすぐもらえます',
+        ),
+        PaywallFeature.stickers,
       ),
       (
         Icons.layers_rounded,

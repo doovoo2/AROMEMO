@@ -69,6 +69,7 @@ class BillingCache {
       return const ProState();
     }
     final product = data['productId'];
+    final since = data['since'];
     final raw = data['expiresAt'];
     final expiry = raw is String ? DateTime.tryParse(raw) : null;
     final active =
@@ -82,6 +83,7 @@ class BillingCache {
       active: active,
       productId: product is String ? product : null,
       expiresAt: expiry,
+      since: since is String ? DateTime.tryParse(since) : null,
       store: BillingStore.fromName(data['store'] as String?),
       source: ProSource.cache,
     );
@@ -93,6 +95,7 @@ class BillingCache {
     'active': pro.isPro,
     'productId': pro.productId,
     'expiresAt': pro.expiresAt?.toUtc().toIso8601String(),
+    'since': pro.since?.toUtc().toIso8601String(),
     'store': pro.store.name,
   });
 }

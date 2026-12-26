@@ -30,6 +30,7 @@ import '../../widgets/log_tile.dart';
 import '../../widgets/openweather_attribution.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/stagger_in.dart';
+import '../../widgets/sticker_view.dart' show TitleRibbon;
 import '../../widgets/surface_card.dart';
 import '../../widgets/visible_ticker.dart';
 import '../../widgets/weather_location_sheet.dart';
@@ -38,6 +39,7 @@ import '../catalog/add_perfume_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/settings_sheet.dart';
+import '../stickers/sticker_book_screen.dart';
 import 'character_arrival_card.dart';
 import 'login_nudge_card.dart';
 import 'wear_check_card.dart';
@@ -525,7 +527,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                               ),
                             ],
                           ),
-                          const Spacer(),
+                          const Expanded(child: _StickerLine()),
                           SizedBox(
                             width: double.infinity,
                             height: 38,
@@ -541,6 +543,82 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 지금 타이틀과 모은 스티커 수. 누르면 스티커북이 열립니다.
+/// 카드 높이가 정해져 있어, 글자를 크게 쓰면 남는 자리에 맞춰 줄어듭니다.
+class _StickerLine extends ConsumerWidget {
+  const _StickerLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final title = ref.watch(stickerTitleProvider);
+    final count = ref.watch(stickerBookProvider.select((earned) => earned.length));
+    final fresh = ref.watch(freshStickersProvider.select((stickers) => stickers.isNotEmpty));
+    final label = count == 0
+        ? tr('스티커 모으기', 'Collect stickers', 'ステッカーを集める')
+        : tr('스티커 $count장', enCount(count, 'sticker'), 'ステッカー$count枚');
+    return Semantics(
+      key: const Key('home_stickers'),
+      button: true,
+      label: [
+        StickerBookScreen.title,
+        ?title?.label,
+        label,
+        if (fresh) tr('새 스티커', 'New sticker', '新しいステッカー'),
+      ].join(', '),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openStickerBook(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: LayoutBuilder(
+            builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: box.maxWidth,
+                child: Wrap(
+                  spacing: 7,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // 글자를 크게 쓰면 두 줄 자리가 없어 스티커 수만 남깁니다(타이틀은 화면 읽기와 스티커북에).
+                    if (title != null && MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+                      FittedBox(fit: BoxFit.scaleDown, child: TitleRibbon(title, fontSize: 12)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ),
+                        if (fresh) ...[const SizedBox(width: 5), const FreshDot()],
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

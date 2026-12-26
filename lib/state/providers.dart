@@ -26,6 +26,7 @@ import '../data/sample_catalog.dart';
 import '../data/sample_logs.dart';
 import '../data/sample_verdict.dart';
 import '../data/scent_character.dart';
+import '../data/stickers.dart';
 import '../data/store/diary_store.dart';
 
 export '../data/store/diary_store.dart'
@@ -33,6 +34,7 @@ export '../data/store/diary_store.dart'
 
 part 'billing_controller.dart';
 part 'diary_prompts.dart';
+part 'sticker_book.dart';
 
 /// main()에서 실제 인스턴스로 override 합니다.
 final sharedPreferencesProvider = Provider<SharedPreferences>(

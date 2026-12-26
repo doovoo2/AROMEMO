@@ -1,6 +1,6 @@
 /* iOS 권한 설명. 키 목록은 test/ios_permission_strings_test.dart가 언어마다 같은지 확인합니다. */
-"NSCameraUsageDescription" = "Aromemo uses the camera so you can take a photo and attach it to your scent log.";
-"NSPhotoLibraryUsageDescription" = "Aromemo uses your photo library so you can attach photos to your scent log.";
+"NSCameraUsageDescription" = "Aromemo uses the camera so you can take a photo for your scent log or for your own picture in the app.";
+"NSPhotoLibraryUsageDescription" = "Aromemo uses your photo library so you can choose photos for your scent log or for your own picture in the app.";
 "NSPhotoLibraryAddUsageDescription" = "Aromemo needs permission to save your scent card to your photo library.";
 "NSLocationWhenInUseUsageDescription" = "Aromemo uses your approximate location to show the local weather and area name in your diary. Your location is never sent to our servers.";
 "NSUserTrackingUsageDescription" = "This lets us show you ads that are more relevant to you. The app works the same whether or not you allow it.";

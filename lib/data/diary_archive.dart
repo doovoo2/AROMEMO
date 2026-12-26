@@ -282,6 +282,7 @@ abstract final class DiaryArchive {
         layeringCombos: data.layeringCombos,
         avatar: data.avatar,
         appPreset: data.appPreset,
+        extras: data.extras,
         photosIncluded: photosIncluded,
         skippedItemCount: data.skippedItemCount,
         exportDateKnown: data.exportDateKnown,

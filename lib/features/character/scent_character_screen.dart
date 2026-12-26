@@ -13,7 +13,9 @@ import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/character_card.dart';
 import '../../widgets/diary_scene_view.dart';
+import '../../widgets/my_photo.dart';
 import '../../widgets/paywall_sheet.dart';
+import '../../widgets/pro_tag.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/sub_page.dart';
 import '../../widgets/surface_card.dart';
@@ -118,7 +120,12 @@ class _Result extends ConsumerWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: 18),
-        CharacterPaperCard(result: result, avatar: avatar),
+        CharacterPaperCard(
+          result: result,
+          avatar: avatar,
+          photo: ref.watch(myPhotoProvider),
+          onChangeFace: () => showMyPhotoSheet(context),
+        ),
         gap,
         FilledButton.icon(
           key: const Key('character_share'),
@@ -184,7 +191,7 @@ class _Section extends StatelessWidget {
                 ),
               ),
             ),
-            if (badge) ...[const SizedBox(width: 8), const _ProTag()],
+            if (badge) ...[const SizedBox(width: 8), const ProTag()],
           ],
         ),
         const SizedBox(height: 10),
@@ -192,31 +199,6 @@ class _Section extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _ProTag extends StatelessWidget {
-  const _ProTag();
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: const Text(
-        'PRO',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
 }
 
 /// 성격 소개(PRO): 내 기록으로 지은 손글씨 한 단락과 성격 세 줄.

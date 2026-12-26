@@ -19,6 +19,7 @@ class HandwrittenText extends StatefulWidget {
     this.maxLines = 3,
     this.useAppFont = false,
     this.tight = false,
+    this.center = false,
   });
 
   final String text;
@@ -31,6 +32,9 @@ class HandwrittenText extends StatefulWidget {
 
   /// 아래 여백 없이 붙입니다. 여러 줄을 따로 그려 이어 놓을 때, 줄 사이가 한 글 안에서와 같아집니다.
   final bool tight;
+
+  /// 줄마다 가운데로 맞춥니다.
+  final bool center;
 
   @override
   State<HandwrittenText> createState() => _HandwrittenTextState();
@@ -82,7 +86,7 @@ class _HandwrittenTextState extends State<HandwrittenText> {
           return RepaintBoundary(
             child: CustomPaint(
               size: Size(width, layout.height - (widget.tight ? layout.margin : 0)),
-              painter: _HandPainter(layout),
+              painter: _HandPainter(layout, center: widget.center),
             ),
           );
         },
@@ -144,6 +148,15 @@ class _HandLayout {
 
   /// 마지막 낱말이 가운데서 잘려 마지막 줄에 한두 글자만 남았는지.
   final bool endsLonely;
+
+  /// 줄마다 글자가 끝나는 자리.
+  late final Map<int, double> lineEnds = () {
+    final ends = <int, double>{};
+    for (final g in glyphs) {
+      ends[g.line] = math.max(ends[g.line] ?? 0, g.x + g.painter.width);
+    }
+    return ends;
+  }();
 
   void dispose() {
     for (final g in glyphs) {
@@ -277,16 +290,18 @@ class _HandLayout {
 }
 
 class _HandPainter extends CustomPainter {
-  _HandPainter(this.layout);
+  _HandPainter(this.layout, {required this.center});
 
   final _HandLayout layout;
+  final bool center;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final g in layout.glyphs) {
       final w = g.painter.width;
       canvas.save();
-      canvas.translate(g.x + w / 2, g.baseline);
+      final shift = center ? (size.width - layout.lineEnds[g.line]!) / 2 : 0.0;
+      canvas.translate(g.x + w / 2 + shift, g.baseline);
       canvas.rotate(g.angle);
       g.painter.paint(canvas, Offset(-w / 2, -g.painter.height * 0.86));
       canvas.restore();
@@ -294,5 +309,5 @@ class _HandPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HandPainter old) => old.layout.key != layout.key;
+  bool shouldRepaint(_HandPainter old) => old.layout.key != layout.key || old.center != center;
 }

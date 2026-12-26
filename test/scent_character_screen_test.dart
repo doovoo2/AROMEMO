@@ -161,7 +161,8 @@ void main() {
     await tester.tap(find.byKey(const Key('character_share')));
     await settle(tester);
     expect(find.byKey(const Key('character_share_poster')), findsOneWidget);
-    expect(find.byType(Switch), findsNothing);
+    expect(find.byKey(const Key('character_share_low_mood')), findsNothing);
+    expect(find.byKey(const Key('character_share_place')), findsNothing);
     await closeScreen(tester);
   });
 

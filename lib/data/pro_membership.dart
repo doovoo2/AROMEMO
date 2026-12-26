@@ -41,7 +41,8 @@ enum PaywallFeature {
   layering,
   verdict,
   stats,
-  character;
+  character,
+  stickers;
 
   String get headline => switch (this) {
     PaywallFeature.general => tr(
@@ -74,6 +75,11 @@ enum PaywallFeature {
       'Meet the personality and matches of your Scent Character',
       '香りキャラの性格も相性も、\nぜんぶ見られます',
     ),
+    PaywallFeature.stickers => tr(
+      '향기 클럽에 입장하고\nPRO 스티커를 모아 보세요',
+      'Join the scent club and\ncollect the PRO stickers',
+      '香りクラブに入って、\nPROステッカーを集めよう',
+    ),
   };
 }
 
@@ -100,6 +106,7 @@ class ProState {
     this.active = false,
     this.productId,
     this.expiresAt,
+    this.since,
     this.willRenew,
     this.managementUrl,
     this.store = BillingStore.unknown,
@@ -109,6 +116,9 @@ class ProState {
   final bool active;
   final String? productId;
   final DateTime? expiresAt;
+
+  /// PRO를 처음 산 날(스토어가 알려 준 값). 스티커북의 '석 달째 단골'에 씁니다.
+  final DateTime? since;
   // 로컬 캐시에는 갱신 여부를 저장하지 않는다.
   final bool? willRenew;
   final String? managementUrl;

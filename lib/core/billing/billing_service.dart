@@ -92,6 +92,7 @@ ProState proFromCustomer(rc.CustomerInfo info) {
     active: true,
     productId: base == null || base.isEmpty || product.contains(':') ? product : '$product:$base',
     expiresAt: expiry,
+    since: DateTime.tryParse(entitlement.originalPurchaseDate),
     willRenew: entitlement.willRenew,
     managementUrl: info.managementURL,
     store: billingStoreOf(entitlement.store),

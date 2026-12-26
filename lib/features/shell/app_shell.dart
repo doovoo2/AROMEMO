@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 import '../../app.dart' show appRouteObserver;
 import '../../core/i18n.dart';
 import '../../core/usage/usage.dart';
+import '../../data/stickers.dart';
 import '../../data/weather_service.dart' show weatherHoldProvider;
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
@@ -23,6 +24,7 @@ import '../settings/settings_sheet.dart';
 import '../settings/usage_consent_sheet.dart';
 import '../start/first_record_sheet.dart';
 import '../start/start_flow.dart';
+import '../stickers/sticker_earned_sheet.dart';
 
 /// 하단 글래스 탭 바(오늘 · 향수 · 기록) + 오른쪽 '뿌리기' 물방울 버튼.
 class AppShell extends ConsumerStatefulWidget {
@@ -150,10 +152,44 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     }
     // 이어서 열 창이 더 없으면, 미뤄 둔 위치 확인(홈 날씨)을 시작합니다.
     ref.read(weatherHoldProvider.notifier).release();
+    await _announceStickers();
+  }
+
+  /// 새 타이틀을 받았으면 창을 한 번 열고, 스티커만 붙었으면 작은 알림만 띄웁니다.
+  /// 이번에 이미 사용 숫자 동의 창을 봤다면 창을 또 열지 않고 알림으로 줄입니다.
+  Future<void> _announceStickers() async {
+    if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
+    final now = ref.read(stickerBookProvider);
+    final added = ref.read(stickerNewsQueueProvider).take();
+    final before = {
+      for (final e in now.entries)
+        if (!added.contains(e.key)) e.key: e.value,
+    };
+    final news = StickerNews.of(before, now);
+    if (news == null) return;
+    final title = news.title;
+    if (title == null || _consentShownThisRun) {
+      showAppToast(context, news.message, icon: Icons.star_rounded);
+      return;
+    }
+    // 창을 여는 동안 새 타이틀이 저절로 걸리지 않게, 쓰던 타이틀을 먼저 적어 둡니다.
+    final chosen = ref.read(chosenStickerTitleProvider.notifier);
+    if (ref.read(chosenStickerTitleProvider) == null) {
+      await chosen.choose(StickerTitle.latest(before));
+      if (!mounted) return;
+    }
+    _sheetBusy = true;
+    try {
+      if (await showStickerEarnedSheet(context, news) == true) await chosen.choose(title);
+    } finally {
+      _sheetBusy = false;
+    }
+    if (mounted) _scheduleDrain();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(stickerBookProvider, (_, _) => _scheduleDrain());
     ref.listen(startNextActionProvider, (_, next) {
       if (next.kind != StartNextActionKind.none) _scheduleDrain();
     });

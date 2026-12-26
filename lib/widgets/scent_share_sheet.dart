@@ -21,6 +21,7 @@ import '../data/record_tags.dart';
 import '../data/sample_verdict.dart';
 import '../data/scent_character.dart';
 import '../data/scent_stats.dart';
+import '../data/stickers.dart' show StickerTitle;
 import '../features/history/day_dot.dart' show NoteBadge;
 import '../features/history/diary_book.dart' show DiaryPaperSheet;
 import '../features/verdict/sample_verdict_screen.dart' show VerdictPaperBody;
@@ -34,6 +35,7 @@ import 'character_card.dart';
 import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
+import 'sticker_view.dart' show TitleRibbon;
 
 /// 특정 분사 기록 한 건을 9:16 인스타 스토리용 향기 카드로 미리 보고 PNG로 저장/공유합니다.
 Future<void> showLogShareCardSheet(BuildContext context, {required SprayLog log}) {
@@ -208,6 +210,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
     final isLog = widget.log != null;
     final isVerdict = widget.verdict != null;
     final character = widget.character;
+    final title = ref.watch(shareTitleProvider) ? ref.watch(stickerTitleProvider) : null;
     final (posterSize, posterRatio, Widget poster) = isLog
         ? (
             _LogPoster9x16.designSize,
@@ -216,6 +219,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
               log: widget.log!,
               phrase: dayPhraseOn(widget.log!.sprayedAt, ref.watch(logsProvider), (id) => byId[id]),
               avatar: avatar,
+              title: title,
               byId: byId,
               palette: palette,
             ),
@@ -237,6 +241,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             _CharacterPoster9x16(
               result: character,
               avatar: avatar,
+              photo: ref.watch(shareMyPhotoProvider) ? ref.watch(myPhotoProvider) : null,
+              title: title,
               palette: palette,
               lowMood: ref.watch(shareLowMoodProvider),
               place: ref.watch(sharePlaceProvider),
@@ -288,6 +294,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       ),
     );
 
+    final switches = isLog || character != null ? _ShareSwitches(result: character) : null;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -336,21 +344,16 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             ),
             const SizedBox(height: 12),
             // 글자를 크게 써서 자리가 모자라면 미리보기가 줄어듭니다(내보내는 그림 크기는 그대로).
-            // 캐릭터 카드는 아래에 스위치도 있어, 아주 큰 글씨에서는 둘을 함께 스크롤합니다.
-            if (character != null && MediaQuery.textScalerOf(context).scale(1) >= 1.4)
+            // 아래에 스위치가 있는 카드는, 아주 큰 글씨나 짧은 화면에서는 둘을 함께 스크롤합니다.
+            if (switches != null &&
+                (MediaQuery.textScalerOf(context).scale(1) >= 1.4 ||
+                    MediaQuery.sizeOf(context).height < 700))
               Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      preview,
-                      _CharacterShareSwitches(result: character),
-                    ],
-                  ),
-                ),
+                child: SingleChildScrollView(child: Column(children: [preview, switches])),
               )
             else ...[
               Flexible(child: preview),
-              if (character != null) _CharacterShareSwitches(result: character),
+              ?switches,
             ],
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -389,6 +392,7 @@ class _LogPoster9x16 extends StatelessWidget {
     required this.log,
     required this.phrase,
     required this.avatar,
+    required this.title,
     required this.byId,
     required this.palette,
   });
@@ -402,6 +406,9 @@ class _LogPoster9x16 extends StatelessWidget {
   /// 기록 탭의 날짜 밑에 보이는 그날의 한 줄. 카탈로그에 없는 향수면 null.
   final DayPhrase? phrase;
   final Avatar avatar;
+
+  /// 액자 아래에 붙일 지금 타이틀.
+  final StickerTitle? title;
   final Map<String, Perfume> byId;
   final AppPalette palette;
 
@@ -502,16 +509,32 @@ class _LogPoster9x16 extends StatelessWidget {
               // 다이어리에서 보던 그림: 사진은 원본 비율 그대로, 사진이 없으면 아바타 장면.
               Expanded(
                 child: Center(
-                  child: _PosterFrame(
-                    child: photo != null
-                        ? Image(
-                            image: photo,
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.high,
-                            gaplessPlayback: true,
-                            errorBuilder: (_, _, _) => scene(),
-                          )
-                        : scene(),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _PosterFrame(
+                        child: photo != null
+                            ? Image(
+                                image: photo,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, _, _) => scene(),
+                              )
+                            : scene(),
+                      ),
+                      if (title case final title?)
+                        Positioned(
+                          left: 10,
+                          right: 10,
+                          bottom: -6,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: TitleRibbon(title, fontSize: 10.5),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -1299,6 +1322,8 @@ class _CharacterPoster9x16 extends StatelessWidget {
   const _CharacterPoster9x16({
     required this.result,
     required this.avatar,
+    required this.photo,
+    required this.title,
     required this.palette,
     required this.lowMood,
     required this.place,
@@ -1310,6 +1335,8 @@ class _CharacterPoster9x16 extends StatelessWidget {
 
   final CharacterResult result;
   final Avatar avatar;
+  final ({Uint8List bytes, MyPhotoFrame? frame})? photo;
+  final StickerTitle? title;
   final AppPalette palette;
 
   /// 가라앉은 기분·장소를 넣을지.
@@ -1391,7 +1418,13 @@ class _CharacterPoster9x16 extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 12),
-                        CharacterPaperCard(result: result, avatar: avatar, poster: true),
+                        CharacterPaperCard(
+                          result: result,
+                          avatar: avatar,
+                          photo: photo,
+                          title: title,
+                          poster: true,
+                        ),
                         if (moods.isNotEmpty || places.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Wrap(
@@ -1440,21 +1473,25 @@ class _CharacterPoster9x16 extends StatelessWidget {
   }
 }
 
-/// 캐릭터 카드에 넣고 뺄 것. 해당하는 태그가 있을 때만 보이고, 고른 값은 다음에도 그대로입니다.
-class _CharacterShareSwitches extends ConsumerWidget {
-  const _CharacterShareSwitches({required this.result});
+/// 공유 카드에 넣고 뺄 것. 해당하는 것이 있을 때만 보이고, 고른 값은 다음에도 그대로입니다.
+class _ShareSwitches extends ConsumerWidget {
+  const _ShareSwitches({required this.result});
 
-  final CharacterResult result;
+  /// 캐릭터 카드면 그 결과. 기록 카드에는 타이틀만 넣고 뺍니다.
+  final CharacterResult? result;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final low = result.moods.where(kLowMoods.contains).map(trData);
-    final places = result.places.take(2).map(characterPlaceLabel);
+    final result = this.result;
+    final low = [...?result?.moods.where(kLowMoods.contains).map(trData)];
+    final places = [...?result?.places.take(2).map(characterPlaceLabel)];
+    final title = ref.watch(stickerTitleProvider);
+    final hasPhoto = result != null && ref.watch(myPhotoProvider) != null;
     Widget row(
       Key key,
       String title,
-      Iterable<String> tags,
+      String? detail,
       NotifierProvider<RememberedSwitch, bool> provider,
     ) => SwitchListTile.adaptive(
       key: key,
@@ -1467,29 +1504,46 @@ class _CharacterShareSwitches extends ConsumerWidget {
       dense: true,
       visualDensity: VisualDensity.compact,
       title: Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-      subtitle: Text(
-        tags.join(' · '),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-        ),
-      ),
+      subtitle: detail == null
+          ? null
+          : Text(
+              detail,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              ),
+            ),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (low.isNotEmpty || places.isNotEmpty) const SizedBox(height: 8),
+        if (low.isNotEmpty || places.isNotEmpty || title != null || hasPhoto)
+          const SizedBox(height: 8),
+        if (hasPhoto)
+          row(
+            const Key('character_share_photo'),
+            tr('아바타 대신 내 사진', 'My photo instead of the avatar', 'アバターの代わりに自分の写真'),
+            null,
+            shareMyPhotoProvider,
+          ),
+        if (title != null)
+          row(
+            const Key('share_title'),
+            tr('타이틀 넣기', 'Show my title', '称号も入れる'),
+            title.label,
+            shareTitleProvider,
+          ),
         if (low.isNotEmpty)
           row(
             const Key('character_share_low_mood'),
             tr('가라앉은 기분 넣기', 'Show low moods', '沈んだ気分も入れる'),
-            low,
+            low.join(' · '),
             shareLowMoodProvider,
           ),
         if (places.isNotEmpty)
           row(
             const Key('character_share_place'),
             tr('장소 넣기', 'Show places', '場所も入れる'),
-            places,
+            places.join(' · '),
             sharePlaceProvider,
           ),
       ],

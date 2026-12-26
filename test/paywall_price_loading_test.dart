@@ -104,6 +104,8 @@ void main() {
       // 통신이 돌아온 뒤 누르면 한 번만 다시 받습니다.
       store.offeringsError = null;
       final gate = store.gate = Completer<void>();
+      await tester.ensureVisible(retry);
+      await tester.pump();
       await tester.tap(retry);
       await tester.pump(const Duration(milliseconds: 50));
       expect(pressed(tester, retry), isNull);

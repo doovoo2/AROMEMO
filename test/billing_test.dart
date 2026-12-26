@@ -29,13 +29,14 @@ rc.CustomerInfo _info({
   rc.VerificationResult verification = rc.VerificationResult.verified,
   rc.VerificationResult proVerification = rc.VerificationResult.notRequested,
   String? expiry,
+  String bought = '',
 }) {
   final pro = rc.EntitlementInfo(
     'pro',
     active,
     true,
-    '',
-    '',
+    bought,
+    bought,
     expiry == null ? ProPlan.lifetime.productId : 'aromemo_pro',
     true,
     productPlanIdentifier: expiry == null ? null : 'annual-autorenewing',
@@ -405,6 +406,17 @@ void main() {
     expect(proFromCustomer(_info()).plan, ProPlan.lifetime);
   });
 
+  test('PRO를 처음 산 날을 스토어에서 받아 캐시에도 남긴다(스티커북의 석 달째 단골)', () async {
+    expect(proFromCustomer(_info()).since, isNull, reason: '날짜가 비어 있을 때');
+    final state = proFromCustomer(_info(bought: '2026-05-31T01:00:00Z'));
+    expect(state.since, DateTime.utc(2026, 5, 31, 1));
+    await cache.savePro(a.uid, state);
+    expect(cache.readPro(a.uid).since, state.since);
+    await cache.savePro(a.uid, paid);
+    expect(cache.readPro(a.uid).since, isNull);
+    expect(cache.readPro(a.uid).isPro, isTrue);
+  });
+
   for (final (reason, response) in [
     ('서명 검증 실패', _info(verification: rc.VerificationResult.failed)),
     ('잘못된 만료일', _info(expiry: 'invalid')),
@@ -552,6 +564,7 @@ void main() {
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
+      'lib/features/stickers/sticker_book_screen.dart': 1,
       'lib/features/verdict/sample_verdict_screen.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
       'lib/widgets/collection_toggle.dart': 1,
@@ -585,7 +598,7 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 12);
 
     // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)도 사용자 탭 처리 안에서만 부릅니다.
     final verdictCallers = {

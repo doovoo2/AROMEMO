@@ -247,7 +247,7 @@ void main() {
   });
 
   test('이용약관에는 가격 숫자와 운영자 주소지 관할 문구가 없다', () {
-    final priceNumber = RegExp(r'4,900|39,000|79,000|3\.99|29\.99|59\.99|¥490|¥3,900|¥7,900');
+    final priceNumber = RegExp(r'4,900|39,000|79,000|119,000|3\.99|29\.99|[58]9\.99|¥490|¥3,900|¥7,900|¥12,000');
     for (final lang in langs) {
       final terms = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
       expect(priceNumber.hasMatch(terms), isFalse, reason: '$lang/terms 에 가격 숫자가 있습니다');

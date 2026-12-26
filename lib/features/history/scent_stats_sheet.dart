@@ -14,6 +14,7 @@ import '../../data/notes.dart';
 import '../../data/pro_membership.dart';
 import '../../data/scent_character.dart';
 import '../../data/scent_stats.dart';
+import '../../data/stickers.dart' show Sticker;
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/character_card.dart';
@@ -52,6 +53,11 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
   Object? _reportKey;
   late ScentStatsReport _report;
 
+  void _awardSeasonReview(ProState pro) {
+    if (_range != StatsRange.last3Months || pro.isStatsLocked(_range)) return;
+    ref.read(stickerBookProvider.notifier).award(Sticker.seasonReview);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -59,6 +65,8 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
     final dark = theme.brightness == Brightness.dark;
     final pro = ref.watch(proProvider);
+    // 잠긴 칸에서 바로 PRO를 시작해 통계가 열린 때도 셉니다.
+    ref.listen(proProvider, (_, next) => _awardSeasonReview(next));
     final logs = ref.watch(logsProvider);
     final byId = ref.watch(catalogByIdProvider);
     final owned = ref.watch(collectionProvider);
@@ -474,6 +482,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                       onChanged: (i) {
                         HapticFeedback.selectionClick();
                         setState(() => _range = StatsRange.values[i]);
+                        _awardSeasonReview(pro);
                       },
                     ),
                   ],

@@ -1,6 +1,6 @@
 /* iOS 권한 설명. 키 목록은 test/ios_permission_strings_test.dart가 언어마다 같은지 확인합니다. */
-"NSCameraUsageDescription" = "향수 기록에 사진을 찍어 첨부하려면 카메라 접근이 필요해요.";
-"NSPhotoLibraryUsageDescription" = "향수 기록에 사진을 첨부하려면 사진 보관함 접근이 필요해요.";
+"NSCameraUsageDescription" = "향수 기록에 넣거나 내 사진으로 쓸 사진을 찍으려면 카메라 접근이 필요해요.";
+"NSPhotoLibraryUsageDescription" = "향수 기록에 넣거나 내 사진으로 쓸 사진을 고르려면 사진 보관함 접근이 필요해요.";
 "NSPhotoLibraryAddUsageDescription" = "향기 카드를 사진 보관함에 저장하려면 사진 추가 권한이 필요해요.";
 "NSLocationWhenInUseUsageDescription" = "기록할 때 날씨와 지역 이름을 함께 표시하려고 대략적인 위치를 사용해요. 위치는 운영자 서버로 보내지 않아요.";
 "NSUserTrackingUsageDescription" = "관심 있을 만한 광고를 보여 드리는 데 사용돼요. 허용하지 않아도 앱은 똑같이 쓸 수 있어요.";
