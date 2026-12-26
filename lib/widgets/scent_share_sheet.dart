@@ -17,12 +17,16 @@ import '../data/avatar.dart';
 import '../data/day_phrase.dart';
 import '../data/models.dart';
 import '../data/record_tags.dart';
+import '../data/sample_verdict.dart';
 import '../data/scent_stats.dart';
 import '../features/history/day_dot.dart' show NoteBadge;
+import '../features/history/diary_book.dart' show DiaryPaperSheet;
+import '../features/verdict/sample_verdict_screen.dart' show VerdictPaperBody;
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
 import 'avatar_painter.dart';
+import 'bottle_badges.dart';
 import 'brand_wordmark.dart';
 import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
@@ -50,12 +54,39 @@ Future<void> showStatsShareCardSheet(BuildContext context, {required ScentStatsR
   );
 }
 
+/// 샘플 살까 말까 결과를 9:16 일기장 카드로 미리 보고 PNG로 저장/공유합니다(산 값은 절대 포함하지 않음).
+Future<void> showVerdictShareCardSheet(
+  BuildContext context, {
+  required Perfume perfume,
+  required SampleVerdict verdict,
+}) {
+  HapticFeedback.selectionClick();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _ScentShareSheet.verdict(perfume: perfume, verdict: verdict),
+  );
+}
+
 class _ScentShareSheet extends ConsumerStatefulWidget {
-  const _ScentShareSheet.log({required this.log}) : report = null;
-  const _ScentShareSheet.stats({required this.report}) : log = null;
+  const _ScentShareSheet.log({required this.log})
+    : report = null,
+      verdictPerfume = null,
+      verdict = null;
+  const _ScentShareSheet.stats({required this.report})
+    : log = null,
+      verdictPerfume = null,
+      verdict = null;
+  const _ScentShareSheet.verdict({required Perfume perfume, required this.verdict})
+    : log = null,
+      report = null,
+      verdictPerfume = perfume;
 
   final SprayLog? log;
   final ScentStatsReport? report;
+  final Perfume? verdictPerfume;
+  final SampleVerdict? verdict;
 
   @override
   ConsumerState<_ScentShareSheet> createState() => _ScentShareSheetState();
@@ -80,6 +111,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       final image = await boundary.toImage(
         pixelRatio: widget.log != null
             ? _LogPoster9x16.exportPixelRatio
+            : widget.verdict != null
+            ? _VerdictPoster9x16.exportPixelRatio
             : _StatsPoster9x16.exportPixelRatio,
       );
       final ByteData? byteData;
@@ -91,10 +124,15 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       if (byteData == null) return;
 
       final bytes = byteData.buffer.asUint8List();
-      final now = widget.log?.sprayedAt ?? widget.report?.anchorDate ?? DateTime.now();
+      final now =
+          widget.log?.sprayedAt ?? widget.report?.anchorDate ?? ref.read(diaryClockProvider)();
       final stamp =
           '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-      final prefix = widget.log != null ? 'scent_card' : 'scent_recap';
+      final prefix = widget.log != null
+          ? 'scent_card'
+          : widget.verdict != null
+          ? 'sample_verdict'
+          : 'scent_recap';
       // 같은 날 카드를 두 번 공유해도 먼저 보낸 파일을 덮어쓰지 않게 이름을 다르게 합니다.
       final unique = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
       final filename = 'aromemo_${prefix}_${stamp}_$unique.png';
@@ -103,6 +141,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
         filename: filename,
         shareText: widget.log != null
             ? tr('오늘의 향기 카드 · AROMEMO', "Today's Scent Card · AROMEMO")
+            : widget.verdict != null
+            ? tr('살까 말까 · AROMEMO', 'Buy or skip? · AROMEMO', '買う？やめる？ · AROMEMO')
             : '${widget.report!.periodTitle} · AROMEMO',
       );
       if (!mounted) return;
@@ -137,6 +177,7 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
     final avatar = widget.log?.avatar ?? ref.watch(avatarProvider) ?? const Avatar();
     final byId = ref.watch(catalogByIdProvider);
     final isLog = widget.log != null;
+    final isVerdict = widget.verdict != null;
     final (posterSize, posterRatio, Widget poster) = isLog
         ? (
             _LogPoster9x16.designSize,
@@ -146,6 +187,16 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
               phrase: dayPhraseOn(widget.log!.sprayedAt, ref.watch(logsProvider), (id) => byId[id]),
               avatar: avatar,
               byId: byId,
+              palette: palette,
+            ),
+          )
+        : isVerdict
+        ? (
+            _VerdictPoster9x16.designSize,
+            _VerdictPoster9x16.exportPixelRatio,
+            _VerdictPoster9x16(
+              perfume: widget.verdictPerfume!,
+              verdict: widget.verdict!,
               palette: palette,
             ),
           )
@@ -171,6 +222,8 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
                       Text(
                         isLog
                             ? tr('오늘의 향기 카드 (9:16)', "Today's Scent Card (9:16)")
+                            : isVerdict
+                            ? tr('살까 말까 카드 (9:16)', 'Buy or Skip Card (9:16)', '買う？やめる？カード (9:16)')
                             : tr('향기 결산 카드 (9:16)', 'Scent Recap Card (9:16)'),
                         style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                       ),
@@ -1080,4 +1133,101 @@ class DnaDonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DnaDonutPainter old) => old.items != items || old.track != track;
+}
+
+/// 9:16 살까 말까 결과 일기장 포스터. 산 값은 절대 넣지 않습니다.
+class _VerdictPoster9x16 extends StatelessWidget {
+  const _VerdictPoster9x16({required this.perfume, required this.verdict, required this.palette});
+
+  static const designSize = Size(306, 544);
+  static const exportPixelRatio = 1080 / 306;
+
+  final Perfume perfume;
+  final SampleVerdict verdict;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final wears = verdict.wears.length <= 5
+        ? verdict.wears
+        : verdict.wears.sublist(verdict.wears.length - 5);
+    return DecoratedBox(
+      key: const Key('verdict_share_poster'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            palette.bgTop,
+            Color.lerp(palette.bgBottom, palette.blobs[0], 0.30)!,
+            Color.lerp(palette.paper, palette.blobs[1], 0.22)!,
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  tr('살까 말까', 'BUY OR SKIP?', '買う？やめる？'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: palette.ink,
+                  ),
+                ),
+                BottleMiniBadge(
+                  label: tr(
+                    '샘플 ${verdict.total}번',
+                    'Sample ×${verdict.total}',
+                    'サンプル${verdict.total}回',
+                  ),
+                  compact: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 266,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight * 0.92),
+                        child: DiaryPaperSheet(
+                          key: const Key('verdict_share_paper'),
+                          padding: const EdgeInsets.fromLTRB(22, 16, 14, 16),
+                          child: VerdictPaperBody(
+                            perfume: perfume,
+                            verdict: verdict,
+                            wears: wears,
+                            poster: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              tr('내 기록으로만 정리했어요.', 'Based only on my own logs.', '自分の記録だけでまとめました。'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 10, color: palette.inkSoft),
+            ),
+            const SizedBox(height: 8),
+            const _PosterBrand(),
+          ],
+        ),
+      ),
+    );
+  }
 }

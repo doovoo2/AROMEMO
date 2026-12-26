@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart' hide Text;
 
 import 'app_text.dart';
+
+/// 화면 위에 떠 있는 토스트 수. 동의 창이 '기록했어요' 토스트와 겹치지 않도록 봅니다.
+final ValueNotifier<int> activeToastCount = ValueNotifier<int>(0);
 
 /// 버튼이 있는 알림은 오래 떠 있으므로, 새 알림이 오면 겹치지 않게 먼저 치웁니다.
 VoidCallback? _hideActionToast;
@@ -20,7 +24,27 @@ void showAppToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
+  showOverlayToast(overlay, message, icon: icon, actionLabel: actionLabel, onAction: onAction);
+}
+
+/// 저장을 기다리는 동안 시트가 사라져도 앱의 최상위 오버레이에 알립니다.
+void showOverlayToast(
+  OverlayState overlay,
+  String message, {
+  IconData icon = Icons.check_circle_rounded,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  if (!overlay.mounted) return;
   _hideActionToast?.call();
+  var finished = false;
+  void markDone() {
+    if (finished) return;
+    finished = true;
+    activeToastCount.value = math.max(0, activeToastCount.value - 1);
+  }
+
+  activeToastCount.value++;
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Toast(
@@ -31,7 +55,9 @@ void showAppToast(
       onDone: () {
         if (entry.mounted) entry.remove();
         entry.dispose();
+        markDone();
       },
+      onDisposed: markDone,
     ),
   );
   overlay.insert(entry);
@@ -44,6 +70,7 @@ class _Toast extends StatefulWidget {
     required this.actionLabel,
     required this.onAction,
     required this.onDone,
+    required this.onDisposed,
   });
 
   final String message;
@@ -51,6 +78,7 @@ class _Toast extends StatefulWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final VoidCallback onDone;
+  final VoidCallback onDisposed;
 
   @override
   State<_Toast> createState() => _ToastState();
@@ -116,6 +144,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     _hideTimer?.cancel();
     _curve.dispose();
     _controller.dispose();
+    widget.onDisposed();
     super.dispose();
   }
 

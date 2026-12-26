@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
@@ -98,6 +99,24 @@ void main() {
     await tester.tap(find.text('담고 뿌리기'));
     await settle(tester);
     expect(c.read(collectionProvider), {_owned, other.id});
+    expect(find.byType(RecordSheet), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('본품이 가득 차도 다시 담는 샘플은 샘플 칸으로 안내하고 기록한다', (tester) async {
+    final c = scope(_five);
+    c
+        .read(bottleSettingsProvider.notifier)
+        .set(other.id, const BottleSetting(kind: BottleKind.sample));
+    await pump(tester, c, opener(other));
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(find.textContaining('0/10개'), findsOneWidget);
+    await tester.tap(find.text('담고 뿌리기'));
+    await settle(tester);
+    expect(c.read(collectionProvider), {..._five, other.id});
+    expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
     expect(find.byType(RecordSheet), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

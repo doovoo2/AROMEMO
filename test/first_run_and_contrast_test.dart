@@ -278,7 +278,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('PRO는 담지 않아도 뿌리기이고, 뿌린 적이 있으면 남은 양이 보인다', (tester) async {
+    testWidgets('PRO는 담지 않아도 뿌리기이고, 내 병(남은 양 예상)은 컬렉션에 담은 뒤에 보인다', (tester) async {
       final c = await bootScreen(
         tester,
         PerfumeDetailScreen(perfume: _other),
@@ -288,6 +288,10 @@ void main() {
       expect(find.text('이 향수 뿌리기'), findsOneWidget);
       expect(find.text('남은 양 예상'), findsNothing);
       c.read(logsProvider.notifier).add(_log('l', _other.id, 2));
+      await settle(tester);
+      // 12-26 결정: 내 병(남은 양 예상 포함)은 컬렉션에 담은 향수에만 보입니다.
+      expect(find.text('남은 양 예상'), findsNothing);
+      c.read(collectionProvider.notifier).add(_other.id);
       await settle(tester);
       expect(find.text('남은 양 예상'), findsOneWidget);
       await closeScreen(tester);

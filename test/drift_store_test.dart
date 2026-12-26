@@ -247,13 +247,44 @@ void main() {
     expect(DiaryBackupData.parse(written.single).logs.single.id, 'missing');
   });
 
+  test('종류 쓰기가 실패하면 샘플이 본품으로 저장되지 않고 재시도 때 함께 저장된다', () async {
+    final db = DiaryDatabase(NativeDatabase(dbFile()));
+    final store = await DriftDiaryStore.open(db: db, photoDir: photoDir());
+    store.writeCollection({'creed_aventus'});
+    await store.flush();
+    await db.customStatement(
+      "CREATE TRIGGER reject_kind BEFORE INSERT ON bottle_rows BEGIN SELECT RAISE(ABORT,'failed'); END",
+    );
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final c = ProviderContainer(
+      overrides: [
+        diaryStoreProvider.overrideWithValue(store),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(c.dispose);
+    expect(c.read(collectionProvider.notifier).addAs('byredo_blanche', BottleKind.sample), isTrue);
+    await store.flush();
+    expect(store.lastWriteError, isNotNull);
+    expect(await db.select(db.collectionRows).get(), hasLength(1));
+    await db.customStatement('DROP TRIGGER reject_kind');
+    await store.retryFailedWrites();
+    await store.close();
+    final reopened = await open();
+    addTearDown(reopened.close);
+    expect(reopened.readCollection(), {'creed_aventus', 'byredo_blanche'});
+    expect(reopened.readBottleSettings()['byredo_blanche']!.kind, BottleKind.sample);
+  });
+
   test('예전 저장본을 SQLite로 옮기고, 옮긴 뒤 예전 자리를 비운다', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
     c.read(customPerfumesProvider.notifier).add(_custom);
     c.read(archivedPerfumesProvider.notifier).add(_custom);
-    c.read(collectionProvider.notifier).add('custom_test_1');
+    // 이전 버전에서 이미 담은 여섯 병을 새로 담을 때의 무료 한도와 무관하게 옮깁니다.
+    PrefsDiaryStore(prefs).writeCollection({...CollectionController.defaults, 'custom_test_1'});
     c
         .read(bottleSettingsProvider.notifier)
         .set('custom_test_1', const BottleSetting(ml: 50, startLevel: 0.75));

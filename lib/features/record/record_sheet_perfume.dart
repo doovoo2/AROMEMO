@@ -86,20 +86,27 @@ class _RepeatCard extends StatelessWidget {
 }
 
 class _PerfumePick extends StatelessWidget {
-  const _PerfumePick({required this.perfume, required this.selected, required this.onTap});
+  const _PerfumePick({
+    required this.perfume,
+    required this.selected,
+    required this.onTap,
+    this.setting,
+  });
 
   final Perfume perfume;
   final bool selected;
   final VoidCallback onTap;
+  final BottleSetting? setting;
 
-  /// 병 그림 높이는 그대로 두고, 글자를 크게 쓰면 이름 줄만큼 자랍니다.
+  /// 병 그림 높이는 그대로 두고, 글자를 크게 쓰면 이름 두 줄만큼 자랍니다.
   static double heightOf(BuildContext context) =>
-      90 + MediaQuery.textScalerOf(context).scale(12) * 1.5;
+      92 + MediaQuery.textScalerOf(context).scale(12) * 2.8;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
+    final badges = bottleStatusBadges(setting, compact: true);
     return PressableButton(
       onTap: onTap,
       selected: selected,
@@ -118,14 +125,46 @@ class _PerfumePick extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: Center(child: PerfumeImage(perfume: perfume, size: 66)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: PerfumeImage(perfume: perfume, size: 66),
+                    ),
+                  ),
+                  if (badges.isNotEmpty)
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (i, b) in badges.indexed) ...[
+                              if (i > 0) const SizedBox(height: 2),
+                              b,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               perfume.nameLocal,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
             ),
           ],
         ),
@@ -546,10 +585,15 @@ InputDecoration _searchBox(BuildContext context, String hint) => InputDecoration
 /// 레이어링할 향수를 고르는 창. 닫히는 애니메이션 동안에도 검색칸이 다시 그려지므로
 /// 컨트롤러는 창이 화면에서 완전히 사라질 때(dispose) 폐기합니다.
 class _LayeringPickerSheet extends StatefulWidget {
-  const _LayeringPickerSheet({required this.perfumes, required this.collection});
+  const _LayeringPickerSheet({
+    required this.perfumes,
+    required this.collection,
+    this.settings = const {},
+  });
 
   final List<Perfume> perfumes;
   final Set<String> collection;
+  final Map<String, BottleSetting> settings;
 
   @override
   State<_LayeringPickerSheet> createState() => _LayeringPickerSheetState();
@@ -610,6 +654,9 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
                   itemBuilder: (_, i) {
                     final p = filtered[i];
                     final owned = widget.collection.contains(p.id);
+                    final badges = owned
+                        ? bottleStatusBadges(widget.settings[p.id], compact: true)
+                        : const <Widget>[];
                     return ListTile(
                       leading: PerfumeImage(perfume: p, size: 42),
                       title: Text(
@@ -618,11 +665,21 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: Text(
-                        '${p.familyLocal} · ${p.concentration.short}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall,
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${p.familyLocal} · ${p.concentration.short}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          if (badges.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Wrap(spacing: 4, runSpacing: 4, children: badges),
+                          ],
+                        ],
                       ),
                       trailing: owned
                           ? Icon(Icons.bookmark_rounded, size: 16, color: theme.colorScheme.primary)

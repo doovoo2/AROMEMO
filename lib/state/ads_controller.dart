@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/ads/ads_service.dart';
+import '../core/remote_settings.dart';
 import '../data/pro_membership.dart';
 import 'providers.dart';
 
@@ -10,6 +11,11 @@ import 'providers.dart';
 const kAdBillingWaitTimeout = Duration(seconds: 5);
 
 final adsServiceProvider = Provider<AdsService>((_) => createDefaultAdsService());
+
+final adsEnabledProvider = Provider<bool>((ref) {
+  final flag = ref.watch(remoteAdsEnabledProvider);
+  return !flag.isLoading && flag.asData?.value == true;
+});
 
 final adsProvider = NotifierProvider<AdsController, AdsState>(AdsController.new);
 
@@ -57,10 +63,15 @@ class AdsController extends Notifier<AdsState> {
   bool _showingPrivacyForm = false;
   int _generation = 0;
 
-  bool _stale(int gen) => !ref.mounted || gen != _generation || ref.read(isProProvider);
+  bool _stale(int gen) =>
+      !ref.mounted ||
+      gen != _generation ||
+      !ref.read(adsEnabledProvider) ||
+      ref.read(isProProvider);
 
   @override
   AdsState build() {
+    if (!ref.watch(adsEnabledProvider)) return const AdsState();
     _service = ref.read(adsServiceProvider);
     _waitTimer = null;
     _waitTimedOut = false;
@@ -70,7 +81,6 @@ class AdsController extends Notifier<AdsState> {
     _sdkInitGeneration = 0;
     _configuredUnder14 = null;
     _showingPrivacyForm = false;
-    _generation = 0;
 
     ref.onDispose(() {
       _generation++;
@@ -98,7 +108,7 @@ class AdsController extends Notifier<AdsState> {
 
   /// [settled]는 상태가 바뀐 순간이 지난 뒤 다시 확인하는 호출입니다.
   void _evaluate({bool settled = false}) {
-    if (!ref.mounted || !_service.enabled) return;
+    if (!ref.mounted || !ref.read(adsEnabledProvider) || !_service.enabled) return;
     final authReady = ref.read(authReadyProvider);
     final onboardingDone = ref.read(authProvider).onboardingDone;
     final pro = ref.read(proProvider);
@@ -244,7 +254,12 @@ class AdsController extends Notifier<AdsState> {
   /// 설정 화면의 '광고 개인정보 설정' 버튼에서 UMP 개인정보 옵션 창을 엽니다.
   /// 창이 닫힌 뒤 `canRequestAds()`가 false가 되면 즉시 광고를 중단합니다.
   Future<void> showPrivacyOptionsForm() async {
-    if (!ref.mounted || !_service.enabled || ref.read(isProProvider)) return;
+    if (!ref.mounted ||
+        !ref.read(adsEnabledProvider) ||
+        !_service.enabled ||
+        ref.read(isProProvider)) {
+      return;
+    }
     if (_showingPrivacyForm) return;
     _showingPrivacyForm = true;
     final gen = _generation;

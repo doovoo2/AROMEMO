@@ -573,6 +573,7 @@ void main() {
           ...authTestOverrides(auth),
           billingServiceProvider.overrideWithValue(billing),
           proOverride(free),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -618,6 +619,7 @@ void main() {
           ...authTestOverrides(auth),
           billingServiceProvider.overrideWithValue(billing),
           billingIdSourceProvider.overrideWithValue(idSource),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );

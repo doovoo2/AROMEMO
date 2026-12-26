@@ -41,12 +41,12 @@
       <div class="callout">
         <p><strong>概要</strong></p>
         <ul>
-          <li>香水の日記・写真・コレクション・レイヤリング記録・アバター・設定は<strong>利用者の端末内のみに保存</strong>され、運営者のサーバーには送信されません。</li>
+          <li>香水の日記・写真・コレクション・レイヤリング記録・アバター・表示設定は<strong>利用者の端末内のみに保存</strong>され、運営者のサーバーには送信されません。</li>
           <li>ログインは任意です。ログインしないゲスト状態でも、すべての記録機能をご利用いただけます。</li>
           <li><strong>運営者は位置情報を収集・保存しません。</strong>天気に基づくおすすめ機能でおおよその位置情報を許可した場合、約1km単位に丸めた座標が端末から天気提供元（OpenWeather）へ直接送信されます。地域名の表示には端末OSの機能を使用します（3. をご覧ください）。</li>
-          <li>エラー報告（Firebase Crashlytics）は初期設定でオフであり、利用者が設定からオンにした場合のみ送信されます。</li>
-          <li>本ウェブページはCookieやアクセス解析ツールを使用しません。本アプリの無料版ではGoogle広告が表示され、Googleが広告ID等を直接収集します（8. をご覧ください）。PROご利用時は広告SDKが起動しません。</li>
-          <li>運営者は個人情報を販売せず、法令に基づく場合を除き第三者へ提供しません（無料版におけるGoogle広告SDKの直接収集は「8.」、端末からOpenWeatherへの直接リクエストは「3.」をご覧ください）。</li>
+          <li>利用状況の集計とエラー報告（Firebase Crashlytics）は初期設定でオフです。それぞれ個別に選択でき、同意しなくても機能の制限はありません。</li>
+          <li>本ウェブページはCookieやアクセス解析ツールを使用しません。現在、無料版・PROともに広告を表示していません。広告を開始する場合は、事前にアプリとこのページでお知らせします。</li>
+          <li>運営者は個人情報を販売せず、法令に基づく場合を除き第三者へ提供しません（端末からOpenWeatherへの直接リクエストは「3.」をご覧ください）。</li>
         </ul>
       </div>
 
@@ -60,7 +60,7 @@
           <dl class="kv-list">
             <div class="kv-item">
               <dt>対象情報</dt>
-              <dd>香水の使用日記、利用者が選択した写真、香水コレクション、レイヤリング記録、アバター設定、アプリ設定</dd>
+              <dd>香水の使用日記、利用者が選択した写真、香水コレクション、レイヤリング記録、アバター設定、表示設定</dd>
             </div>
             <div class="kv-item">
               <dt>保存場所</dt>
@@ -136,12 +136,34 @@
           </dl>
         </div>
 
+        <div class="info-box" id="usage">
+          <p class="info-box-title">利用状況の集計データを送信（任意・初期設定オフ）</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>目的と選択方法</dt>
+              <dd>アプリの使いにくい点を見つけて改善するために集計します。同意前は該当した項目を端末内にのみ保存します。同意すると、それまでの分も含めてインストールごとに各項目を1回ずつ送信します。同意しなかった場合や「設定 &rarr; 利用状況の集計データを送信」をオフにした場合は、未送信分を消去し、以後送信しません。すべての機能を引き続き利用できます。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信する情報</dt>
+              <dd>Google LLC（Cloud Functions）に、該当する項目1つと、アプリを初めて開いた週（ISO週）、AndroidまたはiOS、アプリの言語とメジャーバージョンを送信します。対象は同意、初日の記録、60秒以内の初記録、30〜36日後の記録、サンプルへの再回答、結果の表示、バックアップの保存、PRO画面の表示、35日以内の購入、初回検索で該当なしの10項目です。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>送信しない情報と接続時の処理</dt>
+              <dd>日記、写真、香水名、検索語、位置情報、正確な時刻、アカウントや端末の識別子、広告IDは含めません。接続時にGoogleのサーバーでIPアドレスが一時的に処理されます。集計用の関数はリクエストの内容やIPアドレスを記録しません。</dd>
+            </div>
+            <div class="kv-item">
+              <dt>保有期間と削除</dt>
+              <dd>Firestoreには週・OSの種類・言語・メジャーバージョンごとの各項目の合計と有効期限だけを保存します。初めて開いた週の月曜日（UTC）から13か月後に期限を迎え、通常はその後24時間以内に自動削除されます。個別の記録がないため、合計から特定の方の分を探して削除することはできません。</dd>
+            </div>
+          </dl>
+        </div>
+
         <div class="info-box">
           <p class="info-box-title">サーバーアクセス記録</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>取得する情報</dt>
-              <dd>Google Cloud標準のリクエストログ（IPアドレス、アクセス日時等）</dd>
+              <dd>Google Cloud標準のリクエストログ（IPアドレス、アクセス日時等。利用状況の集計リクエストを除きます）</dd>
             </div>
             <div class="kv-item">
               <dt>保有期間</dt>
@@ -159,7 +181,7 @@
             </div>
             <div class="kv-item">
               <dt>保有期間・停止方法</dt>
-              <dd>最大90日間（Firebase Crashlyticsの標準保存期間）。初期設定では無効であり、利用者が「設定 &rarr; エラー報告を送信」をオンにした場合のみ送信され、いつでもオフに戻せます。</dd>
+              <dd>Firebase Crashlyticsは90日間保存した後、運用システムとバックアップからの削除を開始します。同意画面または「設定 &rarr; エラー報告を送信」でオンにした場合のみ送信されます。オフにしてアプリを再起動すると送信が止まります。</dd>
             </div>
           </dl>
         </div>
@@ -189,6 +211,7 @@
           <li><strong>アプリ設定値の配信（Firebase Remote Config）</strong>: アプリ起動時に天気APIキー等の運用設定値を配信するため。</li>
           <li><strong>サーバーアクセス記録</strong>: セキュリティ確保および障害・エラー調査のため。</li>
           <li><strong>エラー報告（オンにした場合のみ）</strong>: アプリの不具合原因の特定および品質・安定性向上のため。</li>
+          <li><strong>利用状況の集計（任意）</strong>：アプリの使いにくい点を見つけ、改善するため。</li>
           <li><strong>お問い合わせメール</strong>: アカウント削除のご依頼の確認、返金・紛争処理およびお問い合わせへの回答のため。</li>
         </ul>
       </section>
@@ -207,13 +230,13 @@
 
       <section class="doc-section" id="third-party">
         <h2>4. 第三者提供および販売について</h2>
-        <p>運営者は、利用者の個人情報を販売せず、法令に基づく場合を除き第三者へ提供しません。なお、無料版アプリにおいてGoogle Mobile Ads SDKが広告配信のために広告ID等を直接収集する内容および拒否方法については、下記<a href="#cookies">8. Cookie・広告識別子について</a>および<a href="#external-transmission">9. 外部送信について</a>をご確認ください。</p>
+        <p>運営者は、利用者の個人情報を販売せず、法令に基づく場合を除き第三者へ提供しません。</p>
         <p>利用者がLINEログイン、KakaoログインまたはNaverログインを選択した場合、トークンの正当性確認およびアカウント削除時の連携解除（Naverトークン失効を含む）のため、<strong>LINEヤフー株式会社</strong>（LY Corporation、日本、<a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" rel="noopener noreferrer">https://www.lycorp.co.jp/ja/company/privacypolicy/</a>）、<strong>Kakao Corp.</strong>（大韓民国、<a href="https://privacy.kakao.com" rel="noopener noreferrer">https://privacy.kakao.com</a>）または<strong>NAVER Corp.</strong>（大韓民国、<a href="https://policy.naver.com/policy/privacy_en.html" rel="noopener noreferrer">https://policy.naver.com/policy/privacy_en.html</a>）の公式APIへ確認・解除リクエストを送信し、トークンは処理後ただちに破棄します。天気に基づくおすすめのためにおおよその位置情報を許可した場合、または都市を手動で選択した場合は、利用者の端末からOpenWeather（Openweather Ltd、英国、<a href="https://openweather.co.uk/privacy-policy" rel="noopener noreferrer">https://openweather.co.uk/privacy-policy</a>）へ直接リクエストを送信します。また、アプリ内課金の決済手段情報はGoogle Play等のアプリストアが直接処理し、運営者は受け取りません。</p>
       </section>
 
       <section class="doc-section" id="entrustment">
         <h2>5. 業務委託について</h2>
-        <p>運営者は、認証・サーバー処理・アプリ設定値配信・課金状態管理・任意のエラー報告・本ページのホスティングのため、以下の事業者に業務を委託しています。</p>
+        <p>運営者は、認証・サーバー処理・アプリ設定値配信・課金状態管理・任意の利用状況の集計・エラー報告・本ページのホスティングのため、以下の事業者に業務を委託しています。</p>
         <div class="info-box">
           <dl class="kv-list">
             <div class="kv-item">
@@ -222,7 +245,7 @@
             </div>
             <div class="kv-item">
               <dt>委託内容</dt>
-              <dd>アカウント認証（Firebase Authentication）、ソーシャルログイン検証・決済ID生成・アカウント削除処理（Cloud Functions・ソウルリージョン）、アプリ設定値の配信（Firebase Remote Config）、任意のエラー報告（Firebase Crashlytics）、静的ウェブページの配信（Firebase Hosting）およびアクセスログ処理</dd>
+              <dd>アカウント認証（Firebase Authentication）、ソーシャルログイン検証・決済ID生成・アカウント削除処理（Cloud Functions・ソウルリージョン）、アプリ設定値の配信（Firebase Remote Config）、任意の利用状況の集計（Cloud Functions・Firestore）、エラー報告（Firebase Crashlytics）、静的ウェブページの配信（Firebase Hosting）およびアクセスログ処理</dd>
             </div>
             <div class="kv-item">
               <dt>公表情報</dt>
@@ -251,7 +274,7 @@
 
       <section class="doc-section" id="foreign-transfer">
         <h2>6. 外国にある第三者への提供</h2>
-        <p>利用者が使用する機能に応じて、以下の外国所在事業者に関連するデータ処理が行われる場合があります。各国の個人情報保護制度の概要については、日本の個人情報保護委員会が公表する調査結果（<a href="https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/" rel="noopener noreferrer">https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/</a>）および各社の公表情報をご参照ください。なお、LINEログインの検証先であるLINEヤフー株式会社（LY Corporation）は日本国内の法人です。無料版におけるGoogle Mobile Ads SDKの直接収集については<a href="#cookies">8.</a>および<a href="#external-transmission">9.</a>をご確認ください。</p>
+        <p>利用者が使用する機能に応じて、以下の外国所在事業者に関連するデータ処理が行われる場合があります。各国の個人情報保護制度の概要については、日本の個人情報保護委員会が公表する調査結果（<a href="https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/" rel="noopener noreferrer">https://www.ppc.go.jp/personalinfo/legal/kaiseihogohou/</a>）および各社の公表情報をご参照ください。なお、LINEログインの検証先であるLINEヤフー株式会社（LY Corporation）は日本国内の法人です。</p>
 
         <div class="info-box">
           <p class="info-box-title">6-1. Google LLC（アメリカ合衆国）</p>
@@ -262,7 +285,7 @@
             </div>
             <div class="kv-item">
               <dt>対象情報・目的</dt>
-              <dd>アカウント識別子（Googleログイン時はメールアドレス・表示名・プロフィール写真URLを含む）、Firebase Remote Config用のFirebaseインストールIDおよびアプリ・端末の基本情報、アクセスログ、任意で有効化したエラー報告。認証・トークン検証・決済ID生成・アカウント削除・設定値配信・セキュリティ管理・エラー解析・ホスティングのため。</dd>
+              <dd>アカウント識別子（Googleログイン時はメールアドレス・表示名・プロフィール写真URLを含む）、Firebase Remote Config用のFirebaseインストールIDおよびアプリ・端末の基本情報、アクセスログ、任意で有効化した利用状況の集計データ（該当項目、初回の週、OSの種類、言語、メジャーバージョン）とエラー報告。認証・トークン検証・決済ID生成・アカウント削除・設定値配信・セキュリティ管理・アプリ改善のための集計・エラー解析・ホスティングのため。</dd>
             </div>
             <div class="kv-item">
               <dt>安全管理措置・公表情報</dt>
@@ -351,57 +374,15 @@
       <section class="doc-section" id="children">
         <h2>7. 14歳未満の利用者について</h2>
         <p>Aromemoは14歳以上の方を対象としたサービスであり、14歳未満の方を対象としていません。アカウント作成前に14歳以上であることを確認し、14歳未満と回答された場合はアカウントを作成しません。運営者は、法定代理人の同意が必要となる14歳未満の方の個人情報を知りながら取り扱うことはなく、取り扱っていたことが判明した場合は運営者が保有する当該情報を速やかに削除します。14歳未満のお子様が本アプリを利用していることを知った保護者の方は、<a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>までご連絡ください。</p>
-        <p>年齢の確認で「14歳未満」と回答された場合、その回答は利用者の端末にのみ保存され、運営者のサーバーには送信されません。該当する端末の無料版でも広告は表示されますが、本アプリはパーソナライズされていない広告のみをリクエストし、子どもとして扱うよう求める設定もあわせてGoogleに送信します（広告SDKが収集する情報は「8.」をご覧ください）。後から14歳以上と回答し直した場合、または本アプリを削除した場合、保存された回答は消去されます。</p>
+        <p>年齢確認で「14歳未満」と回答された場合、その回答は利用者の端末にのみ保存され、運営者のサーバーには送信されません。この端末では同意を求めず、利用状況の集計データを送信しません。エラー報告もオフにし、どちらの設定も表示しません。すでに有効だったエラー報告はアプリの再起動後に停止します。後から14歳以上と回答し直すか、アプリを削除すると回答は消去されます。</p>
       </section>
 
       <section class="doc-section" id="cookies">
         <h2>8. Cookie・広告識別子について</h2>
         <p><strong>本ウェブページ</strong>: 本ウェブページは、Cookie、アクセス解析ツール、トラッキングピクセルを使用していません。</p>
-        <p><strong>本アプリ（第三者広告SDKによる収集 — 無料版のみ）</strong>: 本アプリの無料版では、バナー広告を表示するために Google Mobile Ads SDK（Google LLC）が動作し、Googleが広告ID等を直接収集します。<strong>Aromemo PROのご利用中は、広告SDKおよび同意管理ツール（UMP）を一切起動しません。</strong>本アプリは広告リクエストに日記内容・香水情報・端末の位置座標を含めず、広告コンテンツレーティングはティーン以上向け（T）に制限しています。同意が必要な地域（欧州経済領域・英国・スイス等）では、広告リクエスト前にGoogleの同意管理ツール（UMP）により同意を取得します。Androidアプリには広告SDK動作のための広告ID権限（<span class="mono">com.google.android.gms.permission.AD_ID</span>）が含まれます。</p>
-
-        <div class="info-box">
-          <p class="info-box-title">第三者による広告関連情報の自動収集</p>
-          <dl class="kv-list">
-            <div class="kv-item">
-              <dt>自動収集ツール名称</dt>
-              <dd>Google Mobile Ads SDK</dd>
-            </div>
-            <div class="kv-item">
-              <dt>種類</dt>
-              <dd>SDK（モバイルアプリ）</dd>
-            </div>
-            <div class="kv-item">
-              <dt>収集事業者</dt>
-              <dd>Google LLC（アメリカ合衆国）</dd>
-            </div>
-            <div class="kv-item">
-              <dt>収集される情報</dt>
-              <dd>広告ID（Advertising ID）・アプリセットID（App Set ID）、アプリ起動・タップ・広告閲覧等の利用履歴、IPアドレス（おおよその位置推定）、診断情報（クラッシュ・パフォーマンス等）</dd>
-            </div>
-            <div class="kv-item">
-              <dt>利用目的</dt>
-              <dd>広告の配信、パーソナライズド広告の表示、広告効果の測定および不正行為の防止</dd>
-            </div>
-            <div class="kv-item">
-              <dt>拒否・設定変更の方法</dt>
-              <dd>
-                <ul>
-                  <li><strong>Android端末の設定</strong>: 「設定 &rarr; セキュリティとプライバシー &rarr; その他のプライバシー設定 &rarr; 広告 &rarr; 広告IDをリセット」または「広告IDを削除」（メーカーやOSバージョンによりメニュー名称が異なる場合があります。例：「設定 &rarr; Google &rarr; 広告」）。</li>
-                  <li><strong>同意が必要な地域（欧州経済領域・英国・スイス等）</strong>: アプリ内の「設定 &rarr; 広告のプライバシー設定」からいつでも同意選択を変更できます（対象地域の無料利用者にのみ表示されます）。</li>
-                  <li><strong>Aromemo PROのご利用</strong>: PRO利用中は広告SDKが動作せず、広告は表示されません。</li>
-                </ul>
-              </dd>
-            </div>
-            <div class="kv-item">
-              <dt>Google公式案内</dt>
-              <dd>
-                <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google プライバシーポリシー</a> ・
-                <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Googleのサービスを使用するサイトやアプリから収集した情報のGoogleによる使用</a> ・
-                <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK データ開示ガイド</a>
-              </dd>
-            </div>
-          </dl>
-        </div>
+        <p><strong>アプリ</strong>: 現在、無料版・PROともに広告を表示していません。広告を開始する場合は、事前にアプリとこのページでお知らせします。</p>
+        <p>Google Mobile Ads SDKは含まれていますが、現在は広告リクエストを送信せず、「広告のプライバシー設定」も表示しません。Android端末の設定で「広告IDをリセット」または削除できます。</p>
+        <p><a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Googleのパートナー情報の取扱い</a> ・ <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK データ開示ガイド</a></p>
       </section>
 
       <section class="doc-section" id="external-transmission">
@@ -409,39 +390,26 @@
         <p>本アプリから外部事業者のサーバー等へ情報が送信される主な送信先、送信される情報および利用目的は以下のとおりです。</p>
 
         <div class="info-box">
-          <p class="info-box-title">送信先 1: Google LLC（Firebase Authentication / Cloud Functions / Firebase Remote Config / 任意のFirebase Crashlytics）</p>
+          <p class="info-box-title">送信先 1: Google LLC（Firebase Authentication / Cloud Functions / Firebase Remote Config / Firestore / 任意のFirebase Crashlytics）</p>
           <dl class="kv-list">
             <div class="kv-item">
               <dt>送信される情報</dt>
-              <dd>ログイン時のアカウント識別子（UID、Googleログイン時はメールアドレス・表示名・プロフィール写真URL）、アプリ起動時の設定値取得に伴うFirebaseインストールIDおよびアプリ・端末の基本情報、サーバーアクセスログ、利用者が設定でオンにした場合のみのエラー報告（端末モデル・OS・アプリバージョン・インストールID・エラー箇所）</dd>
+              <dd>ログイン時のアカウント識別子（UID、Googleログイン時はメールアドレス・表示名・プロフィール写真URL）、アプリ起動時の設定値取得に伴うFirebaseインストールIDおよびアプリ・端末の基本情報、サーバーアクセスログ、任意の利用状況の集計データ（該当項目・初回の週・OSの種類・言語・メジャーバージョン）とエラー報告（端末モデル・OS・アプリバージョン・インストールID・エラー箇所）</dd>
             </div>
             <div class="kv-item">
               <dt>利用目的</dt>
-              <dd>アカウント認証・維持、ソーシャルログイン検証、決済ID生成およびアカウント削除処理、天気APIキー等のアプリ設定値配信、任意の不具合解析およびセキュリティ維持</dd>
+              <dd>アカウント認証・維持、ソーシャルログイン検証、決済ID生成およびアカウント削除処理、天気APIキー等のアプリ設定値配信、任意の利用状況の集計によるアプリ改善・不具合解析およびセキュリティ維持</dd>
             </div>
             <div class="kv-item">
               <dt>送信条件・公表情報</dt>
-              <dd>Remote Configはアプリ起動時に送信。ログイン・Crashlyticsは利用者が選択した場合のみ送信。<a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> ・ <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a></dd>
+              <dd>Remote Configはアプリ起動時に送信。ログイン・利用状況の集計・Crashlyticsは利用者が選択した場合のみ送信。<a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> ・ <a href="https://firebase.google.com/support/privacy" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a></dd>
             </div>
           </dl>
         </div>
 
         <div class="info-box">
-          <p class="info-box-title">送信先 2: Google LLC（Google Mobile Ads SDK — 無料版のみ）</p>
-          <dl class="kv-list">
-            <div class="kv-item">
-              <dt>送信される情報</dt>
-              <dd>広告ID、アプリセットID、アプリ起動・タップ・広告閲覧等の利用履歴、IPアドレス（おおよその位置推定）、診断情報（クラッシュ・パフォーマンス等）</dd>
-            </div>
-            <div class="kv-item">
-              <dt>利用目的</dt>
-              <dd>広告の配信、パーソナライズド広告の表示、広告効果の測定および不正行為の防止</dd>
-            </div>
-            <div class="kv-item">
-              <dt>送信条件・公表情報</dt>
-              <dd>無料版でのみ送信され、PRO利用中は送信されません。日記内容・香水情報・端末の位置座標は含まれません。<a href="https://policies.google.com/privacy" rel="noopener noreferrer">https://policies.google.com/privacy</a> ・ <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">https://policies.google.com/technologies/partner-sites</a></dd>
-            </div>
-          </dl>
+          <p class="info-box-title">送信先 2: Google LLC（Google Mobile Ads SDK）</p>
+          <p>現在、広告配信のための送信はありません。変更時は事前にアプリとこのページでお知らせします。</p>
         </div>
 
         <div class="info-box">
@@ -506,8 +474,8 @@
         <ul>
           <li><strong>アカウント削除時の消去</strong>: アプリ内で、またはメールでのご依頼によりアカウントを削除すると、Firebase Authenticationのアカウント記録を運用システムから直ちに削除し（Googleのバックアップからは、Googleのデータ削除ポリシーに従い一定期間内に完全に削除されます）、LINEの連携権限取消、Naverの連携解除（トークン失効）、Kakaoの連携解除、Googleの連携解除を行います。また、サーバーからRevenueCatへ当該アカウントの顧客記録の削除を要請します（RevenueCatにて非同期で削除処理されます。アプリストアの定期購入は解約されません）。</li>
           <li><strong>法令に基づく取引記録の保存</strong>: 決済・契約・申込み撤回に関する記録は、関係法令に従い決済を処理したGoogle Playの注文記録として保存され、運営者はGoogle Play Consoleから照会します。返金・紛争に関するお問い合わせメールなど法令上の保存対象となる記録は、関係法令が定める期間（例：契約・申込み撤回および代金決済・供給に関する記録5年、消費者苦情・紛争処理記録3年）の経過後、遅滞なく消去します。</li>
-          <li><strong>端末内のデータ</strong>: 日記・写真・コレクション・レイヤリング記録・アバター・設定は外部サーバーへ送信されず端末内のみに保存されるため、アカウントを削除しても消去されません。アプリ内で個別に削除するか、アプリを削除することで消去できます（利用者がご自身で作成したバックアップファイルを除きます）。</li>
-          <li><strong>トークンおよび記録</strong>: ソーシャルログインのトークンは検証後ただちに破棄し、保存しません。サーバーアクセス記録（約30日）および任意のエラー報告（最大90日）は、それぞれの保存期間の経過後に自動削除されます。</li>
+          <li><strong>端末内のデータ</strong>: 日記・写真・コレクション・レイヤリング記録・アバター・表示設定は外部サーバーへ送信されず端末内のみに保存されるため、アカウントを削除しても消去されません。アプリ内で個別に削除するか、アプリを削除することで消去できます（利用者がご自身で作成したバックアップファイルを除きます）。</li>
+          <li><strong>トークンおよび記録</strong>: ソーシャルログインのトークンは検証後ただちに破棄し、保存しません。サーバーアクセス記録（約30日）および任意のエラー報告（90日）は、それぞれの保存期間の経過後に自動削除の手続きが始まります。</li>
           <li><strong>消去の方法</strong>: 電子ファイル形式の情報は、復元できない技術的方法で削除します。</li>
         </ul>
       </section>
@@ -525,7 +493,7 @@
         <h2>12. 開示等の請求窓口・お問い合わせ</h2>
         <p>ご自身の個人情報に関する開示、訂正、削除、利用停止等のご請求やお問い合わせは、以下の方法で受け付けます。</p>
         <ul>
-          <li><strong>アプリ・端末内での操作</strong>: 「設定 &rarr; アカウントを削除」からアカウントを即時削除できます（詳細は<a href="/ja/delete-account">アカウント削除のご案内</a>をご覧ください）。また、「設定 &rarr; エラー報告を送信」のオフへの切り替え、端末設定での位置情報権限および広告IDの変更、対象地域におけるアプリ内の「設定 &rarr; 広告のプライバシー設定」の変更もいつでも行えます。</li>
+          <li><strong>アプリ・端末内での操作</strong>: 「設定 &rarr; アカウントを削除」からアカウントを即時削除できます（詳細は<a href="/ja/delete-account">アカウント削除のご案内</a>をご覧ください）。また、設定で「エラー報告を送信」と「利用状況の集計データを送信」を個別にオフにでき、端末の設定で位置情報の権限を変更できます。</li>
           <li><strong>メールでのご請求</strong>: アプリを利用できない場合や開示等のご請求は、下記メールアドレスまでご連絡ください。本人確認のうえ、速やかに対応いたします。</li>
         </ul>
         <div class="info-box">

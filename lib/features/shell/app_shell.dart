@@ -4,17 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../app.dart' show appRouteObserver;
 import '../../core/i18n.dart';
-import '../../data/pro_membership.dart';
+import '../../core/usage/usage.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/app_toast.dart';
 import '../catalog/catalog_screen.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/diary_file_buttons_stub.dart'
     if (dart.library.io) '../settings/diary_file_buttons.dart';
+import '../settings/settings_sheet.dart';
+import '../settings/usage_consent_sheet.dart';
+import '../start/first_record_sheet.dart';
+import '../start/start_flow.dart';
 
 /// 하단 글래스 탭 바(오늘 · 향수 · 기록) + 오른쪽 '뿌리기' 물방울 버튼.
 class AppShell extends ConsumerStatefulWidget {
@@ -24,24 +30,122 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   static const _screens = <Widget>[HomeScreen(), CatalogScreen(), HistoryScreen()];
 
   int _tab = 0;
   final Set<int> _visited = {0};
   bool _fallbackNoticeClosed = false;
   bool _backupInterrupted = false;
+  ModalRoute<void>? _subscribedRoute;
+  bool _drainScheduled = false;
+  bool _sheetBusy = false;
+  bool _consentShownThisRun = false;
 
   @override
   void initState() {
     super.initState();
+    activeToastCount.addListener(_onToastChanged);
     takeInterruptedBackup().then((interrupted) {
       if (interrupted && mounted) setState(() => _backupInterrupted = true);
     });
+    _scheduleDrain();
+  }
+
+  void _onToastChanged() {
+    if (activeToastCount.value == 0) _scheduleDrain();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      if (route != null) {
+        appRouteObserver.subscribe(this, route);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    activeToastCount.removeListener(_onToastChanged);
+    if (_subscribedRoute != null) {
+      appRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
+    _scheduleDrain();
+  }
+
+  void _scheduleDrain() {
+    if (_drainScheduled || !mounted) return;
+    _drainScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _drainScheduled = false;
+      _drainPendingActions();
+    });
+  }
+
+  Future<void> _drainPendingActions() async {
+    if (!mounted || _sheetBusy) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
+    final action = ref.read(startNextActionProvider.notifier).take();
+    switch (action.kind) {
+      case StartNextActionKind.firstRecord:
+        _sheetBusy = true;
+        try {
+          await showFirstRecordSheet(context, perfumeIds: action.perfumeIds);
+        } finally {
+          _sheetBusy = false;
+        }
+        if (mounted) _scheduleDrain();
+        return;
+      case StartNextActionKind.openBackupSettings:
+        _sheetBusy = true;
+        try {
+          await showSettingsSheet(context, scrollToBackup: true);
+        } finally {
+          _sheetBusy = false;
+        }
+        if (mounted) _scheduleDrain();
+        return;
+      case StartNextActionKind.none:
+        break;
+    }
+    if (!mounted) return;
+    if (!_consentShownThisRun && activeToastCount.value == 0 && ref.read(usageConsentAskProvider)) {
+      _consentShownThisRun = true;
+      _sheetBusy = true;
+      try {
+        final answered = await showUsageConsentSheet(context);
+        if (answered != true && mounted) {
+          await ref.read(usageProvider.notifier).dismiss();
+        }
+      } finally {
+        _sheetBusy = false;
+      }
+      if (mounted) _scheduleDrain();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(startNextActionProvider, (_, next) {
+      if (next.kind != StartNextActionKind.none) _scheduleDrain();
+    });
+    ref.listen(usageConsentAskProvider, (_, ask) {
+      if (ask) _scheduleDrain();
+    });
     final quality = ref.watch(glassQualityProvider);
     final accent = Theme.of(context).colorScheme.primary;
     final store = ref.watch(diaryStoreProvider);
@@ -130,9 +234,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   return _ShellNotice(
                     error: false,
                     text: tr(
-                      '지금은 무료 버전이라 최근에 담은 $kFreeCollectionLimit개만 컬렉션에 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
-                      "You're on the free version now, so your collection keeps the $kFreeCollectionLimit perfumes you added last. The other $released come back when you use PRO again. Your past logs are unchanged.",
-                      '現在は無料版のため、最後に追加した$kFreeCollectionLimit本だけをコレクションに残しました。外れた$released本はPROを再開すると戻ります。これまでの記録はそのままです。',
+                      '무료 한도에 맞춰 최근에 담은 본품과 샘플을 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
+                      'Your collection keeps the most recently added bottles and samples within the free limits. The other $released come back when you use PRO again. Your past logs are unchanged.',
+                      '無料版の上限に合わせて、最近追加したフルボトルとサンプルを残しました。外れた$released本はPROを再開すると戻ります。これまでの記録はそのままです。',
                     ),
                     action: tr('확인', 'OK', 'OK'),
                     onAction: () => ref.read(releasedNoticeProvider.notifier).close(),

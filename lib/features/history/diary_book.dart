@@ -335,16 +335,17 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
 
 /// 다이어리 한 장의 종이: 오른쪽 모서리가 둥글고, 왼쪽에 링 구멍 자리가 있습니다.
 class _Paper extends StatelessWidget {
-  const _Paper({required this.child});
+  const _Paper({required this.child, this.color});
 
   final Widget child;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Color.lerp(palette.paper, palette.paperLine, 0.18),
+        color: color ?? Color.lerp(palette.paper, palette.paperLine, 0.18),
         borderRadius: const BorderRadius.horizontal(
           left: Radius.circular(6),
           right: Radius.circular(18),
@@ -364,6 +365,43 @@ class _Paper extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// 기록 탭의 종이와 금속 링을 그대로 다시 쓰는 한 장짜리 다이어리 종이(살까 말까 결과·공유 카드 등).
+class DiaryPaperSheet extends StatelessWidget {
+  const DiaryPaperSheet({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(24, 16, 16, 16),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _Paper(
+          color: palette.paper,
+          child: Padding(padding: padding, child: child),
+        ),
+        Positioned(
+          left: -6,
+          top: 0,
+          bottom: 0,
+          width: 22,
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _RingsPainter(ink: palette.ink)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,8 +1,16 @@
 import '../core/i18n.dart';
+import 'bottle_supply.dart';
 import 'scent_stats.dart';
 
-/// 무료 사용자의 '내 컬렉션' 최대 보유 개수.
+/// 무료 컬렉션은 본품과 샘플을 따로 셉니다.
 const int kFreeCollectionLimit = 5;
+const int kFreeSampleLimit = 10;
+
+int freeLimitFor(BottleKind kind) =>
+    kind == BottleKind.sample ? kFreeSampleLimit : kFreeCollectionLimit;
+
+int collectionCount(Set<String> ids, Map<String, BottleSetting> settings, BottleKind kind) =>
+    ids.where((id) => (settings[id]?.kind ?? BottleKind.full) == kind).length;
 
 /// 스토어 상품과 기본 Offering의 패키지 대응.
 enum ProPlan {
@@ -31,15 +39,26 @@ enum PaywallFeature {
   removeAds,
   unlimitedCollection,
   layering,
+  verdict,
   stats;
 
   String get headline => switch (this) {
-    PaywallFeature.general => tr('나만의 향기 기록을 제한 없이 즐겨보세요', 'Unlock the full AROMEMO experience'),
+    PaywallFeature.general => tr(
+      '사기 전에 뿌려 보고,\n산 향은 끝까지 즐겨요',
+      'Try before you buy,\nenjoy every bottle to the last drop',
+      '買う前に試して、\n買った香りは最後まで',
+    ),
     PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
+    PaywallFeature.verdict => tr(
+      '모든 향수의 살까 말까 결과를 확인하세요',
+      'See the verdict for every perfume',
+      // 일본어는 '買う？やめる？'와 '見られます'가 가운데서 끊기지 않게 합니다.
+      'すべての香りの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」が\u200B見\u2060ら\u2060れ\u2060ま\u2060す',
+    ),
     PaywallFeature.unlimitedCollection => tr(
-      '5개 제한 없이 모든 향수를 담고 기록하세요',
-      'Add and log every perfume, with no 5-bottle limit',
-      '5本の制限なしで、すべての香水を追加・記録',
+      '본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 제한 없이 모든 향수를 담고 기록하세요',
+      'Add and log every perfume beyond $kFreeCollectionLimit full bottles & $kFreeSampleLimit samples',
+      'フルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本の制限なしで、すべての香水を追加・記録',
     ),
     PaywallFeature.layering => tr(
       '향수 레이어링 & 나만의 조합을 해금하세요',
@@ -101,9 +120,19 @@ class ProState {
   bool isStatsLocked(StatsRange range) => !isPro && range != StatsRange.lastWeek;
 
   /// 내 컬렉션에 새 향수([id])를 추가할 수 있는지.
-  /// 이미 보유 중이거나 PRO이거나 5개 미만이면 허용합니다.
-  bool canAddToCollection(Set<String> currentCollection, String id) =>
-      isPro || currentCollection.contains(id) || currentCollection.length < kFreeCollectionLimit;
+  /// 담아 둔 향수도 종류를 바꾸면 새 종류에 자리가 있어야 합니다.
+  bool canAddToCollection(
+    Set<String> currentCollection,
+    String id, {
+    Map<String, BottleSetting> settings = const {},
+    BottleKind? kind,
+  }) {
+    final before = settings[id]?.kind ?? BottleKind.full;
+    final target = kind ?? before;
+    return isPro ||
+        (currentCollection.contains(id) && before == target) ||
+        collectionCount(currentCollection, settings, target) < freeLimitFor(target);
+  }
 
   /// 향수([id])를 기록할 수 있는지. 무료는 내 컬렉션에 담은 향수만 기록합니다.
   bool canRecord(Set<String> collection, String id) => isPro || collection.contains(id);

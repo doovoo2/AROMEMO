@@ -13,13 +13,19 @@ import 'core/i18n.dart';
 import 'core/local_file_image.dart';
 import 'core/mobile_secure_storage.dart';
 import 'core/secure_storage_codec.dart';
+import 'core/usage/usage.dart';
 import 'data/sample_logs.dart';
 import 'data/store/open_diary_store.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final crashReporting = CrashReporting.instance.initialize();
+  final usage = openUsageSession();
+  final preferences = SharedPreferences.getInstance();
+  final crashReporting = preferences.then((prefs) {
+    CrashReporting.instance.setUnder14(prefs.get(Under14Controller.storageKey) == true);
+    return CrashReporting.instance.initialize();
+  });
   unawaited(crashReporting);
   // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
@@ -55,7 +61,7 @@ Future<void> main() async {
   // 미리 데우기가 실패해도(일부 기기의 셰이더 오류) 앱은 열려야 합니다. 셰이더는 그릴 때 다시 읽습니다.
   final glassReady = LiquidGlassWidgets.initialize(warmUpMode: GlassWarmUpMode.never)
       .catchError((Object _) {});
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = await preferences;
   // 기기 키 확인(Keystore·키체인 읽기)과 일기 저장소 열기는 서로 기다리지 않고 함께 합니다.
   // 둘 다 수십~수백 ms가 걸려, 차례로 하면 첫 화면이 그만큼 늦게 뜹니다. 기기 키로는 결제 상태 캐시만
   // 암호화하고(일기 저장소는 쓰지 않음), 화면을 만들기 전에 둘 다 끝납니다.
@@ -98,6 +104,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        usageSessionProvider.overrideWithValue(await usage),
         diaryStoreProvider.overrideWithValue(store),
       ],
       child: LiquidGlassWidgets.wrap(

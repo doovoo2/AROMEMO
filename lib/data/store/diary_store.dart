@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
+import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable, ValueNotifier;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -120,15 +120,17 @@ abstract class DiaryStore {
     required bool photosIncluded,
     Map<String, Object?> settings = const {},
   }) async {
-    _restoredSettings = settings;
     writeLogs(logs);
-    writeCollection(collection);
     writeBottleSettings(bottleSettings);
     writePerfumes(customPerfumes, archived: false);
     writePerfumes(archivedPerfumes, archived: true);
+    writeCollection(collection);
     if (photosIncluded) writePerfumePhotos(perfumePhotos);
     writeCombos(layeringCombos);
     await flush();
+    // 일기 데이터를 쓰지 못한 경우에는 백업 날짜나 풀린 목록을 바꾸지 않습니다.
+    if (hasUnsavedWrites || lastWriteError != null) throw StateError('Diary restore failed');
+    _restoredSettings = settings;
   }
 }
 
@@ -218,6 +220,52 @@ class PrefsDiaryStore extends DiaryStore {
   static const bottleSettingsKey = 'bottle_settings_v1';
   static const perfumePhotosKey = 'perfume_photos_v1';
 
+  // SharedPreferences는 메모리부터 바꾸므로 캐시를 읽는 것으로 저장 성공을 확인할 수 없습니다.
+  final _pending = <String, Future<void>>{};
+  final _failed = <String, Object?>{};
+  final _errors = ValueNotifier<Object?>(null);
+  @override
+  Listenable get writeErrorListenable => _errors;
+  @override
+  Object? get lastWriteError => _errors.value;
+  @override
+  bool get hasUnsavedWrites => _pending.isNotEmpty || _failed.isNotEmpty;
+
+  void _write(String key, Object? value) {
+    final write = Future<bool>.sync(
+      () => switch (value) {
+        final String text => prefs.setString(key, text),
+        final List<String> ids => prefs.setStringList(key, ids),
+        null => prefs.remove(key),
+        _ => throw ArgumentError(),
+      },
+    );
+    late final Future<void> pending;
+    pending = write.catchError((Object _) => false).then((ok) {
+      // 같은 키에 새 쓰기가 대기 중이면 가장 나중 값으로 판단합니다.
+      if (_pending[key] != pending) return;
+      _pending.remove(key);
+      final hadError = _failed.isNotEmpty;
+      if (ok) {
+        _failed.remove(key);
+      } else {
+        _failed[key] = value;
+      }
+      if (hadError != _failed.isNotEmpty) {
+        _errors.value = _failed.isEmpty ? null : StateError('Diary write failed');
+      }
+    });
+    _pending[key] = pending;
+  }
+
+  @override
+  Future<void> retryFailedWrites() {
+    for (final entry in _failed.entries) {
+      if (!_pending.containsKey(entry.key)) _write(entry.key, entry.value);
+    }
+    return flush();
+  }
+
   static String photoKeyFor(String logId) => '$photoKeyPrefix$logId';
 
   /// 이 저장 방식이 쓰는 키인지(SQLite로 옮긴 뒤 지울 대상).
@@ -259,7 +307,7 @@ class PrefsDiaryStore extends DiaryStore {
     };
     for (final key in prefs.getKeys().toList()) {
       if (!key.startsWith(photoKeyPrefix)) continue;
-      if (!withPhoto.contains(key.substring(photoKeyPrefix.length))) prefs.remove(key);
+      if (!withPhoto.contains(key.substring(photoKeyPrefix.length))) _write(key, null);
     }
     _persistLogs(next);
   }
@@ -270,12 +318,9 @@ class PrefsDiaryStore extends DiaryStore {
       final photo = l.photoBase64;
       if (photo == null) continue;
       final key = photoKeyFor(l.id);
-      if (prefs.getString(key) != photo) prefs.setString(key, photo);
+      if (prefs.getString(key) != photo) _write(key, photo);
     }
-    prefs.setString(
-      logsKey,
-      jsonEncode([for (final l in logs) l.toJson()..remove('photo_base64')]),
-    );
+    _write(logsKey, jsonEncode([for (final l in logs) l.toJson()..remove('photo_base64')]));
   }
 
   @override
@@ -296,7 +341,7 @@ class PrefsDiaryStore extends DiaryStore {
       decodeStoredList(prefs, archived ? archivedPerfumesKey : customPerfumesKey, Perfume.fromJson);
 
   @override
-  void writePerfumes(List<Perfume> perfumes, {required bool archived}) => prefs.setString(
+  void writePerfumes(List<Perfume> perfumes, {required bool archived}) => _write(
     archived ? archivedPerfumesKey : customPerfumesKey,
     jsonEncode([for (final p in perfumes) p.toJson()]),
   );
@@ -306,21 +351,21 @@ class PrefsDiaryStore extends DiaryStore {
 
   @override
   void writeCombos(List<LayeringCombo> combos) =>
-      prefs.setString(combosKey, jsonEncode([for (final c in combos) c.toJson()]));
+      _write(combosKey, jsonEncode([for (final c in combos) c.toJson()]));
 
   @override
   Set<String>? readCollection() =>
       prefs.getStringList(collectionKey)?.map(currentPerfumeId).toSet();
 
   @override
-  void writeCollection(Set<String> ids) => prefs.setStringList(collectionKey, ids.toList());
+  void writeCollection(Set<String> ids) => _write(collectionKey, ids.toList());
 
   @override
   Map<String, BottleSetting> readBottleSettings() =>
       decodeBottleSettings(prefs.getString(bottleSettingsKey));
 
   @override
-  void writeBottleSettings(Map<String, BottleSetting> settings) => prefs.setString(
+  void writeBottleSettings(Map<String, BottleSetting> settings) => _write(
     bottleSettingsKey,
     jsonEncode({for (final e in settings.entries) e.key: e.value.toJson()}),
   );
@@ -342,10 +387,12 @@ class PrefsDiaryStore extends DiaryStore {
 
   @override
   void writePerfumePhotos(Map<String, String> photos) =>
-      prefs.setString(perfumePhotosKey, jsonEncode(photos));
+      _write(perfumePhotosKey, jsonEncode(photos));
 
   @override
-  Future<void> flush() async {}
+  Future<void> flush() async {
+    await Future.wait(_pending.values.toList());
+  }
 
   @override
   Future<void> replaceAllFromBackup({

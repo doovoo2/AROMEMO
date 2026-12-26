@@ -40,6 +40,7 @@ void main() {
         ...authTestOverrides(auth),
         billingServiceProvider.overrideWithValue(billing),
         proOverride(pro),
+        adsEnabledProvider.overrideWithValue(true),
         adsServiceProvider.overrideWithValue(ads),
       ],
     );

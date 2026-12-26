@@ -269,7 +269,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           children: [
                             Text(
                               stat.perfume.displayName,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
@@ -796,7 +796,7 @@ class _WeeklyDayRow extends StatelessWidget {
                   Flexible(
                     child: Text(
                       perfumeLabel,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
                     ),

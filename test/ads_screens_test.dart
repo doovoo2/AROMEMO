@@ -66,6 +66,7 @@ void main() {
           ...authTestOverrides(auth),
           billingServiceProvider.overrideWithValue(billing),
           proOverride(pro),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -162,6 +163,7 @@ void main() {
                   ...authTestOverrides(auth),
                   billingServiceProvider.overrideWithValue(billing),
                   weatherProvider.overrideWith(_StaticWeather.new),
+                  adsEnabledProvider.overrideWithValue(true),
                   adsServiceProvider.overrideWithValue(ads),
                 ],
               );

@@ -32,9 +32,11 @@ import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
 import 'restore_notice.dart';
 import 'settings_rows.dart';
+import 'usage_setting.dart';
 
 /// 설정 창. 찾는 것이 화면 아래에 숨지 않게 처음부터 다 펼쳐서 엽니다.
-Future<void> showSettingsSheet(BuildContext context) {
+/// [scrollToBackup]이 true면 '내 일기 지키기' 자리로 바로 내립니다.
+Future<void> showSettingsSheet(BuildContext context, {bool scrollToBackup = false}) {
   return GlassModalSheet.show<void>(
     context: context,
     initialState: GlassSheetState.full,
@@ -45,7 +47,7 @@ Future<void> showSettingsSheet(BuildContext context) {
     settings: appSheetGlass(context),
     quality: appSheetQuality(context),
     // 시트가 움직이는 동안 안의 글자·그림자를 다시 그리지 않게 따로 떼어 둡니다.
-    builder: (_) => const RepaintBoundary(child: _SettingsBody()),
+    builder: (_) => RepaintBoundary(child: _SettingsBody(scrollToBackup: scrollToBackup)),
   );
 }
 
@@ -166,12 +168,12 @@ Future<void> _signOut(BuildContext context, WidgetRef ref) async {
       action: tr('로그아웃', 'Sign out', 'ログアウト'),
       content: Text(
         tr(
-          'PRO는 지금 계정에서만 쓸 수 있어요. 로그아웃하면 컬렉션에는 최근에 담은 $kFreeCollectionLimit개만 남고, '
+          'PRO는 지금 계정에서만 쓸 수 있어요. 로그아웃하면 최근에 담은 본품 $kFreeCollectionLimit병과 샘플 $kFreeSampleLimit개까지 남고, '
               '같은 계정으로 다시 로그인하면 돌아와요. 일기는 휴대폰에 그대로 있어요.',
-          'PRO works only with this account. If you sign out, your collection keeps the $kFreeCollectionLimit '
-              'perfumes you added last. The rest come back when you sign in to the same account. '
+          'PRO works only with this account. If you sign out, your collection keeps up to $kFreeCollectionLimit '
+              'full bottles and $kFreeSampleLimit samples you added last. The rest come back when you sign in to the same account. '
               'Your diary stays on this phone.',
-          'PROはこのアカウントでのみ使えます。ログアウトするとコレクションは最後に追加した$kFreeCollectionLimit本だけになり、'
+          'PROはこのアカウントでのみ使えます。ログアウトすると最近追加したフルボトル$kFreeCollectionLimit本とサンプル$kFreeSampleLimit本までが残り、'
               '同じアカウントで再ログインすると元に戻ります。日記は端末に残ります。',
         ),
       ),
@@ -315,6 +317,7 @@ class _ProCard extends ConsumerWidget {
     final accent = theme.colorScheme.primary;
     final dark = theme.brightness == Brightness.dark;
     final pro = ref.watch(proProvider);
+    final adsOn = ref.watch(adsEnabledProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -336,12 +339,20 @@ class _ProCard extends ConsumerWidget {
         details: [
           Text(
             pro.isPro
-                ? tr(
-                    '광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
-                    'All PRO features unlocked',
-                    '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
-                  )
-                : tr('광고 없이 모든 기능 쓰기', 'Every feature, no ads', '広告なしで全機能'),
+                ? (adsOn
+                      ? tr(
+                          '광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
+                          'All PRO features unlocked',
+                          '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
+                        )
+                      : tr(
+                          '무제한 결과 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
+                          'All PRO features unlocked',
+                          'すべての結果・無制限コレクション・レイヤリング・全期間統計を利用中',
+                        ))
+                : (adsOn
+                      ? tr('광고 없이 모든 기능 쓰기', 'Every feature, no ads', '広告なしで全機能')
+                      : tr('모든 살까 말까 결과와 기능 쓰기', 'Unlock all verdicts & features', 'すべての結果と機能を使う')),
             style: theme.textTheme.bodySmall?.copyWith(color: settingsMuted(theme)),
           ),
           if (pro.isSubscription) ...[
@@ -356,6 +367,28 @@ class _ProCard extends ConsumerWidget {
                 child: Text(tr('업그레이드', 'Upgrade', 'アップグレード')),
               ),
       ),
+    );
+  }
+}
+
+/// 마지막 파일 백업 날짜 표시 줄(설정의 '내 일기 지키기' 맨 위).
+class _LastBackupRow extends ConsumerWidget {
+  const _LastBackupRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(lastBackupAtProvider);
+    final now = ref.watch(diaryClockProvider)();
+    final value = last == null
+        ? tr('아직 없어요', 'None yet', 'まだありません')
+        : last.year == now.year
+        ? formatMonthDay(last)
+        : formatDateYear(last);
+    return SettingsRow(
+      key: const Key('settings_last_backup_row'),
+      icon: Icons.history_rounded,
+      title: tr('마지막 백업', 'Last backup', '最後のバックアップ'),
+      value: value,
     );
   }
 }
@@ -457,11 +490,37 @@ class _PresetSwatch extends StatelessWidget {
   }
 }
 
-class _SettingsBody extends ConsumerWidget {
-  const _SettingsBody();
+class _SettingsBody extends ConsumerStatefulWidget {
+  const _SettingsBody({this.scrollToBackup = false});
+
+  final bool scrollToBackup;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SettingsBody> createState() => _SettingsBodyState();
+}
+
+class _SettingsBodyState extends ConsumerState<_SettingsBody> {
+  final _backupKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scrollToBackup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _backupKey.currentContext;
+        if (!mounted || ctx == null) return;
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.1,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final avatar = ref.watch(avatarProvider);
     final lang = ref.watch(appLangProvider);
@@ -514,6 +573,7 @@ class _SettingsBody extends ConsumerWidget {
             ],
           ),
           SettingsGroup(
+            key: _backupKey,
             title: tr('내 일기 지키기', 'Keep your diary safe', '日記を守る'),
             note: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
                 ? tr(
@@ -536,6 +596,7 @@ class _SettingsBody extends ConsumerWidget {
                         '機種変更の前に必ずバックアップファイルを作ってください。',
                   ),
             children: [
+              const _LastBackupRow(),
               ?fileRows,
               SettingsRow(
                 icon: Icons.content_copy_rounded,
@@ -561,7 +622,8 @@ class _SettingsBody extends ConsumerWidget {
                     .read(glassQualityProvider.notifier)
                     .select(on ? GlassQuality.minimal : GlassQuality.standard),
               ),
-              if (CrashReporting.supported)
+              const UsageSetting(),
+              if (CrashReporting.supported && !ref.watch(under14Provider))
                 CrashReportingSetting(reporting: CrashReporting.instance),
             ],
           ),

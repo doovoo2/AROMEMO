@@ -6,6 +6,19 @@ import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import 'settings_rows.dart';
 
+/// 설정의 '보내는 내용 보기'와 첫 동의 창에서 함께 쓰는 오류 보고 안내 문구.
+String crashReportingDetails() => tr(
+  '오류를 고치기 위해 기기·앱 정보, 설치 식별자와 오류 기록을 Firebase Crashlytics에 보내요. '
+      '일기 내용·사진·위치는 보내지 않아요.\n\n'
+      '끄면 앱을 다시 시작한 뒤 전송이 중단돼요.',
+  'Shares device and app details, installation IDs and error reports with '
+      'Firebase Crashlytics to help fix bugs. Your diary, photos and location are never sent.\n\n'
+      'After turning this off, restart the app to stop sending reports.',
+  '不具合の修正のため、端末・アプリ情報、インストール識別子、エラー記録をFirebase Crashlyticsに送信します。'
+      '日記の内容・写真・位置情報は送信しません。\n\n'
+      'オフにしてアプリを再起動すると送信が止まります。',
+);
+
 /// 오류 보고 스위치. 처음에는 꺼져 있고, 켤 때는 무엇을 보내는지 먼저 보여 준 뒤 동의를 받습니다.
 class CrashReportingSetting extends StatelessWidget {
   const CrashReportingSetting({super.key, required this.reporting});
@@ -82,19 +95,7 @@ class CrashReportingSetting extends StatelessWidget {
                 ? tr('오류 보고를 켤까요?', 'Turn on error reports?', 'エラー報告をオンにしますか？')
                 : tr('보내는 내용', 'What is sent', '送信する内容'),
           ),
-          content: Text(
-            tr(
-              '오류를 고치기 위해 기기·앱 정보, 설치 식별자와 오류 기록을 Firebase Crashlytics에 보내요. '
-                  '일기 내용·사진·위치는 보내지 않아요.\n\n'
-                  '끄면 앱을 다시 시작한 뒤 전송이 중단돼요.',
-              'Shares device and app details, installation IDs and error reports with '
-                  'Firebase Crashlytics to help fix bugs. Your diary, photos and location are never sent.\n\n'
-                  'After turning this off, restart the app to stop sending reports.',
-              '不具合の修正のため、端末・アプリ情報、インストール識別子、エラー記録をFirebase Crashlyticsに送信します。'
-                  '日記の内容・写真・位置情報は送信しません。\n\n'
-                  'オフにしてアプリを再起動すると送信が止まります。',
-            ),
-          ),
+          content: Text(crashReportingDetails()),
           actions: ask
               ? [
                   TextButton(

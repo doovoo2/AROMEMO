@@ -14,7 +14,9 @@ import '../../core/local_file_image.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/usage/usage.dart';
 import '../../data/avatar.dart';
+import '../../data/bottle_supply.dart';
 import '../../data/diary_place.dart';
 import '../../data/layering_combo.dart';
 import '../../data/models.dart';
@@ -25,6 +27,7 @@ import '../../data/weather_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottle_badges.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/note_tile.dart';
@@ -1014,25 +1017,31 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     }
     // 시트가 닫힌 뒤에도 되돌릴 수 있게 ref 대신 컨트롤러를 잡아 둡니다.
     final logs = ref.read(logsProvider.notifier);
-    logs.update(_edited(original));
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final saved = logs.updateAndWait(_edited(original));
+    Navigator.of(context).pop();
+    if (!await saved || !overlay.mounted) return;
     HapticFeedback.mediumImpact();
-    showAppToast(
-      context,
+    showOverlayToast(
+      overlay,
       tr('기록을 고쳤어요', 'Log updated', '記録を更新しました'),
       actionLabel: tr('되돌리기', 'Undo', '元に戻す'),
       onAction: before == null ? null : () => logs.update(before!),
     );
-    Navigator.of(context).pop();
   }
 
   Future<void> _save() async {
     // 레이어링 중 실제 분사 횟수가 0회인 향수는 제외해 통계 왜곡을 막습니다.
     final ids = _sprayedIds;
-    if (ids.isEmpty || _total > SprayLog.maxTotalSprays || _waitForPhoto()) return;
+    if (_saving || ids.isEmpty || _total > SprayLog.maxTotalSprays || _waitForPhoto()) return;
+    _saving = true;
     // 완료를 누르지 않고 적어 둔 태그도 함께 남깁니다(메모 칸과 같은 방식).
     if (_customTagController.text.trim().isNotEmpty) _addCustomTag(_customTagController.text);
     // 시트를 연 뒤 PRO가 끝난 경우까지, 저장 직전에 한 번 더 확인합니다.
-    if (!await _canRecordAll(ids) || !mounted) return;
+    if (!await _canRecordAll(ids) || !mounted) {
+      _saving = false;
+      return;
+    }
     final currentWeather = weatherForRecording(
       snapshot: WeatherController.latest,
       selectedCity: ref.read(weatherCityProvider),
@@ -1054,8 +1063,9 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       weatherPlace: currentWeather?.recordPlace,
       avatar: ref.read(avatarProvider),
     );
-    ref.read(logsProvider.notifier).add(log);
-    HapticFeedback.mediumImpact();
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final saved = ref.read(logsProvider.notifier).addAndWait(log);
+    unawaited(ref.read(usageProvider.notifier).afterLogWrite(saved));
     final sprays = [
       for (final id in ids)
         tr(
@@ -1064,8 +1074,10 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
           '${_nameOf(id)} ${_totalOf(id)}回',
         ),
     ].join(' · ');
-    showAppToast(context, tr('기록했어요 · $sprays', 'Logged · $sprays', '記録しました · $sprays'));
     Navigator.of(context).pop();
+    if (!await saved || !overlay.mounted) return;
+    HapticFeedback.mediumImpact();
+    showOverlayToast(overlay, tr('기록했어요 · $sprays', 'Logged · $sprays', '記録しました · $sprays'));
   }
 
   Future<void> _openAddPerfume() async {
@@ -1089,11 +1101,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     final ordered = ownedOnly.isNotEmpty
         ? ownedOnly
         : catalog.where((p) => !excluded.contains(p.id)).toList();
+    final settings = ref.read(bottleSettingsProvider);
     final picked = await showModalBottomSheet<Perfume>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _LayeringPickerSheet(perfumes: ordered, collection: collection),
+      builder: (_) =>
+          _LayeringPickerSheet(perfumes: ordered, collection: collection, settings: settings),
     );
     if (picked != null && mounted) _addLayered(picked.id);
   }
@@ -1344,6 +1358,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     final accent = theme.colorScheme.primary;
     final isPro = ref.watch(isProProvider);
     final combos = ref.watch(layeringCombosProvider);
+    final collection = ref.watch(collectionProvider);
+    final settings = ref.watch(bottleSettingsProvider);
     final pickList = _pickList;
     final selected = byId[_perfumeId];
     Future<void> addLayer() async {
@@ -1425,6 +1441,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
                 return _PerfumePick(
                   perfume: p,
                   selected: p.id == _perfumeId,
+                  setting: collection.contains(p.id) ? settings[p.id] : null,
                   onTap: () => _selectPerfume(p.id),
                 );
               },

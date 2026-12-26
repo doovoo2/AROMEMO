@@ -21,12 +21,18 @@ import '../../widgets/swatch_picker.dart';
 
 /// 검색되지 않는 향수를 직접 등록합니다. 저장하면 새 향수 id를 돌려줍니다.
 class CustomPerfumeScreen extends ConsumerStatefulWidget {
-  const CustomPerfumeScreen({super.key, this.initialName = ''});
+  const CustomPerfumeScreen({super.key, this.initialName = '', this.addToCollection = true});
 
   final String initialName;
 
-  static Route<String?> route({String initialName = ''}) =>
-      MaterialPageRoute<String?>(builder: (_) => CustomPerfumeScreen(initialName: initialName));
+  /// false이면 목록에만 등록하고 컬렉션에는 바로 담지 않습니다(시작 화면에서 한꺼번에 담을 때).
+  final bool addToCollection;
+
+  static Route<String?> route({String initialName = '', bool addToCollection = true}) =>
+      MaterialPageRoute<String?>(
+        builder: (_) =>
+            CustomPerfumeScreen(initialName: initialName, addToCollection: addToCollection),
+      );
 
   @override
   ConsumerState<CustomPerfumeScreen> createState() => _CustomPerfumeScreenState();
@@ -164,14 +170,19 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     }
     _commitNotes();
     final perfume = _buildPerfume('custom-${DateTime.now().microsecondsSinceEpoch}');
-    final pro = ref.read(proProvider);
-    final current = ref.read(collectionProvider);
-    if (!pro.canAddToCollection(current, perfume.id)) {
-      final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
-      if (!unlocked || !mounted) return;
+    if (widget.addToCollection) {
+      if (!ref.read(collectionProvider.notifier).canAdd(perfume.id)) {
+        final unlocked = await showPaywallSheet(
+          context,
+          trigger: PaywallFeature.unlimitedCollection,
+        );
+        if (!unlocked || !mounted || !ref.read(collectionProvider.notifier).canAdd(perfume.id)) {
+          return;
+        }
+      }
     }
     ref.read(customPerfumesProvider.notifier).add(perfume);
-    ref.read(collectionProvider.notifier).add(perfume.id);
+    if (widget.addToCollection && !ref.read(collectionProvider.notifier).add(perfume.id)) return;
     HapticFeedback.mediumImpact();
     showAppToast(
       context,

@@ -44,8 +44,9 @@ class DiaryBackupData {
   /// 안내합니다([BackupFromNewerApp]). 12-22 전에 만든 테스트 APK는 비밀번호를 확인하라고만 합니다.
   static const int currentVersion = 1;
   static const int maxRawChars = 15 * 1024 * 1024;
-  static const int maxLogs = 10000;
-  static const int maxCollection = 2000;
+  // 카탈로그 전체와 직접 등록한 향수를 함께 담습니다. 용량 제한과 별개로 항목 수도 제한합니다.
+  static const int maxLogs = 50000;
+  static const int maxCollection = 50000;
   static const int maxCustomPerfumes = 500;
   static const int maxPerfumePhotos = 500;
   static const int maxCombos = 30;
@@ -79,6 +80,15 @@ class DiaryBackupData {
   final Avatar? avatar;
   final AppPreset? appPreset;
 
+  bool get _exceedsLimits =>
+      logs.length > maxLogs ||
+      collection.length > maxCollection ||
+      bottleSettings.length > maxCollection ||
+      customPerfumes.length > maxCustomPerfumes ||
+      archivedPerfumes.length > maxCustomPerfumes ||
+      layeringCombos.length > maxCombos ||
+      perfumePhotos.length > maxPerfumePhotos;
+
   bool get _hasDuplicateIds =>
       logs.map((log) => log.id).toSet().length != logs.length ||
       customPerfumes.map((p) => p.id).toSet().length != customPerfumes.length ||
@@ -98,9 +108,8 @@ class DiaryBackupData {
     List<SprayLog> verifiedLogs,
   ) {
     final data = DiaryBackupData._collect(store, prefs, verifiedLogs, null);
-    if (data._hasDuplicateIds ||
-        data.layeringCombos.length > maxCombos ||
-        data.perfumePhotos.length > maxPerfumePhotos ||
+    if (data._exceedsLimits ||
+        data._hasDuplicateIds ||
         (prefs.containsKey(_avatarKey) && data.avatar == null)) {
       throw const FormatException('Incomplete diary');
     }
@@ -139,11 +148,7 @@ class DiaryBackupData {
   }) {
     final current = store.readCollection() ?? CollectionController.defaults.toSet();
     // PRO가 끝나 풀린 향수도 담은 순서대로 함께 넣어, 폰을 바꾼 뒤 다시 PRO가 되면 돌아오게 합니다.
-    final collection = {
-      for (final id in CollectionController.releasedOf(prefs))
-        if (!current.contains(id)) id,
-      ...current,
-    };
+    final collection = CollectionController.withReleased(prefs, current);
     final bottleSettings = store.readBottleSettings();
     final customPerfumes = store.readPerfumes(archived: false);
     final archivedPerfumes = store.readPerfumes(archived: true);
@@ -464,6 +469,11 @@ class DiaryBackupData {
   Map<String, Object?> get settings => {
     diarySamplesSeededKey: true,
     diaryTwoMonthSeededKey: true,
+    // 백업 컬렉션에는 풀린 향수도 들어 있습니다. 이전 일기의 목록을 합치지 않고 새로 셉니다.
+    CollectionController.releasedKey: null,
+    CollectionController.releasedOrderKey: null,
+    ReleasedNoticeController.storageKey: null,
+    if (exportDateKnown) LastBackupAtController.storageKey: exportedAt.toIso8601String(),
     _avatarKey: avatar == null ? null : jsonEncode(avatar!.toJson()),
     _presetKey: ?appPreset?.name,
   };
@@ -472,11 +482,13 @@ class DiaryBackupData {
 /// 백업 복원 직후 모든 상태 프로바이더를 새 저장본으로 다시 읽어 화면에 즉시 반영합니다.
 /// 복원은 비동기라 그사이 설정 시트가 닫힐 수 있으므로, 위젯이 아니라 컨테이너로 다시 읽힙니다.
 void invalidateBackupProviders(ProviderContainer container) {
+  container.invalidate(lastBackupAtProvider);
   container.invalidate(logsProvider);
-  container.invalidate(collectionProvider);
   container.invalidate(bottleSettingsProvider);
   container.invalidate(customPerfumesProvider);
   container.invalidate(archivedPerfumesProvider);
+  container.invalidate(releasedNoticeProvider);
+  container.invalidate(collectionProvider);
   container.invalidate(perfumePhotosProvider);
   container.invalidate(layeringCombosProvider);
   container.invalidate(avatarProvider);
@@ -496,13 +508,7 @@ Future<CopiedBackup?> copyBackupToClipboard(
 }) async {
   final writer = write ?? _copyPrivately;
   final backup = await DiaryBackupData.fromStore(store ?? PrefsDiaryStore(prefs), prefs, now: now);
-  if (backup.logs.length > DiaryBackupData.maxLogs ||
-      backup.collection.length > DiaryBackupData.maxCollection ||
-      backup.bottleSettings.length > DiaryBackupData.maxCollection ||
-      backup.customPerfumes.length > DiaryBackupData.maxCustomPerfumes ||
-      backup.archivedPerfumes.length > DiaryBackupData.maxCustomPerfumes ||
-      backup.layeringCombos.length > DiaryBackupData.maxCombos ||
-      backup._hasDuplicateIds) {
+  if (backup._exceedsLimits || backup._hasDuplicateIds) {
     return null;
   }
   for (final includePhotos in [if (backup.photosIncluded) true, false]) {

@@ -16,16 +16,27 @@ class CrashReporting extends ChangeNotifier {
   FirebaseCrashlytics? _sdk;
   bool _enabled = false;
   bool _changing = false;
+  bool _under14 = false;
 
   bool get enabled => _enabled;
   bool get changing => _changing;
   bool get available => _sdk != null;
+
+  /// SDK의 설정 저장에 실패하더라도 이 실행에서는 즉시 보고를 차단한다.
+  void setUnder14(bool value) {
+    _under14 = value;
+    if (value && enabled && !changing) unawaited(setEnabled(false));
+  }
 
   Future<void> initialize({Future<FirebaseCrashlytics> Function()? connect}) async {
     if (!supported || available) return;
     try {
       final sdk = await (connect ?? _connect)();
       _enabled = sdk.isCrashlyticsCollectionEnabled;
+      if (_under14 && _enabled) {
+        await sdk.setCrashlyticsCollectionEnabled(false);
+        _enabled = false;
+      }
       if (!_enabled) await sdk.deleteUnsentReports();
       _sdk = sdk;
     } catch (_) {
@@ -54,13 +65,18 @@ class CrashReporting extends ChangeNotifier {
 
   Future<bool> setEnabled(bool value) async {
     final sdk = _sdk;
-    if (sdk == null || _changing) return false;
+    if (sdk == null || _changing || (value && _under14)) return false;
     if (_enabled == value) return true;
     _changing = true;
     notifyListeners();
     try {
       await sdk.setCrashlyticsCollectionEnabled(value);
       _enabled = value;
+      if (value && _under14) {
+        await sdk.setCrashlyticsCollectionEnabled(false);
+        _enabled = false;
+        return false;
+      }
       return true;
     } catch (_) {
       return false;
@@ -79,7 +95,7 @@ class CrashReporting extends ChangeNotifier {
 
   Future<bool> _record(String type, StackTrace? stack, {required bool fatal}) async {
     final sdk = _sdk;
-    if (sdk == null || !_enabled || _changing) return false;
+    if (sdk == null || _under14 || !_enabled || _changing) return false;
     try {
       // Exception text, FlutterErrorDetails and diagnostics can contain
       // user input, request URLs, SQL arguments or paths to private photos.

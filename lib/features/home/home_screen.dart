@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
+import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/gentle_loop.dart';
 import '../../widgets/ad_banner.dart';
@@ -37,6 +38,8 @@ import '../catalog/add_perfume_screen.dart';
 import '../catalog/perfume_detail_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/settings_sheet.dart';
+import 'login_nudge_card.dart';
+import 'wear_check_card.dart';
 
 /// 오늘: 전면 아바타 히어로 스테이지 · 최근 쓴 향수 · 오늘의 기록.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -196,6 +199,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
+        // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
+        const SliverToBoxAdapter(child: WearCheckCard()),
+        // ── 로그인 권유 카드(다시 묻기 카드가 없을 때만) ──
+        const SliverToBoxAdapter(child: LoginNudgeCard()),
         // ── 위치·날씨 기반 보유 향수 Top 3 추천 ──
         if (weatherPicks.isNotEmpty)
           SliverToBoxAdapter(
@@ -248,8 +255,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-        const SliverAdBanner(),
+        if (ref.watch(adsEnabledProvider)) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+          const SliverAdBanner(),
+        ],
         const SliverToBoxAdapter(child: SizedBox(height: 118)),
       ],
     );
@@ -795,6 +804,7 @@ class _WeatherTop3Card extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
                 weather.isPlaceholder ? '🌡️' : weather.kind.emoji,
@@ -802,87 +812,84 @@ class _WeatherTop3Card extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: _FitLine(
-                            isOwnedPool
-                                ? tr('날씨 맞춤 Top 3', 'My weather Top 3')
-                                : tr('날씨 추천 Top 3', 'Weather Top 3'),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: InkWell(
-                            key: chipKey,
-                            onTap: onPickLocation,
-                            borderRadius: BorderRadius.circular(AppRadii.chip),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(AppRadii.chip),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _placeLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: accent,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: accent),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    _FitLine(
+                      isOwnedPool
+                          ? tr('날씨 맞춤 Top 3', 'My weather Top 3')
+                          : tr('날씨 추천 Top 3', 'Weather Top 3'),
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      weather.isPlaceholder
-                          ? picks.first.reason
-                          : tr(
-                              '습도 ${weather.humidity}% · ${picks.first.reason}',
-                              'Humidity ${weather.humidity}% · ${picks.first.reason}',
-                              '湿度${weather.humidity}% · ${picks.first.reason}',
+                    InkWell(
+                      key: chipKey,
+                      onTap: onPickLocation,
+                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppRadii.chip),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _placeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
                             ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11),
+                            const SizedBox(width: 2),
+                            Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: accent),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
               _WeatherRefreshButton(live: weather.isLiveLocation, autoLocation: autoLocation),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (var i = 0; i < picks.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _WeatherPickTile(
-                    pick: picks[i],
-                    guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
-                    onTap: () => onTapPerfume(picks[i].perfume),
+          const SizedBox(height: 5),
+          Text(
+            weather.isPlaceholder
+                ? picks.first.reason
+                : tr(
+                    '습도 ${weather.humidity}% · ${picks.first.reason}',
+                    'Humidity ${weather.humidity}% · ${picks.first.reason}',
+                    '湿度${weather.humidity}% · ${picks.first.reason}',
                   ),
-                ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11, height: 1.3),
+          ),
+          const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < picks.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _WeatherPickTile(
+                      pick: picks[i],
+                      guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
+                      onTap: () => onTapPerfume(picks[i].perfume),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 8),
           const OpenWeatherAttribution(),
@@ -966,26 +973,29 @@ class _WeatherPickTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               pick.perfume.nameLocal,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 fontSize: 11,
+                height: 1.2,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               pick.tag,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: 9.5,
                 color: rankColor,
                 fontWeight: FontWeight.w700,
+                height: 1.2,
               ),
             ),
+            const Spacer(),
             const SizedBox(height: 5),
             Container(
               width: double.infinity,
@@ -998,8 +1008,10 @@ class _WeatherPickTile extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    '💧 ${guide.compactParts}',
-                    maxLines: 1,
+                    // 좁은 칸에서 부위가 'neck·coll…'처럼 잘리지 않게 가운뎃점 뒤에서 두 줄로 나눕니다.
+                    '💧 ${guide.compactParts.replaceAll('·', '·\u200B')}',
+                    semanticsLabel: guide.compactParts,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -1041,7 +1053,7 @@ class _PerfumeCarousel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      height: 174,
+      height: 188,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
@@ -1052,7 +1064,7 @@ class _PerfumeCarousel extends StatelessWidget {
           final p = perfumes[i];
           final tag = 'bottle-${p.id}-home';
           return SizedBox(
-            width: 126,
+            width: 136,
             child: SurfaceCard(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               onTap: () => Navigator.of(context).push(perfumeDetailRoute(p, heroTag: tag)),
@@ -1061,18 +1073,24 @@ class _PerfumeCarousel extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Center(
-                      child: Hero(
-                        tag: tag,
-                        child: PerfumeImage(perfume: p, size: 88),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Hero(
+                          tag: tag,
+                          child: PerfumeImage(perfume: p, size: 84),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     p.nameLocal,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
                   ),
                   Text(
                     p.brandLocal,

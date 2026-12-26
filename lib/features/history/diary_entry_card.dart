@@ -54,6 +54,8 @@ class DiaryEntryCard extends ConsumerWidget {
     };
     final hand = TextStyle(fontFamily: 'NanumPen', color: palette.ink, height: 1);
 
+    // 글자를 크게 쓰는 좁은 화면에선 고정 높이 일기장이 넘치지 않게 한 줄로 둡니다.
+    final infoLines = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 1 : 2;
     final perfumeRow = Row(
       children: [
         if (p != null)
@@ -70,7 +72,7 @@ class DiaryEntryCard extends ConsumerWidget {
                 layered.isEmpty
                     ? (p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'))
                     : '${p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume')} × ${layered.map((e) => e.nameLocal).join(' · ')}',
-                maxLines: 1,
+                maxLines: infoLines,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -80,7 +82,7 @@ class DiaryEntryCard extends ConsumerWidget {
               for (final line in sprayedPartLines(log, byId))
                 Text(
                   line,
-                  maxLines: 1,
+                  maxLines: infoLines,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(color: palette.inkSoft),
                 ),

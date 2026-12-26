@@ -521,15 +521,15 @@ void main() {
     }
   });
 
-  test('3개 언어 이용약관에 PRO가 끝나면 최근에 담은 5개만 남는다는 내용이 있다', () {
+  test('3개 언어 이용약관에 PRO가 끝나면 최근에 담은 본품 5병과 샘플 10개만 남는다는 내용이 있다', () {
     const required = {
-      'ko': ['가장 최근에 담은 향수 5개만 남고', '컬렉션에 담은 향수만 새로 기록', '기록과 사진은 삭제되지 않습니다'],
+      'ko': ['가장 최근에 담은 본품 5병과 샘플 10개만 남고', '컬렉션에 담은 향수만 새로 기록', '기록과 사진은 삭제되지 않습니다'],
       'en': [
-        'only the 5 perfumes you added most recently',
+        'only the 5 full bottles and 10 samples you added most recently',
         'only for perfumes in your collection',
         'are not deleted',
       ],
-      'ja': ['最後に追加した香水5本だけが残り', 'コレクションに入っている香水のみ', '記録と写真は削除されません'],
+      'ja': ['最後に追加したフルボトル5本とサンプル10本だけが残り', 'コレクションに入っている香水のみ', '記録と写真は削除されません'],
     };
     for (final lang in langs) {
       final html = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
@@ -647,18 +647,40 @@ void main() {
       'en': 'not directed to children under 14',
       'ja': '14歳未満の方を対象としていません',
     };
-    // 815c53f: 14세 미만이라고 답한 기기에는 맞춤형이 아닌 광고만 요청합니다.
-    final under14Ads = {
-      'ko': ['이용자의 기기에만 저장되며', '맞춤형이 아닌 광고만 요청'],
-      'en': ['stored only on your device', 'requests only non-personalized ads'],
-      'ja': ['利用者の端末にのみ保存され', 'パーソナライズされていない広告のみをリクエスト'],
+    // 12-26: 배너 없이 출시하고 14세 미만에게는 사용 통계를 요청하지 않습니다.
+    final under14Usage = {
+      'ko': ['이용자의 기기에만 저장되며', '사용 숫자를 보내지 않습니다'],
+      'en': ['stored only on your device', 'does not send usage counts'],
+      'ja': ['利用者の端末にのみ保存され', '利用状況の集計データを送信しません'],
     };
     for (final lang in langs) {
       final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
       expect(privacy, contains(notDirected[lang]!), reason: '$lang/privacy');
-      for (final phrase in under14Ads[lang]!) {
+      for (final phrase in under14Usage[lang]!) {
         expect(privacy, contains(phrase), reason: '$lang/privacy');
       }
+    }
+  });
+
+  test('선택 동의, 합계 보관 기간, 광고 중단과 사전 안내를 세 언어로 알린다', () {
+    const phrases = {
+      'ko': ['사용 숫자 보내기', '13개월', '처음 연 주', '검색어', '광고를 표시하지 않습니다'],
+      'en': [
+        'Send usage counts',
+        '13 months',
+        'week you first opened',
+        'search terms',
+        'do not show ads',
+      ],
+      'ja': ['利用状況の集計データを送信', '13か月', '初めて開いた週', '検索語', '広告を表示していません'],
+    };
+    for (final lang in langs) {
+      final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
+      for (final phrase in [...phrases[lang]!, 'IP', 'Firestore']) {
+        expect(privacy, contains(phrase), reason: '$lang/privacy');
+      }
+      final terms = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
+      expect(terms, contains(phrases[lang]!.last), reason: '$lang/terms');
     }
   });
 

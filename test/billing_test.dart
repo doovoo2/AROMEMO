@@ -547,9 +547,11 @@ void main() {
     const allowedCalls = {
       'lib/features/catalog/add_perfume_screen.dart': 1,
       'lib/features/catalog/custom_perfume_screen.dart': 1,
+      'lib/features/catalog/my_bottle_card.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
+      'lib/features/verdict/sample_verdict_screen.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
       'lib/widgets/collection_toggle.dart': 1,
       'lib/widgets/record_gate.dart': 1,
@@ -558,7 +560,7 @@ void main() {
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+_ensureLayeringUnlocked\s*\(|answer == _GateAnswer\.pro',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|answer == _GateAnswer\.pro',
     );
     final found = <String, int>{};
 
@@ -582,7 +584,46 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 8);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 10);
+
+    // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)도 사용자 탭 처리 안에서만 부릅니다.
+    final verdictCallers = {
+      for (final entity in Directory('lib').listSync(recursive: true))
+        if (entity is File &&
+            entity.path.endsWith('.dart') &&
+            entity.readAsStringSync().contains('openSampleVerdict('))
+          entity.path.replaceAll(r'\', '/'),
+    };
+    expect(verdictCallers, {
+      'lib/features/verdict/sample_verdict_screen.dart',
+      'lib/features/home/wear_check_card.dart',
+      'lib/features/catalog/my_bottle_card.dart',
+    });
+    for (final (path, method) in const [
+      ('lib/features/home/wear_check_card.dart', '_openVerdict'),
+      ('lib/features/catalog/my_bottle_card.dart', 'openSampleVerdict'),
+      ('lib/features/catalog/my_bottle_card.dart', '_pickKind'),
+    ]) {
+      final lines = File(path).readAsLinesSync();
+      var tapBindings = 0;
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (line.trimLeft().startsWith('//')) continue;
+        if (!RegExp('\\b$method\\b').hasMatch(line)) continue;
+        if (RegExp('Future<void>\\s+$method\\s*\\(').hasMatch(line)) continue;
+        final start = i - 4 < 0 ? 0 : i - 4;
+        final ctx = lines.sublist(start, i + 1).join('\n');
+        expect(autoTriggers.hasMatch(ctx), isFalse, reason: '$path:${i + 1} 자동 호출 금지');
+        expect(
+          RegExp('(onTap|onPressed|onOpen|onOpenVerdict)\\s*:\\s*[\\s\\S]*\\b$method\\b')
+              .hasMatch(ctx),
+          isTrue,
+          reason: '$path:${i + 1}의 $method는 탭 콜백에 연결되어야 함',
+        );
+        tapBindings++;
+      }
+      expect(tapBindings, greaterThanOrEqualTo(1), reason: '$path의 $method 탭 연결 확인');
+    }
 
     // 레이어링 PRO 확인은 조합 누르기·길게 눌러 불러오기·향수 추가 세 곳에서만 부릅니다.
     final record = File('lib/features/record/record_sheet.dart').readAsStringSync();

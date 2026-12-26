@@ -5,7 +5,6 @@ import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/perfume_metadata.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
@@ -112,14 +111,16 @@ void main() {
         expect(plain(heading.text.toPlainText()), title, reason: why);
         expect(heading.didExceedMaxLines, isFalse, reason: why);
 
+        // 향수 상세의 큰 버튼이 떠 있는 GlassButton에서 아래 칸의 FilledButton으로 바뀌어(12-26 N1)
+        // FilledButton 기준으로 글자·아이콘 여백을 확인합니다.
         final label = tester.getRect(find.text(button));
-        final glass = tester.getRect(
-          find.ancestor(of: find.text(button), matching: find.byType(GlassButton)).first,
+        final action = tester.getRect(
+          find.ancestor(of: find.text(button), matching: find.byType(FilledButton)).first,
         );
         final icon = tester.getRect(find.byIcon(Icons.bookmark_add_rounded));
-        expect(glass.right - label.right, greaterThanOrEqualTo(14), reason: why);
-        expect(icon.left - glass.left, greaterThanOrEqualTo(14), reason: why);
-        expect(glass.left, greaterThanOrEqualTo(16), reason: why);
+        expect(action.right - label.right, greaterThanOrEqualTo(14), reason: why);
+        expect(icon.left - action.left, greaterThanOrEqualTo(14), reason: why);
+        expect(action.left, greaterThanOrEqualTo(16), reason: why);
         expect(tester.takeException(), isNull);
         await closeScreen(tester);
       }

@@ -77,6 +77,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         ...authTestOverrides(auth),
         billingServiceProvider.overrideWithValue(billing),
+        adsEnabledProvider.overrideWithValue(true),
         adsServiceProvider.overrideWithValue(ads),
       ],
     );

@@ -61,6 +61,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tool\upload_cras
 1. 기존 테스트 앱 위에 새 APK를 설치한 뒤 설정 → **오류 보고 보내기**를 켠다. **테스트 오류 기록**을 한 번 누르고, 앱을 완전히 종료한 뒤 다시 연다. 이 버튼은 빌드 스크립트의 테스트 APK에서만 표시된다.
 2. [Crashlytics 콘솔](https://console.firebase.google.com/project/aromemo/crashlytics)에서 Android 앱의 비치명적 오류 `AromemoTestReport`를 찾는다. 호출 위치가 해독되고 일기 내용·사진 경로·키·위치가 없는지 확인한다. 버튼의 성공 안내는 기기에서 기록했다는 뜻이며 서버 수신은 콘솔에서 확인한다.
 3. iOS는 Runner에 plist를 포함하고 Swift Package Manager용 dSYM 업로드 단계를 추가했다. Mac에서 기기용 빌드 및 [dSYM 처리](https://firebase.google.com/docs/crashlytics/ios/get-deobfuscated-reports)를 확인한다. 테스트할 때만 `--dart-define=AROMEMO_TEST_REPORT=true`를 사용하고 배포 빌드에서는 생략한다.
+   - iOS 정식 스토어 빌드에만 `--dart-define=AROMEMO_USAGE_MAJOR=1`을 넘긴다. 테스트 빌드는 생략하고, 앱 주 버전이 오르면 서버 허용 목록과 함께 갱신한다.
 
 #### Android 스택에 주소만 표시될 때
 

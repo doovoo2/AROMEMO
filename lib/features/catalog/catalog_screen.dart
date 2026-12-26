@@ -7,11 +7,16 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/usage/usage.dart';
+import '../../data/bottle_supply.dart';
 import '../../data/catalog_sort.dart';
 import '../../data/models.dart';
+import '../../data/pro_membership.dart';
+import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/bottle_badges.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/collection_toggle.dart';
 import '../../widgets/perfume_image.dart';
@@ -262,18 +267,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final theme = Theme.of(context);
     final segmentFont = theme.textTheme.labelLarge?.fontFamily;
     final collection = ref.watch(collectionProvider);
+    final settings = ref.watch(bottleSettingsProvider);
+    final isPro = ref.watch(isProProvider);
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
     final computed = _computeCatalog(catalog, collection);
     final subFilters = computed.subFilters;
     final activeCategory = computed.activeCategory;
     final groups = computed.groups;
-    final adSlot = catalogAdSlot(
-      [for (final g in groups) g.items.length],
-      columns: _listView ? 1 : catalogColumns(MediaQuery.sizeOf(context).width),
-      rows: _listView ? 6 : 3,
-    );
-    final ad = SliverAdBanner(key: _adKey);
+    final ad = ref.watch(adsEnabledProvider) ? SliverAdBanner(key: _adKey) : null;
+    final adSlot = ad == null
+        ? null
+        : catalogAdSlot(
+            [for (final g in groups) g.items.length],
+            columns: _listView ? 1 : catalogColumns(MediaQuery.sizeOf(context).width),
+            rows: _listView ? 6 : 3,
+          );
 
     final list = CustomScrollView(
       controller: _scroll,
@@ -319,7 +328,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _SearchField(onChanged: (v) => setState(() => _query = v)),
+                _SearchField(
+                  onChanged: (v) {
+                    setState(() => _query = v);
+                    final usage = ref.read(usageProvider.notifier);
+                    if (!usage.needsSearch) return;
+                    final result = _computeCatalog(catalog, collection);
+                    usage.searchChanged(
+                      empty: v.trim().isEmpty
+                          ? null
+                          : result.groups.isEmpty && result.matchesInAll == 0,
+                    );
+                  },
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -353,6 +374,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     ),
                   ],
                 ),
+                if (_filter == 1) ...[
+                  const SizedBox(height: 8),
+                  _CollectionCountBar(
+                    fullCount: collectionCount(collection, settings, BottleKind.full),
+                    sampleCount: collectionCount(collection, settings, BottleKind.sample),
+                    isPro: isPro,
+                  ),
+                ],
                 const SizedBox(height: 10),
                 // 브랜드 구분 필터(전체 · 니치 · 디자이너 · 중동·아시아).
                 // 칩이 몇 개 안 되므로 가로 스크롤 대신 폭이 모자라면 다음 줄로 내립니다(영어 화면 등).
@@ -437,14 +466,21 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 ),
               ),
             if (adSlot?.group != gIdx)
-              _perfumes(groups[gIdx].items, collection, firstGroup: gIdx == 0)
+              _perfumes(groups[gIdx].items, collection, settings, firstGroup: gIdx == 0)
             else ...[
-              _perfumes(groups[gIdx].items, collection, firstGroup: gIdx == 0, end: adSlot!.items),
-              ad,
+              _perfumes(
+                groups[gIdx].items,
+                collection,
+                settings,
+                firstGroup: gIdx == 0,
+                end: adSlot!.items,
+              ),
+              ad!,
               if (adSlot.items < groups[gIdx].items.length)
                 _perfumes(
                   groups[gIdx].items,
                   collection,
+                  settings,
                   firstGroup: gIdx == 0,
                   start: adSlot.items,
                 ),
@@ -452,8 +488,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           ],
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
         const SliverToBoxAdapter(child: BrandDisclaimer()),
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-        if (adSlot == null) ad,
+        if (ad != null && adSlot == null) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
+          ad,
+        ],
         const SliverToBoxAdapter(child: SizedBox(height: 150)),
       ],
     );
@@ -481,7 +519,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   /// 한 그룹의 향수 중 [start]번째부터 [end]번째 앞까지. 광고 자리에서 둘로 나눠 그립니다.
   Widget _perfumes(
     List<Perfume> items,
-    Set<String> collection, {
+    Set<String> collection,
+    Map<String, BottleSetting> settings, {
     required bool firstGroup,
     int start = 0,
     int? end,
@@ -502,7 +541,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               separatorBuilder: (_, _) => SizedBox(height: gap),
               itemBuilder: (context, i) {
                 final perfume = items[start + i];
-                return _PerfumeRow(perfume: perfume, owned: collection.contains(perfume.id));
+                final owned = collection.contains(perfume.id);
+                return _PerfumeRow(
+                  perfume: perfume,
+                  owned: owned,
+                  setting: owned ? settings[perfume.id] : null,
+                );
               },
             )
           : SliverGrid.builder(
@@ -510,13 +554,18 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 maxCrossAxisExtent: _cardMaxWidth,
                 mainAxisSpacing: gap,
                 crossAxisSpacing: AppSpace.md,
-                childAspectRatio: 0.76,
+                childAspectRatio: 0.70,
               ),
               itemCount: count,
               itemBuilder: (context, i) {
                 final index = start + i;
                 final perfume = items[index];
-                final card = _PerfumeCard(perfume: perfume, owned: collection.contains(perfume.id));
+                final owned = collection.contains(perfume.id);
+                final card = _PerfumeCard(
+                  perfume: perfume,
+                  owned: owned,
+                  setting: owned ? settings[perfume.id] : null,
+                );
                 // 첫 그룹의 첫 화면 8개만 부드러운 순차 등장, 나머지는 바로 그려 스크롤이 끊기지 않게 합니다
                 return firstGroup && index < 8 ? StaggerIn(index: index, child: card) : card;
               },
@@ -1238,16 +1287,25 @@ class _BookmarkButton extends StatelessWidget {
 }
 
 class _PerfumeCard extends StatelessWidget {
-  const _PerfumeCard({required this.perfume, required this.owned});
+  const _PerfumeCard({required this.perfume, required this.owned, this.setting});
 
   final Perfume perfume;
   final bool owned;
+  final BottleSetting? setting;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final tag = 'bottle-${perfume.id}-catalog';
+    // 글자를 크게 쓰는 좁은 화면에선 고정 비율 카드가 넘치지 않게 한 줄로 둡니다.
+    final lines = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 1 : 2;
+    final topBadges = <Widget>[
+      if (perfume.isCustom) _Badge(tr('직접', 'Mine')),
+      if (setting?.kind == BottleKind.sample)
+        BottleMiniBadge(label: bottleKindLabel(BottleKind.sample), compact: true),
+    ];
+    final wantFull = showWantFullBadge(setting);
     return SurfaceCard(
       padding: EdgeInsets.zero,
       onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume, heroTag: tag)),
@@ -1261,13 +1319,27 @@ class _PerfumeCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Center(
-                    child: Hero(
-                      tag: tag,
-                      child: PerfumeImage(perfume: perfume, size: 146),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Hero(
+                        tag: tag,
+                        child: PerfumeImage(perfume: perfume, size: 146),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 6),
+                if (wantFull) ...[
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: BottleMiniBadge(
+                      label: wantFullBadgeLabel,
+                      positive: true,
+                      compact: true,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                ],
                 Text(
                   perfume.brandLocal.isEmpty ? tr('직접 등록', 'Added by me') : perfume.brandLocal,
                   maxLines: 1,
@@ -1279,23 +1351,33 @@ class _PerfumeCard extends StatelessWidget {
                 ),
                 Text(
                   perfume.nameLocal,
-                  maxLines: 1,
+                  maxLines: lines,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
+                    height: 1.2,
                   ),
                 ),
                 Text(
                   '${perfume.concentration.short} · ${perfume.familyLocal}',
-                  maxLines: 1,
+                  maxLines: lines,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted, height: 1.25),
                 ),
               ],
             ),
           ),
-          if (perfume.isCustom) Positioned(top: 12, left: 12, child: _Badge(tr('직접', 'Mine'))),
+          if (topBadges.isNotEmpty)
+            Positioned(
+              top: 10,
+              left: 10,
+              right: 48,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.4,
+                child: Wrap(spacing: 4, runSpacing: 4, children: topBadges),
+              ),
+            ),
           Positioned(
             top: 0,
             right: 0,
@@ -1309,16 +1391,21 @@ class _PerfumeCard extends StatelessWidget {
 
 /// 목록 보기 한 줄: 병 · 브랜드 · 이름 · 농도·계열 · 책갈피.
 class _PerfumeRow extends StatelessWidget {
-  const _PerfumeRow({required this.perfume, required this.owned});
+  const _PerfumeRow({required this.perfume, required this.owned, this.setting});
 
   final Perfume perfume;
   final bool owned;
+  final BottleSetting? setting;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
     final tag = 'bottle-${perfume.id}-catalog';
+    final badges = <Widget>[
+      if (perfume.isCustom) _Badge(tr('직접', 'Mine')),
+      ...bottleStatusBadges(setting, compact: true),
+    ];
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
       onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume, heroTag: tag)),
@@ -1346,23 +1433,68 @@ class _PerfumeRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   perfume.nameLocal,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${perfume.concentration.short} · ${perfume.familyLocal}',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(color: muted),
                 ),
+                if (badges.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 4, runSpacing: 4, children: badges),
+                ],
               ],
             ),
           ),
-          if (perfume.isCustom) ...[const SizedBox(width: 6), _Badge(tr('직접', 'Mine'))],
           _BookmarkButton(perfume: perfume, owned: owned),
         ],
+      ),
+    );
+  }
+}
+
+/// 내 컬렉션 탭의 본품·샘플 개수 줄(무료는 한도 함께 표시, PRO는 개수만).
+class _CollectionCountBar extends StatelessWidget {
+  const _CollectionCountBar({
+    required this.fullCount,
+    required this.sampleCount,
+    required this.isPro,
+  });
+
+  final int fullCount;
+  final int sampleCount;
+  final bool isPro;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final fullLabel = bottleKindLabel(BottleKind.full);
+    final sampleLabel = bottleKindLabel(BottleKind.sample);
+    final fullLimit = freeLimitFor(BottleKind.full);
+    final sampleLimit = freeLimitFor(BottleKind.sample);
+    final text = isPro
+        ? '$fullLabel $fullCount · $sampleLabel $sampleCount'
+        : '$fullLabel $fullCount/$fullLimit · $sampleLabel $sampleCount/$sampleLimit';
+    return Container(
+      key: const Key('collection_count_bar'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      child: Text(
+        text,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

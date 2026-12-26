@@ -16,13 +16,11 @@ Future<void> toggleCollection(BuildContext context, Perfume perfume) async {
   HapticFeedback.lightImpact();
   final container = ProviderScope.containerOf(context, listen: false);
   final id = perfume.id;
-  bool hasRoom() =>
-      container.read(proProvider).canAddToCollection(container.read(collectionProvider), id);
-  if (!hasRoom()) {
-    final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
-    if (!unlocked || !context.mounted) return;
-  }
   final collection = container.read(collectionProvider.notifier);
+  if (!collection.canAdd(id)) {
+    final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
+    if (!unlocked || !context.mounted || !collection.canAdd(id)) return;
+  }
   final index = container.read(collectionProvider).toList().indexOf(id);
   final name = perfume.nameLocal;
   if (collection.toggle(id)) {
@@ -40,7 +38,7 @@ Future<void> toggleCollection(BuildContext context, Perfume perfume) async {
     actionLabel: tr('되돌리기', 'Undo', '元に戻す'),
     onAction: () {
       // 그사이 다른 향수를 담아 자리가 찼으면 한도를 넘겨 되돌리지 않습니다.
-      if (hasRoom()) collection.putBack(id, index);
+      collection.putBack(id, index);
     },
   );
 }

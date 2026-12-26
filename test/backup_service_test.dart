@@ -24,6 +24,7 @@ void main() {
       addTearDown(cA.dispose);
 
       // 1) 원본 기기 데이터 구성
+      CollectionController.startEmpty(cA.read(diaryStoreProvider));
       const custom = Perfume(
         id: 'custom_test_1',
         brand: 'Atelier Test',

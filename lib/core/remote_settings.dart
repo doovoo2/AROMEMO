@@ -14,6 +14,33 @@ final remoteConfigSettings = RemoteConfigSettings(
   minimumFetchInterval: const Duration(hours: 1),
 );
 
+const _adsParam = 'ads_enabled';
+const _defaults = {FirebaseWeatherKeySource.openWeatherApiKeyParam: '', _adsParam: false};
+
+/// 이번 실행에서 원격 조회가 성공한 경우에만 광고를 허용합니다.
+/// fetchAndActivate의 반환값은 변경 여부라서, SDK가 이전 실행의 캐시만 썼는지 시각도 확인합니다.
+Future<bool> fetchAdsEnabled({
+  Future<FirebaseRemoteConfig> Function()? connect,
+  bool Function()? isSupported,
+}) async {
+  if (!(isSupported?.call() ?? supportsNativeFirebase)) return false;
+  final started = DateTime.now().millisecondsSinceEpoch;
+  try {
+    final rc = await (connect ?? connectRemoteConfig)();
+    await rc.ensureInitialized();
+    await rc.setConfigSettings(remoteConfigSettings);
+    await rc.setDefaults(_defaults);
+    await rc.fetchAndActivate();
+    if (rc.lastFetchTime.millisecondsSinceEpoch < started) return false;
+    final flag = rc.getValue(_adsParam);
+    return flag.source == ValueSource.valueRemote && flag.asBool();
+  } catch (_) {
+    return false;
+  }
+}
+
+final remoteAdsEnabledProvider = FutureProvider<bool>((_) => fetchAdsEnabled());
+
 /// OpenWeather API 키 공급자.
 ///
 /// 운영 환경에서는 Firebase Remote Config에서 읽고, 테스트에서는 가짜 구현으로 교체합니다.
@@ -60,7 +87,7 @@ class FirebaseWeatherKeySource implements WeatherKeySource {
       final rc = await _connect();
       await rc.ensureInitialized();
       await rc.setConfigSettings(remoteConfigSettings);
-      await rc.setDefaults(const {openWeatherApiKeyParam: ''});
+      await rc.setDefaults(_defaults);
       try {
         await rc.fetchAndActivate();
       } catch (_) {

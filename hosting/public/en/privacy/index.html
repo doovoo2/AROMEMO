@@ -41,12 +41,12 @@
       <div class="callout">
         <p><strong>Summary</strong></p>
         <ul>
-          <li>Your fragrance logs, photos, collection, layering records, avatar, and app settings are <strong>stored only on your device</strong> and are not sent to the Operator's servers.</li>
+          <li>Your fragrance logs, photos, collection, layering records, avatar, and display preferences are <strong>stored only on your device</strong> and are not sent to the Operator's servers.</li>
           <li>Signing in is optional. You can use all diary features in guest mode without creating an account.</li>
           <li><strong>The Operator does not collect or store location data.</strong> If you allow approximate location for weather recommendations, your device sends coordinates rounded to ~1 km directly to OpenWeather. Area names are looked up with your device's operating system (see Section 2).</li>
-          <li>Error reporting (Firebase Crashlytics) is off by default and is sent only if you turn it on in Settings.</li>
-          <li>These web pages do not use cookies or analytics scripts. The free version of the App displays Google ads, and Google directly collects data such as your Advertising ID (see Section 9). For PRO users, the advertising SDK is never initialized.</li>
-          <li>The Operator never sells your personal information and does not disclose it to third parties except where required by law (direct collection by Google's advertising SDK in the free version is described in Section 9, and direct device requests to OpenWeather are described in Section 2).</li>
+          <li>Usage counts and error reports (Firebase Crashlytics) are off by default. You can choose them separately and decline either without losing any features.</li>
+          <li>These web pages do not use cookies or analytics scripts. We currently do not show ads in either the free version or PRO. Before we introduce ads, we will notify you in the app and on this page.</li>
+          <li>The Operator never sells your personal information and does not disclose it to third parties except where required by law (direct device requests to OpenWeather are described in Section 2).</li>
         </ul>
       </div>
 
@@ -60,7 +60,7 @@
           <dl class="kv-list">
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Fragrance diary entries, photos you select, perfume collection, layering records, avatar configuration, and app preferences</dd>
+              <dd>Fragrance diary entries, photos you select, perfume collection, layering records, avatar configuration, and display preferences</dd>
             </div>
             <div class="kv-item">
               <dt>How It Is Stored</dt>
@@ -152,6 +152,28 @@
           </dl>
         </div>
 
+        <div class="info-box" id="usage">
+          <p class="info-box-title">Send usage counts (optional, off by default)</p>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt>Purpose and choice</dt>
+              <dd>Counts help us find and improve parts of the app that people find difficult. Until you agree, milestones stay on this device. If you agree, each milestone is sent once per installation, including those reached before consent. Declining or turning off <em>Settings &rarr; Send usage counts</em> clears pending counts and stops future submissions. All features remain available.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>What we send</dt>
+              <dd>We send Google LLC (Cloud Functions) one milestone at a time, the ISO week you first opened the app, Android or iOS, app language and major version. The milestones are consent, logging on the first day, a first log within 60 seconds, logging 30–36 days later, answering a sample follow-up, viewing a result, saving a backup, viewing PRO, purchasing within 35 days and no results on the first search.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Exclusions and connection</dt>
+              <dd>We exclude diary entries, photos, perfume names, search terms, location, exact times and account, device or advertising identifiers. Google servers briefly process your IP address for the connection. The counting function does not log requests or IP addresses.</dd>
+            </div>
+            <div class="kv-item">
+              <dt>Retention and deletion</dt>
+              <dd>Firestore stores only milestone totals grouped by week, platform, language and major version, plus an expiry date. Totals expire 13 months from the Monday of the first week (UTC). Automatic deletion typically takes place within 24 hours after expiry. There is no individual record to find or remove from the totals.</dd>
+            </div>
+          </dl>
+        </div>
+
         <div class="info-box">
           <p class="info-box-title">Server Access Logs</p>
           <dl class="kv-list">
@@ -161,7 +183,7 @@
             </div>
             <div class="kv-item">
               <dt>Items</dt>
-              <dd>Standard Google Cloud request logs (such as IP address and request timestamp).</dd>
+              <dd>Standard Google Cloud request logs (such as IP address and request timestamp), excluding usage count requests.</dd>
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
@@ -183,7 +205,7 @@
             </div>
             <div class="kv-item">
               <dt>Retention</dt>
-              <dd>Up to 90 days (Firebase Crashlytics default retention). Disabled by default; sent only if you enable <em>Settings &rarr; Send error reports</em>, and you can turn it off at any time.</dd>
+              <dd>Firebase Crashlytics keeps reports for 90 days before beginning removal from live and backup systems. Sent only if you opt in at the prompt or via <em>Settings &rarr; Send error reports</em>. After you turn this off, restart the app to stop transmission.</dd>
             </div>
           </dl>
         </div>
@@ -221,8 +243,8 @@
 
       <section class="doc-section" id="third-party">
         <h2>3. Disclosure to Third Parties, Sale, and Service Providers</h2>
-        <p>The Operator does not sell your personal information and does not disclose it to third parties except where required by law. In the free version of the App, Google Mobile Ads SDK directly collects advertising identifiers and related data to serve ads, as described separately in <a href="#cookies">Section 9 (Cookies and Automated Tracking)</a>.</p>
-        <p>To operate authentication, server functions, app configuration delivery, in-app purchase status management, optional error reporting, and these static pages, the Operator engages the following service providers:</p>
+        <p>The Operator does not sell your personal information and does not disclose it to third parties except where required by law.</p>
+        <p>To operate authentication, server functions, app configuration delivery, in-app purchase status management, optional usage counts and error reporting, and these static pages, the Operator engages the following service providers:</p>
         <div class="info-box">
           <dl class="kv-list">
             <div class="kv-item">
@@ -231,7 +253,7 @@
             </div>
             <div class="kv-item">
               <dt>Scope</dt>
-              <dd>Firebase Authentication, Cloud Functions (Seoul region) for social token verification, billing ID derivation, and account deletion, Firebase Remote Config for app settings delivery, optional Firebase Crashlytics, Firebase Hosting, and standard server access logs</dd>
+              <dd>Firebase Authentication, Cloud Functions (Seoul region) for social token verification, billing ID derivation, and account deletion, Firebase Remote Config for app settings delivery, optional usage counts (Cloud Functions and Firestore), optional Firebase Crashlytics, Firebase Hosting, and standard server access logs</dd>
             </div>
             <div class="kv-item">
               <dt>Privacy Information</dt>
@@ -261,7 +283,7 @@
 
       <section class="doc-section" id="transfers">
         <h2>4. International Data Transfers</h2>
-        <p>Depending on the features you use, limited data may be processed outside your country by the following entities. Direct data collection by Google Mobile Ads SDK in the free version is detailed separately in <a href="#cookies">Section 9</a>.</p>
+        <p>Depending on the features you use, limited data may be processed outside your country by the following entities.</p>
 
         <div class="info-box">
           <p class="info-box-title">4-1. Google LLC (United States)</p>
@@ -272,15 +294,15 @@
             </div>
             <div class="kv-item">
               <dt>Data &amp; Method</dt>
-              <dd>Account UID (plus email, name, and profile photo URL for Google Sign-In), Firebase Installation ID and basic app/device info for Remote Config, server access logs, and opt-in crash reports; transmitted over HTTPS/TLS on app launch (Remote Config), sign-in, billing ID lookup, account deletion, opt-in error reporting, or when visiting these pages.</dd>
+              <dd>Account UID (plus email, name, and profile photo URL for Google Sign-In), Firebase Installation ID and basic app/device info for Remote Config, server access logs, opt-in usage counts (milestone, first week, platform, language and major version) and opt-in crash reports. Sent over HTTPS/TLS on app launch (Remote Config), sign-in, billing ID lookup, account deletion, opt-in usage counting or error reporting, or when visiting these pages.</dd>
             </div>
             <div class="kv-item">
               <dt>Purpose &amp; Retention</dt>
-              <dd>Account authentication, social token verification, billing ID derivation, account deletion, app configuration delivery, optional crash diagnostics, and web hosting. Retained until account deletion (account records), ~30 days (access logs), up to 90 days (opt-in error reports), or as needed for Firebase Remote Config operations.</dd>
+              <dd>Account authentication, social token verification, billing ID derivation, account deletion, app configuration delivery, optional usage analysis to improve the app, optional crash diagnostics, and web hosting. Retained until account deletion (account records), ~30 days (access logs), 13 months from the first week (usage totals), 90 days before deletion begins (opt-in error reports), or as needed for Firebase Remote Config operations.</dd>
             </div>
             <div class="kv-item">
               <dt>How to Opt Out</dt>
-              <dd>You may use the App in guest mode without signing in, delete your account in Settings, and keep error reporting turned off. To avoid all transfers including Remote Config on launch, you may stop using and uninstall the App (in which case features such as automatic weather lookup and account linking will not be available).</dd>
+              <dd>You may use the App in guest mode without signing in, delete your account in Settings, and keep usage counts and error reporting turned off. To avoid all transfers including Remote Config on launch, you may stop using and uninstall the App (in which case features such as automatic weather lookup and account linking will not be available).</dd>
             </div>
           </dl>
         </div>
@@ -385,8 +407,8 @@
         <ul>
           <li><strong>Account Deletion</strong>: When you delete your account in the App or via verified email request, your Firebase Authentication record is deleted from live systems immediately (and fully removed from Google's backup systems within a limited period under Google's data deletion policy), and the linked social connection (Kakao unlink, Naver token revocation, LINE authorization revocation, or Google disconnect) is removed. Our server function also requests deletion of your account's customer record from RevenueCat (processed asynchronously by RevenueCat). Deleting your account does not cancel app store subscriptions.</li>
           <li><strong>Transaction Record Retention Under Applicable Law</strong>: Payment, contract, and order-cancellation (statutory withdrawal) records are retained as Google Play order records in accordance with applicable e-commerce law and accessed by the Operator via Google Play Console. Refund and dispute inquiry emails and other records subject to statutory retention are kept for the period required by applicable law (for example, 5 years for contract, order-cancellation, and payment/supply records and 3 years for consumer complaint and dispute records under Korean e-commerce law) and then deleted without delay.</li>
-          <li><strong>On-Device Records</strong>: Diary entries, photos, collections, layering records, avatar data, and settings are not transmitted to external servers and are stored only on your device, so deleting your account does not erase them. Remove them by deleting items in the App or uninstalling the App (excluding backup files you created yourself).</li>
-          <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (up to 90 days) expire automatically.</li>
+          <li><strong>On-Device Records</strong>: Diary entries, photos, collections, layering records, avatar data, and display preferences are not transmitted to external servers and are stored only on your device, so deleting your account does not erase them. Remove them by deleting items in the App or uninstalling the App (excluding backup files you created yourself).</li>
+          <li><strong>Tokens and Logs</strong>: Social login tokens are discarded immediately after verification. Server access logs (~30 days) and optional error reports (90 days) enter automatic deletion after their retention periods.</li>
           <li><strong>Deletion Method</strong>: Information in electronic form is deleted using technical methods that make it unrecoverable.</li>
         </ul>
       </section>
@@ -395,7 +417,7 @@
         <h2>6. Your Rights and How to Exercise Them</h2>
         <p>You may request access to, correction of, or deletion of your personal information, or object to / request suspension of its processing at any time.</p>
         <ul>
-          <li><strong>Direct Controls in the App and Device</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), disable error reporting via <em>Settings &rarr; Send error reports</em>, or manage location permission and your Advertising ID in device settings. In regions where ad consent is required, free users can revisit consent choices anytime via <em>Settings &rarr; Ad privacy settings</em>.</li>
+          <li><strong>Direct Controls in the App and Device</strong>: Delete your account immediately via <em>Settings &rarr; Delete account</em> (see our <a href="/en/delete-account">Account Deletion Guide</a>), turn off <em>Send error reports</em> and <em>Send usage counts</em> separately in Settings, or manage location permissions in device settings.</li>
           <li><strong>Email Requests</strong>: If you cannot access the App or wish to request access, correction, deletion, or suspension of processing, email <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>. After verifying your identity, we will respond and take action without undue delay.</li>
         </ul>
       </section>
@@ -412,57 +434,15 @@
       <section class="doc-section" id="children">
         <h2>8. Users Under Age 14</h2>
         <p>Aromemo is intended for people aged 14 and older and is not directed to children under 14. Before you create an account, the App asks you to confirm that you are at least 14, and no account is created if you answer that you are under 14. The Operator does not knowingly process personal information of children under 14 that would require parental or legal guardian consent; if we learn that such information has been processed, we will promptly delete the information we hold. If you are a parent or guardian and learn that your child under 14 is using the App, please contact <a href="mailto:youni-4ever@hanmail.net">youni-4ever@hanmail.net</a>.</p>
-        <p>If you answer "under 14" when asked to confirm your age, that answer is stored only on your device and is not sent to the Operator's servers. Ads are still shown in the free version on that device, but the App requests only non-personalized ads and tells Google to treat the requests as coming from a child (see Section 9 for the data collected by the advertising SDK). The stored answer is erased if you later confirm that you are 14 or older, or if you uninstall the App.</p>
+        <p>If you answer "under 14", that answer is stored only on your device and is not sent to our servers. The app does not ask for consent and does not send usage counts. It also turns off error reporting and hides both settings. If previously enabled, error reporting stops after the app restarts. The answer is erased if you later confirm you are at least 14 or uninstall the app.</p>
       </section>
 
       <section class="doc-section" id="cookies">
         <h2>9. Cookies and Automated Tracking</h2>
         <p><strong>Web Pages</strong>: These static web pages do not use cookies, web analytics scripts, or tracking pixels.</p>
-        <p><strong>Mobile App (Third-Party Advertising SDK &mdash; Free Version Only)</strong>: In the free version of the App, banner ads are served using the Google Mobile Ads SDK (Google LLC), which directly collects the data listed below. <strong>For Aromemo PRO users, neither the advertising SDK nor the consent tool (UMP) is initialized.</strong> The App never includes diary entries, perfume information, or device location coordinates in ad requests, and restricts ad content ratings to Teen (T). In regions where consent is required (such as the European Economic Area, the United Kingdom, and Switzerland), the App requests your consent through Google's User Messaging Platform (UMP) before requesting ads. The Android app includes the advertising ID permission (<span class="mono">com.google.android.gms.permission.AD_ID</span>) required for the SDK.</p>
-
-        <div class="info-box">
-          <p class="info-box-title">Automated Data Collection Tool (Third-Party Advertising SDK)</p>
-          <dl class="kv-list">
-            <div class="kv-item">
-              <dt>Tool Name</dt>
-              <dd>Google Mobile Ads SDK</dd>
-            </div>
-            <div class="kv-item">
-              <dt>Type</dt>
-              <dd>SDK (Mobile App)</dd>
-            </div>
-            <div class="kv-item">
-              <dt>Collecting Provider</dt>
-              <dd>Google LLC (United States)</dd>
-            </div>
-            <div class="kv-item">
-              <dt>Data Collected</dt>
-              <dd>Advertising ID and App Set ID; app activity and ad interactions (such as app launches, taps, and ad views); IP address (used to estimate approximate location); and diagnostics (such as crash and performance data)</dd>
-            </div>
-            <div class="kv-item">
-              <dt>Purpose</dt>
-              <dd>Serving ads, delivering personalized ads, measuring ad performance, and preventing fraud and abuse</dd>
-            </div>
-            <div class="kv-item">
-              <dt>How to Opt Out / Control</dt>
-              <dd>
-                <ul>
-                  <li><strong>Android Device Settings</strong>: Go to <em>Settings &rarr; Security &amp; privacy &rarr; More privacy settings &rarr; Ads &rarr; Reset advertising ID</em> or <em>Delete advertising ID</em> (menu labels may vary by device manufacturer and OS version, such as <em>Settings &rarr; Google &rarr; Ads</em>).</li>
-                  <li><strong>Regions Requiring Consent (EEA, UK, Switzerland, etc.)</strong>: Revisit your ad consent choices at any time in the App via <em>Settings &rarr; Ad privacy settings</em> (shown only for free users in regions where consent options are required).</li>
-                  <li><strong>Aromemo PRO</strong>: When PRO is active, the advertising SDK is not started and no ads are shown.</li>
-                </ul>
-              </dd>
-            </div>
-            <div class="kv-item">
-              <dt>Google Official Policies</dt>
-              <dd>
-                <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google Privacy Policy</a> &middot;
-                <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">How Google uses information from sites or apps that use our services</a> &middot;
-                <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK Play Data Disclosure</a>
-              </dd>
-            </div>
-          </dl>
-        </div>
+        <p><strong>Mobile app</strong>: We currently do not show ads in either the free version or PRO. Before we introduce ads, we will notify you in the app and on this page.</p>
+        <p>The Google Mobile Ads SDK is included, but the app currently makes no ad requests and does not display the Ad privacy settings menu. On Android, you can choose Reset advertising ID or delete the ID in device settings.</p>
+        <p><a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">How Google uses partner data</a> &middot; <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure" rel="noopener noreferrer">Google Mobile Ads SDK disclosure</a></p>
       </section>
 
       <section class="doc-section" id="contact">

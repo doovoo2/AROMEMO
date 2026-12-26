@@ -859,34 +859,33 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
       }
     }
 
+    // 샘플을 담을 때는 병 설정과 컬렉션이 연달아 바뀝니다. 둘 다 이 작업에 들어온 뒤
+    // 함께 커밋해야 종류만 저장에 실패해 다음 실행에 본품 한도가 잘못 적용되지 않습니다.
     final collectionRevision = _dirtyCollectionRevision;
-    if (collectionRevision != null && collectionRevision <= through) {
-      final values = _collection ?? const <String>{};
+    final bottlesRevision = _dirtyBottlesRevision;
+    if ((collectionRevision != null || bottlesRevision != null) &&
+        (collectionRevision == null || collectionRevision <= through) &&
+        (bottlesRevision == null || bottlesRevision <= through)) {
+      final collection = _collection ?? const <String>{};
+      final bottles = _bottles;
       try {
         await _db.transaction(() async {
-          await _db.delete(_db.collectionRows).go();
-          await _db.batch((b) => b.insertAll(_db.collectionRows, _collectionRowsOf(values)));
-          await _setMeta(_collectionSetKey, '1');
+          if (bottlesRevision != null) {
+            await (_db.delete(
+              _db.bottleRows,
+            )..where((t) => t.perfumeId.isNotIn(_unreadableBottles))).go();
+            await _db.batch(
+              (b) => b.insertAllOnConflictUpdate(_db.bottleRows, _bottleRowsOf(bottles)),
+            );
+          }
+          if (collectionRevision != null) {
+            await _db.delete(_db.collectionRows).go();
+            await _db.batch((b) => b.insertAll(_db.collectionRows, _collectionRowsOf(collection)));
+            await _setMeta(_collectionSetKey, '1');
+          }
         });
         if (_dirtyCollectionRevision == collectionRevision) _dirtyCollectionRevision = null;
-      } catch (error, stackTrace) {
-        _recordWriteError(error, stackTrace);
-      }
-    }
-
-    final bottlesRevision = _dirtyBottlesRevision;
-    if (bottlesRevision != null && bottlesRevision <= through) {
-      final values = _bottles;
-      try {
-        await _db.transaction(() async {
-          await (_db.delete(
-            _db.bottleRows,
-          )..where((t) => t.perfumeId.isNotIn(_unreadableBottles))).go();
-          await _db.batch(
-            (b) => b.insertAllOnConflictUpdate(_db.bottleRows, _bottleRowsOf(values)),
-          );
-        });
-        _unreadableBottles.removeAll(values.keys);
+        if (bottlesRevision != null) _unreadableBottles.removeAll(bottles.keys);
         if (_dirtyBottlesRevision == bottlesRevision) _dirtyBottlesRevision = null;
       } catch (error, stackTrace) {
         _recordWriteError(error, stackTrace);

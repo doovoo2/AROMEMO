@@ -56,6 +56,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         ...authTestOverrides(auth, ready: authReady),
         billingProvider.overrideWith(() => _ControlledBilling(billingState)),
+        adsEnabledProvider.overrideWithValue(true),
         adsServiceProvider.overrideWithValue(service ?? ads),
       ],
     );
@@ -269,6 +270,7 @@ void main() {
         billingProvider.overrideWith(
           () => _ControlledBilling(const BillingState(connection: BillingConnection.disabled)),
         ),
+        adsEnabledProvider.overrideWithValue(true),
         adsServiceProvider.overrideWithValue(ads),
       ]);
       await flush();
@@ -306,6 +308,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(auth),
           billingProvider.overrideWith(() => billing),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -335,6 +338,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(auth),
           billingProvider.overrideWith(() => billing),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -362,6 +366,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(auth),
           billingProvider.overrideWith(() => billing),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -393,6 +398,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(auth),
           billingProvider.overrideWith(() => billing),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -436,6 +442,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(auth),
           billingProvider.overrideWith(() => billing),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );

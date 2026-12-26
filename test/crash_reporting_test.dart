@@ -101,6 +101,41 @@ void main() {
     expect(sdk.events, hasLength(1));
   });
 
+  test('14세 미만 기기는 기존 동의를 시작할 때 끄고 오류 보고를 허용하지 않는다', () async {
+    sdk.isCrashlyticsCollectionEnabled = true;
+    reporting.setUnder14(true);
+    await reporting.initialize(connect: () async => sdk);
+    expect(sdk.isCrashlyticsCollectionEnabled, isFalse);
+    expect(await reporting.setEnabled(true), isFalse);
+    await reporting.report(StateError('private'), null, fatal: false);
+    expect(sdk.events, isEmpty);
+    reporting.setUnder14(false);
+    expect(reporting.enabled, isFalse);
+  });
+
+  test('오류 보고를 켜는 도중 14세 미만이라고 답해도 켜지지 않는다', () async {
+    await reporting.initialize(connect: () async => sdk);
+    sdk.gate = Completer<void>();
+    final change = reporting.setEnabled(true);
+    reporting.setUnder14(true);
+    sdk.gate!.complete();
+    expect(await change, isFalse);
+    expect(sdk.isCrashlyticsCollectionEnabled, isFalse);
+    expect(await reporting.sendTestReport(), isFalse);
+  });
+
+  test('14세 미만으로 바뀐 뒤 SDK가 끄기에 실패해도 앱은 보고를 보내지 않는다', () async {
+    sdk.isCrashlyticsCollectionEnabled = true;
+    await reporting.initialize(connect: () async => sdk);
+    sdk.fail = true;
+    reporting.setUnder14(true);
+    await Future<void>.delayed(Duration.zero);
+    sdk.fail = false;
+    await reporting.report(StateError('private'), null, fatal: false);
+    expect(sdk.events, isEmpty);
+    expect(await reporting.sendTestReport(), isFalse);
+  });
+
   test('framework and async handlers preserve earlier handlers and omit private data', () async {
     var flutterCalls = 0;
     var asyncCalls = 0;

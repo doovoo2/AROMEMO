@@ -2,6 +2,37 @@ import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
 
+enum PriceCurrency { krw, usd, jpy, eur, gbp }
+
+/// 1,000처럼 세 자리마다 쉼표.
+String groupDigits(int n) {
+  final s = n.abs().toString();
+  final b = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+/// 산 값과 한 번 쓰는 값을 같은 통화 단위로 표시합니다.
+/// 한국어 화면의 원화는 숫자 뒤에 '원'을 붙이고, 영어·일본어 화면에서는 통화 기호를 앞에 붙입니다.
+String formatPrice(double amount, PriceCurrency currency) {
+  if (currency == PriceCurrency.krw && L.current == AppLang.ko) {
+    return '${groupDigits(int.parse(amount.toStringAsFixed(0)))}원';
+  }
+  final (symbol, digits) = switch (currency) {
+    PriceCurrency.krw => ('₩', 0),
+    PriceCurrency.jpy => ('¥', 0),
+    PriceCurrency.usd => (r'$', 2),
+    PriceCurrency.eur => ('€', 2),
+    PriceCurrency.gbp => ('£', 2),
+  };
+  final parts = amount.toStringAsFixed(digits).split('.');
+  parts.first = groupDigits(int.parse(parts.first));
+  return symbol + parts.join('.');
+}
+
 const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 const _weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _weekdaysJa = ['月', '火', '水', '木', '金', '土', '日'];

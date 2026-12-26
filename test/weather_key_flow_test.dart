@@ -381,7 +381,7 @@ void main() {
       expect(rc.fetchAndActivateCalls, 1);
       expect(rc.appliedSettings?.fetchTimeout, const Duration(seconds: 5));
       expect(rc.appliedSettings?.minimumFetchInterval, const Duration(hours: 1));
-      expect(rc.appliedDefaults, const {'openweather_api_key': ''});
+      expect(rc.appliedDefaults, const {'openweather_api_key': '', 'ads_enabled': false});
     });
 
     test('오프라인으로 fetchAndActivate가 실패해도 이전에 활성화된 키가 있으면 그대로 쓴다', () async {

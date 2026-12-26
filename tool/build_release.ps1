@@ -92,6 +92,7 @@ try {
     $kind = if ($Store) { 'store' } elseif ($ClosedTest) { 'closedtest' } elseif ($BillingTest) { 'billingtest' } else { 'test' }
     $symbols = "symbols\$version-$commit-$kind-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
     $common = @('--release', '--obfuscate', "--split-debug-info=$symbols")
+    if ($Store) { $common += "--dart-define=AROMEMO_USAGE_MAJOR=$($version.Split('.')[0])" }
     if ($bundle -or $BillingTest) {
         # Gradle 오류에 포함될 수 있는 원본 인자와 인코딩된 인자를 모두 가린다.
         $redact = {

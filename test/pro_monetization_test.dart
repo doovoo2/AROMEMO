@@ -50,6 +50,7 @@ void main() {
           authReadyProvider.overrideWithValue(true),
           billingServiceProvider.overrideWithValue(billing),
           proOverride(free),
+          adsEnabledProvider.overrideWithValue(true),
           adsServiceProvider.overrideWithValue(ads),
         ],
       );
@@ -70,6 +71,7 @@ void main() {
         authReadyProvider.overrideWithValue(true),
         billingServiceProvider.overrideWithValue(billing),
         proOverride(),
+        adsEnabledProvider.overrideWithValue(true),
         adsServiceProvider.overrideWithValue(ads),
       ]);
       await tester.pump();

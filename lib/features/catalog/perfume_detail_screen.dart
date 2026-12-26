@@ -7,17 +7,18 @@ import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
-import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/open_link.dart';
 import '../../core/photo_picker.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
-import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
+import '../../data/sample_verdict.dart';
 import '../../data/spray_guide.dart';
+import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/app_background.dart';
@@ -34,6 +35,7 @@ import '../../widgets/visible_ticker.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
 import '../record/record_sheet.dart';
+import 'my_bottle_card.dart';
 
 /// 병 이미지가 커지며 이어지는 상세 화면 전환(Hero + 페이드·스케일).
 Route<void> perfumeDetailRoute(Perfume perfume, {String? heroTag}) {
@@ -127,6 +129,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final owned = collection.contains(perfume.id);
     final canRecord = ref.watch(proProvider).canRecord(collection, perfume.id);
     final quality = ref.watch(glassQualityProvider);
+    final adsEnabled = ref.watch(adsEnabledProvider);
     // 목록에서 지우고 기록용으로만 보관 중인 직접 등록 향수(되살리기 전엔 담기·뿌리기 숨김).
     final archived =
         perfume.isCustom && !ref.watch(customPerfumesProvider).any((p) => p.id == perfume.id);
@@ -146,8 +149,14 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final title = _TitleBlock(perfume: perfume);
     final accords = _MainAccordsCard(perfume: perfume);
     final pyramid = _NotesPyramid(perfume: perfume);
-    // 가진 적 없는 향수에 '약 1,000회 남음'이 보이지 않게, 담았거나 뿌린 적이 있을 때만 둡니다.
-    final supply = ((owned && !archived) || stat.count > 0) ? _SupplyCard(perfume: perfume) : null;
+    // 내 병(구분·산 날·산 값·남은 양 예상)은 컬렉션에 담은 향수에만 둡니다.
+    // 컬렉션에서 뺐더라도 예전에 모아 둔 샘플 결과가 있으면 결과만 열어 볼 수 있게 둡니다.
+    final verdict = sampleVerdictFor(perfume.id, logs);
+    final supply = (owned && !archived)
+        ? MyBottleCard(perfume: perfume)
+        : (!archived && verdict.ready)
+        ? PastVerdictCard(perfume: perfume, verdict: verdict)
+        : null;
     final guideCard = _GuideCard(perfume: perfume, guide: guide, stat: stat);
     final rating = _RatingPanel(perfume: perfume);
     final customActions = perfume.isCustom ? _CustomActions(perfume: perfume) : null;
@@ -161,179 +170,153 @@ class PerfumeDetailScreen extends ConsumerWidget {
 
     return Material(
       color: theme.scaffoldBackgroundColor,
-      child: Stack(
+      child: Column(
         children: [
-          Positioned.fill(child: AppBackground(tint: perfume.color)),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // 태블릿·펼친 폴드 가로처럼 아주 넓으면(900+) 두 칸, 펼친 폴드 세로(약 700~800)는
-              // 한 칸을 가운데 640 폭으로 둬서 글이 너무 길게 퍼지지 않게 합니다.
-              final wide = constraints.maxWidth >= 900;
-              return CustomScrollView(
-                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: pad.top + 344),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(0, pad.top + 40, 0, 12),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            bottle,
-                            const SizedBox(height: 10),
-                            _MyPhotoButton(perfume: perfume),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(child: AppBackground(tint: perfume.color)),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // 태블릿·펼친 폴드 가로처럼 아주 넓으면(900+) 두 칸, 펼친 폴드 세로(약 700~800)는
+                    // 한 칸을 가운데 640 폭으로 둬서 글이 너무 길게 퍼지지 않게 합니다.
+                    final wide = constraints.maxWidth >= 900;
+                    return CustomScrollView(
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: pad.top + 344),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(0, pad.top + 40, 0, 12),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  bottle,
+                                  const SizedBox(height: 10),
+                                  _MyPhotoButton(perfume: perfume),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+                          sliver: SliverToBoxAdapter(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
+                                child: wide
+                                    ? Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: column([
+                                              title,
+                                              accords,
+                                              pyramid,
+                                              ?customActions,
+                                            ]),
+                                          ),
+                                          const SizedBox(width: AppSpace.xl),
+                                          Expanded(child: column([guideCard, ?supply, rating])),
+                                        ],
+                                      )
+                                    : column([
+                                        title,
+                                        accords,
+                                        pyramid,
+                                        guideCard,
+                                        ?supply,
+                                        rating,
+                                        ?customActions,
+                                      ]),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+                        const SliverToBoxAdapter(child: BrandDisclaimer()),
+                        if (adsEnabled) ...[
+                          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
+                          const SliverAdBanner(),
+                        ],
+                        SliverToBoxAdapter(
+                          child: SizedBox(height: archived ? pad.bottom + 24 : 24),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                // 떠 있는 버튼 뒤로 글자가 지나갈 때 읽기 쉽도록 위쪽을 살짝 덮습니다.
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: pad.top + 72,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            theme.scaffoldBackgroundColor.withValues(alpha: 0.85),
+                            theme.scaffoldBackgroundColor.withValues(alpha: 0),
                           ],
                         ),
                       ),
                     ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-                    sliver: SliverToBoxAdapter(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
-                          child: wide
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: column([title, accords, pyramid, ?customActions]),
-                                    ),
-                                    const SizedBox(width: AppSpace.xl),
-                                    Expanded(child: column([guideCard, ?supply, rating])),
-                                  ],
-                                )
-                              : column([
-                                  title,
-                                  accords,
-                                  pyramid,
-                                  guideCard,
-                                  ?supply,
-                                  rating,
-                                  ?customActions,
-                                ]),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-                  const SliverToBoxAdapter(child: BrandDisclaimer()),
-                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-                  const SliverAdBanner(),
-                  SliverToBoxAdapter(child: SizedBox(height: pad.bottom + 120)),
-                ],
-              );
-            },
-          ),
-          // 떠 있는 버튼 뒤로 글자가 지나갈 때 읽기 쉽도록 위쪽을 살짝 덮습니다.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: pad.top + 72,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      theme.scaffoldBackgroundColor.withValues(alpha: 0.85),
-                      theme.scaffoldBackgroundColor.withValues(alpha: 0),
-                    ],
-                  ),
                 ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: pad.top + 8,
-            left: 12,
-            child: _SettledGlass(
-              quality: quality,
-              builder: (quality) => GlassButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                iconSize: 18,
-                width: 44,
-                height: 44,
-                label: tr('뒤로', 'Back'),
-                useOwnLayer: true,
-                quality: quality,
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
-            ),
-          ),
-          if (!archived)
-            Positioned(
-              top: pad.top + 8,
-              right: 12,
-              child: _SettledGlass(
-                quality: quality,
-                builder: (quality) => GlassButton(
-                  icon: Icon(owned ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined),
-                  iconSize: 20,
-                  width: 44,
-                  height: 44,
-                  label: tr('컬렉션', 'Collection'),
-                  useOwnLayer: true,
-                  quality: quality,
-                  onTap: () => toggleCollection(context, perfume),
-                ),
-              ),
-            ),
-          if (!archived)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: pad.bottom + 16,
-              child: Center(
-                child: _SettledGlass(
-                  quality: quality,
-                  builder: (quality) => GlassButton.custom(
-                    onTap: canRecord
-                        ? () => showRecordSheet(context, initial: perfume)
-                        : () => _addToCollection(context, ref),
-                    // 큰 글씨에서는 버튼도 화면 안에서 넓혀 글자가 가장자리에 붙지 않게 합니다.
-                    width: math.min(
-                      math.max(232, MediaQuery.textScalerOf(context).scale(232)),
-                      MediaQuery.sizeOf(context).width - 48,
-                    ),
-                    height: 58,
-                    useOwnLayer: true,
+                Positioned(
+                  top: pad.top + 8,
+                  left: 12,
+                  child: _SettledGlass(
                     quality: quality,
-                    label: mainLabel,
-                    shape: const LiquidRoundedSuperellipse(borderRadius: 29),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          // 그래도 넘치면 살짝 줄여 한 줄로 둡니다.
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                mainLabel,
-                                maxLines: 1,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    builder: (quality) => GlassButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                      iconSize: 18,
+                      width: 44,
+                      height: 44,
+                      label: tr('뒤로', 'Back'),
+                      useOwnLayer: true,
+                      quality: quality,
+                      onTap: () => Navigator.of(context).maybePop(),
                     ),
                   ),
                 ),
-              ),
+                if (!archived)
+                  Positioned(
+                    top: pad.top + 8,
+                    right: 12,
+                    child: _SettledGlass(
+                      quality: quality,
+                      builder: (quality) => GlassButton(
+                        icon: Icon(
+                          owned ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
+                        ),
+                        iconSize: 20,
+                        width: 44,
+                        height: 44,
+                        label: tr('컬렉션', 'Collection'),
+                        useOwnLayer: true,
+                        quality: quality,
+                        onTap: () => toggleCollection(context, perfume),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (!archived)
+            _DetailBottomBar(
+              label: mainLabel,
+              canRecord: canRecord,
+              bottomInset: pad.bottom,
+              onPressed: canRecord
+                  ? () => showRecordSheet(context, initial: perfume)
+                  : () => _addToCollection(context, ref),
             ),
         ],
       ),
@@ -343,15 +326,94 @@ class PerfumeDetailScreen extends ConsumerWidget {
   /// 아래쪽 큰 버튼으로 담기. 가득 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 줍니다.
   Future<void> _addToCollection(BuildContext context, WidgetRef ref) async {
     HapticFeedback.lightImpact();
-    if (!ref.read(proProvider).canAddToCollection(ref.read(collectionProvider), perfume.id)) {
+    if (!ref.read(collectionProvider.notifier).add(perfume.id)) {
       await ensureCanRecord(context, perfume);
       return;
     }
-    ref.read(collectionProvider.notifier).add(perfume.id);
     showAppToast(
       context,
       tr('내 컬렉션에 담았어요', 'Added to my collection'),
       icon: Icons.bookmark_added_rounded,
+    );
+  }
+}
+
+/// 화면 아래에 고정된 행동 칸. 스크롤 영역 밖에 바탕이 있는 칸으로 두어 향 막대나 노트를 가리지 않고,
+/// 흐림 효과 없이 깔끔하게 그려 스크롤이 끊기지 않습니다.
+class _DetailBottomBar extends StatelessWidget {
+  const _DetailBottomBar({
+    required this.label,
+    required this.canRecord,
+    required this.bottomInset,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool canRecord;
+  final double bottomInset;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
+    return DecoratedBox(
+      key: const Key('perfume_detail_bottom_bar'),
+      decoration: BoxDecoration(
+        color: palette.paper,
+        border: Border(top: BorderSide(color: palette.paperLine)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.28 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(AppSpace.screen, 10, AppSpace.screen, bottomInset + 12),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: onPressed,
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size(0, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.onPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -957,11 +1019,7 @@ class _CustomActions extends ConsumerWidget {
     // 둘을 따로 저장하므로, 그사이 앱이 꺼져도 향수가 어디에도 없는 순간이 없게 넣기를 먼저 합니다.
     ref.read(customPerfumesProvider.notifier).add(perfume);
     ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
-    final pro = ref.read(proProvider);
-    final owned = ref.read(collectionProvider);
-    if (pro.canAddToCollection(owned, perfume.id)) {
-      ref.read(collectionProvider.notifier).add(perfume.id);
-    }
+    ref.read(collectionProvider.notifier).add(perfume.id);
     showAppToast(context, tr('향수 목록에 다시 넣었어요', 'Put back in the perfume list'));
   }
 
@@ -1214,380 +1272,6 @@ class _GuideSpotChip extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 남은 양 예상: 병 용량(1회 0.1ml)에서 기록한 분사 수를 빼고, 최근 속도로 다 쓰는 때를 셉니다.
-class _SupplyCard extends ConsumerStatefulWidget {
-  const _SupplyCard({required this.perfume});
-
-  final Perfume perfume;
-
-  @override
-  ConsumerState<_SupplyCard> createState() => _SupplyCardState();
-}
-
-class _SupplyCardState extends ConsumerState<_SupplyCard> {
-  bool _editing = false;
-
-  String _day(DateTime d, DateTime now) =>
-      d.year == now.year ? formatMonthDay(d) : formatDateYear(d);
-
-  String _times(double v) {
-    final s = v.toStringAsFixed(1);
-    return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
-  }
-
-  /// 병 설정을 바꾸고, 바꾸기 전으로 되돌리는 버튼이 달린 알림을 띄웁니다.
-  void _change(BottleSetting next, String message) {
-    HapticFeedback.selectionClick();
-    final id = widget.perfume.id;
-    // 알림은 화면을 떠난 뒤에도 남으므로 ref 대신 컨테이너를 씁니다.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final settings = container.read(bottleSettingsProvider.notifier);
-    final before = container.read(bottleSettingsProvider)[id];
-    settings.set(id, next);
-    showAppToast(
-      context,
-      message,
-      icon: Icons.water_drop_rounded,
-      actionLabel: tr('되돌리기', 'Undo', '元に戻す'),
-      onAction: () {
-        // 그사이 향수를 지웠으면 병 설정도 함께 지워졌으니 다시 만들지 않습니다.
-        if (!container.read(bottleSettingsProvider).containsKey(id)) return;
-        before == null ? settings.remove(id) : settings.set(id, before);
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    final id = widget.perfume.id;
-    final supply = ref.watch(bottleSupplyProvider(id));
-    final openedAt = supply.openedAt;
-    final setting = supply.setting;
-    final now = DateTime.now();
-    final perDay = supply.perDay;
-    final runOut = supply.runOutAt;
-    final (_, levelLabel) = bottleStartLevels.firstWhere(
-      (l) => l.$1 == setting.startLevel,
-      orElse: () => bottleStartLevels.first,
-    );
-
-    final String forecast;
-    if (supply.empty) {
-      forecast = tr(
-        '기록상으로는 다 썼어요! 새 병을 열었다면 아래 버튼을 눌러 주세요.',
-        "According to your logs, it's used up! If you opened a new bottle, tap the button below.",
-      );
-    } else if (runOut != null) {
-      forecast = tr(
-        '이 속도면 ${runOutDateLabel(runOut, now)} 다 써요 · ${runOutAfterLabel(runOut, now)}',
-        'At this pace it runs out ${runOutDateLabel(runOut, now)} · ${runOutAfterLabel(runOut, now)}',
-        'このペースなら${runOutDateLabel(runOut, now)}に使い切ります · ${runOutAfterLabel(runOut, now)}',
-      );
-    } else if (supply.logCount == 0) {
-      forecast = tr(
-        '뿌리고 기록하면 남은 횟수와 다 쓰는 때를 알려 드려요.',
-        "Spray and log, and we'll tell you how many sprays are left and when it runs out.",
-      );
-    } else {
-      forecast = tr(
-        '최근 60일 기록이 없어 다 쓰는 때는 아직 셀 수 없어요.',
-        "No logs in the last 60 days, so we can't estimate when it runs out yet.",
-      );
-    }
-
-    String times(String n) => tr('$n회', n, '$n回');
-    Widget stat(String label, String value) => Expanded(
-      child: Column(
-        children: [
-          Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: muted)),
-        ],
-      ),
-    );
-
-    Widget choices(List<(String label, bool selected, BottleSetting next)> options) => Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final (label, selected, next) in options)
-          ChoiceChip(
-            label: Text(label),
-            selected: selected,
-            showCheckmark: false,
-            onSelected: (_) {
-              HapticFeedback.selectionClick();
-              ref.read(bottleSettingsProvider.notifier).set(id, next);
-            },
-          ),
-      ],
-    );
-
-    final newBottleButton = FilledButton.tonalIcon(
-      onPressed: () => _change(
-        setting.newBottle(DateTime.now()),
-        tr(
-          '새 병으로 바꿨어요 · 이제부터 새로 셀게요',
-          'New bottle set · counting starts now',
-          '新しいボトルにしました · ここから数え直します',
-        ),
-      ),
-      icon: const Icon(Icons.water_drop_rounded, size: 18),
-      label: Text(tr('새 병 열었어요', 'I opened a new bottle', '新しいボトルを開けました')),
-    );
-
-    return StaggerIn(
-      index: 3,
-      child: SurfaceCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.water_drop_outlined, size: 20, color: accent),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    tr('남은 양 예상', 'Estimated amount left'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: _Tag('${setting.ml}ml · ${trData(levelLabel)}', subtle: true),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Semantics(
-              label: tr(
-                '남은 분사 약 ${supply.remaining}회, 전체 ${supply.total}회 중',
-                'About ${supply.remaining} of ${supply.total} sprays left',
-                '残り約${supply.remaining}回（全${supply.total}回中）',
-              ),
-              excludeSemantics: true,
-              // 영어('About 1,000 sprays')처럼 길면 '남음 · ml'을 다음 줄로 내립니다.
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.end,
-                children: [
-                  Text(
-                    tr(
-                      '약 ${groupDigits(supply.remaining)}회',
-                      'About ${groupDigits(supply.remaining)} ${supply.remaining == 1 ? 'spray' : 'sprays'}',
-                      '約${groupDigits(supply.remaining)}回',
-                    ),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 5),
-                    child: Text(
-                      tr(
-                        '남음 · ${_times(supply.remainingMl)}ml',
-                        'left · ${_times(supply.remainingMl)}ml',
-                        '残り · ${_times(supply.remainingMl)}ml',
-                      ),
-                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            _LevelGauge(level: supply.level, color: widget.perfume.color),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                stat(tr('총 분사', 'Total sprays'), times(groupDigits(supply.total))),
-                stat(tr('기록한 분사', 'Logged sprays'), times(groupDigits(supply.used))),
-                stat(
-                  tr('최근 사용', 'Recent use'),
-                  perDay == null
-                      ? '–'
-                      : perDay >= 1
-                      ? tr(
-                          '하루 ${_times(perDay)}회',
-                          '${_times(perDay)} a day',
-                          '1日${_times(perDay)}回',
-                        )
-                      : tr(
-                          '주 ${_times(perDay * 7)}회',
-                          '${_times(perDay * 7)} a week',
-                          '週${_times(perDay * 7)}回',
-                        ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.event_available_outlined, size: 18, color: accent),
-                const SizedBox(width: 8),
-                Expanded(child: Text(forecast, style: theme.textTheme.bodyMedium)),
-              ],
-            ),
-            if (supply.empty) ...[const SizedBox(height: 8), newBottleButton],
-            const SizedBox(height: 6),
-            if (openedAt != null)
-              Text(
-                tr(
-                  '${_day(openedAt, now)}에 연 병의 기록만 세고 있어요.',
-                  'Counting only what you logged since opening this bottle on ${_day(openedAt, now)}.',
-                  '${_day(openedAt, now)}に開けたボトルの記録だけを数えています。',
-                ),
-                style: theme.textTheme.labelSmall?.copyWith(color: muted),
-              ),
-            Text(
-              tr(
-                '1회 ${mlPerSpray}ml 기준이에요. 분사구에 따라 조금씩 달라요.',
-                'Based on ${mlPerSpray}ml per spray. It varies a little by nozzle.',
-                '1回${mlPerSpray}mlで計算しています。ノズルによって少し変わります。',
-              ),
-              style: theme.textTheme.labelSmall?.copyWith(color: muted),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _editing = !_editing),
-                icon: AnimatedRotation(
-                  turns: _editing ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.expand_more_rounded, size: 18),
-                ),
-                label: Text(tr('병 용량 · 남은 양 바꾸기', 'Change bottle size · amount left')),
-              ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: !_editing
-                  ? const SizedBox(width: double.infinity)
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tr('병 용량', 'Bottle size'), style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 6),
-                        choices([
-                          for (final ml in bottleSizeChoices)
-                            ('${ml}ml', ml == setting.ml, setting.copyWith(ml: ml)),
-                        ]),
-                        const SizedBox(height: 12),
-                        Text(
-                          openedAt == null
-                              ? tr('기록을 시작할 때 남아 있던 양', 'Amount left when you started logging')
-                              : tr(
-                                  '이 병을 열 때 들어 있던 양',
-                                  'Amount in this bottle when opened',
-                                  '開けたときの残量',
-                                ),
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        const SizedBox(height: 6),
-                        choices([
-                          for (final (level, label) in bottleStartLevels)
-                            (
-                              trData(label),
-                              level == setting.startLevel,
-                              setting.copyWith(startLevel: level),
-                            ),
-                        ]),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            if (!supply.empty) newBottleButton,
-                            if (openedAt != null)
-                              TextButton(
-                                onPressed: () => _change(
-                                  setting.countingAllLogs(),
-                                  tr(
-                                    '처음 기록부터 다시 셌어요',
-                                    'Counting from your first log again',
-                                    '最初の記録から数え直しました',
-                                  ),
-                                ),
-                                child: Text(
-                                  tr('처음 기록부터 세기', 'Count from my first log', '最初の記録から数える'),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 병 모양 대신 가로 눈금: 남은 비율만큼 향수 색으로 채웁니다.
-class _LevelGauge extends StatelessWidget {
-  const _LevelGauge({required this.level, required this.color});
-
-  final double level;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final accent = colors.primary;
-    final track = colors.onSurface.withValues(alpha: 0.07);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        height: 14,
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: track)),
-            FractionallySizedBox(
-              widthFactor: level.clamp(0.0, 1.0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color.lerp(color, accent, 0.25)!, color.withValues(alpha: 0.85)],
-                  ),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            // 25%마다 눈금.
-            Row(
-              children: [
-                for (var i = 0; i < 4; i++)
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: i == 3
-                          ? const SizedBox.shrink()
-                          : Container(width: 1, height: 6, color: accent.withValues(alpha: 0.25)),
-                    ),
-                  ),
-              ],
             ),
           ],
         ),

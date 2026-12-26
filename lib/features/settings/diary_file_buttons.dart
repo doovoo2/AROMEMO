@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/usage/usage.dart';
 import '../../data/backup_service.dart';
 import '../../data/diary_archive.dart';
 import '../../data/models.dart';
@@ -21,6 +22,216 @@ import 'restore_notice.dart';
 import 'settings_rows.dart';
 
 const _channel = MethodChannel('com.fragrancediary/native');
+
+/// 설정과 기록 탭의 백업 권유 카드에서 같은 암호화 백업 파일 저장 과정을 엽니다.
+Future<void> runDiaryFileBackup(BuildContext context, WidgetRef ref) async {
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
+    return;
+  }
+  final store = ref.read(diaryStoreProvider);
+  if (store is! DriftDiaryStore) {
+    await _showBackupMessage(
+      context,
+      _saveTitle,
+      tr(
+        '백업 파일은 앱을 완전히 닫았다가 다시 연 뒤 쓸 수 있어요.',
+        'Close the app fully and open it again to use backup files.',
+        'バックアップファイルは、アプリを完全に閉じて開き直すと使えます。',
+      ),
+    );
+    return;
+  }
+  final password = await showDialog<String>(
+    context: context,
+    builder: (_) => const _PasswordDialog(true),
+  );
+  if (password == null || !context.mounted) return;
+  await _saveDiaryFile(context, ref, store, password);
+}
+
+Future<void> _saveDiaryFile(
+  BuildContext context,
+  WidgetRef ref,
+  DriftDiaryStore store,
+  String password,
+) async {
+  final prefs = ref.read(sharedPreferencesProvider);
+  final lastBackup = ref.read(lastBackupAtProvider.notifier);
+  var skipGaps = false;
+  var photos = true;
+  while (true) {
+    if (!context.mounted) return;
+    final ArchiveSummary? saved;
+    try {
+      saved = await _withTempDiaryFile(
+        context,
+        tr('사진과 기록을 암호화하고 있어요…', 'Encrypting your diary and photos…', '日記と写真を暗号化しています…'),
+        (file, name, onProgress) async {
+          await store.flush();
+          final data = DiaryBackupData.fileSnapshot(
+            store,
+            prefs,
+            store.verifiedFileBackupLogs(skipGaps: skipGaps || !photos),
+          );
+          final info = await DiaryArchive.write(
+            file,
+            data,
+            password,
+            photos: photos,
+            onProgress: onProgress,
+          );
+          if (!await pickDiaryFile(name, save: true)) return null;
+          await lastBackup.record(data.exportedAt);
+          return info;
+        },
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      if (e case BackupPhotosUnavailable(:final gaps?) when !skipGaps) {
+        if (!await _askSkipBackupGaps(context, ref, gaps) || !context.mounted) return;
+        skipGaps = true;
+        continue;
+      }
+      if (photos && _isTooLarge(e)) {
+        if (!await _askBackupWithoutPhotos(context) || !context.mounted) return;
+        photos = false;
+        continue;
+      }
+      await _showBackupMessage(context, _failedTitle, _saveError(e));
+      return;
+    }
+    if (saved == null || !context.mounted) return;
+    ref.read(usageProvider.notifier).mark(UsageMilestone.backupMade);
+    await _showBackupMessage(
+      context,
+      tr('파일 저장 및 확인 완료', 'File saved and verified', '保存と確認が完了しました'),
+      _summary(saved),
+    );
+    return;
+  }
+}
+
+Future<T> _withTempDiaryFile<T>(
+  BuildContext context,
+  String label,
+  Future<T> Function(File file, String name, void Function(int percent) onProgress) work,
+) async {
+  final nav = Navigator.of(context, rootNavigator: true);
+  final progressPercent = ValueNotifier<int?>(null);
+  final progress = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: ValueListenableBuilder(
+          valueListenable: progressPercent,
+          builder: (_, percent, _) => Row(
+            children: [
+              // 100% 뒤에도 고른 위치로 옮기고 확인하는 일이 남아 있어 계속 돕니다.
+              CircularProgressIndicator(
+                value: percent == null || percent == 100 ? null : percent / 100,
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: Text(percent == null ? label : '$label $percent%')),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  nav.push(progress);
+  File? temp;
+  try {
+    final rng = Random.secure();
+    final name =
+        'aromemo-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}.tmp';
+    temp = File('${(await getTemporaryDirectory()).path}/$name');
+    return await work(temp, name, (percent) => progressPercent.value = percent);
+  } finally {
+    await _discardBackupEntry(temp);
+    if (nav.mounted && progress.isActive) nav.removeRoute(progress);
+  }
+}
+
+/// 앱을 열 때 [clearTempCopies]가 다시 치우므로, 지우지 못해도 알리지 않습니다.
+Future<void> _discardBackupEntry(FileSystemEntity? entry) async {
+  try {
+    if (entry != null && await entry.exists()) await entry.delete(recursive: true);
+  } on FileSystemException {
+    // 앱 전용 캐시에만 남습니다.
+  }
+}
+
+Future<bool> _askSkipBackupGaps(BuildContext context, WidgetRef ref, BackupGaps gaps) {
+  final byId = ref.read(catalogByIdProvider);
+  String describe(SprayLog log) =>
+      [formatDateYear(log.sprayedAt), ?byId[log.perfumeId]?.nameLocal].join(' ');
+  final shown = gaps.photoLogs.take(3).map(describe).join(', ');
+  final rest = gaps.photoLogs.length - 3;
+  final lines = [
+    if (gaps.photoLogs.isNotEmpty)
+      tr(
+        '사진을 찾을 수 없는 기록 ${gaps.photoLogs.length}건: $shown${rest > 0 ? ' 외 $rest건' : ''} (글은 저장돼요)',
+        '${enCount(gaps.photoLogs.length, 'log')} with a missing photo: $shown${rest > 0 ? ' and $rest more' : ''} (the text is saved)',
+        '写真が見つからない記録${gaps.photoLogs.length}件：$shown${rest > 0 ? ' ほか$rest件' : ''}（文章は保存されます）',
+      ),
+    if (gaps.bottlePhotos > 0)
+      tr(
+        '열 수 없는 내 병 사진 ${gaps.bottlePhotos}장',
+        '${enCount(gaps.bottlePhotos, 'bottle photo')} that can’t be opened',
+        '開けないボトル写真${gaps.bottlePhotos}枚',
+      ),
+    if (gaps.logs > 0)
+      tr(
+        '읽을 수 없는 기록 ${gaps.logs}건',
+        '${enCount(gaps.logs, 'log')} that can’t be read',
+        '読み取れない記録${gaps.logs}件',
+      ),
+    if (gaps.others > 0)
+      tr(
+        '읽을 수 없는 향수·조합·병 설정 ${gaps.others}개',
+        '${enCount(gaps.others, 'perfume, combination or bottle setting', 'perfumes, combinations or bottle settings')} that can’t be read',
+        '読み取れない香水・組み合わせ・ボトル設定${gaps.others}件',
+      ),
+  ];
+  return confirmDialog(
+    context,
+    title: tr('빠지는 것이 있어요', 'Some items can’t be included', '含められない項目があります'),
+    content: Text(
+      '${lines.map((line) => '• $line').join('\n')}\n\n'
+      '${tr('이것만 빼고 저장할까요? 휴대폰의 일기는 그대로예요.', 'Save without them? Your diary on this phone stays as it is.', 'これらを除いて保存しますか？端末の日記はそのままです。')}',
+    ),
+    action: tr('빼고 저장', 'Save without them', '除いて保存'),
+  );
+}
+
+Future<bool> _askBackupWithoutPhotos(BuildContext context) => confirmDialog(
+  context,
+  title: tr('사진이 너무 커요', 'Your photos are too large', '写真の容量が大きすぎます'),
+  content: Text(
+    tr(
+      '파일 하나에는 $_limit까지 담을 수 있어요. 사진 없이 기록·컬렉션·조합·아바타만 저장할까요? 휴대폰의 사진은 그대로 남아요.',
+      'One file holds up to $_limit. Save only your logs, collection, combinations and avatar, without photos? Photos stay on this phone.',
+      'ファイル1つの上限は$_limitです。写真を除いて記録・コレクション・組み合わせ・アバターだけを保存しますか？端末の写真はそのまま残ります。',
+    ),
+  ),
+  action: tr('사진 없이 저장', 'Save without photos', '写真なしで保存'),
+);
+
+Future<void> _showBackupMessage(BuildContext context, String title, String message) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('확인', 'OK', 'OK'))),
+        ],
+      ),
+    );
 
 /// 설정의 '백업 파일 만들기·불러오기' 두 줄. 파일을 쓸 수 없는 기기에서는 null입니다.
 Widget? diaryFileButtons(Future<void> Function(DiaryBackupData) restore) {
@@ -76,7 +287,7 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
             'Photos included, locked with a password',
             '写真も含めてパスワードで保護します',
           ),
-          onTap: () => _start(save: true),
+          onTap: () => runDiaryFileBackup(context, ref),
         ),
         FutureBuilder(
           future: _photoBytes,
@@ -115,78 +326,27 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
             'Bring your diary back from a file',
             '作っておいたファイルから日記を戻します',
           ),
-          onTap: () => _start(save: false),
+          onTap: _startOpen,
         ),
       ],
     );
   }
 
-  Future<void> _start({required bool save}) async {
+  Future<void> _startOpen() async {
     final password = await showDialog<String>(
       context: context,
-      builder: (_) => _PasswordDialog(save),
+      builder: (_) => const _PasswordDialog(false),
     );
     if (password == null || !mounted) return;
-    await (save ? _save(password) : _open(password));
-  }
-
-  /// 저장합니다. 그대로 담을 수 없으면 무엇이 빠지는지 보여 주고, 사용자가 고른 경우에만 빼고 저장합니다.
-  Future<void> _save(String password) async {
-    final store = widget.store;
-    final prefs = ref.read(sharedPreferencesProvider);
-    var skipGaps = false;
-    var photos = true;
-    while (mounted) {
-      final ArchiveSummary? saved;
-      try {
-        saved = await _withTempFile(
-          tr('사진과 기록을 암호화하고 있어요…', 'Encrypting your diary and photos…', '日記と写真を暗号化しています…'),
-          (file, name, onProgress) async {
-            await store.flush();
-            final data = DiaryBackupData.fileSnapshot(
-              store,
-              prefs,
-              store.verifiedFileBackupLogs(skipGaps: skipGaps || !photos),
-            );
-            final info = await DiaryArchive.write(
-              file,
-              data,
-              password,
-              photos: photos,
-              onProgress: onProgress,
-            );
-            return await pickDiaryFile(name, save: true) ? info : null;
-          },
-        );
-      } catch (e) {
-        if (!mounted) return;
-        if (e case BackupPhotosUnavailable(:final gaps?) when !skipGaps) {
-          if (!await _askSkipGaps(gaps)) return;
-          skipGaps = true;
-          continue;
-        }
-        if (photos && _isTooLarge(e)) {
-          if (!await _askWithoutPhotos()) return;
-          photos = false;
-          continue;
-        }
-        await _showMessage(_failedTitle, _saveError(e));
-        return;
-      }
-      if (saved == null || !mounted) return;
-      await _showMessage(
-        tr('파일 저장 및 확인 완료', 'File saved and verified', '保存と確認が完了しました'),
-        _summary(saved),
-      );
-      return;
-    }
+    await _open(password);
   }
 
   Future<void> _open(String password) async {
     // 기록 사진은 메모리가 아니라 이 폴더에 풀어 두고, 복원할 때 사진 폴더로 옮깁니다.
     Directory? photoDir;
     try {
-      final opened = await _withTempFile(
+      final opened = await _withTempDiaryFile(
+        context,
         tr('백업 파일을 확인하고 있어요…', 'Checking your backup…', 'バックアップを確認しています…'),
         (file, name, onProgress) async {
           if (!await pickDiaryFile(name, save: false)) return null;
@@ -206,9 +366,9 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
       );
       if (opened != null) await _confirmAndRestore(opened.$1, opened.$2);
     } catch (e) {
-      if (mounted) await _showMessage(_failedTitle, _openError(e));
+      if (mounted) await _showBackupMessage(context, _failedTitle, _openError(e));
     } finally {
-      await _discard(photoDir);
+      await _discardBackupEntry(photoDir);
     }
   }
 
@@ -230,122 +390,6 @@ class _FileButtonsState extends ConsumerState<_FileButtons> {
     );
     if (confirmed && mounted) await widget.restore(data);
   }
-
-  /// 앱을 열 때 [clearTempCopies]가 다시 치우므로, 지우지 못해도 알리지 않습니다.
-  static Future<void> _discard(FileSystemEntity? entry) async {
-    try {
-      if (entry != null && await entry.exists()) await entry.delete(recursive: true);
-    } on FileSystemException {
-      // 앱 전용 캐시에만 남습니다.
-    }
-  }
-
-  /// 진행 창을 띄운 채 앱 전용 임시 파일로 [work]를 하고, 끝나면 파일과 창을 치웁니다.
-  /// 사진이 많으면 1분 넘게 걸리므로 [work]가 알려 주는 진행률을 함께 보여 줍니다.
-  Future<T> _withTempFile<T>(
-    String label,
-    Future<T> Function(File file, String name, void Function(int percent) onProgress) work,
-  ) async {
-    final nav = Navigator.of(context, rootNavigator: true);
-    final progressPercent = ValueNotifier<int?>(null);
-    final progress = DialogRoute<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: ValueListenableBuilder(
-            valueListenable: progressPercent,
-            builder: (_, percent, _) => Row(
-              children: [
-                // 100% 뒤에도 고른 위치로 옮기고 확인하는 일이 남아 있어 계속 돕니다.
-                CircularProgressIndicator(
-                  value: percent == null || percent == 100 ? null : percent / 100,
-                ),
-                const SizedBox(width: 16),
-                Expanded(child: Text(percent == null ? label : '$label $percent%')),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    nav.push(progress);
-    File? temp;
-    try {
-      final rng = Random.secure();
-      final name =
-          'aromemo-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}.tmp';
-      temp = File('${(await getTemporaryDirectory()).path}/$name');
-      return await work(temp, name, (percent) => progressPercent.value = percent);
-    } finally {
-      await _discard(temp);
-      if (nav.mounted && progress.isActive) nav.removeRoute(progress);
-    }
-  }
-
-  Future<bool> _askSkipGaps(BackupGaps gaps) {
-    final byId = ref.read(catalogByIdProvider);
-    String describe(SprayLog log) =>
-        [formatDateYear(log.sprayedAt), ?byId[log.perfumeId]?.nameLocal].join(' ');
-    final shown = gaps.photoLogs.take(3).map(describe).join(', ');
-    final rest = gaps.photoLogs.length - 3;
-    final lines = [
-      if (gaps.photoLogs.isNotEmpty)
-        tr(
-          '사진을 찾을 수 없는 기록 ${gaps.photoLogs.length}건: $shown${rest > 0 ? ' 외 $rest건' : ''} (글은 저장돼요)',
-          '${enCount(gaps.photoLogs.length, 'log')} with a missing photo: $shown${rest > 0 ? ' and $rest more' : ''} (the text is saved)',
-          '写真が見つからない記録${gaps.photoLogs.length}件：$shown${rest > 0 ? ' ほか$rest件' : ''}（文章は保存されます）',
-        ),
-      if (gaps.bottlePhotos > 0)
-        tr(
-          '열 수 없는 내 병 사진 ${gaps.bottlePhotos}장',
-          '${enCount(gaps.bottlePhotos, 'bottle photo')} that can’t be opened',
-          '開けないボトル写真${gaps.bottlePhotos}枚',
-        ),
-      if (gaps.logs > 0)
-        tr(
-          '읽을 수 없는 기록 ${gaps.logs}건',
-          '${enCount(gaps.logs, 'log')} that can’t be read',
-          '読み取れない記録${gaps.logs}件',
-        ),
-      if (gaps.others > 0)
-        tr(
-          '읽을 수 없는 향수·조합·병 설정 ${gaps.others}개',
-          '${enCount(gaps.others, 'perfume, combination or bottle setting', 'perfumes, combinations or bottle settings')} that can’t be read',
-          '読み取れない香水・組み合わせ・ボトル設定${gaps.others}件',
-        ),
-    ];
-    return _confirm(
-      tr('빠지는 것이 있어요', 'Some items can’t be included', '含められない項目があります'),
-      '${lines.map((line) => '• $line').join('\n')}\n\n'
-      '${tr('이것만 빼고 저장할까요? 휴대폰의 일기는 그대로예요.', 'Save without them? Your diary on this phone stays as it is.', 'これらを除いて保存しますか？端末の日記はそのままです。')}',
-      tr('빼고 저장', 'Save without them', '除いて保存'),
-    );
-  }
-
-  Future<bool> _askWithoutPhotos() => _confirm(
-    tr('사진이 너무 커요', 'Your photos are too large', '写真の容量が大きすぎます'),
-    tr(
-      '파일 하나에는 $_limit까지 담을 수 있어요. 사진 없이 기록·컬렉션·조합·아바타만 저장할까요? 휴대폰의 사진은 그대로 남아요.',
-      'One file holds up to $_limit. Save only your logs, collection, combinations and avatar, without photos? Photos stay on this phone.',
-      'ファイル1つの上限は$_limitです。写真を除いて記録・コレクション・組み合わせ・アバターだけを保存しますか？端末の写真はそのまま残ります。',
-    ),
-    tr('사진 없이 저장', 'Save without photos', '写真なしで保存'),
-  );
-
-  Future<bool> _confirm(String title, String message, String action) =>
-      confirmDialog(context, title: title, content: Text(message), action: action);
-
-  Future<void> _showMessage(String title, String message) => showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      scrollable: true,
-      title: Text(title),
-      content: Text(message),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('확인', 'OK', 'OK')))],
-    ),
-  );
 }
 
 String get _saveTitle => tr('백업 파일 만들기', 'Make a backup file', 'バックアップファイルを作る');
@@ -481,9 +525,14 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             : null,
       ),
     );
+    final rawTitle = save ? _saveTitle : _openTitle;
     return AlertDialog(
       scrollable: true,
-      title: Text(save ? _saveTitle : _openTitle),
+      // 좁은 화면(iPhone SE 등)의 일본어 제목이 'ファイル' 가운데서 끊기지 않게 단어 단위로 나눕니다.
+      title: Text(
+        rawTitle.replaceFirst('ファイル', '\u200Bフ\u2060ァ\u2060イ\u2060ル'),
+        semanticsLabel: rawTitle,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

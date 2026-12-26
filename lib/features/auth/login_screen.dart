@@ -7,24 +7,40 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/auth/auth_backend.dart';
 import '../../core/i18n.dart';
-import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/legal_links_row.dart';
 import 'social_brand_logo.dart';
 
 String get loginInAppMessage => tr('로그인은 앱에서 할 수 있어요', 'Sign in using the app', 'ログインはアプリから行えます');
 
 /// 앱 최초 실행 시 또는 설정의 계정 카드에서 열립니다.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.popOnComplete = false});
+  const LoginScreen({
+    super.key,
+    this.popOnComplete = false,
+    this.showGuestOption = true,
+    this.onSignedIn,
+  });
 
-  /// true이면 로그인/게스트 선택 후 Navigator.pop()으로 돌아갑니다(설정 시트에서 진입 시).
+  /// true이면 로그인/게스트 선택 후 Navigator.pop()으로 돌아갑니다(설정 시트·시작 화면에서 진입 시).
   final bool popOnComplete;
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen(popOnComplete: true));
+  /// false이면 '로그인 없이 게스트로 둘러보기'를 숨기고 닫기(X)로 돌아갑니다(시작 화면에서 진입 시).
+  final bool showGuestOption;
+
+  /// 로그인에 성공해 이 화면이 닫힌 직후 한 번 실행합니다(시작 화면에서 고른 향수 저장·첫 기록 연결).
+  final void Function(ProviderContainer container)? onSignedIn;
+
+  static Route<void> route({
+    bool showGuestOption = true,
+    void Function(ProviderContainer container)? onSignedIn,
+  }) => MaterialPageRoute<void>(
+    builder: (_) =>
+        LoginScreen(popOnComplete: true, showGuestOption: showGuestOption, onSignedIn: onSignedIn),
+  );
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -152,8 +168,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       message,
       icon: success ? Icons.verified_user_rounded : Icons.error_outline_rounded,
     );
-    if (success && widget.popOnComplete && ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.of(context).pop();
+    if (success) {
+      final container = ProviderScope.containerOf(context, listen: false);
+      if (widget.popOnComplete && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+      widget.onSignedIn?.call(container);
     }
   }
 
@@ -338,39 +358,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: _buttonGap),
                       ],
 
-                    if (showDivider) ...[
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              tr('또는', 'or', 'または'),
-                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    if (widget.showGuestOption) ...[
+                      if (showDivider) ...[
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                tr('또는', 'or', 'または'),
+                                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                              ),
                             ),
+                            Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      // 게스트 둘러보기
+                      TextButton(
+                        key: const Key('login_btn_guest'),
+                        onPressed: busy != null ? null : _handleGuestTap,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(
+                          tr('로그인 없이 게스트로 둘러보기', 'Continue as Guest', 'ログインせずにゲストで始める'),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: ink.withValues(alpha: busy != null ? 0.36 : 0.78),
+                            fontWeight: FontWeight.w600,
                           ),
-                          Expanded(child: Divider(color: ink.withValues(alpha: 0.12))),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    // 게스트 둘러보기
-                    TextButton(
-                      key: const Key('login_btn_guest'),
-                      onPressed: busy != null ? null : _handleGuestTap,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: Text(
-                        tr('로그인 없이 게스트로 둘러보기', 'Continue as Guest', 'ログインせずにゲストで始める'),
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: ink.withValues(alpha: busy != null ? 0.36 : 0.78),
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 16),
 
                     // 기기 보관 안내
@@ -394,31 +416,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
 
                     // 개인정보처리방침 · 이용약관 링크(위아래 여백은 단추의 누르는 영역에 들어 있음)
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 2,
-                      children: [
-                        _LegalLinkButton(
-                          key: const Key('login_link_privacy'),
-                          label: tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'),
-                          color: muted,
-                          onPressed: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
-                        ),
-                        Padding(
-                          padding: _LegalLinkButton.offCenter,
-                          child: Text(
-                            '·',
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
-                          ),
-                        ),
-                        _LegalLinkButton(
-                          key: const Key('login_link_terms'),
-                          label: tr('이용약관', 'Terms of Service', '利用規約'),
-                          color: muted,
-                          onPressed: () => openLegalLink(context, ref, LegalLinks.terms(lang)),
-                        ),
-                      ],
+                    LegalLinksRow(
+                      color: muted,
+                      privacyKey: const Key('login_link_privacy'),
+                      termsKey: const Key('login_link_terms'),
                     ),
                   ],
                 ),
@@ -477,45 +478,6 @@ class _AuthLoadingPlaceholder extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LegalLinkButton extends StatelessWidget {
-  const _LegalLinkButton({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.onPressed,
-  });
-
-  final String label;
-  final Color color;
-  final VoidCallback onPressed;
-
-  /// 누르는 높이는 48이지만 위쪽에는 여백이 8뿐이라, 글자를 가운데보다 6만큼 위에 둡니다(보이는 자리는 그대로).
-  static const offCenter = EdgeInsets.only(bottom: 12);
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        padding: offCenter + const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        minimumSize: const Size(0, 48),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.standard,
-        foregroundColor: color,
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
-          fontSize: 11,
-          decoration: TextDecoration.underline,
-          decorationColor: color,
         ),
       ),
     );

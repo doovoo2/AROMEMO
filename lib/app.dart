@@ -5,12 +5,16 @@ import 'package:material_ui/material_ui.dart' hide Text;
 import 'core/i18n.dart';
 import 'core/secure_storage_codec.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/login_screen.dart';
+import 'core/usage/usage.dart';
 import 'features/shell/app_shell.dart';
+import 'features/start/start_screen.dart';
 import 'state/ads_controller.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
 import 'widgets/app_text.dart';
+
+/// 앱 전체 화면 전환을 감지해 시트·동의 창이 다른 화면 위에 겹치지 않게 합니다.
+final appRouteObserver = RouteObserver<ModalRoute<void>>();
 
 final _billingLifecycle = Provider<void>((ref) {
   final billing = ref.watch(billingProvider.notifier);
@@ -22,8 +26,17 @@ final _adsLifecycle = Provider<void>((ref) {
   ref.watch(adsProvider.notifier);
 });
 
+final _usageLifecycle = Provider<void>((ref) {
+  final usage = ref.watch(usageProvider.notifier);
+  final listener = AppLifecycleListener(onPause: usage.pause, onResume: usage.reopen);
+  ref.onDispose(listener.dispose);
+});
+
 class FragranceDiaryApp extends ConsumerWidget {
-  const FragranceDiaryApp({super.key});
+  const FragranceDiaryApp({super.key, @visibleForTesting this.showStartOverride});
+
+  /// 위젯 테스트에서 시작 화면 분기를 직접 검증할 때만 true를 넘깁니다.
+  final bool? showStartOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,9 +44,10 @@ class FragranceDiaryApp extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     ref.watch(_billingLifecycle);
     ref.watch(_adsLifecycle);
+    ref.watch(_usageLifecycle);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
-    final showLogin = !auth.onboardingDone && !isWidgetTest;
+    final showStart = !auth.onboardingDone && (showStartOverride ?? !isWidgetTest);
     L.current = ref.watch(appLangProvider);
     // 언어를 바꾸면 열려 있는 시트·화면까지 모두 새 언어로 다시 그립니다(상태는 그대로).
     ref.listen(appLangProvider, (_, next) {
@@ -50,6 +64,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       theme: AppTheme.light(preset),
       darkTheme: AppTheme.dark(preset),
       themeMode: ThemeMode.system,
+      navigatorObservers: [appRouteObserver],
       // 프리셋을 바꾸면 색이 부드럽게 넘어가도록 합니다(AppPalette.lerp).
       themeAnimationDuration: const Duration(milliseconds: 450),
       themeAnimationCurve: Curves.easeOutCubic,
@@ -98,7 +113,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       },
       home: AppSplashOverlay(
         enabled: !isWidgetTest,
-        child: showLogin ? const LoginScreen() : const AppShell(),
+        child: showStart ? const StartScreen() : const AppShell(),
       ),
     );
   }

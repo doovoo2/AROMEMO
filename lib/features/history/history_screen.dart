@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
@@ -17,6 +17,9 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/surface_card.dart';
 import '../record/record_sheet.dart';
+import '../settings/diary_file_buttons_stub.dart'
+    if (dart.library.io) '../settings/diary_file_buttons.dart';
+import 'backup_reminder_card.dart';
 import 'day_dot.dart';
 import 'diary_book.dart';
 import 'diary_entry_card.dart';
@@ -197,97 +200,130 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final firstMonday = pages.isEmpty ? thisMonday : mondayOf(pages.first.sprayedAt);
     final lastMonday = pages.isEmpty ? thisMonday : mondayOf(pages.last.sprayedAt);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.screen, pad.top + 2, AppSpace.screen, pad.bottom + 94),
+    final showBackupReminder = !kIsWeb && ref.watch(backupReminderProvider);
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
+    final backupCard = BackupReminderCard(onCreate: () => runDiaryFileBackup(context, ref));
+
+    final header = Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 2),
+      child: Row(
+        children: [
+          // 좁은 폰·큰 글씨에서는 제목이 살짝 줄어듭니다.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                tr('기록', 'Diary'),
+                maxLines: 1,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
+            ),
+          ),
+          const _StatsButton(),
+        ],
+      ),
+    );
+
+    final calendarCard = SurfaceCard(
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 2),
-            child: Row(
-              children: [
-                // 좁은 폰·큰 글씨에서는 제목이 살짝 줄어듭니다.
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      tr('기록', 'Diary'),
-                      maxLines: 1,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                ),
-                const _StatsButton(),
-              ],
-            ),
+          _MonthRow(
+            month: weekMid,
+            isThisMonth: weekMid.year == now.year && weekMid.month == now.month,
+            count: _cachedMonthCounts[(weekMid.year, weekMid.month)] ?? 0,
+            onTap: () => _pickDay(weekMid, selectedDay),
           ),
-          SurfaceCard(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _MonthRow(
-                  month: weekMid,
-                  isThisMonth: weekMid.year == now.year && weekMid.month == now.month,
-                  count: _cachedMonthCounts[(weekMid.year, weekMid.month)] ?? 0,
-                  onTap: () => _pickDay(weekMid, selectedDay),
-                ),
-                WeekStrip(
-                  monday: monday,
-                  first: firstMonday.isBefore(thisMonday) ? firstMonday : thisMonday,
-                  last: lastMonday.isAfter(thisMonday) ? lastMonday : thisMonday,
-                  onWeekChanged: (next) => _goWeek(next, selectedDay, pages),
-                  dayBuilder: (day) => DayDot(
-                    day: day,
-                    phrase: phrases[day],
-                    recorded: phrases.containsKey(day),
-                    selected: day == selectedDay && phrases.containsKey(day),
-                    today: day == today,
-                    outside: day.isAfter(today) || day.isBefore(firstDay),
-                    onTap: () => _openDay(day, selectedDay, pages),
-                  ),
-                ),
-              ],
+          WeekStrip(
+            monday: monday,
+            first: firstMonday.isBefore(thisMonday) ? firstMonday : thisMonday,
+            last: lastMonday.isAfter(thisMonday) ? lastMonday : thisMonday,
+            onWeekChanged: (next) => _goWeek(next, selectedDay, pages),
+            dayBuilder: (day) => DayDot(
+              day: day,
+              phrase: phrases[day],
+              recorded: phrases.containsKey(day),
+              selected: day == selectedDay && phrases.containsKey(day),
+              today: day == today,
+              outside: day.isAfter(today) || day.isBefore(firstDay),
+              onTap: () => _openDay(day, selectedDay, pages),
             ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: pages.isEmpty
-                ? const _EmptyBook()
-                : Padding(
-                    padding: const EdgeInsets.only(left: 6, right: 8, bottom: 2),
-                    child: DiaryBook(
-                      itemCount: pages.length,
-                      index: index,
-                      order: _order,
-                      preferredTurns: _preferredTurns,
-                      onIndexChanged: (i) => setState(() {
-                        _page = i;
-                        _preferredTurns = null;
-                        _visibleMonday = null;
-                      }),
-                      itemBuilder: (context, i) => _DiaryPage(
-                        log: pages[i],
-                        phrase: phrases[_dayOf(pages[i].sprayedAt)],
-                        number: i + 1,
-                        count: pages.length,
-                        now: now,
-                        onPrevPage: i > 0 ? () => _turnTo(i - 1) : null,
-                        onNextPage: i + 1 < pages.length ? () => _turnTo(i + 1) : null,
-                        onShare: () => showLogShareCardSheet(context, log: pages[i]),
-                        onEdit: ({bool memo = false}) =>
-                            showEditLogSheet(context, pages[i], focusMemo: memo),
-                        onDelete: () => _confirmDelete(pages[i]),
-                      ),
-                    ),
-                  ),
           ),
         ],
+      ),
+    );
+
+    final book = pages.isEmpty
+        ? const _EmptyBook()
+        : Padding(
+            padding: const EdgeInsets.only(left: 6, right: 8, bottom: 2),
+            child: DiaryBook(
+              itemCount: pages.length,
+              index: index,
+              order: _order,
+              preferredTurns: _preferredTurns,
+              onIndexChanged: (i) => setState(() {
+                _page = i;
+                _preferredTurns = null;
+                _visibleMonday = null;
+              }),
+              itemBuilder: (context, i) => _DiaryPage(
+                log: pages[i],
+                phrase: phrases[_dayOf(pages[i].sprayedAt)],
+                number: i + 1,
+                count: pages.length,
+                now: now,
+                onPrevPage: i > 0 ? () => _turnTo(i - 1) : null,
+                onNextPage: i + 1 < pages.length ? () => _turnTo(i + 1) : null,
+                onShare: () => showLogShareCardSheet(context, log: pages[i]),
+                onEdit: ({bool memo = false}) =>
+                    showEditLogSheet(context, pages[i], focusMemo: memo),
+                onDelete: () => _confirmDelete(pages[i]),
+              ),
+            ),
+          );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(AppSpace.screen, pad.top + 2, AppSpace.screen, pad.bottom + 94),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 작은 폰·큰 글씨에서는 백업 권유 카드가 일기장을 누르지 않게 함께 스크롤합니다.
+          final scrollTogether =
+              showBackupReminder && (constraints.maxHeight < 680 || textScale >= 1.4);
+          if (scrollTogether) {
+            final bookHeight = math.max(360.0, constraints.maxHeight * 0.64);
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  backupCard,
+                  calendarCard,
+                  const SizedBox(height: 8),
+                  SizedBox(height: bookHeight, child: book),
+                ],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              backupCard,
+              calendarCard,
+              const SizedBox(height: 8),
+              Expanded(child: book),
+            ],
+          );
+        },
       ),
     );
   }

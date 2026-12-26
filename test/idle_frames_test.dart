@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/app.dart';
+import 'package:fragrance_diary/data/bottle_supply.dart';
+import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
+import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
@@ -10,6 +12,10 @@ import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
+import 'package:fragrance_diary/features/settings/usage_consent_sheet.dart';
+import 'package:fragrance_diary/features/start/first_record_sheet.dart';
+import 'package:fragrance_diary/features/start/start_screen.dart';
+import 'package:fragrance_diary/features/verdict/sample_verdict_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/paywall_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +95,122 @@ void main() {
     await close();
     nav().push(AvatarEditorScreen.route());
     await expectIdle('아바타 꾸미기');
+    await close();
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('N2 1차 새 화면도 열어 둔 채 20초가 지나면 다시 그리지 않는다', (tester) async {
+    final now = DateTime(2026, 12, 26, 14, 0);
+    SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'ko'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        weatherProvider.overrideWith(_StaticWeather.new),
+        diaryClockProvider.overrideWithValue(() => now),
+        authReadyProvider.overrideWithValue(true),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final santal = perfumeById('lelabo_santal33')!;
+    container.read(collectionProvider.notifier).addAs(santal.id, BottleKind.sample);
+    container
+        .read(logsProvider.notifier)
+        .add(
+          SprayLog(
+            id: 'idle-wear-check',
+            perfumeId: santal.id,
+            sprayedAt: now.subtract(const Duration(hours: 4)),
+            occasion: Occasion.beforeWork,
+            points: const {BodyPart.wristL: 1},
+          ),
+        );
+    for (var i = 0; i < 3; i++) {
+      container
+          .read(logsProvider.notifier)
+          .add(
+            SprayLog(
+              id: 'idle-verdict-$i',
+              perfumeId: santal.id,
+              sprayedAt: now.subtract(Duration(days: i + 1, hours: 4)),
+              occasion: Occasion.beforeWork,
+              points: const {BodyPart.wristL: 1},
+              check: WearCheck(
+                stay: ScentStay.soft,
+                again: WearAgain.yes,
+                answeredAt: now.subtract(Duration(days: i + 1)),
+              ),
+            ),
+          );
+    }
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const FragranceDiaryApp()),
+    );
+
+    Future<void> expectIdle(String screen) async {
+      await _framesIn(tester, const Duration(seconds: 20));
+      expect(await _framesIn(tester, const Duration(seconds: 3)), 0, reason: screen);
+      expect(tester.takeException(), isNull, reason: screen);
+    }
+
+    NavigatorState nav() => tester.state<NavigatorState>(find.byType(Navigator).first);
+    Future<void> close() async {
+      nav().pop();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    // 다시 묻기 카드가 있는 홈
+    await expectIdle('홈(다시 묻기 카드)');
+    // 시작 화면
+    nav().push(MaterialPageRoute<void>(builder: (_) => const StartScreen()));
+    await expectIdle('시작 화면');
+    await close();
+    // 첫 기록 창
+    showFirstRecordSheet(nav().overlay!.context, perfumeIds: [santal.id]);
+    await expectIdle('첫 기록 창');
+    await close();
+    // 살까 말까 결과 화면
+    nav().push(SampleVerdictScreen.route(santal));
+    await expectIdle('살까 말까 결과');
+    await close();
+    // 내 병이 있는 향수 상세
+    nav().push(perfumeDetailRoute(santal));
+    await expectIdle('향수 상세(내 병)');
+    await close();
+
+    // N2 2차 새 화면: 동의 창 · 로그인 카드가 있는 홈 · 백업 권유 카드가 있는 기록 · PRO 화면
+    showUsageConsentSheet(nav().overlay!.context);
+    await expectIdle('동의 창');
+    await close();
+
+    // 10개 기록 추가 + 다시 묻기 닫기 -> 홈에 로그인 카드, 기록 탭에 백업 권유 카드
+    container.read(wearCheckDismissedProvider.notifier).dismiss('idle-wear-check');
+    for (var i = 0; i < 8; i++) {
+      container
+          .read(logsProvider.notifier)
+          .add(
+            SprayLog(
+              id: 'idle-extra-$i',
+              perfumeId: santal.id,
+              sprayedAt: now.subtract(Duration(days: i + 5)),
+              occasion: Occasion.goingOut,
+              points: const {BodyPart.neckL: 1},
+            ),
+          );
+    }
+    await expectIdle('홈(로그인 권유 카드)');
+
+    await tester.tap(find.text('기록').last, warnIfMissed: false);
+    await expectIdle('기록(백업 권유 카드)');
+
+    showPaywallSheet(nav().overlay!.context);
+    await expectIdle('PRO 안내(작은 종이)');
     await close();
 
     await tester.pumpWidget(const SizedBox());

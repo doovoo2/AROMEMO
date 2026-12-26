@@ -17,6 +17,7 @@ import 'package:fragrance_diary/data/diary_archive.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/store/diary_database.dart';
 import 'package:fragrance_diary/data/store/drift_diary_store.dart';
+import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/settings/diary_file_buttons.dart';
 import 'package:fragrance_diary/features/settings/restore_notice.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
@@ -117,8 +118,8 @@ void main() {
     );
   }
 
-  Future<void> startSave(WidgetTester tester) async {
-    await tester.tap(find.text('백업 파일 만들기'));
+  Future<void> startSave(WidgetTester tester, [Finder? button]) async {
+    await tester.tap(button ?? find.text('백업 파일 만들기'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, _password);
     await tester.enterText(find.byType(TextField).last, _password);
@@ -157,6 +158,7 @@ void main() {
       await tester.tap(find.text('취소'));
       await tester.pumpAndSettle();
       expect(saved, isNull, reason: '취소하면 아무것도 저장하지 않는다');
+      expect(prefs.containsKey('last_backup_at_v1'), isFalse);
 
       await startSave(tester);
       await settle(tester, find.text('빼고 저장'));
@@ -168,6 +170,10 @@ void main() {
         return DiaryArchive.read(file, _password, photoDir: Directory('${root.path}/unpacked'));
       }))!;
       expect([for (final l in data.logs) l.memo], ['메모 3', '메모 2', '메모 1']);
+      expect(
+        DateTime.parse(prefs.getString('last_backup_at_v1')!).isAtSameMomentAs(data.exportedAt),
+        isTrue,
+      );
       expect(data.logs.first.photoFile, isNull);
       expect(base64Encode(File(data.logs[1].photoFile!).readAsBytesSync()), 'BAUG');
       expect(cache.listSync(), isEmpty, reason: '임시 파일은 남기지 않는다');
@@ -197,6 +203,7 @@ void main() {
       await pumpButtons(tester, store);
       await startSave(tester);
       await settle(tester, find.text('사진이 너무 커요'));
+      expect(prefs.containsKey('last_backup_at_v1'), isFalse);
       await tester.tap(find.text('사진 없이 저장'));
       await settle(tester, find.text('파일 저장 및 확인 완료'));
       expect(find.textContaining('기록 1건 · 사진 0장'), findsOneWidget);
@@ -210,6 +217,83 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets('iOS에서 파일 저장을 취소하면 이전 백업 시각을 그대로 둔다', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final old = DateTime.utc(2026, 1, 1).toIso8601String();
+      await prefs.setString('last_backup_at_v1', old);
+      var picked = false;
+      mockChannels(tester, (call) async {
+        if (call.method == 'saveDiaryFile') picked = true;
+        return false;
+      });
+      final store = (await tester.runAsync(open))!;
+      addTearDown(store.close);
+      await pumpButtons(tester, store);
+      await startSave(tester);
+      for (
+        var i = 0;
+        i < 400 && (!picked || find.byType(CircularProgressIndicator).evaluate().isNotEmpty);
+        i++
+      ) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(picked, isTrue);
+      await expectCacheCleared(tester);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('파일 저장 및 확인 완료'), findsNothing);
+      expect(prefs.getString('last_backup_at_v1'), old);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  for (final size in const [Size(360, 640), Size(412, 915)]) {
+    testWidgets('기록 탭의 백업 권유 카드로 저장해도 완료 안내가 뜬다(${size.width.toInt()}×${size.height.toInt()})', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      mockChannels(tester, (call) async => call.method == 'saveDiaryFile');
+      final store = (await tester.runAsync(() async {
+        final store = await open();
+        store.writeLogs([for (var i = 12; i > 0; i--) _log(i)]);
+        await store.flush();
+        return store;
+      }))!;
+      addTearDown(store.close);
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              diaryStoreProvider.overrideWithValue(store),
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              diaryClockProvider.overrideWithValue(() => DateTime(2026, 12, 26, 12)),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(AppPreset.floral),
+              home: const Scaffold(body: HistoryScreen()),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('backup_reminder_card')), findsOneWidget);
+        await startSave(tester, find.byKey(const Key('backup_reminder_create')));
+        // 저장이 끝나면 카드가 사라지면서 화면 배치가 바뀌어도 안내는 남아야 합니다.
+        await settle(tester, find.text('파일 저장 및 확인 완료'));
+        expect(find.byKey(const Key('backup_reminder_card')), findsNothing);
+        await expectCacheCleared(tester);
+        await tester.pumpWidget(const SizedBox());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 
   testWidgets('백업을 만드는 동안 얼마나 됐는지 보여 준다', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

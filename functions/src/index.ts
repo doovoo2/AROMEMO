@@ -18,6 +18,8 @@ import {
 
 initializeApp();
 
+export { countUsage } from "./usage.js";
+
 const kakaoAppId = defineString("KAKAO_APP_ID");
 const lineChannelId = defineString("LINE_CHANNEL_ID");
 const naverClientId = defineString("NAVER_CLIENT_ID");

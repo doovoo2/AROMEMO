@@ -6,14 +6,24 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/billing/billing_service.dart';
 import '../core/billing/subscription_links.dart';
+import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/legal_links.dart';
+import '../core/theme/app_palette.dart';
 import '../core/theme/tokens.dart';
+import '../core/usage/usage.dart';
+import '../data/models.dart';
 import '../data/pro_membership.dart';
+import '../data/sample_verdict.dart';
+import '../data/wear_cost.dart';
+import '../features/verdict/sample_verdict_screen.dart' show verdictHeadline;
+import '../state/ads_controller.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
 import 'glass_sheet_style.dart';
+import 'handwritten_text.dart';
+import 'perfume_image.dart';
 
 /// Aromemo PRO 구독/평생권 페이월 시트를 엽니다.
 /// 결제가 완료되어 PRO가 활성화되면 `true`를 반환합니다.
@@ -60,6 +70,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(billingProvider.notifier).refresh(paywall: true);
+      if (mounted) ref.read(usageProvider.notifier).mark(UsageMilestone.paywallSeen);
     });
   }
 
@@ -73,7 +84,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
   Future<void> _submit(ProPlan? plan) async {
     HapticFeedback.selectionClick();
     final controller = ref.read(billingProvider.notifier);
+    final usage = ref.read(usageProvider.notifier);
     final result = plan == null ? await controller.restore() : await controller.purchase(plan);
+    if (result == BillingResult.purchased) usage.mark(UsageMilestone.purchased35);
     if (!mounted || result == BillingResult.canceled) return;
     showAppToast(context, _billingMessage(result));
     // 닫히는 동안이거나 약관이 위에 열려 있으면, 여기서 닫을 때 뒤의 기록 시트나 약관이 대신 닫힙니다.
@@ -105,43 +118,75 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final offer = offers[selected];
     final comparison = offers[ProPlan.annual]?.comparison(offers[ProPlan.monthly]);
     final lang = ref.watch(appLangProvider);
+    final adsOn = ref.watch(adsEnabledProvider);
+    final logs = ref.watch(logsProvider);
+    final collection = ref.watch(collectionProvider);
+    final settings = ref.watch(bottleSettingsProvider);
+    final byId = ref.watch(catalogByIdProvider);
+    final openedVerdicts = ref.watch(openedVerdictsProvider);
+    final now = ref.watch(diaryClockProvider)();
     final storeName = defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play';
     final planNotice = _planLegalNotice(selected, offer, storeName);
+    final effectiveTrigger = widget.trigger == PaywallFeature.removeAds && !adsOn
+        ? PaywallFeature.general
+        : widget.trigger;
+
+    // 이미 열어 본 결과만 작은 종이에 쓰고, 아직 열지 않은 결과는 절대 보여 주지 않습니다.
+    (Perfume, SampleVerdict)? previewVerdict;
+    for (final id in openedVerdicts) {
+      final perfume = byId[id];
+      if (perfume == null) continue;
+      final verdict = sampleVerdictFor(id, logs);
+      if (verdict.ready) {
+        previewVerdict = (perfume, verdict);
+        break;
+      }
+    }
+
+    (Perfume, WearCost)? previewCost;
+    for (final id in collection) {
+      final perfume = byId[id];
+      final setting = settings[id];
+      if (perfume == null || setting == null || setting.price == null) continue;
+      final cost = wearCostFor(id, logs, setting, now);
+      if (cost == null) continue;
+      if (previewCost == null || cost.uses > previewCost.$2.uses) {
+        previewCost = (perfume, cost);
+      }
+    }
 
     final benefits = [
       (
-        Icons.block_rounded,
-        tr('광고 배너 완전 삭제', 'Remove all ad banners', '広告バナーを完全非表示'),
+        Icons.auto_stories_outlined,
         tr(
-          '방해 없이 쾌적하게 향기를 기록하고 감상해요',
-          'Clean, distraction-free fragrance journaling',
-          '広告なしで快適に香りを記録・鑑賞できます',
+          '모든 샘플의 살까 말까 결과',
+          'Buy-or-skip verdict for every sample',
+          'すべてのサンプルの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」結果',
         ),
-        PaywallFeature.removeAds,
+        tr(
+          '무료 $kFreeVerdicts개 제한 없이 모든 샘플 결과를 확인해요',
+          'See verdicts for every sample beyond the first $kFreeVerdicts',
+          '無料$kFreeVerdicts本の上限なしで、すべてのサンプル結果を見られます',
+        ),
+        PaywallFeature.verdict,
       ),
       (
         Icons.inventory_2_outlined,
-        tr('내 컬렉션 무제한 등록', 'Unlimited collection', 'マイコレクション無制限登録'),
         tr(
-          '무료 5개 제한 없이 모든 향수를 담고 기록해요. 구독이 끝나면 최근에 담은 5개만 남아요',
-          'Add and log every perfume beyond the free 5. When a subscription ends, the last 5 you added stay',
-          '無料5本の上限なしで、すべての香水を追加・記録できます。定期購入が終わると最後に追加した5本が残ります',
+          '본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 넘게 담고 기록하기',
+          'Unlimited full bottles & samples',
+          'フルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本を超えて記録',
+        ),
+        tr(
+          '무료 본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 제한 없이 모든 향수를 담고 기록해요. 구독이 끝나면 최근에 담은 본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개만 남아요',
+          'Add and log every perfume beyond $kFreeCollectionLimit full bottles and $kFreeSampleLimit samples. When a subscription ends, the last $kFreeCollectionLimit full bottles and $kFreeSampleLimit samples stay',
+          '無料のフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本の上限なしで、すべての香水を追加・記録できます。定期購入が終わると最近追加したフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本が残ります',
         ),
         PaywallFeature.unlimitedCollection,
       ),
       (
-        Icons.layers_rounded,
-        tr('향수 레이어링 & 조합 저장', 'Perfume layering & combos', 'レイヤリング＆組み合わせ保存'),
-        tr(
-          '최대 3종 레이어링과 나만의 시그니처 조합을 원터치로 기록해요',
-          'Layer up to 3 scents and save signature combos',
-          '最大3種のレイヤリングと定番の組み合わせをワンタップで記録',
-        ),
-        PaywallFeature.layering,
-      ),
-      (
         Icons.auto_graph_rounded,
-        tr('향기 통계 전체 기간 해금', 'Full Scent Stats & DNA', '香り統計の全期間を解放'),
+        tr('처음부터 지금까지의 향기 통계', 'Full Scent Stats & DNA', '最初から今までの香り統計'),
         tr(
           '1주일뿐 아니라 이번 달 · 3개월 · 전체 리포트를 모두 열람해요',
           'Unlock Monthly, 3-Month & All-Time recaps',
@@ -149,6 +194,27 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         ),
         PaywallFeature.stats,
       ),
+      (
+        Icons.layers_rounded,
+        tr('향수 세 개까지 겹쳐 뿌린 기록', 'Perfume layering & combos', '最大3種のレイヤリング＆組み合わせ保存'),
+        tr(
+          '최대 3종 레이어링과 나만의 시그니처 조합을 원터치로 기록해요',
+          'Layer up to 3 scents and save signature combos',
+          '最大3種のレイヤリングと定番の組み合わせをワンタップで記録',
+        ),
+        PaywallFeature.layering,
+      ),
+      if (adsOn)
+        (
+          Icons.block_rounded,
+          tr('광고 배너 완전 삭제', 'Remove all ad banners', '広告バナーを完全非表示'),
+          tr(
+            '방해 없이 쾌적하게 향기를 기록하고 감상해요',
+            'Clean, distraction-free fragrance journaling',
+            '広告なしで快適に香りを記録・鑑賞できます',
+          ),
+          PaywallFeature.removeAds,
+        ),
     ];
 
     final legalTint = theme.colorScheme.onSurface.withValues(alpha: dark ? 0.07 : 0.045);
@@ -255,73 +321,56 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     );
 
     final topChildren = <Widget>[
-      // 브랜드 아이콘 + PRO 타이틀 + 닫기 버튼
+      // 브랜드 아이콘 + PRO + 닫기 버튼
       Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(color: accent.withValues(alpha: 0.35)),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.22),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 132),
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 108),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    const Flexible(
-                      child: Text(
-                        'AROMEMO',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 4.2,
-                          height: 1.12,
-                        ),
-                      ),
+                const Flexible(
+                  child: Text(
+                    'AROMEMO',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 3.6,
+                      height: 1.12,
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        'PRO',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.trigger.headline,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'PRO',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -340,8 +389,25 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
-      // 4대 PRO 혜택 리스트
+      const SizedBox(height: 8),
+      Semantics(
+        header: true,
+        child: Text(
+          effectiveTrigger.headline,
+          semanticsLabel: effectiveTrigger.headline.replaceAll(RegExp('[\u200B\u2060]'), ''),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            height: 1.28,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      // 내 기록으로 만든 작은 종이 두 장(없으면 예시 표시)
+      _PaywallPreviewCards(lang: lang, verdict: previewVerdict, cost: previewCost),
+      const SizedBox(height: 14),
+      // PRO 혜택 리스트(광고 꺼짐 기본 4줄, 켜졌을 때만 5줄)
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -354,12 +420,13 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
             for (var i = 0; i < benefits.length; i++) ...[
               if (i > 0) const SizedBox(height: 11),
               Row(
+                key: Key('paywall_benefit_${benefits[i].$4.name}'),
                 children: [
                   Container(
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: benefits[i].$4 == widget.trigger
+                      color: benefits[i].$4 == effectiveTrigger
                           ? accent
                           : accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
@@ -367,7 +434,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     child: Icon(
                       benefits[i].$1,
                       size: 18,
-                      color: benefits[i].$4 == widget.trigger ? Colors.white : accent,
+                      color: benefits[i].$4 == effectiveTrigger ? Colors.white : accent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -377,6 +444,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                       children: [
                         Text(
                           benefits[i].$2,
+                          semanticsLabel: benefits[i].$2.replaceAll(RegExp('[\u200B\u2060]'), ''),
                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
@@ -652,6 +720,168 @@ String? _caption(ProPlan plan, BillingOffer? offer, String? monthly) {
     if (plan == ProPlan.lifetime) tr('한 번만 결제', 'Pay once', 'お支払いは一度だけ'),
   ];
   return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// PRO 화면 상단의 작은 일기장 종이 두 장(살까 말까 결과 + 한 번 쓸 때 값).
+///
+/// 열람한 결과가 없거나 산 값을 적은 향수가 없으면 실제 향수 이름·병 그림 없이 '예시'를 보여 줍니다.
+class _PaywallPreviewCards extends StatelessWidget {
+  const _PaywallPreviewCards({required this.lang, required this.verdict, required this.cost});
+
+  final AppLang lang;
+  final (Perfume, SampleVerdict)? verdict;
+  final (Perfume, WearCost)? cost;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
+    final examplePrice = switch (lang) {
+      AppLang.ko => formatPrice(12300, PriceCurrency.krw),
+      AppLang.ja => formatPrice(1800, PriceCurrency.jpy),
+      AppLang.en => formatPrice(12.3, PriceCurrency.usd),
+    };
+
+    Widget paperCard({
+      required double angle,
+      required Widget visual,
+      required String text,
+      Key? exampleKey,
+    }) {
+      return Transform.rotate(
+        angle: angle,
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: textScale >= 1.5 ? 0 : (lang == AppLang.en ? 156 : 132),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+          decoration: BoxDecoration(
+            color: palette.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.paperLine),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.24 : 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  visual,
+                  if (exampleKey != null) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          key: exampleKey,
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: dark ? 0.24 : 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            tr('예시', 'Example', '例'),
+                            maxLines: 1,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (final line in text.split('\n'))
+                HandwrittenText(line, fontSize: L.isJa ? 13.5 : 17.5, maxLines: 2, color: accent),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final left = paperCard(
+      angle: textScale >= 1.5 ? 0 : -0.021,
+      exampleKey: verdict == null ? const Key('paywall_preview_verdict_example') : null,
+      visual: verdict != null
+          ? PerfumeImage(perfume: verdict!.$1, size: 46)
+          : Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.auto_stories_outlined, size: 20, color: accent),
+            ),
+      text: verdict != null
+          ? verdictHeadline(verdict!.$2)
+          : tr(
+              '세 번 중 두 번,\n또 뿌리고 싶었어요',
+              '2 out of 3 times,\nI wanted to wear it again',
+              '3回中2回、\nまたつけたいと思いました',
+            ),
+    );
+
+    final right = paperCard(
+      angle: textScale >= 1.5 ? 0 : 0.021,
+      exampleKey: cost == null ? const Key('paywall_preview_cost_example') : null,
+      visual: cost != null
+          ? PerfumeImage(perfume: cost!.$1, size: 46)
+          : Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.water_drop_outlined, size: 20, color: accent),
+            ),
+      text: cost != null
+          ? tr(
+              '한 번 쓸 때\n${formatPrice(cost!.$2.perUse, cost!.$2.currency)}',
+              '${formatPrice(cost!.$2.perUse, cost!.$2.currency)}\nper wear',
+              '1回あたり\n${formatPrice(cost!.$2.perUse, cost!.$2.currency)}',
+            )
+          : tr('한 번 쓸 때\n$examplePrice', '$examplePrice\nper wear', '1回あたり\n$examplePrice'),
+    );
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (textScale >= 1.5 || box.maxWidth < 250) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [left, const SizedBox(height: 8), right],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: left),
+            const SizedBox(width: 9),
+            Expanded(child: right),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _PlanCard extends StatelessWidget {

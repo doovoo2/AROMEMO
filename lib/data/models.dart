@@ -7,6 +7,7 @@ import '../core/i18n.dart';
 import '../core/i18n_data_en.dart';
 import '../core/i18n_data_ja.dart';
 import 'avatar.dart';
+import 'brand_names_ja.dart';
 import 'catalog_en.dart';
 
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
@@ -46,8 +47,26 @@ Map<String, V> withCurrentPerfumeIds<V>(Map<String, V> byId) {
   return out;
 }
 
-/// 검색할 때 무시하는 기호(영문·숫자가 아닌 ASCII 글자는 따로 모두 무시합니다).
-final _searchIgnored = '’‘“”´·・‐–—＆°\u00a0\u3000'.codeUnits.toSet();
+/// 검색할 때 무시하는 기호(영문·숫자가 아닌 ASCII 글자와 긴소리표 `ー`·전각 기호는 따로 무시합니다).
+final _searchIgnored = '’‘“”´·・‐–—―－〜～＆、。°ー\u00a0\u3000'.codeUnits.toSet();
+
+/// 반각 가타카나(U+FF66~U+FF9D)를 전각 가타카나로 바꿉니다. `ｰ`(U+FF70)는 긴소리표라 비웁니다.
+const _halfwidthKana = 'ヲァィゥェォャュョッ\u0000アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン';
+
+/// 반각 탁점(`ﾞ`)·반탁점(`ﾟ`)을 앞 글자에 합칩니다.
+int? _combineKanaMark(int prev, int mark) {
+  if (mark == 0xff9e) {
+    if (prev == 0x30a6) return 0x30f4; // ウ + ﾞ → ヴ
+    if ((prev >= 0x30ab && prev <= 0x30c1 && prev.isOdd) ||
+        (prev >= 0x30c4 && prev <= 0x30c9 && prev.isEven) ||
+        (prev >= 0x30cf && prev <= 0x30dd && prev % 3 == 0)) {
+      return prev + 1;
+    }
+  } else if (mark == 0xff9f) {
+    if (prev >= 0x30cf && prev <= 0x30dd && prev % 3 == 0) return prev + 2;
+  }
+  return null;
+}
 
 /// 악센트를 뗀 글자. 왼쪽 글자가 오른쪽 같은 자리의 글자가 됩니다.
 final _unaccented = Map.fromIterables(
@@ -55,18 +74,35 @@ final _unaccented = Map.fromIterables(
   'aaaaaaaceeeeeiiiinoooooouuuuyy'.codeUnits,
 );
 
-/// 검색어와 이름을 같은 꼴로 맞춥니다: 소문자, 띄어쓰기·기호·악센트 없음.
+/// 검색어와 이름을 같은 꼴로 맞춥니다: 소문자, 띄어쓰기·기호·악센트·긴소리표 없음,
+/// 히라가나→가타카나, 전각·반각 통일.
 String searchKey(String text) {
-  final out = StringBuffer();
+  final out = <int>[];
   for (final c in text.toLowerCase().codeUnits) {
     if (c < 0x80) {
       final letterOrDigit = (c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x7a);
-      if (letterOrDigit) out.writeCharCode(c);
+      if (letterOrDigit) out.add(c);
+    } else if (c >= 0x3041 && c <= 0x3096) {
+      out.add(c + 0x60); // 히라가나 → 가타카나
+    } else if (c >= 0xff00 && c <= 0xffef) {
+      if (c >= 0xff10 && c <= 0xff19) {
+        out.add(c - 0xfee0); // 전각 숫자 → 반각
+      } else if (c >= 0xff21 && c <= 0xff3a) {
+        out.add(c - 0xfee0 + 0x20); // 전각 대문자 → 반각 소문자
+      } else if (c >= 0xff41 && c <= 0xff5a) {
+        out.add(c - 0xfee0); // 전각 소문자 → 반각
+      } else if (c >= 0xff66 && c <= 0xff9d) {
+        final full = _halfwidthKana.codeUnitAt(c - 0xff66);
+        if (full != 0) out.add(full); // 반각 가타카나 → 전각(ｰ 제외)
+      } else if ((c == 0xff9e || c == 0xff9f) && out.isNotEmpty) {
+        final combined = _combineKanaMark(out.last, c);
+        if (combined != null) out[out.length - 1] = combined;
+      }
     } else if (!_searchIgnored.contains(c)) {
-      out.writeCharCode(_unaccented[c] ?? c);
+      out.add(_unaccented[c] ?? c);
     }
   }
-  return out.toString();
+  return String.fromCharCodes(out);
 }
 
 /// 소리가 비슷한 한글 표기를 하나로 모읍니다(소바주·소바쥬, 루즈·루쥬, 클로에·끌로에).
@@ -295,6 +331,7 @@ class Perfume {
         '$alias$brand',
       ],
       ...?_brandAliases[brand],
+      ...?kBrandNamesJa[brand],
     ].map(searchKey).join('\n'),
   );
 
@@ -311,7 +348,15 @@ class Perfume {
   String get _wordHay => _wordHayCache[this] ??= _soundKey(
     [
       '',
-      for (final s in {..._koNames, name, ...?_perfumeAliases[id], brandKo, brand}) _spaced(s),
+      for (final s in {
+        ..._koNames,
+        name,
+        ...?_perfumeAliases[id],
+        brandKo,
+        brand,
+        ...?kBrandNamesJa[brand],
+      })
+        _spaced(s),
       '',
     ].join('\n'),
   );
@@ -319,7 +364,7 @@ class Perfume {
   /// 이름만, 브랜드만, 둘을 다 적은 것. 띄어쓰기는 없고, 한 줄에 하나, 앞뒤는 줄바꿈입니다.
   String get _exactHay => _exactHayCache[this] ??= '${_wordHay.replaceAll(' ', '')}$_nameHay\n';
 
-  static final _wordGap = RegExp(r"[\s\-–—'’‘´·・&/]+");
+  static final _wordGap = RegExp(r"[\s\-–—'’‘´·・･&＆/]+");
 
   /// [searchKey]와 같되 낱말 사이를 한 칸씩 띄웁니다.
   static String _spaced(String text) => [
@@ -503,6 +548,53 @@ enum BodyPart {
   }
 }
 
+enum ScentStay { strong, soft, gone }
+
+enum WearAgain { yes, maybe, no }
+
+class WearCheck {
+  const WearCheck({required this.stay, required this.again, required this.answeredAt});
+
+  final ScentStay stay;
+  final WearAgain again;
+  final DateTime answeredAt;
+
+  Map<String, String> toJson() => {
+    'stay': stay.name,
+    'again': again.name,
+    'at': answeredAt.toIso8601String(),
+  };
+
+  static final _timestamp = RegExp(
+    r'^\d{4}-\d\d-\d\d[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$',
+  );
+
+  static WearCheck? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final stay = ScentStay.values.where((v) => v.name == raw['stay']).firstOrNull;
+    final again = WearAgain.values.where((v) => v.name == raw['again']).firstOrNull;
+    final at = raw['at'];
+    if (stay == null || again == null || at is! String || !_timestamp.hasMatch(at)) return null;
+    // DateTime.tryParse는 2월 30일도 다음 달로 넘겨 받으므로 날짜는 따로 대조합니다.
+    final date = DateTime.tryParse(at.substring(0, 10));
+    final time = DateTime.tryParse(at);
+    if (date == null || time == null || !date.toIso8601String().startsWith(at.substring(0, 10))) {
+      return null;
+    }
+    return WearCheck(stay: stay, again: again, answeredAt: time);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WearCheck &&
+      other.stay == stay &&
+      other.again == again &&
+      other.answeredAt == answeredAt;
+
+  @override
+  int get hashCode => Object.hash(stay, again, answeredAt);
+}
+
 /// 분사 기록 한 건: 어떤 향수를, 언제, 어디에, 몇 번 + 해시태그·한 줄 메모·사진.
 class SprayLog {
   const SprayLog({
@@ -522,6 +614,7 @@ class SprayLog {
     this.weatherTempC,
     this.weatherPlace,
     this.avatar,
+    this.check,
   });
 
   /// 한 줄 메모 길이. 일기장·공유 카드에서 사진과 함께 두 줄 안에 보이는 길이입니다(12-23).
@@ -601,6 +694,7 @@ class SprayLog {
   /// null이면(이 값이 생기기 전 기록 등) 지금 아바타로 그리고, 아바타를 바꾸는 순간
   /// 바꾸기 전 모습으로 굳힙니다(`LogsController.keepAvatar`).
   final Avatar? avatar;
+  final WearCheck? check;
 
   /// 메인 + 레이어링 향수 ID 전체.
   List<String> get allPerfumeIds =>
@@ -634,7 +728,15 @@ class SprayLog {
   /// 그때의 아바타를 남긴 기록(이미 남아 있으면 그대로).
   SprayLog withAvatar(Avatar value) => avatar != null ? this : _with(avatar: value);
 
-  SprayLog _with({String? photoBase64, String? photoFile, Avatar? avatar}) => SprayLog(
+  SprayLog withCheck(WearCheck? value) => _with(check: value, replaceCheck: true);
+
+  SprayLog _with({
+    String? photoBase64,
+    String? photoFile,
+    Avatar? avatar,
+    WearCheck? check,
+    bool replaceCheck = false,
+  }) => SprayLog(
     id: id,
     perfumeId: perfumeId,
     sprayedAt: sprayedAt,
@@ -651,6 +753,7 @@ class SprayLog {
     weatherTempC: weatherTempC,
     weatherPlace: weatherPlace,
     avatar: avatar ?? this.avatar,
+    check: replaceCheck ? check : this.check,
   );
 
   /// 고친 기록. 기록 번호와 그때의 아바타는 그대로 둡니다.
@@ -687,6 +790,13 @@ class SprayLog {
       weatherTempC: sameDay ? weatherTempC : null,
       weatherPlace: sameDay ? weatherPlace : null,
       avatar: avatar,
+      check:
+          !isLayered &&
+              layeredPerfumeIds.isEmpty &&
+              perfumeId == this.perfumeId &&
+              sprayedAt.isAtSameMomentAs(this.sprayedAt)
+          ? check
+          : null,
     );
   }
 
@@ -758,6 +868,7 @@ class SprayLog {
     'weather_temp_c': ?weatherTempC,
     'weather_place': ?weatherPlace,
     'avatar': ?avatar?.toJson(),
+    'check': ?check?.toJson(),
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
@@ -825,6 +936,7 @@ class SprayLog {
       },
       weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
       avatar: avatar,
+      check: WearCheck.fromJson(json['check']),
     );
   }
 }

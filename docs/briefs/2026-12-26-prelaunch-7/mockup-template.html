@@ -1,0 +1,185 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>시안</title><style>
+@font-face{font-family:Pen;src:url({{font:NanumPenScript-Regular.ttf}})}
+@font-face{font-family:Mont;src:url({{font:Montserrat-Variable.ttf}});font-weight:100 900}
+@font-face{font-family:Allu;src:url({{font:Allura-Regular.ttf}})}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",var(--font-sans);color:var(--foreground);word-break:keep-all;-webkit-font-smoothing:antialiased}
+h2{font-size:18px;margin:34px 0 4px}h2:first-child{margin-top:0}
+.lead{font-size:14px;line-height:1.55;color:var(--muted-foreground);margin-bottom:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px 20px}
+figure{display:flex;flex-direction:column;align-items:center;min-width:0}
+figcaption{width:100%;max-width:340px;font-size:13.5px;line-height:1.5;margin-top:10px;color:var(--muted-foreground)}
+figcaption b{color:var(--foreground);font-weight:700}
+.ph{--ac:#C4577F;--ink:#5B3848;--soft:#8B6174;--tx:#201A1D;--mu:#75696f;--pl:#F2D8DF;position:relative;width:100%;max-width:340px;height:660px;border-radius:34px;overflow:hidden;color:var(--tx);border:1px solid #e3cfd8;
+background:radial-gradient(60% 30% at 30% 18%,rgba(245,175,195,.34),transparent),radial-gradient(60% 34% at 85% 48%,rgba(220,195,242,.36),transparent),radial-gradient(60% 26% at 20% 88%,rgba(255,210,191,.26),transparent),linear-gradient(#FFF5F7,#F6EAF6);font-size:14px;line-height:1.4}
+.in{position:absolute;inset:0;padding:26px 18px 18px;display:flex;flex-direction:column}
+.mont{font-family:Mont;letter-spacing:.2em;font-weight:500}
+.pen{font-family:Pen;color:var(--ink);letter-spacing:0}
+.h1{font-size:24px;font-weight:800;line-height:1.28;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:13px;line-height:1.5}
+.card{background:rgba(255,251,252,.82);border:1px solid #fff;border-radius:22px;box-shadow:0 3px 12px rgba(120,60,90,.09)}
+.btn{display:flex;align-items:center;justify-content:center;gap:7px;height:48px;border-radius:24px;background:var(--ac);color:#fff;font-weight:700;font-size:15px}
+.btn2{display:flex;align-items:center;justify-content:center;height:44px;border-radius:22px;background:#F9DCE5;color:#A43D65;font-weight:700;font-size:14px}
+.pill{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 13px;border-radius:19px;background:#fff;border:1px solid #ecd7e0;font-size:13.5px;font-weight:600;color:#55484e;white-space:nowrap}
+.pill.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:#F9DCE5;color:#A43D65;white-space:nowrap}
+.tag.g{background:#DDEFE7;color:#37695a}
+.srch{display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;background:#fff;padding:0 16px;color:#8d8087;font-size:14px;border:1px solid #f0dfe6}
+svg{display:block;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.t{position:relative;background:rgba(255,255,255,.78);border:1.5px solid #fff;border-radius:16px;padding:9px 4px 8px;text-align:center;height:132px}
+.t img{height:66px;display:block;margin:0 auto 5px}
+.t .b{font-size:10.5px;color:var(--ac);font-weight:700;line-height:1.3}.t .n{font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t.on{border-color:var(--ac);background:#FFF0F4}
+.ck{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;background:var(--ac);display:grid;place-items:center}
+.seg{display:flex;margin:4px 5px 0;border-radius:9px;background:#F3DCE4;font-size:11px;font-weight:700;overflow:hidden;color:#8B6174}
+.seg span{flex:1;padding:3px 0}.seg .on{background:var(--ac);color:#fff}
+.t.on .b{display:none}.t.on img{height:64px}
+.dim{position:absolute;inset:0;background:rgba(60,45,52,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FDF6F8;border-radius:28px 28px 0 0;padding:12px 18px 20px}
+.grab{width:36px;height:4px;border-radius:2px;background:#c9bac1;margin:0 auto 14px}
+.x{color:#3a3035;font-size:20px;line-height:1}
+.lbl{font-size:13.5px;font-weight:700;margin:16px 0 8px}
+.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.r3 .pill{padding:0}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ac)}.dots i.f{background:var(--ac)}
+.paper{position:relative;background:#FFFAF6;border:1px solid #F2D8DF;border-radius:8px 20px 20px 8px;box-shadow:0 4px 12px rgba(120,60,90,.12);background-image:linear-gradient(#F2D8DF 1px,transparent 1px);background-size:100% 30px;background-position:0 29px}
+.ring{position:absolute;left:-8px;width:18px;height:14px;border-radius:50%;border:3.5px solid #c3c6cb;border-right-color:transparent}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #f0e0e7;font-size:13.5px}.kv span:first-child{color:var(--mu)}.kv b{font-weight:700}
+.toast{position:absolute;left:18px;right:18px;bottom:20px;background:#3a2b32;color:#fff;border-radius:18px;padding:13px 16px;font-size:14px;font-weight:600;display:flex;gap:9px;align-items:center}
+.li{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.45;padding:4px 0}
+.plan{display:flex;align-items:center;gap:11px;border:1.5px solid #e9d8e0;background:#fff;border-radius:18px;padding:11px 14px;margin-top:8px}
+.plan.on{border-color:var(--ac);background:#FFF0F4}.plan .o{width:18px;height:18px;border-radius:50%;border:2px solid #b9a7af;flex:none}.plan.on .o{border:5.5px solid var(--ac)}
+.plan .p{margin-left:auto;text-align:right;font-weight:800;font-size:15px;white-space:nowrap}.plan small{display:block;font-weight:500;color:var(--mu);font-size:12px}
+.bar{height:27px;border-radius:0 14px 14px 0;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;padding-left:11px;margin-top:6px;letter-spacing:.02em}
+.jr{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-top:9px}.jr img{height:52px;width:42px;object-fit:contain}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="s" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm5 11.5L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="c" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="d" viewBox="0 0 24 24"><path d="M12 2.5c3.6 4.4 6.5 7.7 6.5 11.7a6.5 6.5 0 0 1-13 0c0-4 2.900-7.300 6.500-11.700Z" fill="currentColor"/></symbol>
+<symbol id="n" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="b" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<h2>1. 첫 1분</h2>
+<p class="lead">첫 화면이 로그인에서 향수 고르기로 바뀝니다. 병을 고르고, 시작하고, 기록하기를 누르면 첫 기록이 끝납니다.</p>
+<div class="row">
+<figure><div class="ph"><div class="in" style="padding-bottom:0">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="mont" style="font-size:14px">AROMEMO</span><span style="font-size:13px;font-weight:600;color:var(--ac)">로그인</span></div>
+ <div class="h1">가지고 있는 향수를<br>골라 주세요</div><div class="sub" style="margin:5px 0 13px">샘플도 좋아요. 여러 개를 한 번에 담아요.</div>
+ <div class="srch" style="margin-bottom:12px"><svg width="19" height="19"><use href="#s"/></svg>브랜드나 향수 이름으로 찾기</div>
+ <div class="grid">
+ <div class="t"><img src="{{img:b15_diptyque_w_clear}}" alt=""><div class="b">딥티크</div><div class="n">필로시코스</div></div>
+ <div class="t on"><span class="ck"><svg width="12" height="12" style="color:#fff"><use href="#c"/></svg></span><img src="{{img:b24_by_clear}}" alt=""><div class="n">블랑쉬</div><div class="seg"><span class="on">본품</span><span>샘플</span></div></div>
+ <div class="t"><img src="{{img:b24_chance2}}" alt=""><div class="b">샤넬</div><div class="n">샹스 오 땅드르</div></div>
+ <div class="t on"><span class="ck"><svg width="12" height="12" style="color:#fff"><use href="#c"/></svg></span><img src="{{img:b25_ll_santal33}}" alt=""><div class="n">상탈 33</div><div class="seg"><span>본품</span><span class="on">샘플</span></div></div>
+ <div class="t"><img src="{{img:b15_jm_lemon}}" alt=""><div class="b">조 말론 런던</div><div class="n">잉글리쉬 페어</div></div>
+ <div class="t on"><span class="ck"><svg width="12" height="12" style="color:#fff"><use href="#c"/></svg></span><img src="{{img:b15_pdm_delina}}" alt=""><div class="n">델리나</div><div class="seg"><span class="on">본품</span><span>샘플</span></div></div>
+ <div class="t"><img src="{{img:b25_missdior_parfum}}" alt=""><div class="b">디올</div><div class="n">미스 디올</div></div>
+ <div class="t"><img src="{{img:b15_libre_edp}}" alt=""><div class="b">입생로랑</div><div class="n">리브르</div></div>
+ <div class="t"><img src="{{img:b24_tfp_lost_cherry}}" alt=""><div class="b">톰 포드</div><div class="n">로스트 체리</div></div></div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:30px 18px 16px;background:linear-gradient(transparent,#FBEFF5 34%)"><div class="btn">3개 담고 시작하기</div><div style="text-align:center;font-size:13px;color:var(--mu);margin-top:9px">지금은 건너뛰기</div></div>
+</div></div><figcaption><b>시작 화면.</b> 여러 브랜드를 섞어 보여 주고, 고른 병마다 본품인지 샘플인지 바로 정합니다.</figcaption></figure>
+
+<figure><div class="ph"><div class="in"><div class="mont" style="font-size:14px;text-align:center;margin-top:8px">AROMEMO</div><div class="h1" style="margin-top:26px">오늘</div></div><div class="dim"></div>
+ <div class="sheet"><div class="grab"></div>
+ <div style="display:flex;justify-content:space-between"><div><div style="font-size:19px;font-weight:800">첫 기록을 남겨 볼까요?</div><div class="sub">12월 26일 토요일 · 오전 11:38</div></div><svg class="x" width="20" height="20"><use href="#n"/></svg></div>
+ <div class="lbl">오늘 뿌린 향</div>
+ <div class="grid"><div class="t on" style="height:112px"><span class="ck"><svg width="12" height="12" style="color:#fff"><use href="#c"/></svg></span><img src="{{img:b24_by_clear}}" alt="" style="height:70px"><div class="n">블랑쉬</div></div><div class="t" style="height:112px"><img src="{{img:b25_ll_santal33}}" alt="" style="height:70px"><div class="n">상탈 33</div></div><div class="t" style="height:112px"><img src="{{img:b15_pdm_delina}}" alt="" style="height:70px"><div class="n">델리나</div></div></div>
+ <div class="lbl">어디에 몇 번</div>
+ <div style="display:flex;flex-wrap:wrap;gap:7px"><span class="pill on">손목 2번</span><span class="pill">목 2번</span><span class="pill">옷 1번</span><span class="pill">직접 고르기</span></div>
+ <div class="btn" style="margin-top:20px"><svg width="17" height="17"><use href="#d"/></svg>기록하기</div>
+ <div class="sub" style="text-align:center;margin-top:10px">사진과 한 줄은 나중에 더해도 돼요.</div></div>
+</div><figcaption><b>첫 기록 창.</b> 첫 병과 손목 2번이 미리 골라져 있습니다. 다음부터는 지금 쓰는 기록 창이 열립니다.</figcaption></figure>
+</div>
+
+<h2>2. 샘플, 살까 말까</h2>
+<p class="lead">샘플을 뿌린 뒤 앱을 다시 열면 한 번만 묻고, 세 번 모이면 결과 한 장이 나옵니다.</p>
+<div class="row">
+<figure><div class="ph"><div class="in">
+ <div class="sub" style="margin-top:6px">12월 26일 토요일</div><div class="h1" style="margin-bottom:14px">오늘</div>
+ <div class="card" style="padding:17px 16px 16px"><div style="display:flex;gap:13px;align-items:center"><img src="{{img:b25_ll_santal33}}" alt="" style="height:78px"><div><div style="font-size:17px;font-weight:800">아까 그 향, 지금 어때요?</div><div class="sub">르 라보 상탈 33 <span class="tag">샘플</span><br>4시간 전 · 손목 2번</div></div></div>
+ <div class="lbl">아직 향이 나나요?</div><div class="r3"><span class="pill">잘 나요</span><span class="pill on">은은해요</span><span class="pill">안 나요</span></div>
+ <div class="lbl">또 뿌리고 싶어요?</div><div class="r3"><span class="pill on">네</span><span class="pill">글쎄요</span><span class="pill">아니요</span></div>
+ <div style="display:flex;align-items:center;gap:9px;margin-top:17px;padding-top:13px;border-top:1px solid #f0e0e7"><span class="dots"><i class="f"></i><i class="f"></i><i></i></span><span class="sub">한 번 더 뿌리면 결과가 나와요</span></div></div>
+ <div class="card" style="padding:15px 16px;margin-top:14px;height:260px"><div style="font-weight:700">날씨 맞춤 Top 3</div><div class="sub">쌀쌀한 4°에 따뜻한 우디·앰버가 오래 남아요</div><div class="grid" style="margin-top:11px"><div class="t" style="height:104px"><img src="{{img:b15_diptyque_black}}" alt=""><div class="n">플레르 드 뽀</div></div><div class="t" style="height:104px"><img src="{{img:b15_pdm_delina}}" alt=""><div class="n">델리나</div></div><div class="t" style="height:104px"><img src="{{img:b15_mfk_rouge}}" alt=""><div class="n">바카라 루쥬</div></div></div></div>
+</div></div><figcaption><b>다시 묻기.</b> 두 번만 누르면 됩니다. 알림을 보내지 않고, 답하지 않으면 다음 날 사라집니다.</figcaption></figure>
+
+<figure><div class="ph"><div class="in" style="padding-left:26px">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><div style="font-size:19px;font-weight:800">살까 말까</div><span class="tag">샘플 3번</span></div>
+ <div class="paper" style="padding:14px 16px 14px 22px"><i class="ring" style="top:26px"></i><i class="ring" style="top:112px"></i><i class="ring" style="top:198px"></i><i class="ring" style="top:280px"></i>
+ <div style="display:flex;gap:12px;align-items:center;background:#FFFAF6"><img src="{{img:b25_ll_santal33}}" alt="" style="height:74px"><div><div style="font-size:12px;font-weight:700;color:var(--ac)">르 라보</div><div style="font-size:20px;font-weight:800;color:var(--ink)">상탈 33</div></div></div>
+ <div class="pen" style="font-size:25px;line-height:30px;margin-top:12px;color:var(--ac);position:relative;top:-6px">세 번 중 두 번,<br>또 뿌리고 싶었어요</div>
+ <div class="pen" style="font-size:20px;line-height:30px;position:relative;top:-6px">4시간 뒤에도 은은하게 남았어요</div>
+ <div style="background:#FFFAF6;margin-top:8px;font-size:12.5px;color:var(--ink)">
+ <div style="display:flex;gap:8px;padding:8px 0;border-top:1px solid #F2D8DF"><b style="width:44px">12/19</b><span style="flex:1">출근 전 · 6°</span><span class="tag" style="background:#eee6e9;color:#75696f">글쎄요</span></div>
+ <div style="display:flex;gap:8px;padding:8px 0;border-top:1px solid #F2D8DF"><b style="width:44px">12/26</b><span style="flex:1">쉬는 날 · 4°</span><span class="tag g">또 쓸래요</span></div>
+ <div style="display:flex;gap:8px;padding:8px 0;border-top:1px solid #F2D8DF"><b style="width:44px">12/30</b><span style="flex:1">데이트 · 8°</span><span class="tag g">또 쓸래요</span></div></div></div>
+ <div style="margin-top:auto"><div class="btn">본품으로 사고 싶어요</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div class="btn2">샘플로 충분해요</div><div class="btn2">안 맞아요</div></div><div class="sub" style="text-align:center;margin-top:9px;font-size:12px">내 기록으로만 정리했어요.</div></div>
+</div></div><figcaption><b>결과 A(추천): 일기장.</b> 문장이 먼저 보이고 기록 탭의 종이와 같은 모습입니다. 그대로 공유하기도 좋습니다.</figcaption></figure>
+
+<figure><div class="ph"><div class="in">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px"><div style="font-size:19px;font-weight:800">살까 말까</div><span class="tag">샘플 3번</span></div>
+ <div class="card" style="padding:18px 16px;text-align:center"><img src="{{img:b25_ll_santal33}}" alt="" style="height:112px;margin:0 auto 8px;display:block"><div style="font-size:12px;font-weight:700;color:var(--ac)">르 라보</div><div style="font-size:20px;font-weight:800">상탈 33</div>
+ <div class="r3" style="margin-top:15px"><div style="background:#fff;border-radius:15px;padding:11px 2px"><div style="font-size:22px;font-weight:800;color:var(--ac)">2/3</div><div class="sub" style="font-size:11.5px">또 쓰고 싶음</div></div><div style="background:#fff;border-radius:15px;padding:11px 2px"><div style="font-size:22px;font-weight:800;color:var(--ac)">4시간</div><div class="sub" style="font-size:11.5px">뒤에도 은은</div></div><div style="background:#fff;border-radius:15px;padding:11px 2px"><div style="font-size:22px;font-weight:800;color:var(--ac)">6°</div><div class="sub" style="font-size:11.5px">평균 기온</div></div></div>
+ <div style="font-size:15px;font-weight:700;margin-top:16px;line-height:1.5">본품으로 만나도<br>좋을 향이에요</div></div>
+ <div style="margin-top:auto"><div class="btn">본품으로 사고 싶어요</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div class="btn2">샘플로 충분해요</div><div class="btn2">안 맞아요</div></div><div class="sub" style="text-align:center;margin-top:9px;font-size:12px">내 기록으로만 정리했어요.</div></div>
+</div></div><figcaption><b>결과 B: 숫자 카드.</b> 한눈에 비교하기 쉽지만 일기 느낌이 약합니다.</figcaption></figure>
+
+<figure><div class="ph"><div class="in">
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><svg width="22" height="22"><use href="#b"/></svg><b style="font-size:16px">내 병</b></div>
+ <img src="{{img:b15_pdm_delina}}" alt="" style="height:128px;margin:0 auto 6px;display:block"><div style="text-align:center;font-size:12px;font-weight:700;color:var(--ac)">퍼퓸 드 말리</div><div style="text-align:center;font-size:21px;font-weight:800;margin-bottom:13px">델리나</div>
+ <div class="card" style="padding:17px 17px 7px"><div class="sub">26번 함께한 향</div><div style="font-size:23px;font-weight:800;letter-spacing:-.02em">한 번 쓸 때 12,300원</div><div class="pen" style="font-size:20px;color:var(--ac);margin:4px 0 11px">지난달보다 2,200원 내려갔어요</div>
+ <div class="kv"><span>구분</span><b>본품 · 100ml</b></div><div class="kv"><span>산 날</span><b>2026년 5월 20일</b></div><div class="kv"><span>산 값</span><b>320,000원</b></div><div class="kv"><span>남은 양 예상</span><b>92%</b></div><div class="kv"><span>다 쓰면 또 살까요?</span><b style="color:var(--ac)">또 살래요</b></div></div>
+ <div class="sub" style="text-align:center;margin-top:12px;font-size:12px">산 값은 공유 카드에 나오지 않아요.</div>
+</div></div><figcaption><b>본품: 쓸수록 내려가는 값.</b> 산 값을 적은 사람에게만 보입니다. 샘플을 사고 난 뒤에도 계속 볼 이유가 됩니다.</figcaption></figure>
+</div>
+
+<h2>3. 백업 권유와 동의</h2>
+<p class="lead">"기록했어요"는 저장이 끝난 뒤에만 나옵니다. 동의는 첫 기록 뒤에 한 번만 묻습니다.</p>
+<div class="row">
+<figure><div class="ph"><div class="in">
+ <div class="h1" style="margin:6px 0 14px">기록</div>
+ <div class="card" style="padding:17px 16px"><div style="font-size:16.5px;font-weight:800">기록 10개가 이 폰에만 있어요</div><div class="sub" style="margin:5px 0 13px">폰을 잃어버리면 되살릴 수 없어요.<br>백업 파일을 하나 만들어 두세요.</div><div style="display:grid;grid-template-columns:1.7fr 1fr;gap:8px"><div class="btn" style="height:44px;font-size:14px">백업 파일 만들기</div><div class="btn2">나중에</div></div></div>
+ <div class="paper" style="margin:15px 0 0 8px;padding:14px 16px 14px 22px;height:226px"><i class="ring" style="top:26px"></i><i class="ring" style="top:100px"></i><i class="ring" style="top:174px"></i><div class="pen" style="font-size:22px;line-height:30px;color:var(--ac);position:relative;top:-6px">장미처럼 우아하게 설레는 하루</div><div class="pen" style="font-size:20px;line-height:30px;position:relative;top:-6px">오전 8:10</div><div style="display:flex;gap:12px;align-items:center;margin-top:24px;background:#FFFAF6"><img src="{{img:b15_pdm_delina}}" alt="" style="height:76px"><div><b style="color:var(--ink)">퍼퓸 드 말리 델리나</b><div class="sub">왼쪽 목 1 · 손목 2</div></div></div></div>
+ <div class="card" style="padding:12px 16px;margin-top:15px;display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:13.5px">마지막 백업</b><div class="sub" style="font-size:12px">설정에 늘 보여요</div></div><b style="font-size:13.5px;color:var(--ac)">아직 없어요</b></div>
+ <div class="toast"><svg width="17" height="17" style="color:#F5AFC3"><use href="#c"/></svg>기록했어요</div>
+</div></div><figcaption><b>백업 권유.</b> 기록 10개째, 그다음은 30일마다 한 번 나옵니다. 백업했으면 나오지 않습니다.</figcaption></figure>
+
+<figure><div class="ph"><div class="in"><div class="h1" style="margin-top:40px">오늘</div></div><div class="dim"></div>
+ <div class="sheet"><div class="grab"></div><div style="font-size:19px;font-weight:800;line-height:1.35">앱을 고치는 데<br>도움을 주실래요?</div><div class="sub" style="margin:6px 0 12px">보내지 않아도 모든 기능을 똑같이 써요. 설정에서 언제든 바꿀 수 있어요.</div>
+ <div class="card" style="padding:12px 14px;background:#fff"><div style="font-size:13px;font-weight:800;color:#37695a;margin-bottom:3px">보내는 것</div>
+ <div class="li"><svg width="16" height="16" style="color:#4f9a80;margin-top:2px"><use href="#c"/></svg>기록한 횟수, 담은 병의 개수</div><div class="li"><svg width="16" height="16" style="color:#4f9a80;margin-top:2px"><use href="#c"/></svg>PRO 화면을 열었는지, 백업했는지</div><div class="li"><svg width="16" height="16" style="color:#4f9a80;margin-top:2px"><use href="#c"/></svg>앱이 멈췄을 때의 오류 종류</div></div>
+ <div class="card" style="padding:12px 14px;background:#fff;margin-top:9px"><div style="font-size:13px;font-weight:800;color:#A43D65;margin-bottom:3px">절대 보내지 않는 것</div>
+ <div class="li"><svg width="15" height="15" style="color:#C4577F;margin-top:3px"><use href="#n"/></svg>일기, 사진, 향수 이름</div><div class="li"><svg width="15" height="15" style="color:#C4577F;margin-top:3px"><use href="#n"/></svg>위치, 이름, 이메일</div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px"><div class="btn2" style="height:48px;border-radius:24px">보내지 않을게요</div><div class="btn2" style="height:48px;border-radius:24px">보낼게요</div></div>
+ <div style="text-align:center;font-size:13px;color:var(--mu);margin-top:11px;text-decoration:underline">따로 고르기</div></div>
+</div><figcaption><b>동의 창.</b> 두 단추를 같은 크기와 색으로 두어 어느 쪽도 떠밀지 않습니다. 답하기 전에는 아무것도 보내지 않습니다.</figcaption></figure>
+</div>
+
+<h2>4. PRO 화면과 글자 고치기</h2>
+<p class="lead">PRO 화면은 내 기록으로 만든 결과를 먼저 보여 줍니다. 가격과 환불 안내는 지금 그대로입니다.</p>
+<div class="row">
+<figure><div class="ph" style="height:850px"><div class="in">
+ <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:8px"><span class="mont" style="font-size:16px;font-weight:600">AROMEMO</span><span style="font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#C4577F,#D4A34A);border-radius:9px;padding:2px 8px">PRO</span></div><svg width="20" height="20"><use href="#n"/></svg></div>
+ <div class="h1" style="font-size:22px;margin:15px 0 13px">사기 전에 뿌려 보고,<br>산 향은 끝까지 즐겨요</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px"><div class="paper" style="padding:11px 12px;border-radius:14px;background-image:none;transform:rotate(-1.200deg)"><img src="{{img:b25_ll_santal33}}" alt="" style="height:52px"><div class="pen" style="font-size:18px;line-height:21px;margin-top:6px;color:var(--ac)">세 번 중 두 번,<br>또 뿌리고 싶었어요</div></div><div class="paper" style="padding:11px 12px;border-radius:14px;background-image:none;transform:rotate(1.200deg)"><img src="{{img:b15_pdm_delina}}" alt="" style="height:52px"><div class="pen" style="font-size:18px;line-height:21px;margin-top:6px;color:var(--ac)">한 번 쓸 때<br>12,300원</div></div></div>
+ <div style="margin:14px 0 4px"><div class="li"><svg width="17" height="17" style="color:var(--ac);margin-top:1px"><use href="#c"/></svg>모든 샘플의 살까 말까 결과</div><div class="li"><svg width="17" height="17" style="color:var(--ac);margin-top:1px"><use href="#c"/></svg>본품을 5병 넘게 담고 기록하기</div><div class="li"><svg width="17" height="17" style="color:var(--ac);margin-top:1px"><use href="#c"/></svg>처음부터 지금까지의 향기 통계</div><div class="li"><svg width="17" height="17" style="color:var(--ac);margin-top:1px"><use href="#c"/></svg>향수 세 개까지 겹쳐 뿌린 기록</div></div>
+ <div class="plan on"><span class="o"></span><div><b>연간 구독</b> <span class="tag">33% 할인</span><small>한 달 3,250원꼴</small></div><div class="p">₩39,000</div></div>
+ <div class="plan"><span class="o"></span><div><b>월간 구독</b></div><div class="p">₩4,900</div></div>
+ <div class="plan"><span class="o"></span><div><b>평생 소장</b><small>한 번만 결제</small></div><div class="p">₩79,000</div></div>
+ <div style="background:#f1e6eb;border-radius:14px;padding:11px 13px;margin-top:12px;font-size:12px;line-height:1.5"><b>결제 즉시 PRO가 시작되어 청약철회(환불)가 제한돼요. 구매 전에 무료 버전으로 미리 써 보세요.</b><div style="color:var(--mu);margin-top:3px">자동 결제와 해지, 예외 환불 안내가 지금 문구 그대로 이어집니다.</div></div>
+ <div class="btn" style="margin-top:auto">연간 PRO 시작하기</div><div style="display:flex;justify-content:center;gap:15px;font-size:12.5px;color:var(--mu);margin-top:11px"><span>구매 복원</span><span>이용약관</span><span>개인정보처리방침</span></div>
+</div></div><figcaption><b>PRO 화면.</b> 살까 말까 결과는 두 번까지 무료이고 그다음에 이 화면이 나옵니다. 기록이 없으면 예시라고 적습니다.</figcaption></figure>
+<div>
+<figure><div class="ph" style="height:414px"><div class="in" style="padding-bottom:0">
+ <div style="font-size:12px;font-weight:700;color:var(--ac)">퍼퓸 드 말리</div><div class="h1" style="font-size:21px;margin-bottom:9px">델리나</div>
+ <div class="card" style="padding:13px 13px 15px"><b style="font-size:13.5px">메인 어코드</b><div class="bar" style="background:#b98a98;width:100%">FLORAL · 플로럴</div><div class="bar" style="background:#8f3348;width:96%">ROSE · 로즈</div><div class="bar" style="background:#b3543f;width:76%">FRUITY · 프루티</div><div class="bar" style="background:#8a5a34;width:66%">WOODY · 우디</div><div class="bar" style="background:#77729a;width:61%">MUSKY · 머스크</div></div>
+ <div style="position:absolute;left:0;right:0;bottom:0;background:#FFF9FB;border-top:1px solid #f0dfe6;padding:11px 18px 15px"><div class="btn"><svg width="17" height="17"><use href="#d"/></svg>이 향수 뿌리기</div></div>
+</div></div><figcaption><b>향수 상세.</b> 떠 있던 단추를 아래 칸에 붙여 향 막대를 가리지 않습니다.</figcaption></figure>
+<figure style="margin-top:20px"><div class="ph" style="height:352px" lang="ja"><div class="in"><div style="font-size:19px;font-weight:800;margin-bottom:12px">香水を追加</div><div class="srch" style="color:#201A1D"><svg width="19" height="19"><use href="#s"/></svg>ディプティック</div><div class="sub" style="margin:9px 4px 0">検索結果 2件</div>
+ <div class="card jr"><img src="{{img:b15_diptyque_w_clear}}" alt=""><div style="flex:1"><div style="font-size:11.5px;font-weight:700;color:var(--ac)">Diptyque</div><b>Philosykos</b></div><span class="tag" style="font-size:13px;padding:6px 13px;border-radius:15px">追加</span></div>
+ <div class="card jr"><img src="{{img:b15_diptyque_black}}" alt=""><div style="flex:1"><div style="font-size:11.5px;font-weight:700;color:var(--ac)">Diptyque</div><b>Fleur de Peau</b></div><span class="tag" style="font-size:13px;padding:6px 13px;border-radius:15px">追加</span></div>
+</div></div><figcaption><b>일본어 검색.</b> 지금은 가타카나로 브랜드를 치면 결과가 없습니다. 많이 찾는 50개 브랜드부터 나오게 합니다.</figcaption></figure>
+</div></div>
+</body></html>

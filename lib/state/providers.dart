@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode, setEquals;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -23,12 +24,14 @@ import '../data/models.dart';
 import '../data/pro_membership.dart';
 import '../data/sample_catalog.dart';
 import '../data/sample_logs.dart';
+import '../data/sample_verdict.dart';
 import '../data/store/diary_store.dart';
 
 export '../data/store/diary_store.dart'
     show DiaryStore, PrefsDiaryStore, corruptBackupKey, decodeStoredList;
 
 part 'billing_controller.dart';
+part 'diary_prompts.dart';
 
 /// main()에서 실제 인스턴스로 override 합니다.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -53,6 +56,49 @@ class LogsController extends Notifier<List<SprayLog>> {
   List<SprayLog> build() => sortLogsNewestFirst(ref.watch(diaryStoreProvider).readLogs());
 
   void add(SprayLog log) => _save([log, ...state]);
+
+  /// 메모리에는 바로 반영합니다. 성공 안내는 기록과 사진을 기기에 쓴 뒤에만 허용합니다.
+  Future<bool> addAndWait(SprayLog log) {
+    if (state.any((l) => l.id == log.id)) return Future.value(false);
+    add(log);
+    return _waitForSave(log);
+  }
+
+  Future<bool> updateAndWait(SprayLog log) {
+    if (state.every((l) => l.id != log.id)) return Future.value(false);
+    update(log);
+    return _waitForSave(log);
+  }
+
+  /// 질문을 띄운 뒤 바뀐 메모나 사진을 덮어쓰지 않도록 최신 기록에 답만 붙입니다.
+  Future<bool> saveWearCheck(String logId, WearCheck? check) {
+    final log = state.where((l) => l.id == logId).firstOrNull;
+    if (log == null || log.isLayered) return Future.value(false);
+    if (check != null &&
+        (ref.read(bottleSettingsProvider)[log.perfumeId]?.kind != BottleKind.sample ||
+            check.answeredAt.isBefore(log.sprayedAt))) {
+      return Future.value(false);
+    }
+    return updateAndWait(log.withCheck(check));
+  }
+
+  Future<bool> _waitForSave(SprayLog log) async {
+    final store = ref.read(diaryStoreProvider);
+    if (store.isFallback) return false;
+    try {
+      // 연속 저장은 아직 쓰지 못한 앞 기록까지 다음 작업으로 넘길 수 있습니다.
+      // 그사이에 같은 기록을 고치거나 지웠으면 이전 내용으로 성공을 알리지 않습니다.
+      while (true) {
+        final before = state;
+        await store.flush();
+        if (!ref.mounted || store.lastWriteError != null || !state.contains(log)) return false;
+        if (!store.hasUnsavedWrites) return true;
+        if (identical(before, state)) return false;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
 
   void remove(String id) => _save(state.where((l) => l.id != id));
 
@@ -249,9 +295,33 @@ class CollectionController extends Notifier<Set<String>> {
 
   /// PRO가 끝나 컬렉션에서 풀린 향수(담은 순서). 다시 PRO가 되면 돌려놓습니다.
   static const releasedKey = 'collection_released_v1';
+  static const releasedOrderKey = 'collection_released_order_v1';
 
   static List<String> releasedOf(SharedPreferences prefs) =>
       {...?prefs.getStringList(releasedKey)?.map(currentPerfumeId)}.toList();
+
+  /// 샘플은 더 오래전에 담았어도 본품보다 오래 남을 수 있습니다. 원래 순서에 맞춰
+  /// 풀린 향수만 끼워 넣고, 사용자가 다시 담은 향수는 현재 순서를 우선합니다.
+  static Set<String> withReleased(SharedPreferences prefs, Set<String> current) {
+    final missing = releasedOf(prefs).toSet().difference(current);
+    if (missing.isEmpty) return current;
+    final order = prefs.getStringList(releasedOrderKey)?.map(currentPerfumeId).toList();
+    if (order == null) return {...missing, ...current}; // 본품만 있던 버전
+    final rank = {for (var i = 0; i < order.length; i++) order[i]: i};
+    final back = [
+      ...missing.where((id) => !rank.containsKey(id)),
+      ...order.where(missing.contains),
+    ];
+    final merged = <String>{};
+    var i = 0;
+    for (final id in current) {
+      while (i < back.length && (rank[back[i]] ?? -1) < (rank[id] ?? order.length)) {
+        merged.add(back[i++]);
+      }
+      merged.add(id);
+    }
+    return merged..addAll(back.skip(i));
+  }
 
   /// 업데이트로 목록에서 빠져 지금은 고를 수 없는 향수(담은 순서).
   ///
@@ -285,7 +355,7 @@ class CollectionController extends Notifier<Set<String>> {
     );
   }
 
-  /// PRO가 끝난 것이 확인되면 가장 최근에 담은 [kFreeCollectionLimit]개만 남깁니다(12-17 확정).
+  /// PRO가 끝난 것이 확인되면 종류별 한도 안에서 최근에 담은 향수를 남깁니다.
   ///
   /// 풀린 향수의 기록·사진·병 설정은 그대로입니다. 로그인 전환이나 결제 오류로 잠깐 무료가 된 사용자가
   /// 컬렉션을 잃지 않도록, 풀린 목록을 따로 두었다가 PRO로 돌아오면 되돌립니다.
@@ -293,18 +363,15 @@ class CollectionController extends Notifier<Set<String>> {
     // 일기 저장소를 열지 못한 날의 컬렉션은 다음 실행에서 버려집니다. 여기에 되돌리면 풀린 목록만 잃습니다.
     if (ref.read(diaryStoreProvider).isFallback) return;
     final prefs = ref.read(sharedPreferencesProvider);
-    final released = releasedOf(prefs);
     if (pro.isPro) {
       ref.read(releasedNoticeProvider.notifier).close();
-      if (released.isEmpty) return;
-      final back = [
-        for (final id in released)
-          if (!state.contains(id) && !_unlisted.contains(id)) id,
-      ];
-      if (back.isNotEmpty) {
-        final (:listed, :unlisted) = _split(back);
-        _unlisted = {...unlisted, ..._unlisted};
-        _save({...listed, ...state});
+      if (releasedOf(prefs).isEmpty) return;
+      final current = {..._unlisted, ...state};
+      final merged = withReleased(prefs, current);
+      if (merged.length > current.length) {
+        final (:listed, :unlisted) = _split(merged);
+        _unlisted = unlisted;
+        _save(listed);
       }
       unawaited(_forgetReleased(prefs));
     } else if (pro.isConfirmedFree) {
@@ -314,16 +381,41 @@ class CollectionController extends Notifier<Set<String>> {
 
   bool _releasing = false;
 
+  Set<String> _excess() {
+    final settings = ref.read(bottleSettingsProvider);
+    final left = {for (final kind in BottleKind.values) kind: freeLimitFor(kind)};
+    final keep = <String>{};
+    for (final id in state.toList().reversed) {
+      final kind = settings[id]?.kind ?? BottleKind.full;
+      if (left[kind]! == 0) continue;
+      left[kind] = left[kind]! - 1;
+      keep.add(id);
+    }
+    return state.difference(keep);
+  }
+
   Future<void> _release(SharedPreferences prefs) async {
     if (_releasing || state.length <= kFreeCollectionLimit) return;
     _releasing = true;
     try {
-      final cut = state.take(state.length - kFreeCollectionLimit).toSet();
-      // 풀린 목록을 먼저 저장합니다. 저장하지 못하면 컬렉션도 그대로 둡니다.
-      if (!await prefs.setStringList(releasedKey, {...releasedOf(prefs), ...cut}.toList())) return;
-      if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
-      _save(state.difference(cut));
-      ref.read(releasedNoticeProvider.notifier).show(cut.length);
+      while (ref.mounted) {
+        final cut = _excess();
+        if (cut.isEmpty) return;
+        // 풀린 목록을 먼저 저장합니다. 쓰는 동안 종류나 담긴 목록이 바뀌면 다시 셉니다.
+        final order = withReleased(prefs, {..._unlisted, ...state});
+        if (!await prefs.setStringList(releasedOrderKey, order.toList())) return;
+        if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
+        if (!setEquals(cut, _excess())) continue;
+        final released = {...releasedOf(prefs), ...cut};
+        if (!await prefs.setStringList(releasedKey, released.toList())) return;
+        if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
+        if (!setEquals(cut, _excess())) continue;
+        _save(state.difference(cut));
+        ref.read(releasedNoticeProvider.notifier).show(cut.length);
+        return;
+      }
+    } catch (_) {
+      // 기기에 풀린 목록을 남기지 못하면 다음 확인 때 다시 시도합니다.
     } finally {
       _releasing = false;
     }
@@ -336,7 +428,9 @@ class CollectionController extends Notifier<Set<String>> {
     if (!ref.mounted || store.lastWriteError != null || !ref.read(proProvider).isPro) return;
     // 다른 변경이 뒤에 줄을 섰으면 아직 저장 전입니다. 목록을 남겨 두면 다음에 다시 확인합니다.
     if (store.hasUnsavedWrites) return;
-    await prefs.remove(releasedKey);
+    if (await prefs.remove(releasedKey) && ref.mounted && ref.read(proProvider).isPro) {
+      await prefs.remove(releasedOrderKey);
+    }
   }
 
   /// 새로 설치한 앱은 빈 컬렉션으로 시작합니다. 예시 향수 [defaults]로 무료 5칸이 이미 차 있으면
@@ -352,18 +446,48 @@ class CollectionController extends Notifier<Set<String>> {
       remove(id); // 풀린 목록에서도 지워, 직접 뺀 향수가 PRO로 돌아올 때 되살아나지 않게 합니다.
       return false;
     }
-    add(id);
-    return true;
+    return add(id);
   }
 
-  void add(String id) {
-    if (state.contains(id)) return;
-    _save({...state, id});
+  bool canAdd(String id, {BottleKind? kind}) => ref
+      .read(proProvider)
+      .canAddToCollection(state, id, settings: ref.read(bottleSettingsProvider), kind: kind);
+
+  /// 종류를 따로 고르지 않으면 예전에 설정한 종류를 유지합니다.
+  bool add(String id) => addAs(id, ref.read(bottleSettingsProvider)[id]?.kind ?? BottleKind.full);
+
+  bool addAs(String id, BottleKind kind) => addAll({id: kind}).isEmpty;
+
+  bool changeKind(String id, BottleKind kind) => state.contains(id) && addAs(id, kind);
+
+  /// 입력 순서로 담고, 종류별 자리가 없어 담지 못한 ID를 돌려줍니다.
+  Set<String> addAll(Map<String, BottleKind> choices) {
+    final pro = ref.read(proProvider);
+    final settings = {...ref.read(bottleSettingsProvider)};
+    final ids = {...state};
+    final skipped = <String>{};
+    var changed = false;
+    for (final MapEntry(key: id, value: kind) in choices.entries) {
+      if (!pro.canAddToCollection(ids, id, settings: settings, kind: kind)) {
+        skipped.add(id);
+        continue;
+      }
+      final before = settings[id] ?? const BottleSetting();
+      if (before.kind != kind) {
+        settings[id] = before.copyWith(kind: kind);
+        changed = true;
+      }
+      ids.add(id);
+    }
+    // 종류를 먼저 써야 중간에 앱이 꺼져도 새 샘플이 본품 한 칸을 밀어내지 않습니다.
+    if (changed) ref.read(bottleSettingsProvider.notifier)._save(settings);
+    if (ids.length != state.length) _save(ids);
+    return skipped;
   }
 
   /// 방금 뺀 향수를 원래 순서로 돌려놓습니다(담은 순서는 PRO가 끝날 때 남길 향수를 정함).
   void putBack(String id, int index) {
-    if (state.contains(id)) return;
+    if (state.contains(id) || !canAdd(id)) return;
     _save((state.toList()..insert(index.clamp(0, state.length), id)).toSet());
   }
 
@@ -397,25 +521,26 @@ final collectionLimitProvider = Provider<void>((ref) {
   });
   ref.listen(proProvider, (_, _) => check());
   ref.listen(collectionProvider, (_, _) => check());
+  ref.listen(bottleSettingsProvider, (_, _) => check());
   check();
 });
 
 /// PRO가 끝나 컬렉션에서 풀린 향수 수. 사용자가 안내를 닫을 때까지(앱을 다시 켜도) 남습니다.
 class ReleasedNoticeController extends Notifier<int> {
-  static const _key = 'collection_released_notice_v1';
+  static const storageKey = 'collection_released_notice_v1';
 
   @override
-  int build() => ref.read(sharedPreferencesProvider).getInt(_key) ?? 0;
+  int build() => ref.read(sharedPreferencesProvider).getInt(storageKey) ?? 0;
 
   void show(int count) {
     state = count;
-    unawaited(ref.read(sharedPreferencesProvider).setInt(_key, count));
+    unawaited(ref.read(sharedPreferencesProvider).setInt(storageKey, count));
   }
 
   void close() {
     if (state == 0) return;
     state = 0;
-    unawaited(ref.read(sharedPreferencesProvider).remove(_key));
+    unawaited(ref.read(sharedPreferencesProvider).remove(storageKey));
   }
 }
 
@@ -432,17 +557,27 @@ class BottleSettingsController extends Notifier<Map<String, BottleSetting>> {
   @override
   Map<String, BottleSetting> build() => ref.watch(diaryStoreProvider).readBottleSettings();
 
-  void set(String perfumeId, BottleSetting setting) {
-    final next = {...state, perfumeId: setting};
+  bool set(String perfumeId, BottleSetting setting) {
+    final price = setting.price;
+    if (price != null && !BottlePrice.isValidAmount(price.amount)) return false;
+    if (!_canSetKind(perfumeId, setting.kind)) return false;
+    _save({...state, perfumeId: setting});
+    return true;
+  }
+
+  bool _canSetKind(String id, BottleKind kind) =>
+      (state[id]?.kind ?? BottleKind.full) == kind ||
+      !ref.read(collectionProvider).contains(id) ||
+      ref.read(collectionProvider.notifier).canAdd(id, kind: kind);
+
+  void _save(Map<String, BottleSetting> next) {
     state = next;
     ref.read(diaryStoreProvider).writeBottleSettings(next);
   }
 
   void remove(String perfumeId) {
-    if (!state.containsKey(perfumeId)) return;
-    final next = {...state}..remove(perfumeId);
-    state = next;
-    ref.read(diaryStoreProvider).writeBottleSettings(next);
+    if (!state.containsKey(perfumeId) || !_canSetKind(perfumeId, BottleKind.full)) return;
+    _save({...state}..remove(perfumeId));
   }
 }
 

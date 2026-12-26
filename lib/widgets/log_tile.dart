@@ -72,7 +72,7 @@ class LogTile extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       p?.displayName ?? tr('알 수 없는 향수', 'Unknown perfume'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -357,9 +357,16 @@ class OccasionBadge extends StatelessWidget {
         children: [
           Icon(occasion.icon, size: 12, color: accent),
           const SizedBox(width: 4),
-          Text(
-            occasion.label,
-            style: theme.textTheme.labelSmall?.copyWith(color: accent, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              occasion.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

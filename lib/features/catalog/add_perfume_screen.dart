@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/usage/usage.dart';
 import '../../data/models.dart';
 import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
@@ -38,13 +39,11 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
 
   Future<void> _add(Perfume p) async {
     HapticFeedback.lightImpact();
-    final pro = ref.read(proProvider);
-    final current = ref.read(collectionProvider);
-    if (!pro.canAddToCollection(current, p.id)) {
+    if (!ref.read(collectionProvider.notifier).canAdd(p.id)) {
       final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
       if (!unlocked || !mounted) return;
     }
-    ref.read(collectionProvider.notifier).add(p.id);
+    if (!ref.read(collectionProvider.notifier).add(p.id)) return;
     if (widget.pickMode) {
       Navigator.of(context).pop(p.id);
     } else {
@@ -93,10 +92,22 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                 children: [
                   TextField(
                     autofocus: true,
-                    onChanged: (v) => setState(() => _query = v),
+                    onChanged: (v) {
+                      setState(() => _query = v);
+                      final usage = ref.read(usageProvider.notifier);
+                      if (usage.needsSearch) {
+                        usage.searchChanged(
+                          empty: v.trim().isEmpty ? null : !catalog.any(Perfume.matcher(v.trim())),
+                        );
+                      }
+                    },
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      hintText: tr('브랜드, 향수 이름, 노트로 검색', 'Search brands, perfume names, notes'),
+                      hintText: tr(
+                        '브랜드, 향수 이름, 노트로 검색',
+                        'Search brands, perfumes, notes',
+                        'ブランド・香水名・ノートで検索',
+                      ),
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
                       fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
@@ -255,7 +266,7 @@ class _ResultRow extends StatelessWidget {
                 ),
                 Text(
                   perfume.nameLocal,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
@@ -265,19 +276,27 @@ class _ResultRow extends StatelessWidget {
                     for (final n in notes)
                       Padding(
                         padding: const EdgeInsets.only(right: 2),
-                        child: NoteImage(n, size: 18),
+                        child: NoteImage(n, size: 17),
                       ),
                     const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '${perfume.concentration.short} · ${notes.map(trData).join(' · ')}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                    Text(
+                      perfume.concentration.short,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: muted,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
+                if (notes.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    notes.map(trData).join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  ),
+                ],
               ],
             ),
           ),
