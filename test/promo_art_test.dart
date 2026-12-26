@@ -10,14 +10,17 @@ import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/catalog_sort.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
-import 'package:fragrance_diary/data/scent_stats.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
+import 'package:fragrance_diary/features/verdict/sample_verdict_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/openweather_attribution.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,9 +35,10 @@ import 'support/fake_billing.dart';
 /// 언어마다 따로 실행합니다(`PROMO_LANG=ko|en|ja`, 기본 ko). 한 번에 여러 언어를 그리면
 /// 같은 글꼴 이름에 한글·일본어 글꼴이 겹쳐 올라가 글자가 빠집니다.
 /// `PROMO_DEVICE=ipad`를 주면 13형 아이패드 그림만 만듭니다(기본은 휴대폰 그림).
+/// 컴퓨터 시계가 밤이면 방이 어둡게 찍힙니다. 저녁에는 `TZ=UTC0`을 붙입니다.
 /// 다 만든 뒤에는 `tool\flatten_store_png.ps1`로 투명 채널을 없앱니다.
 ///
-/// 1단계: 실제 앱 화면을 폰 390×844(3배)·아이패드 1032×1376(2배)으로 그림. 폰 화면은 `screens/`에 저장.
+/// 1단계: 실제 앱 화면을 폰 390×844(3배)·아이패드 1032×1376(2배)으로 그림(몇 장은 다른 크기, `PromoDesign.appSize`). 폰 화면은 `screens/`에 저장.
 /// 2단계: 그 화면을 문구·배경과 합쳐 App Store(1290×2796, 2064×2752)·Play(1080×1920) 크기로 저장.
 ///
 /// 화면 속 향수는 카탈로그의 실제 향수입니다(2026-12-08 사용자 결정). 타사 상표가 광고에
@@ -167,6 +171,22 @@ const _promoIds = ['mfk_br540_edp', 'pdm_delina', 'jm_pear_freesia', 'diptyque_f
 Avatar _promoAvatar(AppLang lang) =>
     Avatar(nickname: _t(lang, '로즈', 'Rose', 'ローズ'), wcStyleId: defaultWcStyleId, faceId: 'cute');
 
+/// 샘플로 써 본 날의 답. 딥티크는 세 번 답해 결과가 나와 있고, 조 말론은 두 번 답했습니다.
+/// 실제 향수를 나쁘게 말하지 않도록 좋은 쪽 답만 씁니다.
+WearCheck? _answers(int i, DateTime sprayedAt) {
+  final again = switch (i) {
+    7 || 15 || 6 || 10 => WearAgain.yes,
+    11 => WearAgain.maybe,
+    _ => null,
+  };
+  if (again == null) return null;
+  return WearCheck(
+    stay: i == 11 ? ScentStay.soft : ScentStay.strong,
+    again: again,
+    answeredAt: sprayedAt.add(const Duration(hours: 4)),
+  );
+}
+
 List<SprayLog> _logs(AppLang lang, DateTime now) {
   DateTime at(int daysAgo, int h, int m) => DateTime(now.year, now.month, now.day - daysAgo, h, m);
   return [
@@ -218,6 +238,16 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       weatherKind: 'rain',
       weatherTempC: 6,
     ),
+    // 샘플: 두 번 답했고 오늘 아침에 또 뿌렸습니다. 홈에서 다시 묻는 카드가 나옵니다.
+    SprayLog(
+      id: 'promo-check',
+      perfumeId: _promoIds[2],
+      sprayedAt: at(0, 7, 40),
+      occasion: Occasion.beforeWork,
+      points: const {BodyPart.wristL: 1, BodyPart.wristR: 1},
+      weatherKind: 'clear',
+      weatherTempC: 4,
+    ),
     for (var i = 4; i < 16; i++)
       SprayLog(
         id: 'promo-$i',
@@ -226,6 +256,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
         occasion: Occasion.values[i % 6],
         weatherKind: i.isEven ? 'cloudy' : 'clear',
         weatherTempC: 5.0 + i % 5,
+        check: _answers(i, at(i, 8 + i % 9, 5 * (i % 6))),
         points: {BodyPart.neckL: 1, BodyPart.values[2 + i % 9]: 1 + i % 2},
         tags: [
           const ['설레임', '행복함', '차분함', '상쾌함', '자신감', '힐링'][i % 6],
@@ -233,6 +264,24 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       ),
   ];
 }
+
+/// 산 값은 실제 판매가가 아니라 보기 좋은 예시 숫자입니다.
+BottleSetting _promoBottle(AppLang lang, DateTime now) => BottleSetting(
+  ml: 75,
+  boughtOn: DateTime(now.year, now.month - 5, 3),
+  price: BottlePrice(
+    amount: switch (lang) {
+      AppLang.ko => 240000,
+      AppLang.en => 192,
+      AppLang.ja => 24000,
+    },
+    currency: switch (lang) {
+      AppLang.ko => PriceCurrency.krw,
+      AppLang.en => PriceCurrency.usd,
+      AppLang.ja => PriceCurrency.jpy,
+    },
+  ),
+);
 
 void main() {
   tearDown(() => L.current = AppLang.ko);
@@ -248,8 +297,14 @@ void main() {
       SharedPreferences.setMockInitialValues({
         AppLangController.storageKey: lang.name,
         'collection_v1': _promoIds,
+        'bottle_settings_v1': jsonEncode({
+          for (final id in _promoIds.skip(2))
+            id: const BottleSetting(kind: BottleKind.sample).toJson(),
+        }),
         'avatar_v1': jsonEncode(_promoAvatar(lang).toJson()),
         LogsController.storageKey: jsonEncode([for (final l in _logs(lang, now)) l.toJson()]),
+        // 기록이 10개를 넘으면 나오는 백업 권유 카드가 일기장을 가리지 않게 합니다.
+        LastBackupAtController.storageKey: now.toIso8601String(),
         diarySamplesSeededKey: true,
         diaryTwoMonthSeededKey: true,
       });
@@ -331,8 +386,43 @@ void main() {
 
       final screens = <String, Uint8List>{};
 
+      // 0) 샘플을 다시 묻는 카드: 카드가 화면 위쪽에 오도록 내려서 찍고, 닫은 뒤 처음으로 돌아갑니다.
+      //    이 화면과 '오늘'은 날씨 출처가 아래 메뉴에 가리지 않게 긴 휴대폰으로 찍습니다.
+      if (!_ipad) tester.view.physicalSize = promoLongPhone * ratio;
+      await settle();
+      final checkCard = find.byKey(const Key('wear_check_card'));
+      final attribution = find.byType(OpenWeatherAttribution);
+      final homeScroll = Scrollable.of(tester.element(checkCard)).position;
+      homeScroll.jumpTo(homeScroll.pixels + tester.getRect(checkCard).top - (_ipad ? 78 : 118));
+      await tester.pump();
+      if (!_ipad) {
+        // 이름이 두 줄인 언어는 출처까지 들어가게 조금 더 내립니다(위쪽 제목 칸 바로 아래까지만).
+        final over = tester.getRect(attribution).bottom - 772;
+        if (over > 0) homeScroll.jumpTo(homeScroll.pixels + over);
+      }
+      await settle();
+      expect(tester.getRect(checkCard).top, greaterThan(_ipad ? 70 : 102));
+      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(776));
+      screens['check'] = await shot('check');
+      await tester.tap(find.byKey(const Key('wear_check_close')));
+      homeScroll.jumpTo(0);
+      await settle();
+
       // 1) 오늘
+      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(785));
       screens['home'] = await shot('home');
+      tester.view.physicalSize = app * ratio;
+      await settle();
+
+      // 살까 말까 결과. 아이패드는 내용이 화면을 채우게 작은 아이패드로 찍습니다.
+      if (_ipad) tester.view.physicalSize = promoSmallIpad * ratio;
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(SampleVerdictScreen.route(sampleCatalog.firstWhere((p) => p.id == _promoIds.last)));
+      screens['verdict'] = await shot('verdict');
+      await back();
+      tester.view.physicalSize = app * ratio;
+      await settle();
 
       // 2) 뿌리기 시트: 부위 몇 곳을 눌러 기록 중인 모습
       await tester.tap(find.text(tr('지금 향수 뿌리기', 'Spray perfume now')));
@@ -371,19 +461,6 @@ void main() {
       await tester.tap(find.text(tr('기록', 'Diary')).last);
       screens['diary'] = await shot('diary');
 
-      // 5) 통계: 무료로 볼 수 있는 1주일 화면(나머지 기간은 PRO 전용이라 스토어 이미지에 쓰지 않음)
-      await tester.tap(find.text(tr('통계', 'Stats')).first);
-      await settle();
-      await tester.tap(find.text(StatsRange.lastWeek.label).last);
-      await settle();
-      // 날짜별 목록 아래의 향조 DNA·자주 쓴 향수·착향 패턴이 보이게 끝까지 내립니다.
-      for (var i = 0; i < 3; i++) {
-        await tester.dragFrom(Offset(app.width / 2, 700), const Offset(0, -500));
-        await settle();
-      }
-      screens['stats'] = await shot('stats');
-      await back();
-
       // 6) 향수(내 컬렉션)
       await tester.tap(find.text(tr('향수', 'Perfumes')).last);
       await settle();
@@ -398,28 +475,35 @@ void main() {
       await settle();
       screens['collection'] = await shot('collection');
 
-      // 7) 향수 상세(노트 피라미드). 아이패드는 다른 회사의 리뷰 사이트 이름이 함께 보여 쓰지 않습니다.
+      // 7) 내 병: 남은 양과 한 번 쓸 때 값. 산 값을 적고 여러 번 쓴 병으로 보여 줍니다.
       if (!_ipad) {
-        final detail = sampleCatalog.firstWhere((p) => p.id == _promoIds.first);
-        final detailCard = find
-            .textContaining(
-              RegExp('${RegExp.escape(detail.brand)}|${RegExp.escape(detail.brandKo)}'),
-            )
-            .first;
-        // 컬렉션에서 둘째 줄에 있는 카드는 언어에 따라 화면 아래로 밀리므로 먼저 보이게 합니다.
-        await tester.ensureVisible(detailCard);
+        final id = _promoIds[1];
+        container.read(bottleSettingsProvider.notifier).set(id, _promoBottle(lang, now));
+        final logs = container.read(logsProvider.notifier);
+        for (var i = 0; i < 44; i++) {
+          logs.add(
+            SprayLog(
+              id: 'promo-old-$i',
+              perfumeId: id,
+              sprayedAt: DateTime(now.year, now.month, now.day - 17 - i * 3, 8, 20),
+              occasion: Occasion.beforeWork,
+              points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
+            ),
+          );
+        }
+        final perfume = sampleCatalog.firstWhere((p) => p.id == id);
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(perfumeDetailRoute(perfume));
         await settle();
-        await tester.tap(detailCard);
-        await shot('detail_top');
-        // 뜬 '이 향수 뿌리기' 단추가 노트 그림을 가리지 않게, 단추 아래에 'MIDDLE' 줄이 오도록 내립니다.
-        // 향수 설명의 길이가 언어마다 달라 자리를 재서 맞춥니다.
-        final middle = find.textContaining('MIDDLE').first;
-        final position = Scrollable.of(tester.element(middle)).position;
+        final card = find.byKey(const Key('my_bottle_card'));
+        await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).last);
+        final position = Scrollable.of(tester.element(card)).position;
         for (var i = 0; i < 2; i++) {
-          position.jumpTo(position.pixels + tester.getRect(middle).center.dy - 778);
+          position.jumpTo(position.pixels + tester.getRect(card).top - 118);
           await settle();
         }
-        screens['detail'] = await shot('detail');
+        screens['bottle'] = await shot('bottle');
         await back();
       }
 
