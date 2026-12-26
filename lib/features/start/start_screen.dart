@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/bottle_badges.dart';
+import '../../widgets/brand_wordmark.dart';
 import '../../widgets/legal_links_row.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/surface_card.dart';
@@ -233,17 +234,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Flexible(
-                                      child: Text(
-                                        'AROMEMO',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: 'Montserrat',
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          letterSpacing: 3.0,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
+                                      child: BrandName(
+                                        fontSize: 14,
+                                        letterSpacing: 3.0,
+                                        color: theme.colorScheme.onSurface,
                                       ),
                                     ),
                                     TextButton(

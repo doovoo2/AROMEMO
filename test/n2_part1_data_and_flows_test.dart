@@ -817,12 +817,12 @@ void main() {
       await tester.tap(find.text('내 컬렉션').first);
       await settle(tester, 3);
       expect(find.byKey(const Key('collection_count_bar')), findsOneWidget);
-      expect(shownText('본품 2/5 · 샘플 1/10'), findsOneWidget);
+      expect(shownText('본품 2/5 · 샘플 1/8'), findsOneWidget);
       expect(shownText('샘플'), findsWidgets);
       expect(shownText('사고 싶어요'), findsWidgets);
       await closeScreen(tester);
 
-      // PRO는 "/5" "/10" 없이 개수만
+      // PRO는 "/5" "/8" 없이 개수만
       final cPro = await bootScreen(
         tester,
         const CatalogScreen(),
@@ -856,7 +856,7 @@ void main() {
       await settle(tester, 2);
       await tester.tap(find.text('マイコレクション').first);
       await settle(tester, 3);
-      expect(shownText('フルボトル 1/5 · サンプル 1/10'), findsOneWidget);
+      expect(shownText('フルボトル 1/5 · サンプル 1/8'), findsOneWidget);
       expect(shownText('現品'), findsNothing);
       await closeScreen(tester);
     });

@@ -217,7 +217,18 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
       _turn.value = 0;
       _settling = false;
     });
-    widget.onIndexChanged(next);
+    if (!_followGoal()) widget.onIndexChanged(next);
+  }
+
+  /// 손으로 넘기던 장이 자리를 잡는 동안 다른 날짜를 눌렀으면 이어서 그 장으로 갑니다.
+  bool _followGoal() {
+    if (_goal != null && _goal != _shown) {
+      _runToGoal();
+      return true;
+    }
+    _goal = null;
+    _plannedTurns = null;
+    return false;
   }
 
   Future<void> _cancel() async {
@@ -232,6 +243,7 @@ class DiaryBookState extends State<DiaryBook> with SingleTickerProviderStateMixi
       _turn.value = 0;
       _settling = false;
     });
+    _followGoal();
   }
 
   @override

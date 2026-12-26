@@ -30,7 +30,6 @@ class BackupReminderCard extends ConsumerWidget {
     final secondaryFg = dark ? const Color(0xFFFFC1D4) : const Color(0xFF942D56);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-    final rawCreateLabel = tr('백업 파일 만들기', 'Make a backup file', 'バックアップファイルを作る');
     final createBtn = FilledButton(
       key: const Key('backup_reminder_create'),
       onPressed: () {
@@ -43,9 +42,7 @@ class BackupReminderCard extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       ),
       child: Text(
-        // 좁은 폭에서 일본어 'ファイル'이 가운데서 끊기지 않게 단어 단위로 나눕니다.
-        rawCreateLabel.replaceFirst('ファイル', '\u200Bフ\u2060ァ\u2060イ\u2060ル'),
-        semanticsLabel: rawCreateLabel,
+        tr('백업 파일 만들기', 'Make a backup file', 'バックアップファイルを作る'),
         textAlign: TextAlign.center,
         style: theme.textTheme.labelLarge?.copyWith(
           color: theme.colorScheme.onPrimary,

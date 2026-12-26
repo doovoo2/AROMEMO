@@ -68,3 +68,42 @@ class BrandWordmark extends StatelessWidget {
     );
   }
 }
+
+/// 한 줄로만 쓰는 앱 이름. 자리가 좁거나 글씨를 키우면 'AROME…'처럼 잘리지 않고 작아집니다.
+class BrandName extends StatelessWidget {
+  const BrandName({
+    super.key,
+    required this.fontSize,
+    required this.letterSpacing,
+    this.fontWeight = FontWeight.w500,
+    this.height,
+    this.color,
+    this.alignment = AlignmentDirectional.centerStart,
+  });
+
+  final double fontSize;
+  final double letterSpacing;
+  final FontWeight fontWeight;
+  final double? height;
+  final Color? color;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: alignment,
+    child: Text(
+      'AROMEMO',
+      maxLines: 1,
+      softWrap: false,
+      style: TextStyle(
+        fontFamily: 'Montserrat',
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
+        height: height,
+        color: color,
+      ),
+    ),
+  );
+}

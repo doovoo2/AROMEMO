@@ -11,6 +11,7 @@ import '../../core/theme/app_palette.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/brand_wordmark.dart';
 import '../../widgets/legal_links_row.dart';
 import 'social_brand_logo.dart';
 
@@ -282,16 +283,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      'AROMEMO',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 26,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 7,
-                        color: ink,
-                      ),
+                    BrandName(
+                      fontSize: 26,
+                      letterSpacing: 7,
+                      color: ink,
+                      alignment: Alignment.center,
                     ),
                     const SizedBox(height: 2),
                     FittedBox(

@@ -521,15 +521,15 @@ void main() {
     }
   });
 
-  test('3개 언어 이용약관에 PRO가 끝나면 최근에 담은 본품 5병과 샘플 10개만 남는다는 내용이 있다', () {
+  test('3개 언어 이용약관에 PRO가 끝나면 최근에 담은 본품 5병과 샘플 8개만 남는다는 내용이 있다', () {
     const required = {
-      'ko': ['가장 최근에 담은 본품 5병과 샘플 10개만 남고', '컬렉션에 담은 향수만 새로 기록', '기록과 사진은 삭제되지 않습니다'],
+      'ko': ['가장 최근에 담은 본품 5병과 샘플 8개만 남고', '컬렉션에 담은 향수만 새로 기록', '기록과 사진은 삭제되지 않습니다'],
       'en': [
-        'only the 5 full bottles and 10 samples you added most recently',
+        'only the 5 full bottles and 8 samples you added most recently',
         'only for perfumes in your collection',
         'are not deleted',
       ],
-      'ja': ['最後に追加したフルボトル5本とサンプル10本だけが残り', 'コレクションに入っている香水のみ', '記録と写真は削除されません'],
+      'ja': ['最後に追加したフルボトル5本とサンプル8本だけが残り', 'コレクションに入っている香水のみ', '記録と写真は削除されません'],
     };
     for (final lang in langs) {
       final html = File('$publicRoot/$lang/terms/index.html').readAsStringSync();

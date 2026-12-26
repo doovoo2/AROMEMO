@@ -21,6 +21,7 @@ import '../state/ads_controller.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
+import 'brand_wordmark.dart';
 import 'glass_sheet_style.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
@@ -342,17 +343,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
             child: Row(
               children: [
                 const Flexible(
-                  child: Text(
-                    'AROMEMO',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 3.6,
-                      height: 1.12,
-                    ),
+                  child: BrandName(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 3.6,
+                    height: 1.12,
                   ),
                 ),
                 const SizedBox(width: 6),

@@ -150,7 +150,7 @@ final _safeWraps = <String, String>{};
 /// 줄이 바뀔 때 한두 글자만 다음 줄에 남지 않도록 [text]에 보이지 않는 글자를 넣습니다.
 ///
 /// - 한국어: 낱말 중간에서 줄을 바꾸지 않고(가운뎃점 뒤는 허용), 짧은 끝말은 앞 낱말과 함께 내립니다.
-/// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶습니다.
+/// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶고, 'ファイル'을 가운데서 나누지 않습니다.
 ///
 /// 화면에 그릴 때만 씁니다(저장·공유·비교하는 문자열에는 쓰지 않음).
 String safeWrap(String text) {
@@ -178,10 +178,22 @@ String _wrapKorean(String line) {
 }
 
 String _wrapJapanese(String line) {
-  final chars = line.characters;
-  if (chars.length <= 4) return line;
-  final tail = chars.takeLast(4).join('\u2060').replaceAll(' ', '\u00A0');
-  return '${chars.skipLast(4)}$tail';
+  final chars = line.characters.toList();
+  final tail = chars.length - 4;
+  if (tail <= 0) return line;
+  const word = ['フ', 'ァ', 'イ', 'ル'];
+  final joined = <int>{for (var i = tail; i < chars.length - 1; i++) i};
+  for (var i = 0; i <= tail; i++) {
+    if ([for (var k = 0; k < word.length; k++) chars[i + k] == word[k]].every((same) => same)) {
+      joined.addAll([i, i + 1, i + 2]);
+    }
+  }
+  final out = StringBuffer();
+  for (final (i, char) in chars.indexed) {
+    out.write(i >= tail && char == ' ' ? '\u00A0' : char);
+    if (joined.contains(i)) out.write('\u2060');
+  }
+  return out.toString();
 }
 
 /// 앞뒤 빈칸을 빼고 자른 뒤, 잘린 자리에 남은 빈칸도 뺍니다.

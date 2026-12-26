@@ -112,7 +112,7 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.textContaining('0/10개'), findsOneWidget);
+    expect(find.textContaining('0/8개'), findsOneWidget);
     await tester.tap(find.text('담고 뿌리기'));
     await settle(tester);
     expect(c.read(collectionProvider), {..._five, other.id});

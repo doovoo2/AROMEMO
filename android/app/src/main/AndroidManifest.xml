@@ -1,8 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- 날씨 조회 및 선택적 오류 보고 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 대략적 위치(도시 단위, 선택 허용): 국내·해외 어디서나 현재 위치의 날씨 기반 향수 추천 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- 배너 광고 없이 출시(12-26): 광고 SDK가 더하는 광고용 권한을 뺍니다. 광고를 켜는 업데이트에서 네 줄을 지웁니다. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove"/>
     <application
         android:label="Aromemo"
         android:name="${applicationName}"

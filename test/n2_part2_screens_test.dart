@@ -649,13 +649,13 @@ void main() {
       // 2차 낡은 문구 확인
       L.current = AppLang.ko;
       expect(PaywallFeature.unlimitedCollection.headline, contains('5'));
-      expect(PaywallFeature.unlimitedCollection.headline, contains('10'));
+      expect(PaywallFeature.unlimitedCollection.headline, contains('샘플 8개'));
       L.current = AppLang.en;
       expect(PaywallFeature.unlimitedCollection.headline, contains('5'));
-      expect(PaywallFeature.unlimitedCollection.headline, contains('10'));
+      expect(PaywallFeature.unlimitedCollection.headline, contains('8 samples'));
       L.current = AppLang.ja;
       expect(PaywallFeature.unlimitedCollection.headline, contains('フルボトル5本'));
-      expect(PaywallFeature.unlimitedCollection.headline, contains('サンプル10本'));
+      expect(PaywallFeature.unlimitedCollection.headline, contains('サンプル8本'));
       expect(plain(PaywallFeature.verdict.headline), 'すべての香りの「買う？やめる？」が見られます');
       L.current = AppLang.ko;
 

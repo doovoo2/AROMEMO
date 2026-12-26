@@ -64,9 +64,9 @@ void main() {
     final n = c.read(collectionProvider.notifier);
     expect(n.addAll({for (var i = 0; i < 17; i++) ids[i]: i < 6 ? full : sample}), {
       ids[5],
-      ids[16],
+      ...ids.getRange(14, 17),
     });
-    expect(c.read(collectionProvider), hasLength(15));
+    expect(c.read(collectionProvider), hasLength(13));
     expect(n.addAs(ids[17], full), isFalse);
     expect(n.addAs(ids[18], sample), isFalse);
     expect(n.addAs(ids[6], sample), isTrue);
@@ -89,7 +89,7 @@ void main() {
     expect(c.read(bottleSettingsProvider)[ids[6]]!.kind, sample);
   });
 
-  test('PRO 종료와 백업 복원 뒤 최근 본품 5병·샘플 10개를 남기고 PRO 복귀 때 모두 돌린다', () async {
+  test('PRO 종료와 백업 복원 뒤 최근 본품 5병·샘플 8개를 남기고 PRO 복귀 때 모두 돌린다', () async {
     final c = start(paid);
     final entries = {for (var i = 0; i < 20; i++) ids[i]: i % 3 == 0 ? full : sample};
     expect(c.read(collectionProvider.notifier).addAll(entries), isEmpty);
@@ -98,9 +98,9 @@ void main() {
     final freeC = start();
     freeC.listen(collectionLimitProvider, (_, _) {});
     await settle();
-    final released = {ids[0], ids[1], ids[2], ids[3], ids[4]};
+    final released = {...ids.take(6), ids[7]};
     void verify() {
-      expect(freeC.read(collectionProvider).toList(), ids.skip(5));
+      expect(freeC.read(collectionProvider).toList(), [ids[6], ...ids.skip(8)]);
       expect(CollectionController.releasedOf(prefs), released.toList());
       expect(freeC.read(bottleSettingsProvider)[ids[1]]!.kind, sample);
       expect(freeC.read(logsProvider), hasLength(1));

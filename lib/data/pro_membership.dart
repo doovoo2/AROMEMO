@@ -4,7 +4,7 @@ import 'scent_stats.dart';
 
 /// 무료 컬렉션은 본품과 샘플을 따로 셉니다.
 const int kFreeCollectionLimit = 5;
-const int kFreeSampleLimit = 10;
+const int kFreeSampleLimit = 8;
 
 int freeLimitFor(BottleKind kind) =>
     kind == BottleKind.sample ? kFreeSampleLimit : kFreeCollectionLimit;

@@ -525,14 +525,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             : null,
       ),
     );
-    final rawTitle = save ? _saveTitle : _openTitle;
     return AlertDialog(
       scrollable: true,
-      // 좁은 화면(iPhone SE 등)의 일본어 제목이 'ファイル' 가운데서 끊기지 않게 단어 단위로 나눕니다.
-      title: Text(
-        rawTitle.replaceFirst('ファイル', '\u200Bフ\u2060ァ\u2060イ\u2060ル'),
-        semanticsLabel: rawTitle,
-      ),
+      title: Text(save ? _saveTitle : _openTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
