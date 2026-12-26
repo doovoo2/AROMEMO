@@ -219,6 +219,33 @@ Future<void> showMyPhotoSheet(BuildContext context) async {
       final next = await navigator.push(MyPhotoFrameScreen.route(bytes!, frame!));
       if (next != null) container.read(myPhotoFrameProvider.notifier).set(next);
     case 'remove':
+      if (!navigator.mounted) return;
+      final ok = await showDialog<bool>(
+        context: navigator.context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('내 사진을 지울까요?', 'Remove your photo?', '自分の写真を削除しますか？')),
+          content: Text(
+            tr(
+              '앱에서 찍은 사진은 앨범에 없어서 되돌릴 수 없어요. 아바타로 보기만 바꾸면 사진은 그대로 있어요.',
+              'A photo taken in the app isn’t in your album, so it can’t be recovered. Switch to your avatar instead to keep it.',
+              'アプリで撮った写真はアルバムにないため、元に戻せません。アバター表示に切り替えるだけなら、写真は残ります。',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('취소', 'Cancel')),
+            ),
+            TextButton(
+              key: const Key('my_photo_remove_ok'),
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+              child: Text(tr('지우기', 'Delete')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
       container.read(perfumePhotosProvider.notifier).set(kMyPhotoId, null);
       container.read(myPhotoFrameProvider.notifier).set(null);
       toast(tr('사진을 지웠어요', 'Photo removed', '写真を削除しました'), Icons.delete_outline_rounded);

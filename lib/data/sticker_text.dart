@@ -177,7 +177,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.scentCoat: (
     name: ('향으로 입는 코트', 'A Coat of Scent', '香りのコート'),
-    how: ('10도 아래에서 포근한 향', 'A cozy scent below 10°C', '10度未満であたたかい香り'),
+    how: ('10도 아래에서 포근한 향', 'A cozy scent below 10°C', '10度未満の日に\nあたたかい香り'),
     line: (
       '단추는 없지만\n제일 따뜻한 옷.',
       'No buttons, but\nthe warmest thing you own.',
@@ -186,7 +186,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.humanAircon: (
     name: ('인간 에어컨', 'Walking AC', '歩くエアコン'),
-    how: ('28도 넘는 날 산뜻한 향', 'A fresh scent above 28°C', '28度を超える日にさわやかな香り'),
+    how: ('28도 넘는 날 산뜻한 향', 'A fresh scent above 28°C', '28度を超える日に\nさわやかな香り'),
     line: (
       '옆에 서 있으면\n시원하다는 소문.',
       'Rumor says it’s cooler\nstanding next to you.',

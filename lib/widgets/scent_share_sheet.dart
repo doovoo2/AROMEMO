@@ -119,7 +119,14 @@ class _ScentShareSheet extends ConsumerStatefulWidget {
 
 class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
   final GlobalKey _cardKey = GlobalKey();
+  final ScrollController _scroll = ScrollController();
   bool _exporting = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   Future<void> _exportPng() async {
     if (_exporting) return;
@@ -294,7 +301,15 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
       ),
     );
 
-    final switches = isLog || character != null ? _ShareSwitches(result: character) : null;
+    // 아주 큰 글씨에서는 미리보기와 스위치를 함께 스크롤하고(막대를 늘 보여 줌),
+    // 짧은 화면에서는 스위치를 단추로 줄여 스크롤 없이 모두 보이게 합니다.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
+    final switches = isLog || character != null
+        ? _ShareSwitches(
+            result: character,
+            compact: !large && MediaQuery.sizeOf(context).height < 700,
+          )
+        : null;
 
     return SafeArea(
       child: Padding(
@@ -344,12 +359,16 @@ class _ScentShareSheetState extends ConsumerState<_ScentShareSheet> {
             ),
             const SizedBox(height: 12),
             // 글자를 크게 써서 자리가 모자라면 미리보기가 줄어듭니다(내보내는 그림 크기는 그대로).
-            // 아래에 스위치가 있는 카드는, 아주 큰 글씨나 짧은 화면에서는 둘을 함께 스크롤합니다.
-            if (switches != null &&
-                (MediaQuery.textScalerOf(context).scale(1) >= 1.4 ||
-                    MediaQuery.sizeOf(context).height < 700))
+            if (switches != null && large)
               Flexible(
-                child: SingleChildScrollView(child: Column(children: [preview, switches])),
+                child: Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    child: Column(children: [preview, switches]),
+                  ),
+                ),
               )
             else ...[
               Flexible(child: preview),
@@ -1475,10 +1494,13 @@ class _CharacterPoster9x16 extends StatelessWidget {
 
 /// 공유 카드에 넣고 뺄 것. 해당하는 것이 있을 때만 보이고, 고른 값은 다음에도 그대로입니다.
 class _ShareSwitches extends ConsumerWidget {
-  const _ShareSwitches({required this.result});
+  const _ShareSwitches({required this.result, required this.compact});
 
   /// 캐릭터 카드면 그 결과. 기록 카드에는 타이틀만 넣고 뺍니다.
   final CharacterResult? result;
+
+  /// 짧은 화면: 스위치 줄 대신 작은 단추로 한꺼번에 보여 줍니다.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1488,65 +1510,100 @@ class _ShareSwitches extends ConsumerWidget {
     final places = [...?result?.places.take(2).map(characterPlaceLabel)];
     final title = ref.watch(stickerTitleProvider);
     final hasPhoto = result != null && ref.watch(myPhotoProvider) != null;
-    Widget row(
-      Key key,
-      String title,
-      String? detail,
-      NotifierProvider<RememberedSwitch, bool> provider,
-    ) => SwitchListTile.adaptive(
-      key: key,
-      value: ref.watch(provider),
-      onChanged: (on) {
-        HapticFeedback.selectionClick();
-        ref.read(provider.notifier).set(on);
-      },
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      title: Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-      subtitle: detail == null
-          ? null
-          : Text(
-              detail,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+    final items = <_ShareItem>[
+      if (hasPhoto)
+        (
+          key: 'character_share_photo',
+          label: tr('아바타 대신 내 사진', 'My photo instead of the avatar', 'アバターの代わりに自分の写真'),
+          short: tr('내 사진', 'My photo', '自分の写真'),
+          detail: null,
+          provider: shareMyPhotoProvider,
+        ),
+      if (title != null)
+        (
+          key: 'share_title',
+          label: tr('타이틀 넣기', 'Show my title', '称号も入れる'),
+          short: tr('타이틀', 'Title', '称号'),
+          detail: title.label,
+          provider: shareTitleProvider,
+        ),
+      if (low.isNotEmpty)
+        (
+          key: 'character_share_low_mood',
+          label: tr('가라앉은 기분 넣기', 'Show low moods', '沈んだ気分も入れる'),
+          short: tr('가라앉은 기분', 'Low moods', '沈んだ気分'),
+          detail: low.join(' · '),
+          provider: shareLowMoodProvider,
+        ),
+      if (places.isNotEmpty)
+        (
+          key: 'character_share_place',
+          label: tr('장소 넣기', 'Show places', '場所も入れる'),
+          short: tr('장소', 'Places', '場所'),
+          detail: places.join(' · '),
+          provider: sharePlaceProvider,
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    void set(_ShareItem item, bool on) {
+      HapticFeedback.selectionClick();
+      ref.read(item.provider.notifier).set(on);
+    }
+
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Wrap(
+          spacing: 6,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final item in items)
+              FilterChip(
+                key: Key(item.key),
+                label: Text(item.short, semanticsLabel: item.label),
+                labelStyle: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                visualDensity: VisualDensity.compact,
+                selected: ref.watch(item.provider),
+                onSelected: (on) => set(item, on),
               ),
-            ),
-    );
+          ],
+        ),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (low.isNotEmpty || places.isNotEmpty || title != null || hasPhoto)
-          const SizedBox(height: 8),
-        if (hasPhoto)
-          row(
-            const Key('character_share_photo'),
-            tr('아바타 대신 내 사진', 'My photo instead of the avatar', 'アバターの代わりに自分の写真'),
-            null,
-            shareMyPhotoProvider,
-          ),
-        if (title != null)
-          row(
-            const Key('share_title'),
-            tr('타이틀 넣기', 'Show my title', '称号も入れる'),
-            title.label,
-            shareTitleProvider,
-          ),
-        if (low.isNotEmpty)
-          row(
-            const Key('character_share_low_mood'),
-            tr('가라앉은 기분 넣기', 'Show low moods', '沈んだ気分も入れる'),
-            low.join(' · '),
-            shareLowMoodProvider,
-          ),
-        if (places.isNotEmpty)
-          row(
-            const Key('character_share_place'),
-            tr('장소 넣기', 'Show places', '場所も入れる'),
-            places.join(' · '),
-            sharePlaceProvider,
+        const SizedBox(height: 8),
+        for (final item in items)
+          SwitchListTile.adaptive(
+            key: Key(item.key),
+            value: ref.watch(item.provider),
+            onChanged: (on) => set(item, on),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            title: Text(
+              item.label,
+              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            subtitle: item.detail == null
+                ? null
+                : Text(
+                    item.detail!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
           ),
       ],
     );
   }
 }
+
+typedef _ShareItem = ({
+  String key,
+  String label,
+  String short,
+  String? detail,
+  NotifierProvider<RememberedSwitch, bool> provider,
+});

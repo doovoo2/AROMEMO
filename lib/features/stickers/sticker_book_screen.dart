@@ -676,6 +676,9 @@ class _Grid extends ConsumerWidget {
   }
 }
 
+/// 좁은 칸의 일본어 문구는 말 덩어리 사이에서만 줄을 바꿉니다.
+String _inTile(String text) => L.isJa ? keepJapanesePhrases(text) : text;
+
 class _Cell extends StatelessWidget {
   const _Cell({
     required this.sticker,
@@ -753,7 +756,7 @@ class _Cell extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                secret ? '?' : sticker.label,
+                secret ? '?' : _inTile(sticker.label),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -766,7 +769,7 @@ class _Cell extends StatelessWidget {
               if (!secret) ...[
                 const SizedBox(height: 2),
                 Text(
-                  sticker.how(male: male),
+                  _inTile(sticker.how(male: male)),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, height: 1.3, color: _muted(context)),
                 ),

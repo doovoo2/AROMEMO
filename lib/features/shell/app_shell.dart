@@ -150,15 +150,16 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       if (mounted) _scheduleDrain();
       return;
     }
-    // 이어서 열 창이 더 없으면, 미뤄 둔 위치 확인(홈 날씨)을 시작합니다.
+    // 새 스티커를 먼저 알립니다. 알림이 사라지거나 창을 닫으면 다시 불립니다.
+    if (await _announceStickers() || !mounted) return;
+    // 이어서 보여 줄 것이 더 없으면, 미뤄 둔 위치 확인(홈 날씨)을 시작합니다.
     ref.read(weatherHoldProvider.notifier).release();
-    await _announceStickers();
   }
 
   /// 새 타이틀을 받았으면 창을 한 번 열고, 스티커만 붙었으면 작은 알림만 띄웁니다.
-  /// 이번에 이미 사용 숫자 동의 창을 봤다면 창을 또 열지 않고 알림으로 줄입니다.
-  Future<void> _announceStickers() async {
-    if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
+  /// 이번에 이미 사용 숫자 동의 창을 봤다면 창을 또 열지 않고 알림으로 줄입니다. 보여 준 것이 있으면 true.
+  Future<bool> _announceStickers() async {
+    if (splashVisible.value) return false; // 그림이 사라지면 다시 불립니다.
     final now = ref.read(stickerBookProvider);
     final added = ref.read(stickerNewsQueueProvider).take();
     final before = {
@@ -166,17 +167,17 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         if (!added.contains(e.key)) e.key: e.value,
     };
     final news = StickerNews.of(before, now);
-    if (news == null) return;
+    if (news == null) return false;
     final title = news.title;
     if (title == null || _consentShownThisRun) {
       showAppToast(context, news.message, icon: Icons.star_rounded);
-      return;
+      return true;
     }
     // 창을 여는 동안 새 타이틀이 저절로 걸리지 않게, 쓰던 타이틀을 먼저 적어 둡니다.
     final chosen = ref.read(chosenStickerTitleProvider.notifier);
     if (ref.read(chosenStickerTitleProvider) == null) {
       await chosen.choose(StickerTitle.latest(before));
-      if (!mounted) return;
+      if (!mounted) return true;
     }
     _sheetBusy = true;
     try {
@@ -185,6 +186,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       _sheetBusy = false;
     }
     if (mounted) _scheduleDrain();
+    return true;
   }
 
   @override

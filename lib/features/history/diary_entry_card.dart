@@ -241,7 +241,14 @@ class DiaryEntryCard extends ConsumerWidget {
                                         angle: -0.025,
                                         child: Text(
                                           formatTime(log.sprayedAt),
-                                          style: hand.copyWith(fontSize: 23),
+                                          // 손글씨 글꼴에는 午前·午後가 없어 숫자만 작아 보입니다.
+                                          style: L.isJa
+                                              ? TextStyle(
+                                                  color: palette.ink,
+                                                  fontSize: 17,
+                                                  height: 1.2,
+                                                )
+                                              : hand.copyWith(fontSize: 23),
                                         ),
                                       ),
                                       const SizedBox(width: 6),

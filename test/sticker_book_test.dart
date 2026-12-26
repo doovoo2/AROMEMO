@@ -274,6 +274,34 @@ void main() {
     }
   });
 
+  testWidgets('짧은 폰에서는 넣고 뺄 것이 스크롤 없이 모두 보인다', (tester) async {
+    for (final lang in AppLang.values) {
+      final container = await open(
+        tester,
+        const ScentCharacterScreen(),
+        logs: everyDay(from: DateTime(2026, 11, 1), count: 30, tags: const ['카페', '외로움']),
+        lang: lang,
+        size: const Size(375, 667),
+      );
+      container.read(perfumePhotosProvider.notifier).set(kMyPhotoId, _photo);
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const Key('character_share')));
+      await tester.tap(find.byKey(const Key('character_share')));
+      await settle(tester);
+      for (final key in ['character_share_photo', 'share_title', 'character_share_low_mood']) {
+        expect(find.byKey(Key(key)).hitTestable(), findsOneWidget, reason: '${lang.name} $key');
+      }
+      final place = find.byKey(const Key('character_share_place'));
+      await tester.tap(place);
+      await settle(tester);
+      expect(container.read(sharePlaceProvider), isFalse);
+      final poster = tester.getRect(find.byKey(const Key('character_share_poster')));
+      expect(poster.height, greaterThan(250));
+      expect(tester.takeException(), isNull);
+      await closeScreen(tester);
+    }
+  });
+
   testWidgets('잠긴 3개월 칸에서 바로 PRO를 시작해도 계절 결산 스티커가 붙는다', (tester) async {
     final pro = NotifierProvider<_Pro, ProState>(_Pro.new);
     final container = await bootScreen(
@@ -360,6 +388,20 @@ void main() {
       await settle(tester, 3);
       expect(shownText('새 스티커 ‘${Sticker.walkingScent.label}’'), findsOneWidget);
       expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+      await closeScreen(tester);
+    });
+
+    testWidgets('첫 기록 뒤에는 새 스티커를 먼저 알리고, 그 알림이 사라진 다음에 위치를 묻는다', (tester) async {
+      final (container, logs) = await shell(tester, const []);
+      container.read(weatherHoldProvider.notifier).hold();
+      logs.put(month.take(1).toList());
+      await settle(tester, 3);
+      expect(shownText('새 스티커'), findsOneWidget);
+      expect(container.read(weatherHoldProvider), isTrue, reason: '알림과 위치 허용 창이 겹치지 않게');
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      expect(shownText('새 스티커'), findsNothing);
+      expect(container.read(weatherHoldProvider), isFalse);
       await closeScreen(tester);
     });
 
@@ -485,6 +527,9 @@ void main() {
       expect(frame.centerX, greaterThan(0.5));
 
       await choose('remove');
+      expect(container.read(perfumePhotosProvider), contains(kMyPhotoId), reason: '한 번 더 묻습니다');
+      await tester.tap(find.byKey(const Key('my_photo_remove_ok')));
+      await settle(tester);
       expect(find.byType(MyPhotoImage), findsNothing);
       expect(container.read(perfumePhotosProvider), isNot(contains(kMyPhotoId)));
       expect(container.read(myPhotoFrameProvider), isNull);
