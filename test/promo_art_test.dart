@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +38,8 @@ import 'support/fake_billing.dart';
 ///
 /// 언어마다 따로 실행합니다(`PROMO_LANG=ko|en|ja`, 기본 ko). 한 번에 여러 언어를 그리면
 /// 같은 글꼴 이름에 한글·일본어 글꼴이 겹쳐 올라가 글자가 빠집니다.
-/// `PROMO_DEVICE=ipad`를 주면 13형 아이패드 그림만 만듭니다(기본은 휴대폰 그림).
+/// `PROMO_DEVICE=ipad`를 주면 13형 아이패드, `duo`는 iPhone Duo의 접은 화면, `duo_open`은 펼친 화면 그림만
+/// 만듭니다(기본은 휴대폰 그림).
 /// 컴퓨터 시계가 밤이면 방이 어둡게 찍힙니다. 저녁에는 `TZ=UTC0`을 붙입니다.
 /// 다 만든 뒤에는 `tool\flatten_store_png.ps1`로 투명 채널을 없앱니다.
 ///
@@ -48,7 +50,27 @@ import 'support/fake_billing.dart';
 /// 나오므로, 스토어 심사나 상표권자 요청이 있으면 `_promoIds`를 바꿔 다시 만듭니다.
 final _outDir = Platform.environment['PROMO_DIR'];
 final _onlyLang = Platform.environment['PROMO_LANG'] ?? 'ko';
-final _ipad = Platform.environment['PROMO_DEVICE'] == 'ipad';
+final _device = Platform.environment['PROMO_DEVICE'] ?? 'phone';
+final _phone = _device == 'phone';
+final _ipad = _device == 'ipad';
+final _duo = _device.startsWith('duo');
+
+/// 이번에 만들 그림들. 앱 화면은 첫 크기로 한 번만 찍습니다.
+final _targets = switch (_device) {
+  'phone' => const [PromoTarget.appstore, PromoTarget.play],
+  'ipad' => const [PromoTarget.ipad],
+  'duo' => const [PromoTarget.duoOuter],
+  'duo_open' => const [PromoTarget.duoInner],
+  _ => throw ArgumentError('PROMO_DEVICE: $_device'),
+};
+
+/// 시스템이 쓰는 가장자리(논리 픽셀). 접은 iPhone Duo는 오른쪽 84에 시계와 탭 바가 들어갑니다.
+final _edges = switch (_device) {
+  'phone' => const EdgeInsets.only(top: 47, bottom: 20),
+  'ipad' => const EdgeInsets.only(top: 24, bottom: 20),
+  'duo' => const EdgeInsets.only(right: 84, bottom: 34),
+  _ => const EdgeInsets.only(top: 82, bottom: 34),
+};
 
 /// 향기 캐릭터와 스티커북에 넣을 내 사진 예시(`ko.jpg` · `en.jpg` · `ja.jpg`)가 있는 폴더.
 final _photoDir = Platform.environment['PROMO_PHOTOS'] ?? 'docs/store_assets/photos';
@@ -356,7 +378,8 @@ void main() {
     testWidgets('홍보 이미지 ${lang.name}', (tester) async {
       final out = Directory('${_outDir!}/${lang.name}')..createSync(recursive: true);
       final screensDir = Directory('${out.path}/screens');
-      if (!_ipad) screensDir.createSync(recursive: true);
+      if (_phone) screensDir.createSync(recursive: true);
+      if (_duo) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       await tester.runAsync(() => _loadFonts(lang));
 
       final now = DateTime.now();
@@ -377,13 +400,15 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       L.current = lang;
 
-      final app = (_ipad ? PromoTarget.ipad : PromoTarget.appstore).phone;
+      final app = _targets.first.phone;
       final ratio = _ipad ? 2.0 : 3.0;
       tester.view.physicalSize = app * ratio;
       tester.view.devicePixelRatio = ratio;
-      tester.view.padding = _ipad
-          ? const FakeViewPadding(top: 48, bottom: 40)
-          : const FakeViewPadding(top: 141, bottom: 60);
+      tester.view.padding = FakeViewPadding(
+        top: _edges.top * ratio,
+        right: _edges.right * ratio,
+        bottom: _edges.bottom * ratio,
+      );
       tester.view.viewPadding = tester.view.padding;
       addTearDown(tester.view.reset);
 
@@ -441,7 +466,7 @@ void main() {
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
           bytes = data!.buffer.asUint8List();
         });
-        if (!_ipad) File('${screensDir.path}/$name.png').writeAsBytesSync(bytes);
+        if (_phone) File('${screensDir.path}/$name.png').writeAsBytesSync(bytes);
         return bytes;
       }
 
@@ -463,21 +488,32 @@ void main() {
 
       // 0) 샘플을 다시 묻는 카드: 카드가 화면 위쪽에 오도록 내려서 찍고, 닫은 뒤 처음으로 돌아갑니다.
       //    이 화면과 '오늘'은 날씨 출처가 아래 메뉴에 가리지 않게 긴 휴대폰으로 찍습니다.
-      if (!_ipad) tester.view.physicalSize = promoLongPhone * ratio;
+      if (_phone) tester.view.physicalSize = promoLongPhone * ratio;
       await settle();
       final checkCard = find.byKey(const Key('wear_check_card'));
       final attribution = find.byType(OpenWeatherAttribution);
       final homeScroll = Scrollable.of(tester.element(checkCard)).position;
-      homeScroll.jumpTo(homeScroll.pixels + tester.getRect(checkCard).top - (_ipad ? 78 : 118));
+      // 접은 듀오는 짧아서 이 카드와 날씨 카드의 출처가 한 화면에 들지 않습니다. 그래서 이 그림이 없습니다.
+      // 출처 표시가 끝나야 하는 곳: 아래 탭 바(접은 듀오는 화면 끝) 바로 위.
+      final attributionEnd = switch (_device) {
+        'phone' => 772.0,
+        'duo' => 640.0,
+        _ => 840.0,
+      };
+      homeScroll.jumpTo(
+        homeScroll.pixels + tester.getRect(checkCard).top - _edges.top - (_ipad ? 54 : 71),
+      );
       await tester.pump();
-      if (!_ipad) {
+      if (!_ipad && _device != 'duo') {
         // 이름이 두 줄인 언어는 출처까지 들어가게 조금 더 내립니다(위쪽 제목 칸 바로 아래까지만).
-        final over = tester.getRect(attribution).bottom - 772;
+        final over = tester.getRect(attribution).bottom - attributionEnd;
         if (over > 0) homeScroll.jumpTo(homeScroll.pixels + over);
       }
       await settle();
-      expect(tester.getRect(checkCard).top, greaterThan(_ipad ? 70 : 102));
-      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(776));
+      expect(tester.getRect(checkCard).top, greaterThan(_edges.top + (_ipad ? 46 : 55)));
+      if (!_ipad && _device != 'duo') {
+        expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 4));
+      }
       screens['check'] = await shot('check');
       await tester.tap(find.byKey(const Key('wear_check_close')));
       homeScroll.jumpTo(0);
@@ -486,8 +522,12 @@ void main() {
       // 여기부터는 본품으로만 보여 줍니다(샘플은 병 그림 대신 샘플병으로 보임).
       setSample(false);
 
-      // 1) 오늘
-      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(785));
+      // 1) 오늘. 접은 듀오는 짧아서, 날씨 카드의 출처까지 보이게 조금 내려 찍습니다.
+      if (_device == 'duo') {
+        homeScroll.jumpTo(tester.getRect(attribution).bottom - attributionEnd);
+        await settle();
+      }
+      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 13));
       screens['home'] = await shot('home');
       tester.view.physicalSize = app * ratio;
       await settle();
@@ -505,11 +545,11 @@ void main() {
       await settle();
 
       // 4) 기록(다이어리)
-      await tester.tap(find.text(tr('기록', 'Diary')).last);
+      await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
       screens['diary'] = await shot('diary');
 
       // 6) 향수(내 컬렉션)
-      await tester.tap(find.text(tr('향수', 'Perfumes')).last);
+      await tester.tap(find.byIcon(Icons.local_florist_outlined).last);
       await settle();
       await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
       await settle();
@@ -547,7 +587,7 @@ void main() {
         await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).last);
         final position = Scrollable.of(tester.element(card)).position;
         for (var i = 0; i < 2; i++) {
-          position.jumpTo(position.pixels + tester.getRect(card).top - 118);
+          position.jumpTo(position.pixels + tester.getRect(card).top - _edges.top - 71);
           await settle();
         }
         screens['bottle'] = await shot('bottle');
@@ -602,8 +642,7 @@ void main() {
       // 합성
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
-      for (final target in PromoTarget.values) {
-        if ((target == PromoTarget.ipad) != _ipad) continue;
+      for (final target in _targets) {
         tester.view.physicalSize = target.size;
         tester.view.devicePixelRatio = 1;
         tester.view.padding = FakeViewPadding.zero;
@@ -675,9 +714,10 @@ void main() {
         });
       }
       // Google Play 그래픽 이미지(1024×500)
-      if (_ipad) {
+      if (!_phone) {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
+        debugDefaultTargetPlatformOverride = null;
         return;
       }
       tester.view.physicalSize = PromoFeature.size;

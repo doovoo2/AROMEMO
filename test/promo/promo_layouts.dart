@@ -13,7 +13,11 @@ const promoBodyFamily = 'PromoBody';
 enum PromoTarget {
   appstore('appstore', Size(1290, 2796), textBlock: 52, phone: Size(390, 844)),
   play('play', Size(1080, 1920), textBlock: 46, phone: Size(390, 844)),
-  ipad('appstore_ipad', Size(2064, 2752), textBlock: 48, unit: 0.72, phone: Size(1032, 1376));
+  ipad('appstore_ipad', Size(2064, 2752), textBlock: 48, unit: 0.72, phone: Size(1032, 1376)),
+
+  /// iPhone Duo의 접은 화면과, 펼쳐 세로로 든 화면(12-27에 Mac 시뮬레이터에서 잰 크기).
+  duoOuter('appstore_duo', Size(1398, 2034), textBlock: 46, unit: 0.86, phone: Size(466, 678)),
+  duoInner('appstore_duo_open', Size(2007, 2853), textBlock: 48, unit: 0.76, phone: Size(669, 951));
 
   const PromoTarget(
     this.file,
@@ -84,7 +88,12 @@ class PromoDesign {
 
   /// 이 디자인의 앱 화면을 찍은 크기.
   Size appSize(PromoTarget target) =>
-      (target == PromoTarget.ipad ? ipadSize : phoneSize) ?? target.phone;
+      switch (target) {
+        PromoTarget.appstore || PromoTarget.play => phoneSize,
+        PromoTarget.ipad => ipadSize,
+        PromoTarget.duoOuter || PromoTarget.duoInner => null,
+      } ??
+      target.phone;
 
   /// 폰 기울기(도).
   final double tilt;
@@ -92,6 +101,9 @@ class PromoDesign {
 
 /// 날씨 카드의 출처 표시까지 아래 메뉴에 가리지 않게 찍는 긴 휴대폰(21:9에 가까움). 기기 아래쪽은 그림 밖입니다.
 const promoLongPhone = Size(390, 900);
+
+/// iPhone Duo의 접은 화면은 짧아서, 기기를 자르지 않고 아래 여백까지 다 보여 줍니다.
+const promoDuoCrop = 724.0;
 
 /// 내용이 짧은 화면(살까 말까 결과)을 찍는 작은 아이패드(iPad mini). 큰 아이패드에서는 아래가 많이 빕니다.
 const promoSmallIpad = Size(744, 1133);
@@ -115,7 +127,13 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF4B3323),
     accent: Color(0xFFB7793F),
     notes: ['nb_vanilla_pod', 'nb_sandalwood', 'nb_bergamot'],
-    crops: {PromoTarget.appstore: 748, PromoTarget.play: 640, PromoTarget.ipad: 1264},
+    crops: {
+      PromoTarget.appstore: 748,
+      PromoTarget.play: 640,
+      PromoTarget.ipad: 1264,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 860,
+    },
   ),
   PromoDesign(
     id: '2_weather',
@@ -134,7 +152,13 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF22384D),
     accent: Color(0xFF4F86B8),
     notes: ['nb_lemon', 'nb_orange_blossom', 'nb_musk_cotton'],
-    crops: {PromoTarget.appstore: 788, PromoTarget.play: 788, PromoTarget.ipad: 1228},
+    crops: {
+      PromoTarget.appstore: 788,
+      PromoTarget.play: 788,
+      PromoTarget.ipad: 1228,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 846,
+    },
     phoneSize: promoLongPhone,
   ),
   // 캐릭터와 스티커북은 아바타가 아니라 내 사진을 넣은 모습으로 소개합니다(12-27 사용자 결정).
@@ -155,7 +179,13 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF4D2620),
     accent: Color(0xFFC45F4B),
     notes: ['nb_grapefruit', 'nb_orange_blossom', 'nb_fig'],
-    crops: {PromoTarget.appstore: 745, PromoTarget.play: 640, PromoTarget.ipad: 860},
+    crops: {
+      PromoTarget.appstore: 745,
+      PromoTarget.play: 640,
+      PromoTarget.ipad: 860,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 846,
+    },
     ipadSize: promoSmallIpad,
   ),
   PromoDesign(
@@ -176,7 +206,13 @@ final promoDesigns = <PromoDesign>[
     accent: Color(0xFFA9781F),
     notes: ['nb_lemon', 'nb_cherry_blossom', 'nb_cinnamon'],
     badges: ['icon_rainbow', 'icon_heart', 'icon_umb', 'icon_moon'],
-    crops: {PromoTarget.appstore: 745, PromoTarget.play: 640, PromoTarget.ipad: 860},
+    crops: {
+      PromoTarget.appstore: 745,
+      PromoTarget.play: 640,
+      PromoTarget.ipad: 860,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 846,
+    },
     ipadSize: promoSmallIpad,
   ),
   PromoDesign(
@@ -196,7 +232,12 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF1F3F3B),
     accent: Color(0xFF3A877D),
     notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
-    crops: {PromoTarget.appstore: 735, PromoTarget.play: 735},
+    crops: {
+      PromoTarget.appstore: 735,
+      PromoTarget.play: 735,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 846,
+    },
     tilt: 3,
   ),
   PromoDesign(
@@ -216,7 +257,13 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF4A2334),
     accent: Color(0xFFC0527A),
     notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
-    crops: {PromoTarget.appstore: 700, PromoTarget.play: 610, PromoTarget.ipad: 700},
+    crops: {
+      PromoTarget.appstore: 700,
+      PromoTarget.play: 610,
+      PromoTarget.ipad: 700,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 800,
+    },
     ipadSize: promoSmallIpad,
   ),
   PromoDesign(
@@ -236,7 +283,12 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF32264D),
     accent: Color(0xFF7A5FB5),
     notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
-    crops: {PromoTarget.appstore: 780, PromoTarget.play: 780, PromoTarget.ipad: 1200},
+    crops: {
+      PromoTarget.appstore: 780,
+      PromoTarget.play: 780,
+      PromoTarget.ipad: 1200,
+      PromoTarget.duoInner: 846,
+    },
     phoneSize: promoLongPhone,
   ),
   PromoDesign(
@@ -256,7 +308,12 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF2B3F27),
     accent: Color(0xFF5E8E4E),
     notes: ['nb_fig', 'nb_tea', 'nb_cedarwood'],
-    crops: {PromoTarget.appstore: 735, PromoTarget.play: 735},
+    crops: {
+      PromoTarget.appstore: 735,
+      PromoTarget.play: 735,
+      PromoTarget.duoOuter: promoDuoCrop,
+      PromoTarget.duoInner: 846,
+    },
   ),
 ];
 
