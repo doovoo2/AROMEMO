@@ -928,6 +928,8 @@ class _StickerDetail extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(28, 4, 28, 26),
         child: Column(
           children: [
+            // 글이 짧아도 창이 화면 폭을 다 쓰게 합니다.
+            const SizedBox(width: double.infinity),
             StickerView(
               secret ? null : sticker,
               size: 132,

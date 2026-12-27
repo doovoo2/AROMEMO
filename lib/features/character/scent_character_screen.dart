@@ -408,8 +408,8 @@ class _Locked extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           HandLines(
-            // 손글씨 글꼴에는 '…'가 없어 점 세 개로 씁니다.
-            '${result.introLead}${tr(' ...', '\nYou’re the ...', '…')}',
+            // 손글씨 글꼴에는 '…'가 없어 점 세 개로 쓰고, 점만 다음 줄로 가지 않게 앞말에 붙입니다.
+            '${result.introLead}${tr('...', '\nYou’re the ...', '…')}',
             size: 22,
             maxLines: 3,
             color: theme.colorScheme.primary,

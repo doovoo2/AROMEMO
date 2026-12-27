@@ -111,17 +111,38 @@ void main() {
     }
   });
 
-  testWidgets('일본어는 좁힌 자간을 쓰지 않는다(끝 글자 잘림)', (tester) async {
-    double? spacing() => tester.widget<RichText>(find.byType(RichText)).text.style?.letterSpacing;
-    for (final (text, want) in [('ランウェイの主役', 0.0), ('런웨이 주인공', -0.2)]) {
+  // 줄바꿈용으로 끼운 보이지 않는 글자에도 좁힌 자간이 붙어, 칸이 글자보다 좁아지고 끝 글자가 잘렸다
+  // (12-27 iPhone 일본어, 갤럭시 한국어: "넘기다" → "넘기디").
+  testWidgets('좁힌 자간 때문에 끝 글자가 잘리지 않는다', (tester) async {
+    const tight = TextStyle(fontSize: 20, letterSpacing: -0.4, fontFamily: 'FlutterTest');
+    Future<RenderParagraph> draw(String text, {required bool inherited}) async {
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
-          child: app.Text(text, style: const TextStyle(letterSpacing: -0.2)),
+          child: Center(
+            child: inherited
+                ? DefaultTextStyle(style: tight, child: app.Text(text))
+                : app.Text(text, style: tight),
+          ),
         ),
       );
-      expect(spacing(), want, reason: text);
+      return tester.renderObject<RenderParagraph>(find.byType(RichText));
     }
+
+    for (final text in ['첫 장을 넘기다', '내 향기 캐릭터의 성격과 궁합까지 모두 만나 보세요', 'ランウェイの主役', 'Runway Star']) {
+      final plainText = TextPainter(
+        text: TextSpan(text: text, style: tight),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      for (final inherited in [false, true]) {
+        final drawn = await draw(text, inherited: inherited);
+        expect(drawn.size.width, greaterThanOrEqualTo(plainText.width), reason: text);
+      }
+      plainText.dispose();
+    }
+    // 숨은 글자를 끼우지 않는 영어는 디자인대로 좁힌다.
+    final english = await draw('Runway Star', inherited: false);
+    expect(english.text.style?.letterSpacing, -0.4);
   });
 
   test('일본어 한자·가타카나 낱말은 가운데서 끊기지 않는다', () {

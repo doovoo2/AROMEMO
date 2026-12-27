@@ -208,6 +208,10 @@ void main() {
     await tester.tap(find.byKey(const Key('sticker_hundredth')));
     await settle(tester);
     expect(shownText('30 / 100'), findsOneWidget);
+    // 글이 짧아도 창은 화면 폭을 다 쓴다(12-27 갤럭시에서 좁게 떴다).
+    final screen = tester.getSize(find.byType(StickerGroupScreen)).width;
+    final sheet = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material));
+    expect(tester.getSize(sheet.first).width, screen);
     await closeScreen(tester);
   });
 

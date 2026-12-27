@@ -91,7 +91,8 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(hidden)), findsNothing, reason: hidden);
     }
     // 소개 글은 앞부분까지만 읽힌다.
-    expect(find.bySemanticsLabel(RegExp('카페에 자주 간 당신은')), findsOneWidget);
+    // 말줄임표는 앞말에 붙여, 다음 줄에 점만 남지 않는다.
+    expect(find.bySemanticsLabel(RegExp(r'카페에 자주 간 당신은\.\.\.')), findsOneWidget);
     await closeScreen(tester);
   });
 

@@ -56,12 +56,13 @@ class Text extends w.Text {
     final text = data;
     if (text == null || maxLines == 1 || softWrap == false) return super.build(context);
     final wrapped = safeWrap(text);
-    // 좁힌 자간은 끼워 넣은 보이지 않는 글자에도 붙어, 일본어는 폭이 모자라 끝 글자가 잘립니다(12-27 iPhone).
-    final tight = (style?.letterSpacing ?? 0) < 0 && isJapaneseText(text);
-    if (wrapped == text && !tight) return super.build(context);
+    if (wrapped == text) return super.build(context);
+    // 좁힌 자간은 끼워 넣은 보이지 않는 글자에도 붙어, 칸이 글자보다 좁아지고 끝 글자가 잘립니다
+    // (12-27 iPhone 일본어, 갤럭시 한국어). 그런 글자는 자간을 좁히지 않습니다.
+    final spacing = w.DefaultTextStyle.of(context).style.merge(style).letterSpacing ?? 0;
     return w.Text(
       wrapped,
-      style: tight ? style!.copyWith(letterSpacing: 0) : style,
+      style: spacing < 0 ? (style ?? const w.TextStyle()).copyWith(letterSpacing: 0) : style,
       strutStyle: strutStyle,
       textAlign: textAlign,
       textDirection: textDirection,
