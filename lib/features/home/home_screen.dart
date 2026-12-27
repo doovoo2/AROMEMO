@@ -987,21 +987,24 @@ class _WeatherTop3Card extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(color: muted, fontSize: 11, height: 1.3),
           ),
           const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < picks.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _WeatherPickTile(
-                      pick: picks[i],
-                      guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
-                      onTap: () => onTapPerfume(picks[i].perfume),
+          LayoutBuilder(
+            builder: (context, box) => IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < picks.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _WeatherPickTile(
+                        pick: picks[i],
+                        guide: sprayGuideFor(picks[i].perfume, weather.fetchedAt),
+                        width: (box.maxWidth - 8 * (picks.length - 1)) / picks.length,
+                        onTap: () => onTapPerfume(picks[i].perfume),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1013,10 +1016,18 @@ class _WeatherTop3Card extends StatelessWidget {
 }
 
 class _WeatherPickTile extends StatelessWidget {
-  const _WeatherPickTile({required this.pick, required this.guide, required this.onTap});
+  const _WeatherPickTile({
+    required this.pick,
+    required this.guide,
+    required this.width,
+    required this.onTap,
+  });
 
   final WeatherPerfumePick pick;
   final SprayGuide guide;
+
+  /// 이 칸의 폭. 향수 이름의 낱말이 끊기지 않게 맞추는 데 씁니다.
+  final double width;
   final VoidCallback onTap;
 
   @override
@@ -1089,10 +1100,15 @@ class _WeatherPickTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                height: 1.2,
+              style: fitWords(
+                context,
+                pick.perfume.nameLocal,
+                theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                  height: 1.2,
+                ),
+                width - (7 + 1) * 2,
               ),
             ),
             const SizedBox(height: 2),

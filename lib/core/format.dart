@@ -189,17 +189,21 @@ final _japaneseWords = RegExp(
 bool isJapaneseText(String text) =>
     _kana.hasMatch(text) || (_kanji.hasMatch(text) && !_hangul.hasMatch(text));
 
+/// "Wrists ×2"처럼 횟수 앞의 빈칸.
+final _countGap = RegExp(r' (?=×\d)');
+
 final _safeWraps = <String, String>{};
 
 /// 줄이 바뀔 때 한두 글자만 다음 줄에 남지 않도록 [text]에 보이지 않는 글자를 넣습니다.
 ///
 /// - 한국어: 낱말 중간에서 줄을 바꾸지 않고(가운뎃점 뒤는 허용), 짧은 끝말은 앞 낱말과 함께 내립니다.
 /// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶고, 짧은 낱말([_japaneseWords])을 가운데서 나누지 않습니다.
+/// - 영어: "Left neck ×1"의 "×1"만 다음 줄로 내려가지 않게 앞말과 묶습니다.
 ///
 /// 화면에 그릴 때만 씁니다(저장·공유·비교하는 문자열에는 쓰지 않음).
 String safeWrap(String text) {
   final hangul = _hangul.hasMatch(text);
-  if (!hangul && !isJapaneseText(text)) return text;
+  if (!hangul && !isJapaneseText(text)) return text.replaceAll(_countGap, '\u00A0');
   final cached = _safeWraps[text];
   if (cached != null) return cached;
   if (_safeWraps.length >= 500) _safeWraps.clear();

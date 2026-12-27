@@ -98,6 +98,10 @@ class _PerfumePick extends StatelessWidget {
   final VoidCallback onTap;
   final BottleSetting? setting;
 
+  static const _width = 82.0;
+  static const _side = 5.0;
+  static const _border = 1.6;
+
   /// 병 그림 높이는 그대로 두고, 글자를 크게 쓰면 이름 두 줄만큼 자랍니다.
   static double heightOf(BuildContext context) =>
       92 + MediaQuery.textScalerOf(context).scale(12) * 2.8;
@@ -113,14 +117,14 @@ class _PerfumePick extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
-        width: 82,
-        padding: const EdgeInsets.fromLTRB(5, 7, 5, 7),
+        width: _width,
+        padding: const EdgeInsets.fromLTRB(_side, 7, _side, 7),
         decoration: BoxDecoration(
           color: selected
               ? accent.withValues(alpha: 0.14)
               : theme.colorScheme.onSurface.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? accent : Colors.transparent, width: 1.6),
+          border: Border.all(color: selected ? accent : Colors.transparent, width: _border),
         ),
         child: Column(
           children: [
@@ -161,9 +165,11 @@ class _PerfumePick extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.2,
+              style: fitWords(
+                context,
+                perfume.nameLocal,
+                theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
+                _width - (_side + _border) * 2,
               ),
             ),
           ],

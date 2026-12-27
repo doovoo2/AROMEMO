@@ -27,6 +27,37 @@ double rulerWidth(w.TextPainter ruler, String text) {
   return ruler.width;
 }
 
+/// 좁은 칸의 향수 이름에 쓸 모양. [text]의 낱말 하나가 [width]보다 길면, 끝 글자만 다음 줄로 끊기지 않고
+/// 그 낱말이 한 줄에 들어갈 만큼만 글자를 줄입니다("Philosyko / s", 12-27 iPhone SE).
+///
+/// 원래 크기의 0.7배보다 작아져야 하면 읽기 어려우므로 줄이지 않습니다. 글자를 크게 쓰는 사람에게도
+/// 그 아래로는 줄이지 않습니다.
+w.TextStyle? fitWords(w.BuildContext context, String text, w.TextStyle? style, double width) {
+  final size = style?.fontSize;
+  if (size == null || isJapaneseText(text)) return style;
+  final ruler = textRuler(context, style);
+  var longest = 0.0;
+  // 그릴 때 끼우는 보이지 않는 글자에도 자간이 붙으므로, 그린 모양 그대로 잽니다.
+  for (final word in safeWrap(text).split(_wordGap)) {
+    final wide = rulerWidth(ruler, word);
+    if (wide > longest) longest = wide;
+  }
+  final painted = ruler.textScaler.scale(size);
+  ruler.dispose();
+  // 휴대폰마다 반올림이 조금 달라 1만큼 여유를 둡니다.
+  final scale = (width - 1) / longest;
+  if (longest == 0 || scale >= 1 || painted * scale < size * 0.7) return style;
+  // 자간은 글자 크기를 따라 줄지 않으므로 같이 줄여야 잰 폭과 맞습니다.
+  final spacing = style?.letterSpacing;
+  return style?.copyWith(
+    fontSize: size * scale,
+    letterSpacing: spacing == null ? null : spacing * scale,
+  );
+}
+
+/// [safeWrap]을 거친 글에서 줄이 바뀔 수 있는 자리(빈칸, 가운뎃점·붙임표 뒤).
+final _wordGap = RegExp(r'[ \u200B]|(?<=-)');
+
 /// 앱의 모든 글자 표시. Flutter의 [w.Text]와 똑같이 쓰되, 줄이 바뀔 때 한두 글자만 남지 않습니다.
 ///
 /// 화면 파일은 material_ui의 Text를 숨기고(`hide Text`) 이것을 씁니다. [data]는 원래 문구 그대로이고

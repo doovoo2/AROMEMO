@@ -698,15 +698,22 @@ class _StarterTile extends StatelessWidget {
                       const SizedBox(height: 1),
                       SizedBox(
                         height: _nameHeight(MediaQuery.textScalerOf(context)),
-                        child: Text(
-                          perfume.nameLocal,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.22,
+                        child: LayoutBuilder(
+                          builder: (context, box) => Text(
+                            perfume.nameLocal,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: fitWords(
+                              context,
+                              perfume.nameLocal,
+                              theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.22,
+                              ),
+                              box.maxWidth,
+                            ),
                           ),
                         ),
                       ),
