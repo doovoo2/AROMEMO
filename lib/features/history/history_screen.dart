@@ -376,12 +376,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           }
           // 작은 폰·큰 글씨에서는 백업 권유 카드가 일기장을 누르지 않게 함께 스크롤합니다.
           // 플립 바깥 화면처럼 아주 낮으면 카드가 없어도 함께 스크롤해, 일기 한 장이 화면을 거의 다 쓰게 합니다.
+          final veryLow = height < 520;
           final scrollTogether =
-              height < 520 || (showBackupReminder && (height < 680 || textScale >= 1.4));
+              veryLow || (showBackupReminder && (height < 680 || textScale >= 1.4));
           if (scrollTogether) {
             final bookHeight = math.max(
               360.0,
-              math.max(math.min(height - 8, 440.0), height * 0.64),
+              veryLow ? math.min(height - 8, 440.0) : height * 0.64,
             );
             return SingleChildScrollView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),

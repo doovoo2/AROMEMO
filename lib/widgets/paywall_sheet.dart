@@ -537,7 +537,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
 
     final submergedBottom = GlassModalSheetStateProvider.of(context)?.submergedBottom ?? 0.0;
 
+    // 시트는 이미 상태 표시줄 아래에서 시작하므로 위쪽 여백을 또 비우지 않습니다.
     return SafeArea(
+      top: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final sheetMaxHeight = constraints.hasBoundedHeight

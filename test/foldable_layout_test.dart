@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/catalog/custom_perfume_screen.dart';
+import 'package:fragrance_diary/features/history/diary_book.dart';
 import 'package:fragrance_diary/features/history/diary_entry_card.dart';
 import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/history/month_calendar_sheet.dart';
@@ -13,6 +14,7 @@ import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
 import 'package:fragrance_diary/features/shell/app_shell.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
+import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/paywall_sheet.dart';
 import 'package:fragrance_diary/widgets/sticker_view.dart';
 import 'package:fragrance_diary/widgets/surface_card.dart';
@@ -117,6 +119,15 @@ void main() {
     await closeScreen(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('작은 폰(iPhone SE): 백업 권유 카드가 떠 있어도 일기장이 예전 높이라 한 줄까지 덜 밀린다', (tester) async {
+    const phoneSE = FoldScreen(Size(375, 667), EdgeInsets.only(top: 20));
+    await bootApp(tester, phoneSE, overrides: [backupReminderProvider.overrideWithValue(true)]);
+    await openTab(tester, 2);
+    expect(find.text('백업 파일 만들기'), findsOneWidget);
+    expect(tester.getSize(find.byType(DiaryBook)).height, closeTo(358, 4));
+    await closeScreen(tester);
+  });
+
   testWidgets('플립 바깥 화면: 기록 탭 전체가 스크롤되어 일기 한 장을 다 볼 수 있다', (tester) async {
     await bootApp(tester, flip8Cover);
     await openTab(tester, 2);
@@ -177,6 +188,26 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(middle + 330), reason: '$rect');
       }
       Navigator.of(tester.element(wide)).pop();
+      await settle(tester);
+    }
+    expect(tester.takeException(), isNull);
+    await closeScreen(tester);
+  });
+
+  testWidgets('PRO 창은 상태 표시줄 높이를 창 안에서 또 비우지 않고, 창 자체는 상태 표시줄 아래에서 시작한다', (tester) async {
+    const phone = FoldScreen(Size(411, 892), EdgeInsets.only(top: 40, bottom: 24));
+    await bootApp(tester, phone);
+    for (final screen in [phone, duoInnerTall, fold8Inner, flip8Cover]) {
+      useFoldScreen(tester, screen);
+      await settle(tester);
+      showPaywallSheet(tester.element(find.byType(AppShell)));
+      await settle(tester);
+      final sheet = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PaywallSheet');
+      final top = tester.getRect(sheet).top;
+      final close = find.descendant(of: sheet, matching: find.byIcon(Icons.close_rounded));
+      expect(top, greaterThan(screen.padding.top - 1), reason: '${screen.size}');
+      expect(tester.getRect(close).top - top, inInclusiveRange(12, 40), reason: '${screen.size}');
+      Navigator.of(tester.element(sheet)).pop();
       await settle(tester);
     }
     expect(tester.takeException(), isNull);
