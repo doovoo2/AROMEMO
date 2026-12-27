@@ -560,6 +560,7 @@ void main() {
       'lib/features/catalog/add_perfume_screen.dart': 1,
       'lib/features/catalog/custom_perfume_screen.dart': 1,
       'lib/features/catalog/my_bottle_card.dart': 1,
+      'lib/features/catalog/sample_end_sheet.dart': 1,
       'lib/features/character/scent_character_screen.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
@@ -574,7 +575,7 @@ void main() {
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|answer == _GateAnswer\.pro',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
     );
     final found = <String, int>{};
 
@@ -598,9 +599,9 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 12);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 13);
 
-    // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)도 사용자 탭 처리 안에서만 부릅니다.
+    // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)·다 쓴 샘플 정하기도 사용자 탭 처리 안에서만 부릅니다.
     final verdictCallers = {
       for (final entity in Directory('lib').listSync(recursive: true))
         if (entity is File &&
@@ -617,6 +618,8 @@ void main() {
       ('lib/features/home/wear_check_card.dart', '_openVerdict'),
       ('lib/features/catalog/my_bottle_card.dart', 'openSampleVerdict'),
       ('lib/features/catalog/my_bottle_card.dart', '_pickKind'),
+      ('lib/features/catalog/my_bottle_card.dart', 'showSampleEndSheet'),
+      ('lib/features/home/sample_end_card.dart', 'showSampleEndSheet'),
     ]) {
       final lines = File(path).readAsLinesSync();
       var tapBindings = 0;

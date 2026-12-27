@@ -398,7 +398,7 @@ class CollectionController extends Notifier<Set<String>> {
   }
 
   Future<void> _release(SharedPreferences prefs) async {
-    if (_releasing || state.length <= kFreeCollectionLimit) return;
+    if (_releasing || _excess().isEmpty) return;
     _releasing = true;
     try {
       while (ref.mounted) {
@@ -464,6 +464,8 @@ class CollectionController extends Notifier<Set<String>> {
   bool changeKind(String id, BottleKind kind) => state.contains(id) && addAs(id, kind);
 
   /// 입력 순서로 담고, 종류별 자리가 없어 담지 못한 ID를 돌려줍니다.
+  ///
+  /// 새로 담는 샘플이 지난 기록만으로 이미 빈 것이면 새 샘플로 보고 지금부터 셉니다.
   Set<String> addAll(Map<String, BottleKind> choices) {
     final pro = ref.read(proProvider);
     final settings = {...ref.read(bottleSettingsProvider)};
@@ -476,8 +478,15 @@ class CollectionController extends Notifier<Set<String>> {
         continue;
       }
       final before = settings[id] ?? const BottleSetting();
-      if (before.kind != kind) {
-        settings[id] = before.copyWith(kind: kind);
+      var next = before.kind == kind ? before : before.copyWith(kind: kind);
+      if (kind == BottleKind.sample && !ids.contains(id)) {
+        final now = ref.read(diaryClockProvider)();
+        if (bottleSupplyFor(id, ref.read(logsProvider), next, now).empty) {
+          next = next.newBottle(now);
+        }
+      }
+      if (next != before) {
+        settings[id] = next;
         changed = true;
       }
       ids.add(id);

@@ -5,6 +5,7 @@ import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/auth_user.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
+import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
@@ -103,6 +104,21 @@ void main() {
     expect(c.read(collectionProvider).toList(), [ids[0], ids[2], ...ids.sublist(4), ids[1]]);
     expect(CollectionController.releasedOf(prefs), isEmpty);
     expect(c.read(releasedNoticeProvider), 0);
+  });
+
+  test('본품 없이 샘플만 4~5개여도 최근에 담은 샘플 3개만 남고, 다시 PRO가 되면 돌아온다', () async {
+    prefs.setStringList(PrefsDiaryStore.collectionKey, const []);
+    final c = await start();
+    final collection = c.read(collectionProvider.notifier);
+    collection.addAll({for (final id in ids.take(5)) id: BottleKind.sample});
+    billing.current = free;
+    await sync(c);
+    expect(c.read(collectionProvider).toList(), ids.sublist(2, 5));
+    expect(c.read(releasedNoticeProvider), 2);
+
+    billing.current = paid;
+    await sync(c);
+    expect(c.read(collectionProvider).toList(), ids.sublist(0, 5));
   });
 
   test('5개 이하인 무료 사용자의 컬렉션은 건드리지 않는다', () async {

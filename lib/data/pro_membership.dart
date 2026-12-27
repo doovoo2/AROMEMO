@@ -2,9 +2,9 @@ import '../core/i18n.dart';
 import 'bottle_supply.dart';
 import 'scent_stats.dart';
 
-/// 무료 컬렉션은 본품과 샘플을 따로 셉니다.
+/// 무료 컬렉션은 본품과 샘플을 따로 셉니다. 샘플은 한 번에 써 보는 만큼만입니다(12-27에 8개에서 줄임).
 const int kFreeCollectionLimit = 5;
-const int kFreeSampleLimit = 8;
+const int kFreeSampleLimit = 3;
 
 int freeLimitFor(BottleKind kind) =>
     kind == BottleKind.sample ? kFreeSampleLimit : kFreeCollectionLimit;
@@ -46,9 +46,9 @@ enum PaywallFeature {
 
   String get headline => switch (this) {
     PaywallFeature.general => tr(
-      '사기 전에 뿌려 보고,\n산 향은 끝까지 즐겨요',
-      'Try before you buy,\nenjoy every bottle to the last drop',
-      '買う前に試して、\n買った香りは最後まで',
+      '모은 향수도, 쌓인 일기도\n제한 없이 즐겨요',
+      'Every perfume, every page,\nwithout limits',
+      '集めた香水も、書いた日記も、\n制限なしで',
     ),
     PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
     PaywallFeature.verdict => tr(

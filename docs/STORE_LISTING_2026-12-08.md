@@ -3,7 +3,7 @@
 앱 이름 `Aromemo: My Fragrance Diary`(27자 — Play·App Store 모두 30자 한도 안). 앱 ID `com.aromemo.app`.
 
 - **12-27 다시 씀(사용자 결정): 일기가 주인공이고, 샘플과 "살까 말까"는 뒤쪽의 한 묶음입니다.** 부제·짧은 설명·키워드·첫 문장·묶음 순서를 소개 화면 8장의 순서에 맞췄습니다.
-  무료 범위(본품 5병·샘플 8개·결과 2개·통계 1주일)와 광고 없는 출시는 그대로입니다.
+  무료 범위는 본품 5병·샘플 3개(12-27에 8개에서 줄임)·결과 2개·통계 1주일이고, 광고 없는 출시는 그대로입니다.
 - 12-27에 이달의 향기 캐릭터와 스티커북, 그리고 "이런 점이 달라요" 묶음을 넣었습니다(사용자 결정). 비슷한 기능(기록으로 만드는 성향, 배지, 인체 부위 기록)이 있는 앱이 이미 있어
   **"유일한", "최초", "다른 앱에는 없는"은 쓰지 않고** Aromemo가 하는 일만 사실대로 적습니다. "MBTI"도 쓰지 않습니다.
 - 문구는 지금 앱에 있는 기능만 적었습니다. 기능이 바뀌면 같이 고쳐야 합니다.
@@ -75,7 +75,7 @@ Aromemo는 그날 뿌린 향수를 사진과 기분, 한 줄 메모와 함께 �
 기록·사진·컬렉션은 기기에 저장됩니다. 로그인하지 않아도 쓸 수 있고, 로그인해도 일기는 서버로 올라가지 않습니다. 비밀번호를 건 백업 파일로 내보내고 가져올 수 있습니다.
 
 ■ 무료와 PRO
-무료: 본품 5병과 샘플 8개까지 담고 기록할 수 있습니다(언제든 바꿔 담을 수 있음). 이달의 향기 캐릭터와 공유 카드, 스티커북도 무료로 즐길 수 있습니다. 통계는 최근 1주일, "살까 말까" 결과는 처음 향수 2개까지 봅니다.
+무료: 본품 5병과 샘플 3개까지 담고 기록할 수 있습니다(언제든 바꿔 담을 수 있음). 이달의 향기 캐릭터와 공유 카드, 스티커북도 무료로 즐길 수 있습니다. 통계는 최근 1주일, "살까 말까" 결과는 처음 향수 2개까지 봅니다.
 PRO: 향수를 개수 제한 없이 담아 기록하고, 전체 기간 통계를 볼 수 있습니다. 향수를 3종까지 겹쳐 뿌린 레이어링도 기록합니다. 향기 캐릭터의 성격 소개와 잘 맞는 캐릭터, 지난 캐릭터 모아 보기, PRO 스티커, 모든 "살까 말까" 결과도 열립니다.
 PRO는 앱 안에서 월간·연간 구독 또는 평생 소장으로 살 수 있습니다. 구독은 해지할 때까지 자동으로 갱신되며, 스토어의 구독 관리에서 언제든 해지할 수 있습니다.
 
@@ -142,7 +142,7 @@ Pick a time and get one gentle reminder a day. Days you already logged are skipp
 Logs, photos and your collection are stored on your device. No sign-in is needed, and your diary is never uploaded to our servers even if you sign in. Export and import a password-protected backup file any time.
 
 ■ Free and PRO
-Free: keep and log up to 5 full bottles and 8 samples (swap them any time). Your Scent Character, its share card and the Sticker Book are free to enjoy, too. View stats for the last week and the buy-or-skip verdict for your first 2 perfumes.
+Free: keep and log up to 5 full bottles and 3 samples (swap them any time). Your Scent Character, its share card and the Sticker Book are free to enjoy, too. View stats for the last week and the buy-or-skip verdict for your first 2 perfumes.
 PRO: add and log perfumes without a limit, open stats for all time, and log layering of up to 3 perfumes. You also get your character’s personality and best match, a collection of past characters, PRO stickers, and every buy-or-skip verdict.
 PRO is an in-app purchase: a monthly or yearly subscription, or a one-time lifetime pass. Subscriptions renew automatically until you cancel, which you can do any time in your store’s subscription settings.
 
@@ -209,7 +209,7 @@ Aromemoは、その日につけた香水を写真と気分、ひとことメモ�
 記録・写真・コレクションは端末に保存されます。ログインしなくても使え、ログインしても日記がサーバーに送られることはありません。パスワード付きのバックアップファイルの書き出しと読み込みができます。
 
 ■ 無料版とPRO
-無料版：フルボトル5本とサンプル8本まで追加して記録できます（いつでも入れ替え可能）。今月の香りキャラとシェアカード、ステッカーブックも無料で楽しめます。統計は直近1週間、「買う？やめる？」の結果は最初の香水2本まで見られます。
+無料版：フルボトル5本とサンプル3本まで追加して記録できます（いつでも入れ替え可能）。今月の香りキャラとシェアカード、ステッカーブックも無料で楽しめます。統計は直近1週間、「買う？やめる？」の結果は最初の香水2本まで見られます。
 PRO：香水を本数制限なしで追加・記録でき、全期間の統計を見られます。最大3種のレイヤリングも記録できます。香りキャラの性格紹介と相性ぴったりのキャラ、これまでのキャラのコレクション、PROステッカー、すべての「買う？やめる？」の結果も開きます。
 PROはアプリ内で、月額・年額の定期購入または買い切りの永久ライセンスとして購入できます。定期購入は解約するまで自動更新され、ストアの定期購入の管理画面からいつでも解約できます。
 

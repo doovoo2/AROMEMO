@@ -36,7 +36,7 @@ void main() {
     expect(old.kind, BottleKind.full);
     expect(old.toJson(), json);
     expect(_sample.ml, 2);
-    expect(bottleSizeChoices.first, 2);
+    expect(bottleSizeChoices(BottleKind.sample), contains(_sample.ml));
     expect(BottleSetting.fromJson({'kind': 'sample'}), _sample);
     final log = _wear(2).toJson();
     expect(log.containsKey('check'), isFalse);

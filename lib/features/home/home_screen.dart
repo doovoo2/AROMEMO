@@ -43,6 +43,7 @@ import '../settings/settings_sheet.dart';
 import '../stickers/sticker_book_screen.dart';
 import 'character_arrival_card.dart';
 import 'login_nudge_card.dart';
+import 'sample_end_card.dart';
 import 'wear_check_card.dart';
 
 /// 오늘: 전면 아바타 히어로 스테이지 · 최근 쓴 향수 · 오늘의 기록.
@@ -206,6 +207,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
         SliverToBoxAdapter(child: WearCheckCard(key: homeWearCheckKey)),
+        // ── 다 쓴 샘플 카드(다시 묻기 카드가 없을 때만) ──
+        const SliverToBoxAdapter(child: SampleEndCard()),
         // ── 새 향기 캐릭터 도착 카드 ──
         const SliverToBoxAdapter(child: CharacterArrivalCard()),
         // ── 로그인 권유 카드(다른 카드가 없을 때만) ──

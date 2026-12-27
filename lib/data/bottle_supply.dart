@@ -94,8 +94,13 @@ double? parsePriceInput(String raw, PriceCurrency currency) {
 /// 한 번 뿌릴 때 나오는 양(ml). 분사구마다 0.07~0.1ml 정도라 넉넉히 0.1ml로 셉니다.
 const mlPerSpray = 0.1;
 
-/// 고를 수 있는 병 용량(ml). 5·10ml는 소분 향수용입니다.
-const bottleSizeChoices = [2, 5, 10, 30, 50, 70, 75, 100, 125, 200];
+/// 샘플로 볼 수 있는 가장 큰 용량(ml). 더 크면 본품입니다(12-27 사용자 결정).
+const maxSampleMl = 10;
+
+/// 고를 수 있는 용량(ml). 본품의 5·10ml는 소분 향수용입니다.
+List<int> bottleSizeChoices(BottleKind kind) => kind == BottleKind.sample
+    ? const [1, 2, 3, 5, 8, maxSampleMl]
+    : const [5, 10, 30, 50, 70, 75, 100, 125, 200];
 
 /// 기록을 시작할 때 병에 남아 있던 양.
 const bottleStartLevels = [(1.0, '새 병'), (0.75, '3/4'), (0.5, '절반'), (0.25, '1/4')];
@@ -117,7 +122,13 @@ class BottleSetting {
     this._boughtOn,
     this.decision,
     this.rebuy,
-  }) : ml = ml ?? (kind == BottleKind.sample ? 2 : 100);
+  }) : ml = kind == BottleKind.sample
+           ? (ml == null
+                 ? 2
+                 : ml > maxSampleMl
+                 ? maxSampleMl
+                 : ml)
+           : ml ?? 100;
 
   static String _dateOnly(DateTime date) => date.toIso8601String().split('T').first;
 
@@ -181,10 +192,13 @@ class BottleSetting {
     DateTime? openedAt,
     bool clearOpenedAt = false,
   }) => BottleSetting(
-    // 기본 용량만 새 종류에 맞추고 직접 고른 다른 용량은 그대로 둡니다.
+    // 종류를 바꾸면 기본 용량과 샘플이 될 수 없는 큰 용량만 새 종류에 맞추고, 직접 고른 다른 용량은 그대로 둡니다.
     ml:
         ml ??
-        (kind != null && kind != this.kind && this.ml == BottleSetting(kind: this.kind).ml
+        (kind != null &&
+                kind != this.kind &&
+                (this.ml == BottleSetting(kind: this.kind).ml ||
+                    kind == BottleKind.sample && this.ml > maxSampleMl)
             ? null
             : this.ml),
     startLevel: startLevel ?? this.startLevel,
@@ -319,6 +333,39 @@ BottleSupply bottleSupplyFor(
     perDay: perDay,
     runOutAt: runOutAt,
   );
+}
+
+/// 기록상 다 쓴 샘플. [used]는 이 샘플에서 뿌린 횟수입니다.
+class EndedSample {
+  const EndedSample({required this.perfumeId, required this.used});
+
+  final String perfumeId;
+  final int used;
+
+  String get key => '$perfumeId:$used';
+}
+
+/// [collection]에서 기록상 다 쓴 샘플들. 최근에 뿌린 것부터입니다.
+List<EndedSample> endedSamples(
+  Set<String> collection,
+  Map<String, BottleSetting> settings,
+  List<SprayLog> logs,
+  DateTime now,
+) {
+  final ended = <(DateTime, EndedSample)>[];
+  for (final id in collection) {
+    final setting = settings[id];
+    if (setting == null || setting.kind != BottleKind.sample) continue;
+    final supply = bottleSupplyFor(id, logs, setting, now);
+    if (!supply.empty) continue;
+    var last = DateTime(0);
+    for (final log in logs) {
+      if (log.totalFor(id) > 0 && log.sprayedAt.isAfter(last)) last = log.sprayedAt;
+    }
+    ended.add((last, EndedSample(perfumeId: id, used: supply.used)));
+  }
+  ended.sort((a, b) => b.$1.compareTo(a.$1));
+  return [for (final (_, sample) in ended) sample];
 }
 
 /// '약 3개월 후'처럼 남은 기간을 말로.

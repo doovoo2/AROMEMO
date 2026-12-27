@@ -258,8 +258,8 @@ void main() {
     }
   });
 
-  test('무료 한도는 본품 5병과 샘플 8개다', () {
+  test('무료 한도는 본품 5병과 샘플 3개다', () {
     expect(freeLimitFor(BottleKind.full), 5);
-    expect(freeLimitFor(BottleKind.sample), 8);
+    expect(freeLimitFor(BottleKind.sample), 3);
   });
 }

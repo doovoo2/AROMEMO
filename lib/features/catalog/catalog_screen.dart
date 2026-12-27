@@ -84,10 +84,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   // 검색·정렬로 광고 자리가 옮겨져도 이미 받은 광고를 그대로 씁니다(글자마다 새로 요청하지 않음).
   final _adKey = GlobalKey();
 
-  _CatalogComputed _computeCatalog(List<Perfume> catalog, Set<String> collection) {
+  _CatalogComputed _computeCatalog(
+    List<Perfume> catalog,
+    Set<String> collection,
+    Map<String, BottleSetting> settings,
+  ) {
     final key = (
       catalog,
       collection,
+      _filter == 1 ? settings : null, // 전체 목록은 병 설정과 상관없이 그대로 씁니다.
       _query,
       _filter,
       _tierFilter,
@@ -110,13 +115,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         _categoryFilter != null && subFilters.any((f) => f.key == _categoryFilter)
         ? _categoryFilter
         : null;
-    final groups = organizeCatalog(
-      baseItems,
+    List<PerfumeGroup> organize(List<Perfume> items) => organizeCatalog(
+      items,
       sort: _sort,
       ascending: _ascending,
       categoryFilter: activeCategory,
       query: _query,
     );
+    final groups = _filter == 1
+        ? shelveCollection(baseItems, settings, organize)
+        : organize(baseItems);
     // 아무것도 안 보일 때만, 왜 안 보이는지 말하려고 한 번 더 셉니다.
     final empty = groups.isEmpty;
     final searching = _query.trim().isNotEmpty;
@@ -271,7 +279,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final isPro = ref.watch(isProProvider);
     final quality = ref.watch(glassQualityProvider);
     final catalog = ref.watch(catalogProvider);
-    final computed = _computeCatalog(catalog, collection);
+    final computed = _computeCatalog(catalog, collection, settings);
     final subFilters = computed.subFilters;
     final activeCategory = computed.activeCategory;
     final groups = computed.groups;
@@ -333,7 +341,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     setState(() => _query = v);
                     final usage = ref.read(usageProvider.notifier);
                     if (!usage.needsSearch) return;
-                    final result = _computeCatalog(catalog, collection);
+                    final result = _computeCatalog(catalog, collection, settings);
                     usage.searchChanged(
                       empty: v.trim().isEmpty
                           ? null
@@ -608,6 +616,35 @@ class _ToTopButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 내 컬렉션을 본품과 "써 보는 중"(샘플) 칸으로 나눕니다. 샘플은 언제나 본품 아래 한 칸에 모입니다(12-27).
+List<PerfumeGroup> shelveCollection(
+  List<Perfume> items,
+  Map<String, BottleSetting> settings,
+  List<PerfumeGroup> Function(List<Perfume> items) organize,
+) {
+  bool isSample(Perfume p) => settings[p.id]?.kind == BottleKind.sample;
+  final samples = [
+    for (final group in organize([...items.where(isSample)])) ...group.items,
+  ];
+  final full = organize([
+    for (final p in items)
+      if (!isSample(p)) p,
+  ]);
+  if (samples.isEmpty) return full;
+  return [
+    for (final group in full)
+      // 이름 없는 묶음은 아래 칸과 헷갈리지 않게 "본품"이라고 적습니다.
+      group.title.isEmpty
+          ? PerfumeGroup(title: bottleKindLabel(BottleKind.full), items: group.items)
+          : group,
+    PerfumeGroup(
+      title: tr('써 보는 중', 'Trying out', 'お試し中'),
+      subtitle: tr('잠깐 만나 보는 향', 'scents you’re just meeting', '少しだけ試している香り'),
+      items: samples,
+    ),
+  ];
 }
 
 class _CatalogComputed {

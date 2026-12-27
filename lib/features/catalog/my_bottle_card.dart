@@ -21,6 +21,7 @@ import '../../widgets/surface_card.dart';
 import '../home/wear_check_card.dart';
 import '../record/ask_time_sheet.dart';
 import '../verdict/sample_verdict_screen.dart';
+import 'sample_end_sheet.dart';
 
 /// 향수 상세의 '내 병' 카드(기존 '남은 양 예상' 자리와 합침).
 ///
@@ -120,9 +121,9 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                     subtitle: Text(
                       kind == BottleKind.sample
                           ? tr(
-                              '뿌린 뒤 정한 시간에 어땠는지 물어요. 세 번 답하면 살까 말까 결과가 나와요',
-                              'Asks how it was at the time you pick. 3 answers give your verdict',
-                              'つけたあと、決めた時間に感想をたずねます。3回答えると結果が出ます',
+                              '본품이 되기 전, 잠깐 만나 보는 향 · ${maxSampleMl}ml까지',
+                              'A scent you’re just meeting · up to ${maxSampleMl}ml',
+                              '迎える前に、少しだけ試す香り · ${maxSampleMl}mlまで',
                             )
                           : tr(
                               '남은 양 예상과 다 쓰면 또 살지 기록해요',
@@ -217,8 +218,15 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
     );
     final pct = (supply.level * 100).round();
 
+    final isSample = setting.kind == BottleKind.sample;
     final String forecast;
-    if (supply.empty) {
+    if (supply.empty && isSample) {
+      forecast = tr(
+        '기록상으로는 이 샘플을 다 썼어요. 본품으로 들일까요, 보내 줄까요?',
+        'According to your logs, this sample is used up. Get a full bottle, or let it go?',
+        '記録では、このサンプルを使い切りました。フルボトルを迎えますか、お別れしますか？',
+      );
+    } else if (supply.empty) {
       forecast = tr(
         '기록상으로는 다 썼어요! 새 병을 열었다면 아래 버튼을 눌러 주세요.',
         "According to your logs, it's used up! If you opened a new bottle, tap the button below.",
@@ -274,16 +282,20 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
       onPressed: () => _saveSetting(
         setting.newBottle(ref.read(diaryClockProvider)()),
         undoMessage: tr(
-          '새 병으로 바꿨어요 · 이제부터 새로 셀게요',
-          'New bottle set · counting starts now',
-          '新しいボトルにしました · ここから数え直します',
+          isSample ? '새 샘플부터 다시 셀게요' : '새 병으로 바꿨어요 · 이제부터 새로 셀게요',
+          isSample ? 'Counting from the new sample' : 'New bottle set · counting starts now',
+          isSample ? '新しいサンプルから数え直します' : '新しいボトルにしました · ここから数え直します',
         ),
       ),
       icon: const Icon(Icons.water_drop_rounded, size: 18),
-      label: Text(tr('새 병 열었어요', 'I opened a new bottle', '新しいボトルを開けました')),
+      label: Text(
+        isSample
+            ? tr('새 샘플을 열었어요', 'I opened a new sample', '新しいサンプルを開けました')
+            : tr('새 병 열었어요', 'I opened a new bottle', '新しいボトルを開けました'),
+      ),
     );
 
-    final showVerdictSection = setting.kind == BottleKind.sample || verdict.total > 0;
+    final showVerdictSection = isSample || verdict.total > 0;
     final showDropLine =
         cost != null && cost.lastMonthPerUse != null && cost.perUse < cost.lastMonthPerUse!;
 
@@ -317,7 +329,9 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                     ),
                   ],
                 ),
-                BottleMiniBadge(label: trData(levelLabel)),
+                BottleMiniBadge(
+                  label: isSample ? bottleKindLabel(setting.kind) : trData(levelLabel),
+                ),
               ],
             ),
 
@@ -433,7 +447,7 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
               value: '$pct%',
               highlight: true,
             ),
-            if (setting.kind == BottleKind.full)
+            if (!isSample)
               _RebuyRow(rebuy: setting.rebuy, onSelect: (v) => _toggleRebuy(setting, v)),
 
             Divider(height: 20, thickness: 1, color: palette.paperLine),
@@ -509,7 +523,17 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                 Expanded(child: Text(forecast, style: theme.textTheme.bodyMedium)),
               ],
             ),
-            if (supply.empty) ...[const SizedBox(height: 8), newBottleButton],
+            if (supply.empty) ...[
+              const SizedBox(height: 8),
+              if (isSample)
+                FilledButton.tonal(
+                  key: const Key('my_bottle_sample_end'),
+                  onPressed: () => showSampleEndSheet(context, widget.perfume),
+                  child: Text(tr('정하기', 'Decide', '決める')),
+                )
+              else
+                newBottleButton,
+            ],
             const SizedBox(height: 6),
             if (openedAt != null)
               Text(
@@ -537,7 +561,11 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                   duration: const Duration(milliseconds: 200),
                   child: const Icon(Icons.expand_more_rounded, size: 18),
                 ),
-                label: Text(tr('병 용량 · 남은 양 바꾸기', 'Change bottle size · amount left')),
+                label: Text(
+                  isSample
+                      ? tr('샘플 용량 · 남은 양 바꾸기', 'Change sample size · amount left', 'サンプルの容量・残量を変更')
+                      : tr('병 용량 · 남은 양 바꾸기', 'Change bottle size · amount left'),
+                ),
               ),
             ),
             AnimatedSize(
@@ -549,10 +577,19 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tr('병 용량', 'Bottle size'), style: theme.textTheme.labelLarge),
+                        Text(
+                          isSample
+                              ? tr(
+                                  '샘플 용량(${maxSampleMl}ml까지)',
+                                  'Sample size (up to ${maxSampleMl}ml)',
+                                  'サンプルの容量(${maxSampleMl}mlまで)',
+                                )
+                              : tr('병 용량', 'Bottle size'),
+                          style: theme.textTheme.labelLarge,
+                        ),
                         const SizedBox(height: 6),
                         choices([
-                          for (final ml in bottleSizeChoices)
+                          for (final ml in bottleSizeChoices(setting.kind))
                             ('${ml}ml', ml == setting.ml, setting.copyWith(ml: ml)),
                         ]),
                         const SizedBox(height: 12),

@@ -96,6 +96,42 @@ class AskAfterController extends Notifier<int> {
 
 final askAfterProvider = NotifierProvider<AskAfterController, int>(AskAfterController.new);
 
+/// 다 쓴 샘플 안내를 닫은 때의 향수와 뿌린 횟수. 그 뒤에 또 뿌리면 다시 묻습니다.
+class SampleEndDismissedController extends Notifier<Set<String>> {
+  static const _key = 'sample_end_dismissed_v1';
+  static const _kept = 30;
+
+  @override
+  Set<String> build() =>
+      Set.unmodifiable(ref.watch(sharedPreferencesProvider).getStringList(_key) ?? const []);
+
+  Future<bool> dismiss(EndedSample ended) {
+    final all = [...state.where((key) => key != ended.key), ended.key];
+    final kept = all.length > _kept ? all.sublist(all.length - _kept) : all;
+    state = Set.unmodifiable(kept);
+    return _savePreference(ref.read(sharedPreferencesProvider).setStringList(_key, kept));
+  }
+}
+
+final sampleEndDismissedProvider = NotifierProvider<SampleEndDismissedController, Set<String>>(
+  SampleEndDismissedController.new,
+);
+
+/// 홈에서 "본품으로 들일까요, 보내 줄까요?"를 물을 샘플 하나(없으면 null).
+///
+/// 기록상 다 쓴 컬렉션의 샘플 가운데 가장 최근에 뿌린 것입니다. 그 향수에 아직 답할 질문이 남아 있으면
+/// 그 답부터 받습니다.
+final endedSampleProvider = Provider<EndedSample?>((ref) {
+  final asking = {for (final log in ref.watch(openWearChecksProvider)) log.perfumeId};
+  final dismissed = ref.watch(sampleEndDismissedProvider);
+  return endedSamples(
+    ref.watch(collectionProvider),
+    ref.watch(bottleSettingsProvider),
+    ref.watch(logsProvider),
+    ref.watch(diaryClockProvider)(),
+  ).where((e) => !asking.contains(e.perfumeId) && !dismissed.contains(e.key)).firstOrNull;
+});
+
 class LastBackupAtController extends Notifier<DateTime?> {
   static const storageKey = 'last_backup_at_v1';
 

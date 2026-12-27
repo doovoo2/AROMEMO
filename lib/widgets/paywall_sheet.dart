@@ -160,20 +160,6 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final proStickers = Sticker.values.length - kFreeStickerCount;
     final benefits = [
       (
-        Icons.auto_stories_outlined,
-        tr(
-          '모든 샘플의 살까 말까 결과',
-          'Buy-or-skip verdict for every sample',
-          'すべてのサンプルの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」結果',
-        ),
-        tr(
-          '무료 $kFreeVerdicts개 제한 없이 모든 샘플 결과를 확인해요',
-          'See verdicts for every sample beyond the first $kFreeVerdicts',
-          '無料$kFreeVerdicts本の上限なしで、すべてのサンプル結果を見られます',
-        ),
-        PaywallFeature.verdict,
-      ),
-      (
         Icons.inventory_2_outlined,
         tr(
           '본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 넘게 담고 기록하기',
@@ -230,6 +216,20 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           '最大3種のレイヤリングと定番の組み合わせをワンタップで記録',
         ),
         PaywallFeature.layering,
+      ),
+      (
+        Icons.auto_stories_outlined,
+        tr(
+          '모든 샘플의 살까 말까 결과',
+          'Buy-or-skip verdict for every sample',
+          'すべてのサンプルの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」結果',
+        ),
+        tr(
+          '무료 $kFreeVerdicts개 제한 없이 모든 샘플 결과를 확인해요',
+          'See verdicts for every sample beyond the first $kFreeVerdicts',
+          '無料$kFreeVerdicts本の上限なしで、すべてのサンプル結果を見られます',
+        ),
+        PaywallFeature.verdict,
       ),
       if (adsOn)
         (
@@ -426,9 +426,14 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       ),
       const SizedBox(height: 12),
       // 내 기록으로 만든 작은 종이 두 장(없으면 예시 표시)
-      _PaywallPreviewCards(lang: lang, verdict: previewVerdict, cost: previewCost),
+      _PaywallPreviewCards(
+        lang: lang,
+        verdict: previewVerdict,
+        cost: previewCost,
+        verdictFirst: effectiveTrigger == PaywallFeature.verdict,
+      ),
       const SizedBox(height: 14),
-      // PRO 혜택 리스트(광고 꺼짐 기본 5줄, 켜졌을 때만 6줄)
+      // PRO 혜택 리스트. 일기에 쓰는 것이 앞이고 살까 말까는 뒤입니다(12-27). 광고 줄은 광고를 켰을 때만 나옵니다.
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -747,11 +752,19 @@ String? _caption(ProPlan plan, BillingOffer? offer, String? monthly) {
 ///
 /// 열람한 결과가 없거나 산 값을 적은 향수가 없으면 실제 향수 이름·병 그림 없이 '예시'를 보여 줍니다.
 class _PaywallPreviewCards extends StatelessWidget {
-  const _PaywallPreviewCards({required this.lang, required this.verdict, required this.cost});
+  const _PaywallPreviewCards({
+    required this.lang,
+    required this.verdict,
+    required this.cost,
+    required this.verdictFirst,
+  });
 
   final AppLang lang;
   final (Perfume, SampleVerdict)? verdict;
   final (Perfume, WearCost)? cost;
+
+  /// 살까 말까를 보려다 열었을 때만 그 종이를 앞에 둡니다.
+  final bool verdictFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -846,8 +859,8 @@ class _PaywallPreviewCards extends StatelessWidget {
       );
     }
 
-    final left = paperCard(
-      angle: textScale >= 1.5 ? 0 : -0.021,
+    final verdictPaper = paperCard(
+      angle: textScale >= 1.5 ? 0 : (verdictFirst ? -0.021 : 0.021),
       exampleKey: verdict == null ? const Key('paywall_preview_verdict_example') : null,
       visual: verdict != null
           ? PerfumeImage(perfume: verdict!.$1, size: 46)
@@ -869,8 +882,8 @@ class _PaywallPreviewCards extends StatelessWidget {
             ),
     );
 
-    final right = paperCard(
-      angle: textScale >= 1.5 ? 0 : 0.021,
+    final costPaper = paperCard(
+      angle: textScale >= 1.5 ? 0 : (verdictFirst ? 0.021 : -0.021),
       exampleKey: cost == null ? const Key('paywall_preview_cost_example') : null,
       visual: cost != null
           ? PerfumeImage(perfume: cost!.$1, size: 46)
@@ -892,6 +905,7 @@ class _PaywallPreviewCards extends StatelessWidget {
           : tr('한 번 쓸 때\n$examplePrice', '$examplePrice\nper wear', '1回あたり\n$examplePrice'),
     );
 
+    final (left, right) = verdictFirst ? (verdictPaper, costPaper) : (costPaper, verdictPaper);
     return LayoutBuilder(
       builder: (context, box) {
         if (textScale >= 1.5 || box.maxWidth < 250) {
