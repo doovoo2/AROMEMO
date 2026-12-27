@@ -188,11 +188,7 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
   SprayLog? _pending() {
     final only = widget.perfumeId;
     if (only == null) return ref.read(pendingWearCheckProvider);
-    final now = ref.read(diaryClockProvider)();
-    return ref
-        .read(openWearChecksProvider)
-        .where((log) => log.perfumeId == only && !log.askAt.isAfter(now))
-        .firstOrNull;
+    return ref.read(dueWearChecksProvider).where((log) => log.perfumeId == only).firstOrNull;
   }
 
   void _dismissPending(SprayLog log) {
@@ -237,7 +233,8 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(openWearChecksProvider);
+    final due = ref.watch(dueWearChecksProvider);
+    ref.watch(askFirstProvider);
     final embedded = widget.perfumeId != null;
     final answered = embedded ? null : ref.watch(wearCheckAnsweredProvider);
     final logs = ref.watch(logsProvider);
@@ -262,6 +259,7 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
         again: _again,
         saving: _saving,
         embedded: embedded,
+        waiting: due.length - 1,
         onStay: (s) => _selectStay(pending, s),
         onAgain: (a) => _selectAgain(pending, a),
         onClose: () => _dismissPending(pending),
@@ -306,6 +304,7 @@ class _AskingCard extends StatelessWidget {
     required this.again,
     required this.saving,
     required this.embedded,
+    required this.waiting,
     required this.onStay,
     required this.onAgain,
     required this.onClose,
@@ -321,6 +320,9 @@ class _AskingCard extends StatelessWidget {
 
   /// 향수 상세 안에 그릴 때: 향수 그림·이름과 남은 횟수는 이미 옆에 있어 뺍니다.
   final bool embedded;
+
+  /// 이 질문 뒤에 이어서 물을 기록 수.
+  final int waiting;
   final ValueChanged<ScentStay> onStay;
   final ValueChanged<WearAgain> onAgain;
   final VoidCallback onClose;
@@ -448,6 +450,17 @@ class _AskingCard extends StatelessWidget {
                 Divider(height: 1, thickness: 1, color: palette.paperLine),
                 const SizedBox(height: 12),
                 _VerdictDotsRow(filled: verdict.total, label: progressText),
+                if (waiting > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    tr(
+                      '이어서 물을 기록이 $waiting개 더 있어요',
+                      '${enCount(waiting, 'more question')} after this one',
+                      'このあと、質問があと$waiting件あります',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ],
               ],
             ],
           ),

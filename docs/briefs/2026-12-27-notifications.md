@@ -17,8 +17,9 @@
   그래서 **2주 동안 앱을 열지 않으면 저절로 멈춥니다**(재촉하지 않기).
 - 문구는 7가지를 날마다 바꿉니다. "연속", "끊겨요" 같은 재촉은 쓰지 않습니다. 잠금 화면에 보이므로 향수 이름·일기 내용은 넣지 않습니다.
 - 누르면 앱이 열리고 기록 창이 뜹니다.
-- 정확한 알람 권한(`SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`)은 쓰지 않습니다. Play는 알람 시계·일정 앱에만 허용합니다.
-  그래서 예약 하나에 알람을 둘 겁니다: `setWindow`(절전이 아닐 때 10분 안)와 `setAndAllowWhileIdle`(절전 중에도 울리지만 최대 1시간 늦음). 먼저 온 쪽만 알림을 띄우고 다른 쪽은 지웁니다.
+- 정확한 알람 권한은 쓰지 않습니다. `USE_EXACT_ALARM`은 Play가 알람 시계·일정 앱에만 허용합니다. `SCHEDULE_EXACT_ALARM`은 쓸 수 있지만
+  새로 설치한 앱에는 꺼져 있어, 사용자가 휴대폰 설정의 "알람 및 리마인더"에서 직접 켜야 합니다([공식 문서](https://developer.android.com/develop/background-work/services/alarms)). 넣을지는 사용자가 정합니다.
+  그래서 예약 하나에 알람을 둘 겁니다: `setWindow`(절전이 아닐 때 보통 10분 안. 1분을 부탁하면 시스템이 늘려 잡음)와 `setAndAllowWhileIdle`(절전 중에도 울리지만 최대 1시간 늦음). 먼저 온 쪽만 알림을 띄우고 다른 쪽은 지웁니다.
   처음에는 뒤의 것만 써서 언제나 1시간까지 늦을 수 있었습니다(12-27 갤럭시 점검에서 찾음).
 
 ### 2. 살까 말까 알림
@@ -35,10 +36,12 @@
 알림
 
 - 시간을 정한 기록만, **정한 시각 그대로** 울립니다. 밤이어도 본인이 고른 시간이므로 미루지 않습니다.
-- 10분보다 가까이 붙은 알림은 마지막 것 하나만 울립니다. 질문은 앱 안에 모두 남습니다. 답하거나 카드를 닫거나 기록을 지우면 알림도 없어집니다.
-- 본품과 레이어링 기록에는 오지 않습니다. 잠금 화면에 보이므로 향수 이름은 넣지 않습니다.
-- 누르면 홈으로 가서 다시 묻기 카드까지 내려 보여 줍니다.
-- 앱을 켜 둔 채 정한 때가 되면 카드가 저절로 나타납니다.
+- **기록마다 따로** 울립니다. 시각이 붙어 있어도 합치지 않고, 알림도 하나씩 따로 떠 있습니다. 답하거나 카드를 닫거나 기록을 지우면 그 알림도 없어집니다.
+  처음에는 10분보다 가까우면 마지막 것만 울렸는데, 샘플 여러 개를 이어서 뿌린 사람에게는 알림이 빠진 것으로 보였습니다(12-27 갤럭시에서 사용자가 찾음).
+- 본품과 레이어링 기록에는 오지 않습니다. 잠금 화면에 보이므로 향수 이름은 넣지 않고, 뿌린 시각("오후 3:26에 뿌린 샘플이에요")으로 구별합니다.
+- 누르면 홈으로 가서 다시 묻기 카드까지 내려 보여 주고, **누른 알림의 기록부터** 묻습니다. 물을 것이 더 있으면 카드 아래에 "이어서 물을 기록이 2개 더 있어요"가 보이고 이른 순으로 이어서 묻습니다.
+- 앱을 열면 떠 있던 살까 말까 알림은 모두 치웁니다(질문은 홈에 남음).
+- 앱을 보고 있는 동안에는 휴대폰 알림을 띄우지 않습니다. 정한 때가 되면 카드가 저절로 나타나고, 카드가 보이지 않는 화면이면 위쪽에 "아까 그 향, 지금 어때요? 보기" 알약이 뜹니다.
 
 ### 3. 새 옷 소식
 
@@ -75,7 +78,7 @@
 | `requestNotifications` | 없음 | 묻고 난 뒤의 위 값. 이미 정해졌으면 묻지 않고 지금 값 |
 | `openNotificationSettings` | 없음 | 휴대폰의 이 앱 알림 설정을 열었으면 `true` |
 | `scheduleNotifications` | 아래 | 모두 바꿔 예약했으면 `true` |
-| `takeNotificationTap` | 없음 | 알림을 눌러 앱을 켰으면 `"reminder"`/`"reask"`/`"news"`, 아니면 `null`. 한 번 꺼내면 비움 |
+| `takeNotificationTap` | 없음 | 알림을 눌러 앱을 켰으면 그 알림의 `key`, 아니면 `null`. 한 번 꺼내면 비움 |
 
 | 네이티브 → Dart | 인자 |
 | --- | --- |
@@ -85,7 +88,7 @@
 
 ```
 {
-  "items": [{"key": "reminder-20261227" | "reask-<뿌린 때>" | "news-3", "kind": "reminder"|"reask"|"news",
+  "items": [{"key": "reminder-20261227" | "reask-<기록 번호>" | "news-3", "kind": "reminder"|"reask"|"news",
              "at": "2026-12-27T21:00", "title": "…", "body": "…"}],
   "channels": {"reminder": "기록 알림", "reask": "살까 말까 알림", "news": "새 옷 소식"},   // Android 채널 이름
   "news": {"enabled": true, "lang": "ko", "known": 3,
@@ -100,14 +103,15 @@
 ### Android
 
 - 파일: `DiaryNotifications.kt`(새로), `MainActivity.kt`, `AndroidManifest.xml`, `res/drawable/ic_notification.xml`(단색 향수병), 필요하면 `proguard-rules.pro`.
-- 예약: `setAndAllowWhileIdle(RTC_WAKEUP)`. 목록은 전용 SharedPreferences에 두고, 재부팅(`BOOT_COMPLETED`)·앱 업데이트(`MY_PACKAGE_REPLACED`)·시각/시간대 변경 뒤 다시 겁니다.
+- 예약: `setWindow`와 `setAndAllowWhileIdle`(위 설명). 목록은 전용 SharedPreferences에 두고, 재부팅(`BOOT_COMPLETED`)·앱 업데이트(`MY_PACKAGE_REPLACED`)·시각/시간대 변경 뒤 다시 겁니다.
   지난 항목은 버립니다. 다만 막 지난 것은 살립니다: 기록 알림과 살까 말까 알림은 2시간, 소식은 그날까지(밤이면 다음 날 오전 11시). 그래서 켜자마자 여러 개가 한꺼번에 뜨지는 않습니다.
 - 앱 업데이트 때: `news.enabled`이면 새 APK의 `flutter_assets/assets/news/avatar_news.json`을 읽어 `id > known`인 것 중 가장 큰 것 하나를 알립니다.
   공개일이 지났고 지금이 10:00~19:59면 바로, 아니면 다음 11:00. 공개일이 앞이면 공개일 11:00. 언어는 저장한 `lang`, `adPrefix`는 제목과 본문 앞에, `offHint`는 본문 끝에 붙입니다.
   띄운 `id`는 `known`에 반영해 다음 업데이트 때 또 알리지 않습니다. 파일이 없거나 틀려도 충돌하지 않습니다.
 - 채널 3개(`reminder`, `reask`, `news`), 중요도 기본. 앱이 화면에 보이는 동안에는 띄우지 않습니다.
 - 권한: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`만 더합니다. 리시버는 `exported=false`.
-- 누르면 `MainActivity`(singleTop)를 열고 정해진 세 `kind`만 받습니다. `PendingIntent`는 `FLAG_IMMUTABLE`.
+- `reask`는 `key`를 꼬리표로 붙여 따로 띄웁니다. 번호만 같으면 나중 것이 앞의 것을 덮습니다.
+- 누르면 `MainActivity`(singleTop)를 열고 정해진 세 `kind`로 시작하는 `key`만 받습니다. `PendingIntent`는 `FLAG_IMMUTABLE`.
 
 ### iOS (배포 대상 버전은 프로젝트 설정 그대로)
 

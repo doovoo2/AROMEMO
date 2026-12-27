@@ -176,7 +176,7 @@ void main() {
       expect(plan([day], day.sprayedAt).single.at, '2027-01-01T23:30');
     });
 
-    test('10분 안에 붙은 알림은 마지막 것만, 떨어져 있으면 하나씩 알린다', () {
+    test('시각이 붙어 있어도 기록마다 하나씩 알린다', () {
       final start = DateTime(2026, 12, 27, 10);
       List<String> times(List<int> minutes) => [
         for (final item in plan([
@@ -184,13 +184,48 @@ void main() {
         ], start.add(const Duration(hours: 1))))
           item.at,
       ];
-      expect(times([0, 4, 8]), ['2026-12-27T11:38']);
+      // 12-27 갤럭시: 1분 안에 샘플 여러 개를 뿌렸더니 마지막 하나만 울렸습니다.
+      expect(times([0, 4, 8]), ['2026-12-27T11:30', '2026-12-27T11:34', '2026-12-27T11:38']);
       expect(times([0, 20, 40]), ['2026-12-27T11:30', '2026-12-27T11:50', '2026-12-27T12:10']);
       expect(times([0, 20, 40, 60]), hasLength(3), reason: '세 번까지만 묻는다');
     });
 
+    test('뿌린 때를 똑같이 적은 두 기록도 따로 예약되고, 누르면 어느 기록인지 안다', () {
+      final at = DateTime(2026, 12, 27, 13);
+      final logs = [
+        for (final (i, after) in [10, 10, 30].indexed)
+          SprayLog(
+            id: 'log-$i',
+            perfumeId: id,
+            sprayedAt: at,
+            occasion: Occasion.goingOut,
+            points: const {BodyPart.wristL: 1},
+            askAfterMinutes: after,
+          ),
+      ];
+      final items = plan(logs, at);
+      expect([for (final item in items) item.key], ['reask-log-0', 'reask-log-1', 'reask-log-2']);
+      expect(NotificationTaps.parse(items[1].key), (kind: NotificationKind.reask, logId: 'log-1'));
+      expect(NotificationTaps.parse('reminder-20261227'), (
+        kind: NotificationKind.reminder,
+        logId: null,
+      ));
+      expect(NotificationTaps.parse('other-1'), isNull);
+      expect(NotificationTaps.parse(null), isNull);
+    });
+
+    test('여러 개가 와도 구별되게 뿌린 시각을 적는다', () {
+      final log = wear(DateTime(2026, 12, 27, 15, 26));
+      String body(AppLang lang) => plan([log], log.sprayedAt, lang: lang).single.body;
+      expect(body(AppLang.ko), startsWith('오후 3:26에 뿌린 샘플이에요.'));
+      expect(body(AppLang.en), startsWith('You sprayed it at 3:26 PM.'));
+      expect(body(AppLang.ja), startsWith('午後 3:26につけたサンプルです。'));
+      final late = wear(DateTime(2026, 12, 27, 23, 30));
+      expect(plan([late], late.sprayedAt).single.body, startsWith('어제 오후 11:30에 뿌린'));
+    });
+
     test('잠금 화면에 향수 이름이 나오지 않고, 영어·일본어에 한국어가 없다', () {
-      final log = wear(DateTime(2026, 12, 27, 13));
+      final log = wear(DateTime(2026, 12, 27, 23, 30));
       for (final lang in AppLang.values) {
         final item = plan([log], log.sprayedAt, lang: lang).single;
         expect('${item.title}${item.body}', isNot(contains(id)));

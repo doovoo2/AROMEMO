@@ -1,3 +1,4 @@
+import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/notifications.dart';
 import 'bottle_supply.dart';
@@ -123,11 +124,8 @@ List<PlannedNotification> planReminders({
   ];
 }
 
-/// 이보다 가까이 붙은 "살까 말까" 알림은 마지막 것만 울립니다. 질문은 앱 안에 모두 남습니다.
-const _reaskGap = Duration(minutes: 10);
-
 /// 샘플마다 사용자가 정한 때에 한 번 묻는 "살까 말까" 알림. 때를 정하지 않은 기록은 홈에서만 묻고 알리지 않습니다.
-/// 잠금 화면에 보이므로 향수 이름은 넣지 않습니다.
+/// 시각이 붙어 있어도 합치지 않습니다. 잠금 화면에 보이므로 향수 이름 대신 뿌린 시각으로 구별합니다.
 List<PlannedNotification> planReasks({
   required DateTime now,
   required List<SprayLog> logs,
@@ -135,28 +133,31 @@ List<PlannedNotification> planReasks({
   required AppLang lang,
   Set<String> dismissed = const {},
 }) {
-  final asks = [
-    for (final log in openWearChecks(logs, bottles, now, dismissed: dismissed))
-      if (log.askAfterMinutes != null && log.askAt.isAfter(now))
-        (at: log.askAt.toLocal(), log: log),
-  ];
+  PlannedNotification notice(SprayLog log) {
+    final (sprayed, at) = (log.sprayedAt.toLocal(), log.askAt.toLocal());
+    final time = formatTime(sprayed, lang);
+    final today = sprayed.day == at.day;
+    return PlannedNotification(
+      key: '${NotificationKind.reask.name}-${log.id}',
+      kind: NotificationKind.reask,
+      at: wallClock(at, at.hour * 60 + at.minute),
+      title: switch (lang) {
+        AppLang.ko => '아까 그 향, 지금 어때요?',
+        AppLang.en => 'How is that scent now?',
+        AppLang.ja => 'さっきの香り、今はどう？',
+      },
+      body: switch (lang) {
+        AppLang.ko => '${today ? '' : '어제 '}$time에 뿌린 샘플이에요. 아직 향이 나는지, 또 뿌리고 싶은지 알려 주세요.',
+        AppLang.en =>
+          'You sprayed it ${today ? '' : 'yesterday '}at $time. '
+              'Is it still there? Would you wear it again?',
+        AppLang.ja => '${today ? '' : '昨日の'}$timeにつけたサンプルです。まだ香っているか、またつけたいか教えてください。',
+      },
+    );
+  }
+
   return [
-    for (final (i, ask) in asks.indexed)
-      if (i == asks.length - 1 || asks[i + 1].at.difference(ask.at) >= _reaskGap)
-        PlannedNotification(
-          key: 'reask-${ask.log.sprayedAt.millisecondsSinceEpoch}',
-          kind: NotificationKind.reask,
-          at: wallClock(ask.at, ask.at.hour * 60 + ask.at.minute),
-          title: switch (lang) {
-            AppLang.ko => '아까 그 향, 지금 어때요?',
-            AppLang.en => 'How is that scent now?',
-            AppLang.ja => 'さっきの香り、今はどう？',
-          },
-          body: switch (lang) {
-            AppLang.ko => '아직 남아 있는지, 또 뿌리고 싶은지 알려 주세요.',
-            AppLang.en => 'Is it still there? Would you wear it again?',
-            AppLang.ja => 'まだ香っているか、またつけたいか教えてください。',
-          },
-        ),
+    for (final log in openWearChecks(logs, bottles, now, dismissed: dismissed))
+      if (log.askAfterMinutes != null && log.askAt.isAfter(now)) notice(log),
   ];
 }

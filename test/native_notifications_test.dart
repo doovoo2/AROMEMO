@@ -74,9 +74,21 @@ void main() {
     // setWindow를 같이 걸고, 취소할 때도 둘 다 지웁니다.
     expect(android, contains('setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, '));
     expect(android, contains('setWindow(AlarmManager.RTC_WAKEUP, at, SOON_WINDOW, '));
-    expect(android, contains('SOON_WINDOW = 10 * 60_000L'));
+    expect(android, contains('SOON_WINDOW = 60_000L'));
     expect(android, contains('for (code in listOf(IDLE, SOON))'));
     expect(android, isNot(contains('setExact')));
+  });
+
+  test('살까 말까 알림은 기록마다 따로 뜨고, 누르면 어느 기록인지 앱에 알려 준다', () {
+    final android = source('$kotlin/DiaryNotifications.kt');
+    // 번호 하나를 같이 쓰면 나중에 온 알림이 앞의 것을 덮으므로 예약 이름을 꼬리표로 붙입니다.
+    expect(android, contains('val tag = if (kind == REASK) key else null'));
+    expect(android, contains('manager.notify(tag, id, notification)'));
+    expect(android, contains('manager.activeNotifications'));
+    expect(android, contains('.setAction(TAP + key)'));
+    expect(android, contains('removePrefix(TAP)'));
+    final swift = source('ios/Runner/DiaryNotifications.swift');
+    expect(swift, contains('pendingTap = key'));
   });
 
   test('Android가 업데이트 뒤 직접 만든 소식에는 제목과 본문 모두에 광고 표시를 붙인다', () {

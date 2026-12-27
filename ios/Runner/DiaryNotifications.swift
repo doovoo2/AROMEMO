@@ -23,12 +23,12 @@ final class DiaryNotifications: NSObject, UNUserNotificationCenterDelegate {
     let notification = response.notification
     let key = notification.request.identifier
     guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-      let kind = Self.kind(key)
+      Self.kind(key) != nil
     else { return }
     // 콜드 스타트 때 장면과 알림 센터가 같은 탭을 전달할 수 있습니다.
     if lastTap?.key == key && lastTap?.date == notification.date { return }
     lastTap = (key, notification.date)
-    pendingTap = kind
+    pendingTap = key
     onTap?()
   }
 

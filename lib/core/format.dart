@@ -96,11 +96,12 @@ String formatDateFull(DateTime d, DateTime now) =>
     d.year == now.year ? formatDateLong(d) : '${formatDateYear(d)} (${weekdayShort(d)})';
 
 /// 예: 오전 7:40 / 7:40 AM / 午前 7:40
-String formatTime(DateTime d) {
+String formatTime(DateTime d, [AppLang? lang]) {
+  final l = lang ?? L.current;
   final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final mm = d.minute.toString().padLeft(2, '0');
-  if (L.isEn) return '$h12:$mm ${d.hour < 12 ? 'AM' : 'PM'}';
-  if (L.isJa) return '${d.hour < 12 ? '午前' : '午後'} $h12:$mm';
+  if (l == AppLang.en) return '$h12:$mm ${d.hour < 12 ? 'AM' : 'PM'}';
+  if (l == AppLang.ja) return '${d.hour < 12 ? '午前' : '午後'} $h12:$mm';
   final ampm = d.hour < 12 ? '오전' : '오후';
   return '$ampm $h12:$mm';
 }

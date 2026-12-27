@@ -13,6 +13,7 @@ import '../../core/usage/usage.dart';
 import '../../data/models.dart' show SprayLog;
 import '../../data/stickers.dart';
 import '../../data/weather_service.dart' show weatherHoldProvider;
+import '../../state/notification_settings.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_splash_overlay.dart';
@@ -54,7 +55,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   bool _consentShownThisRun = false;
 
   /// 앱을 연 알림. 화면이 준비되면 한 번 처리합니다.
-  NotificationKind? _tapped;
+  NotificationTap? _tapped;
   late final _notifications = ref.read(notificationBridgeProvider);
 
   /// 다른 화면이 덮고 있어도 바로 받도록 `ref.listen` 대신 직접 듣습니다(가려진 화면의 ref는 쉽니다).
@@ -63,6 +64,10 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   /// 앱을 켜 둔 채로도 정한 때가 되면 다시 묻기 카드가 나오게 합니다.
   late final ProviderSubscription<List<SprayLog>> _wearChecks;
   Timer? _nextWearCheck;
+
+  /// 앱을 보고 있는 동안에는 휴대폰 알림이 뜨지 않으므로, 정한 때가 되면 화면 위 알약으로 알립니다.
+  Timer? _wearNotice;
+  late DateTime _wearCheckedAt;
 
   @override
   void initState() {
@@ -74,9 +79,27 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       diaryOpenProvider,
       (_, next) => next == null ? null : _openDiary(),
     );
+    _wearCheckedAt = container.read(diaryClockProvider)();
     _wearChecks = container.listen(openWearChecksProvider, (_, open) {
       _nextWearCheck?.cancel();
       final now = container.read(diaryClockProvider)();
+      final arrived = open
+          .where(
+            (log) =>
+                log.askAfterMinutes != null &&
+                log.askAt.isAfter(_wearCheckedAt) &&
+                !log.askAt.isAfter(now),
+          )
+          .lastOrNull;
+      _wearCheckedAt = now;
+      if (arrived != null && container.read(notificationSettingsProvider).reask) {
+        _wearNotice?.cancel();
+        // 알림을 눌러 돌아온 길이면 카드를 바로 보여 주므로, 누른 것을 먼저 확인할 틈을 둡니다.
+        _wearNotice = Timer(
+          const Duration(milliseconds: 600),
+          () => _announceWearCheck(arrived.id),
+        );
+      }
       final waits = [
         for (final log in open) (log.askAt.isAfter(now) ? log.askAt : log.askUntil).difference(now),
       ];
@@ -93,18 +116,45 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   }
 
   /// 위에 열린 화면을 닫고 기록 탭으로 갑니다. 어느 장을 펼칠지는 기록 화면이 정합니다.
-  /// 그사이 연 화면에 적던 내용이 있으면 버리지 않고 그대로 둡니다.
   void _openDiary() {
+    if (!_closeAbove()) return;
+    HapticFeedback.selectionClick();
+    _goTab(2);
+  }
+
+  /// 위에 열린 화면을 닫습니다. 적던 내용이 있는 화면이 있으면 버리지 않고 그대로 두고 false를 줍니다.
+  bool _closeAbove() {
     final shell = ModalRoute.of(context);
-    if (shell == null) return;
+    if (shell == null) return false;
     var writing = false;
     Navigator.of(context).popUntil((route) {
       if (route == shell || route.isFirst) return true;
       return writing = route.popDisposition == RoutePopDisposition.doNotPop;
     });
-    if (writing) return;
-    HapticFeedback.selectionClick();
-    _goTab(2);
+    return !writing;
+  }
+
+  void _announceWearCheck(String logId) {
+    if (!mounted) return;
+    final card = homeWearCheckKey.currentContext?.findRenderObject();
+    if (_tab == 0 && ModalRoute.of(context)?.isCurrent == true && card is RenderBox) {
+      final top = card.attached && card.hasSize ? card.localToGlobal(Offset.zero).dy : -1;
+      // 카드가 이미 보이면 같은 말을 겹쳐 띄우지 않습니다.
+      if (top >= 0 && top < MediaQuery.sizeOf(context).height * 0.6) return;
+    }
+    HapticFeedback.mediumImpact();
+    showOverlayToast(
+      Overlay.of(context, rootOverlay: true),
+      tr('아까 그 향, 지금 어때요?', 'How is that scent now?', 'さっきの香り、今はどう？'),
+      icon: Icons.water_drop_rounded,
+      actionLabel: tr('보기', 'View', '見る'),
+      tapAnywhere: true,
+      onAction: () {
+        if (!mounted) return;
+        ref.read(askFirstProvider.notifier).set(logId);
+        if (_closeAbove()) unawaited(_showWearCheck());
+      },
+    );
   }
 
   void _goTab(int tab) => setState(() {
@@ -115,10 +165,14 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   /// 알림을 눌러 들어왔으면 기록 창이나 다시 묻기 카드, 아바타 화면을 엽니다.
   /// 다른 화면을 보고 있었으면 쓰던 것을 가리지 않게 앱만 앞으로 나옵니다.
   Future<void> _takeNotificationTap() async {
-    final kind = await _notifications.takeTap();
-    if (kind == null || !mounted) return;
+    final tap = await _notifications.takeTap();
+    if (tap == null || !mounted) return;
+    if (tap.logId case final logId?) {
+      _wearNotice?.cancel();
+      ref.read(askFirstProvider.notifier).set(logId);
+    }
     if (_sheetBusy || ModalRoute.of(context)?.isCurrent == false) return;
-    _tapped = kind;
+    _tapped = tap;
     _scheduleDrain();
     // 화면에 움직이는 것이 없어도 바로 열리게 다음 프레임을 부릅니다.
     WidgetsBinding.instance.scheduleFrame();
@@ -168,6 +222,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     _diaryOpens.close();
     _wearChecks.close();
     _nextWearCheck?.cancel();
+    _wearNotice?.cancel();
     activeToastCount.removeListener(_onToastChanged);
     splashVisible.removeListener(_onSplashChanged);
     if (_subscribedRoute != null) {
@@ -195,7 +250,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     if (!mounted || _sheetBusy) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return;
-    if (_tapped case final kind?) {
+    if (_tapped?.kind case final kind?) {
       if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
       _tapped = null;
       _sheetBusy = true;

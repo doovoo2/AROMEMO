@@ -22,6 +22,9 @@ class FakeNotifications implements NotificationBridge {
   /// 앱을 연 알림.
   NotificationKind? tap;
 
+  /// 살까 말까 알림이면 물을 기록.
+  String? tapLogId;
+
   /// false면 예약에 실패합니다.
   bool scheduleOk = true;
   final plans = <Map<String, Object?>>[];
@@ -33,8 +36,9 @@ class FakeNotifications implements NotificationBridge {
       (plans.last['items']! as List<Object?>).cast<Map<String, Object?>>();
 
   /// 앱이 켜져 있을 때 알림을 누릅니다.
-  void press(NotificationKind kind) {
+  void press(NotificationKind kind, {String? logId}) {
     tap = kind;
+    tapLogId = logId;
     _onTap?.call();
   }
 
@@ -61,10 +65,10 @@ class FakeNotifications implements NotificationBridge {
   }
 
   @override
-  Future<NotificationKind?> takeTap() async {
-    final taken = tap;
+  Future<NotificationTap?> takeTap() async {
+    final kind = tap;
     tap = null;
-    return taken;
+    return kind == null ? null : (kind: kind, logId: tapLogId);
   }
 
   @override

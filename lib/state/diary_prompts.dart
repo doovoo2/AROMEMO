@@ -74,10 +74,30 @@ final openWearChecksProvider = Provider<List<SprayLog>>((ref) {
   );
 });
 
+/// 정한 때가 되어 지금 물을 기록들(이른 순).
+final dueWearChecksProvider = Provider<List<SprayLog>>((ref) {
+  final now = ref.watch(diaryClockProvider)();
+  return [
+    for (final log in ref.watch(openWearChecksProvider))
+      if (!log.askAt.isAfter(now)) log,
+  ];
+});
+
+/// 알림을 누른 기록. 물을 것이 여럿이면 이것부터 묻고, 답하거나 닫으면 나머지를 이른 순으로 묻습니다.
+class AskFirstController extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? logId) => state = logId;
+}
+
+final askFirstProvider = NotifierProvider<AskFirstController, String?>(AskFirstController.new);
+
 /// 지금 물을 기록 하나.
 final pendingWearCheckProvider = Provider<SprayLog?>((ref) {
-  final first = ref.watch(openWearChecksProvider).firstOrNull;
-  return first == null || first.askAt.isAfter(ref.watch(diaryClockProvider)()) ? null : first;
+  final due = ref.watch(dueWearChecksProvider);
+  final first = ref.watch(askFirstProvider);
+  return due.where((log) => log.id == first).firstOrNull ?? due.firstOrNull;
 });
 
 /// 다시 물을 시간을 마지막에 어떻게 골랐는지(분). 다음 샘플을 뿌릴 때 처음 값이 됩니다.

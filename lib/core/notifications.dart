@@ -8,6 +8,25 @@ enum NotificationPermission { granted, ask, denied }
 /// 알림의 종류. 이름은 네이티브 코드와 맞춘 값이라 바꾸지 않습니다.
 enum NotificationKind { reminder, reask, news }
 
+/// 앱을 연 알림. 살까 말까 알림이면 [logId]가 물을 기록입니다.
+typedef NotificationTap = ({NotificationKind kind, String? logId});
+
+extension NotificationTaps on NotificationTap {
+  /// 예약할 때 붙인 이름(`reask-<기록 번호>`, `reminder-20261227`)에서 읽습니다.
+  static NotificationTap? parse(String? key) {
+    if (key == null) return null;
+    for (final kind in NotificationKind.values) {
+      final prefix = '${kind.name}-';
+      if (!key.startsWith(prefix)) continue;
+      return (
+        kind: kind,
+        logId: kind == NotificationKind.reask ? key.substring(prefix.length) : null,
+      );
+    }
+    return null;
+  }
+}
+
 /// 예약할 알림 하나. [at]은 시간대가 없는 벽시계 시각(`yyyy-MM-ddTHH:mm`)입니다.
 @immutable
 class PlannedNotification {
@@ -52,8 +71,8 @@ abstract interface class NotificationBridge {
   /// 앞서 예약한 것을 모두 지우고 [plan]으로 바꿉니다.
   Future<bool> schedule(Map<String, Object?> plan);
 
-  /// 앱을 연 알림의 종류. 한 번 꺼내면 비워집니다.
-  Future<NotificationKind?> takeTap();
+  /// 앱을 연 알림. 한 번 꺼내면 비워집니다.
+  Future<NotificationTap?> takeTap();
 
   /// 앱이 켜져 있는 동안 알림을 누르면 불립니다.
   set onTap(VoidCallback? callback);
@@ -100,8 +119,8 @@ class NativeNotificationBridge implements NotificationBridge {
       await _call<bool>('scheduleNotifications', plan) ?? false;
 
   @override
-  Future<NotificationKind?> takeTap() async =>
-      NotificationKind.values.asNameMap()[await _call<String>('takeNotificationTap')];
+  Future<NotificationTap?> takeTap() async =>
+      NotificationTaps.parse(await _call<String>('takeNotificationTap'));
 
   @override
   set onTap(VoidCallback? callback) {

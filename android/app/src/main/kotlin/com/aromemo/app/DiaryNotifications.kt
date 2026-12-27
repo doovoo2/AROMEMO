@@ -34,14 +34,17 @@ internal class DiaryNotifications(private val context: Context) {
         private const val REASK_ID = 3
 
         // 예약 하나에 거는 두 알람의 요청 코드. IDLE은 절전 중에도 울리지만 최대 1시간 늦고,
-        // SOON은 절전이 아닐 때 10분 안에 울립니다(Android 12부터 정확한 알람 권한 없이 가능한 가장 짧은 폭).
+        // SOON은 절전이 아닐 때 10분 안에 울립니다. 1분을 부탁하면 Android 12부터는 정확한 알람 권한이 없는
+        // 앱의 폭을 10분으로 늘리되, 곧 울릴 알람은 더 짧게 잡아 줍니다.
         private const val IDLE = 0
         private const val SOON = 1
-        private const val SOON_WINDOW = 10 * 60_000L
+        private const val SOON_WINDOW = 60_000L
 
         @Volatile var visible = false
 
-        fun tap(intent: Intent): String? = KINDS.find { intent.action == TAP + it }
+        /** 누른 알림의 예약 이름(`reask-<기록 번호>`). 우리 알림이 아니면 null. */
+        fun tap(intent: Intent): String? = intent.action?.takeIf { it.startsWith(TAP) }
+            ?.removePrefix(TAP)?.takeIf { key -> KINDS.any { key.startsWith("$it-") } }
 
         fun openSettings(context: Context): Boolean = try {
             val intent = if (Build.VERSION.SDK_INT >= 26) {
@@ -102,8 +105,9 @@ internal class DiaryNotifications(private val context: Context) {
         val previous = saved()
         val known = previous?.optJSONObject(NEWS)?.optInt("known") ?: 0
         news.put("known", maxOf(known, news.getInt("known")))
-        manager.cancel(REMINDER_ID)
-        manager.cancel(REASK_ID)
+        for (shown in manager.activeNotifications) {
+            if (shown.id == REMINDER_ID || shown.id == REASK_ID) manager.cancel(shown.tag, shown.id)
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             val names = plan.getJSONObject("channels")
             for (kind in KINDS) {
@@ -235,13 +239,16 @@ internal class DiaryNotifications(private val context: Context) {
     @Suppress("MissingPermission")
     private fun show(item: JSONObject) {
         if (visible || status() != "granted") return
+        val key = item.getString("key")
         val kind = item.getString("kind")
         val id = when (kind) {
             REMINDER -> REMINDER_ID
             REASK -> REASK_ID
             else -> NEWS_ID
         }
-        val intent = Intent(context, MainActivity::class.java).setAction(TAP + kind)
+        // 샘플마다 따로 묻는 알림은 나중 것이 앞의 것을 덮지 않게 이름을 붙여 따로 띄웁니다.
+        val tag = if (kind == REASK) key else null
+        val intent = Intent(context, MainActivity::class.java).setAction(TAP + key)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE)
         val body = item.getString("body")
@@ -253,7 +260,7 @@ internal class DiaryNotifications(private val context: Context) {
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build()
-        manager.notify(id, notification)
+        manager.notify(tag, id, notification)
     }
 }
 
