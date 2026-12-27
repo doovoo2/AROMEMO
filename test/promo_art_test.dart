@@ -16,8 +16,11 @@ import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
+import 'package:fragrance_diary/features/character/scent_character_screen.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
+import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/features/verdict/sample_verdict_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/openweather_attribution.dart';
@@ -25,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'promo/promo_layouts.dart';
+import 'support/character_logs.dart' show freshIds;
 import 'support/fake_billing.dart';
 
 /// 스토어·광고용 홍보 이미지를 만듭니다. 평소 테스트에서는 건너뛰고,
@@ -46,6 +50,9 @@ import 'support/fake_billing.dart';
 final _outDir = Platform.environment['PROMO_DIR'];
 final _onlyLang = Platform.environment['PROMO_LANG'] ?? 'ko';
 final _ipad = Platform.environment['PROMO_DEVICE'] == 'ipad';
+
+/// 향기 캐릭터와 스티커북에 넣을 내 사진 예시(`ko.jpg` · `en.jpg` · `ja.jpg`)가 있는 폴더.
+final _photoDir = Platform.environment['PROMO_PHOTOS'] ?? 'docs/store_assets/photos';
 
 /// 언어마다 그 나라 사람에게 익숙한 도시의 맑은 겨울 아침.
 class _StaticWeather extends WeatherController {
@@ -265,6 +272,13 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
   ];
 }
 
+/// 사진에서 보여 줄 부분. 사진을 바꾸면 얼굴이 가운데에 오게 함께 고칩니다.
+const _promoFrames = {
+  AppLang.ko: MyPhotoFrame(centerX: 0.5, centerY: 0.36, width: 0.8, imageAspect: 0.75),
+  AppLang.en: MyPhotoFrame(centerX: 0.5, centerY: 0.36, width: 0.82, imageAspect: 0.75),
+  AppLang.ja: MyPhotoFrame(centerX: 0.5, centerY: 0.37, width: 0.8, imageAspect: 0.75),
+};
+
 /// 산 값은 실제 판매가가 아니라 보기 좋은 예시 숫자입니다.
 BottleSetting _promoBottle(AppLang lang, DateTime now) => BottleSetting(
   ml: 75,
@@ -282,6 +296,59 @@ BottleSetting _promoBottle(AppLang lang, DateTime now) => BottleSetting(
     },
   ),
 );
+
+/// 향기 캐릭터와 스티커북에 쓰는 기록: 산뜻한 향을 바꿔 가며 뿌린 사람.
+/// 지난달 캐릭터가 "움직이는 플레이리스트"가 되도록, 그 앞 30일은 나를 위해, 지난달부터는 약속에 뿌립니다.
+List<SprayLog> _playlistLogs(DateTime now) {
+  final lastMonth = DateTime(now.year, now.month - 1);
+  final start = DateTime(lastMonth.year, lastMonth.month, lastMonth.day - 30);
+  final days = now.difference(start).inDays;
+  return [
+    for (var day = 0; day <= days; day++)
+      if (day % 3 != 1)
+        SprayLog(
+          id: 'promo-list-$day',
+          perfumeId: freshIds[day % freshIds.length],
+          sprayedAt: DateTime(start.year, start.month, start.day + day, 9),
+          occasion: day < 30 ? Occasion.afterShower : Occasion.beforeDate,
+          points: const {BodyPart.wristL: 1, BodyPart.neckL: 1},
+          tags: [
+            const ['상쾌함', '설레임', '힐링'][day % 3],
+            const ['공원', '카페', '한강·야경', '레스토랑'][day % 4],
+          ],
+          weatherKind: const ['clear', 'cloudy', 'rain', 'clear'][day % 4],
+          weatherTempC: 12,
+        ),
+  ];
+}
+
+/// 스티커북에 미리 붙여 둘 스티커. 마지막에 받은 것일수록 묶음 앞에 보입니다.
+const _promoStickers = [
+  Sticker.firstPage,
+  Sticker.photoProof,
+  Sticker.oneLiner,
+  Sticker.sevenPages,
+  Sticker.moodCollector,
+  Sticker.halfMonth,
+  Sticker.spoonOfSun,
+  Sticker.overClouds,
+  Sticker.underUmbrella,
+  Sticker.weatherFairy,
+  Sticker.windowSeat,
+  Sticker.walkingScent,
+  Sticker.beforeDessert,
+  Sticker.everyStep,
+  Sticker.sneakers,
+  Sticker.heartAlert,
+  Sticker.cottonCandy,
+  Sticker.dyeFree,
+  Sticker.shelfOpen,
+  Sticker.noseTour,
+  Sticker.signature,
+  Sticker.niceToMeetMe,
+  Sticker.firstSnow,
+  Sticker.moonKnows,
+];
 
 void main() {
   tearDown(() => L.current = AppLang.ko);
@@ -321,14 +388,14 @@ void main() {
       tester.view.viewPadding = tester.view.padding;
       addTearDown(tester.view.reset);
 
-      final container = ProviderContainer(
+      var container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           proOverride(),
           weatherProvider.overrideWith(_StaticWeather.new),
         ],
       );
-      addTearDown(container.dispose);
+      addTearDown(() => container.dispose());
 
       final shotKey = GlobalKey();
       await tester.pumpWidget(
@@ -504,6 +571,51 @@ void main() {
           await settle();
         }
         screens['bottle'] = await shot('bottle');
+        await back();
+      }
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+
+      // 8) 향기 캐릭터와 스티커북: 다른 기록으로 앱을 새로 열고, 아바타 대신 내 사진을 넣습니다.
+      container.dispose();
+      final day = now.year * 10000 + now.month * 100 + now.day;
+      SharedPreferences.setMockInitialValues({
+        AppLangController.storageKey: lang.name,
+        'collection_v1': _promoIds,
+        'avatar_v1': jsonEncode(_promoAvatar(lang).toJson()),
+        LogsController.storageKey: jsonEncode([for (final l in _playlistLogs(now)) l.toJson()]),
+        LastBackupAtController.storageKey: now.toIso8601String(),
+        StickerBookController.storageKey: jsonEncode({for (final s in _promoStickers) s.name: day}),
+        SeenStickersController.storageKey: Sticker.values.map((s) => s.name).join(','),
+        StickerTitleController.storageKey: StickerTitle.explorer.name,
+        diarySamplesSeededKey: true,
+        diaryTwoMonthSeededKey: true,
+      });
+      final photoPrefs = await SharedPreferences.getInstance();
+      container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(photoPrefs),
+          weatherProvider.overrideWith(_StaticWeather.new),
+        ],
+      );
+      final photo = File('$_photoDir/${lang.name}.jpg').readAsBytesSync();
+      container.read(perfumePhotosProvider.notifier).set(kMyPhotoId, base64Encode(photo));
+      container.read(myPhotoFrameProvider.notifier).set(_promoFrames[lang]!);
+      tester.view.physicalSize = (_ipad ? promoSmallIpad : app) * ratio;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shotKey,
+          child: UncontrolledProviderScope(container: container, child: const FragranceDiaryApp()),
+        ),
+      );
+      await settle();
+      for (final (name, route) in [
+        ('character', ScentCharacterScreen.route()),
+        ('stickers', StickerBookScreen.route()),
+      ]) {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(route);
+        screens[name] = await shot(name);
         await back();
       }
 

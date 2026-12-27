@@ -60,6 +60,7 @@ class PromoDesign {
     required this.accent,
     required this.notes,
     required this.crops,
+    this.badges = const [],
     this.phoneSize,
     this.ipadSize,
     this.tilt = 0,
@@ -67,7 +68,7 @@ class PromoDesign {
 
   final String id;
 
-  /// 쓸 앱 화면(verdict · check · record · diary · bottle · home · avatar · collection).
+  /// 쓸 앱 화면(verdict · check · character · stickers · record · diary · bottle · home · avatar · collection).
   final String screen;
   final Map<AppLang, String> headline;
   final Map<AppLang, String> caption;
@@ -79,6 +80,9 @@ class PromoDesign {
 
   /// 배경에 흩뿌리는 노트 그림(assets/notes/…).
   final List<String> notes;
+
+  /// 기기 가장자리에 붙이는 스티커(assets/stickers/…). 스티커북 그림에만 씁니다.
+  final List<String> badges;
 
   /// 크기마다 자를 곳. 없는 크기는 만들지 않습니다.
   final Map<PromoTarget, PromoCrop> crops;
@@ -150,8 +154,58 @@ final promoDesigns = <PromoDesign>[
     },
     phoneSize: promoLongPhone,
   ),
+  // 캐릭터와 스티커북은 아바타가 아니라 내 사진을 넣은 모습으로 소개합니다(12-27 사용자 결정).
   PromoDesign(
-    id: '3_spray_map',
+    id: '3_character',
+    screen: 'character',
+    headline: {
+      AppLang.ko: '한 달 기록이 말해 주는\n내 향기 캐릭터',
+      AppLang.en: 'A month of scents\nbecomes your character',
+      AppLang.ja: 'ひと月の記録でわかる\nわたしの香りキャラ',
+    },
+    caption: {
+      AppLang.ko: '내 사진을 넣어 카드로 공유해요',
+      AppLang.en: 'Add your own photo and share the card',
+      AppLang.ja: '自分の写真を入れてカードでシェア',
+    },
+    colors: [Color(0xFFFFF3EC), Color(0xFFF9CFC2)],
+    ink: Color(0xFF4D2620),
+    accent: Color(0xFFC45F4B),
+    notes: ['nb_grapefruit', 'nb_orange_blossom', 'nb_fig'],
+    crops: {
+      PromoTarget.appstore: _textFirst(745),
+      PromoTarget.play: _textFirst(640),
+      PromoTarget.ipad: _textFirst(860),
+    },
+    ipadSize: promoSmallIpad,
+  ),
+  PromoDesign(
+    id: '4_stickers',
+    screen: 'stickers',
+    headline: {
+      AppLang.ko: '기록할수록 채워지는\n나만의 스티커북',
+      AppLang.en: 'Keep logging, fill\nyour sticker book',
+      AppLang.ja: '記録するほど増えていく\nわたしのステッカーブック',
+    },
+    caption: {
+      AppLang.ko: '날씨·장소·옷차림 스티커를 모으면 타이틀까지',
+      AppLang.en: 'Collect weather, places and outfits, earn titles',
+      AppLang.ja: '天気・場所・コーデのステッカーで称号も',
+    },
+    colors: [Color(0xFFFFF7DF), Color(0xFFF6DE9F)],
+    ink: Color(0xFF46351A),
+    accent: Color(0xFFA9781F),
+    notes: ['nb_lemon', 'nb_cherry_blossom', 'nb_cinnamon'],
+    badges: ['icon_rainbow', 'icon_heart', 'icon_umb', 'icon_moon'],
+    crops: {
+      PromoTarget.appstore: _textFirst(745),
+      PromoTarget.play: _textFirst(640),
+      PromoTarget.ipad: _textFirst(860),
+    },
+    ipadSize: promoSmallIpad,
+  ),
+  PromoDesign(
+    id: '5_spray_map',
     screen: 'record',
     headline: {
       AppLang.ko: '어디에, 몇 번?\n탭 한 번으로 기록',
@@ -174,7 +228,7 @@ final promoDesigns = <PromoDesign>[
     },
   ),
   PromoDesign(
-    id: '4_diary',
+    id: '6_diary',
     screen: 'diary',
     headline: {
       AppLang.ko: '오늘의 향기를\n다이어리로 남기다',
@@ -197,7 +251,7 @@ final promoDesigns = <PromoDesign>[
     },
   ),
   PromoDesign(
-    id: '5_bottle',
+    id: '7_bottle',
     screen: 'bottle',
     headline: {
       AppLang.ko: '산 향수는\n마지막 한 방울까지',
@@ -216,7 +270,7 @@ final promoDesigns = <PromoDesign>[
     crops: {PromoTarget.appstore: _textFirst(735), PromoTarget.play: _textFirst(735)},
   ),
   PromoDesign(
-    id: '6_weather',
+    id: '8_weather',
     screen: 'home',
     headline: {
       AppLang.ko: '오늘 날씨에\n어울리는 향수는?',
@@ -239,8 +293,9 @@ final promoDesigns = <PromoDesign>[
     },
     phoneSize: promoLongPhone,
   ),
+  // 9·10번은 App Store에만 올립니다(Play는 최대 8장, App Store는 10장).
   PromoDesign(
-    id: '7_avatar',
+    id: '9_avatar',
     screen: 'avatar',
     headline: {
       AppLang.ko: '나를 닮은 아바타,\n오늘의 옷까지',
@@ -256,14 +311,10 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF1F3F3B),
     accent: Color(0xFF3A877D),
     notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
-    crops: {
-      PromoTarget.appstore: _textFirst(753),
-      PromoTarget.play: _textFirst(753),
-      PromoTarget.ipad: _textFirst(1286),
-    },
+    crops: {PromoTarget.appstore: _textFirst(753), PromoTarget.ipad: _textFirst(1286)},
   ),
   PromoDesign(
-    id: '8_collection',
+    id: '10_collection',
     screen: 'collection',
     headline: {
       AppLang.ko: '내 향수 컬렉션,\n한곳에 모아 보기',
@@ -279,7 +330,7 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF4A2334),
     accent: Color(0xFFC0527A),
     notes: ['nb_rose', 'nb_peony', 'nb_freesia'],
-    crops: {PromoTarget.appstore: _textFirst(735), PromoTarget.play: _textFirst(735)},
+    crops: {PromoTarget.appstore: _textFirst(735)},
     tilt: 3,
   ),
 ];
@@ -367,6 +418,9 @@ class PromoPoster extends StatelessWidget {
     );
     final phoneW = _Device.widthOf(app, scale);
     final phoneH = _Device.heightOf(app, scale);
+    final badgeEnd = (w - phoneW) / 2 + app.width * scale * (_Device.bezelShare + 0.035);
+    final badgeSize = math.min(u * 16, badgeEnd - u * 0.4);
+    final badgeInset = badgeEnd - badgeSize;
 
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -441,6 +495,17 @@ class PromoPoster extends StatelessWidget {
                   top: deviceOnTop ? deviceRoom - phoneH : h - deviceRoom,
                   child: phone,
                 ),
+                // 스티커는 기기 테두리에만 걸쳐, 화면 속 글자와 숫자를 가리지 않게 합니다.
+                for (final (i, badge) in design.badges.indexed)
+                  Positioned(
+                    left: i.isEven ? badgeInset : null,
+                    right: i.isEven ? null : badgeInset,
+                    top: h - deviceRoom * const [0.86, 0.70, 0.46, 0.28][i],
+                    child: Transform.rotate(
+                      angle: const [-0.16, 0.14, 0.12, -0.12][i],
+                      child: _Badge(badge, size: badgeSize),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -573,6 +638,34 @@ class _Device extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 흰 테두리를 두른 둥근 스티커 한 장(앱의 스티커 모양과 같음).
+class _Badge extends StatelessWidget {
+  const _Badge(this.icon, {required this.size});
+
+  final String icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    padding: EdgeInsets.all(size * 0.08),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: const Color(0xFFFFF4F7),
+      border: Border.all(color: Colors.white, width: size * 0.055),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF783C5A).withValues(alpha: 0.26),
+          blurRadius: size * 0.16,
+          offset: Offset(0, size * 0.05),
+        ),
+      ],
+    ),
+    child: Image.asset('assets/stickers/$icon.webp', filterQuality: FilterQuality.high),
+  );
 }
 
 class _Blob extends StatelessWidget {
