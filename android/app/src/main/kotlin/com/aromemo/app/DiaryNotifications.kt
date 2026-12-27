@@ -33,6 +33,12 @@ internal class DiaryNotifications(private val context: Context) {
         private const val NEWS_ID = 2
         private const val REASK_ID = 3
 
+        // 예약 하나에 거는 두 알람의 요청 코드. IDLE은 절전 중에도 울리지만 최대 1시간 늦고,
+        // SOON은 절전이 아닐 때 10분 안에 울립니다(Android 12부터 정확한 알람 권한 없이 가능한 가장 짧은 폭).
+        private const val IDLE = 0
+        private const val SOON = 1
+        private const val SOON_WINDOW = 10 * 60_000L
+
         @Volatile var visible = false
 
         fun tap(intent: Intent): String? = KINDS.find { intent.action == TAP + it }
@@ -178,23 +184,27 @@ internal class DiaryNotifications(private val context: Context) {
         }
     }
 
-    // 요청 코드가 같아도 전체 키가 action에 들어가므로 서로 다른 예약입니다.
-    private fun alarm(key: String, flag: Int): PendingIntent? {
+    // 전체 키가 action에 들어가므로 예약끼리는 겹치지 않고, 한 예약의 두 알람은 요청 코드로 나눕니다.
+    private fun alarm(key: String, code: Int, flag: Int): PendingIntent? {
         val intent = Intent(context, DiaryNotificationReceiver::class.java).setAction(FIRE + key)
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or flag)
+        return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_IMMUTABLE or flag)
     }
 
     private fun cancel(key: String) {
-        alarm(key, PendingIntent.FLAG_NO_CREATE)?.let {
-            alarms.cancel(it)
-            it.cancel()
+        for (code in listOf(IDLE, SOON)) {
+            alarm(key, code, PendingIntent.FLAG_NO_CREATE)?.let {
+                alarms.cancel(it)
+                it.cancel()
+            }
         }
     }
 
     private fun schedule(item: JSONObject, clock: NotificationTime) {
         val at = clock.millis(item.getString("at"))
-        val operation = requireNotNull(alarm(item.getString("key"), PendingIntent.FLAG_UPDATE_CURRENT))
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+        val key = item.getString("key")
+        fun operation(code: Int) = requireNotNull(alarm(key, code, PendingIntent.FLAG_UPDATE_CURRENT))
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation(IDLE))
+        alarms.setWindow(AlarmManager.RTC_WAKEUP, at, SOON_WINDOW, operation(SOON))
     }
 
     private fun fire(plan: JSONObject, key: String) {
@@ -215,8 +225,10 @@ internal class DiaryNotifications(private val context: Context) {
             schedule(item, clock)
             return
         }
+        // 목록에서 빼므로 나중에 온 알람은 위에서 끝납니다. 필요 없어진 알람도 지웁니다.
         list.remove(item)
         save(plan, list)
+        cancel(key)
         if (good) show(item)
     }
 

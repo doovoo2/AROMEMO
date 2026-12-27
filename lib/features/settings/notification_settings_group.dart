@@ -133,10 +133,10 @@ class _NotificationSettingsGroupState extends ConsumerState<NotificationSettings
     return SettingsGroup(
       title: tr('알림', 'Notifications', 'お知らせ'),
       note: tr(
-        '알림은 이 휴대폰 안에서만 예약돼요. 몇 분 늦게 올 수 있고, 2주 동안 앱을 열지 않으면 기록 알림도 쉬어요.',
-        'Notifications are scheduled only on this phone. They may arrive a few minutes late, '
+        '알림은 이 휴대폰 안에서만 예약돼요. 조금 늦게 올 수 있고, 2주 동안 앱을 열지 않으면 기록 알림도 쉬어요.',
+        'Notifications are scheduled only on this phone. They may arrive a little late, '
             'and diary reminders pause if you don’t open the app for 2 weeks.',
-        'お知らせはこの端末内でのみ予約されます。数分遅れることがあり、2週間アプリを開かないと記録のお知らせもお休みします。',
+        'お知らせはこの端末内でのみ予約されます。少し遅れることがあり、2週間アプリを開かないと記録のお知らせもお休みします。',
       ),
       children: [
         SettingsSwitchRow(

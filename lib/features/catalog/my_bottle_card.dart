@@ -607,7 +607,9 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                         choices([
                           for (final (level, label) in bottleStartLevels)
                             (
-                              trData(label),
+                              isSample && level == 1
+                                  ? tr('새 샘플', 'New sample', '新しいサンプル')
+                                  : trData(label),
                               level == setting.startLevel,
                               setting.copyWith(startLevel: level),
                             ),

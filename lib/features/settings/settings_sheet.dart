@@ -347,13 +347,17 @@ class _ProCard extends ConsumerWidget {
                           '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
                         )
                       : tr(
-                          '무제한 결과 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
+                          '무제한 컬렉션 · 전체 통계 · 레이어링 · 모든 결과 이용 중',
                           'All PRO features unlocked',
-                          'すべての結果・無制限コレクション・レイヤリング・全期間統計を利用中',
+                          '無制限コレクション・全期間統計・レイヤリング・すべての結果を利用中',
                         ))
                 : (adsOn
                       ? tr('광고 없이 모든 기능 쓰기', 'Every feature, no ads', '広告なしで全機能')
-                      : tr('모든 살까 말까 결과와 기능 쓰기', 'Unlock all verdicts & features', 'すべての結果と機能を使う')),
+                      : tr(
+                          '컬렉션과 통계를 제한 없이',
+                          'Collection & stats without limits',
+                          'コレクションも統計も制限なし',
+                        )),
             style: theme.textTheme.bodySmall?.copyWith(color: settingsMuted(theme)),
           ),
           if (pro.isSubscription) ...[

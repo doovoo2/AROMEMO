@@ -70,7 +70,12 @@ void main() {
       expect(android, contains(' = "${kind.name}"'));
       expect(swift, contains('"${kind.name}"'));
     }
-    expect(android, contains('setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP'));
+    // setAndAllowWhileIdle만 쓰면 Android 12부터 최대 1시간 늦습니다(12-27 갤럭시에서 확인). 10분 안에 울리는
+    // setWindow를 같이 걸고, 취소할 때도 둘 다 지웁니다.
+    expect(android, contains('setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, '));
+    expect(android, contains('setWindow(AlarmManager.RTC_WAKEUP, at, SOON_WINDOW, '));
+    expect(android, contains('SOON_WINDOW = 10 * 60_000L'));
+    expect(android, contains('for (code in listOf(IDLE, SOON))'));
     expect(android, isNot(contains('setExact')));
   });
 
