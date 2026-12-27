@@ -260,7 +260,8 @@ class _ResultRow extends StatelessWidget {
     final notes = perfume.signatureNotes;
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume)),
+      // 기록할 향수를 고르러 온 길에는 줄 어디를 눌러도 고릅니다(상세가 열리면 기록하던 길을 잃음).
+      onTap: pickMode ? onAdd : () => Navigator.of(context).push(perfumeDetailRoute(perfume)),
       child: Row(
         children: [
           PerfumeImage(perfume: perfume, size: 58, browsing: true),

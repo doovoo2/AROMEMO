@@ -76,9 +76,7 @@ Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
       imageQuality: 72,
     );
     if (file == null) return const PhotoPickResult(PhotoPickStatus.cancelled);
-    final bytes = await file.readAsBytes();
-    unawaited(clearTempCopies(picked: file.path));
-    return await processPickedPhotoBytes(bytes);
+    return await _readPicked(file);
   } on PlatformException catch (e) {
     // 카메라 권한을 거절했거나(denied) 사용이 제한된(restricted) 폰.
     return PhotoPickResult(
@@ -87,6 +85,34 @@ Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
   } catch (_) {
     return const PhotoPickResult(PhotoPickStatus.failed);
   }
+}
+
+Future<PhotoPickResult> _readPicked(XFile file) async {
+  final bytes = await file.readAsBytes();
+  unawaited(clearTempCopies(picked: file.path));
+  return processPickedPhotoBytes(bytes);
+}
+
+/// 카메라나 앨범을 연 동안 휴대폰이 앱을 껐을 때(Android만 있는 일), 그때 고른 사진을 되찾습니다.
+///
+/// 고른 사진은 앱이 다시 켜진 뒤에 플러그인으로 들어오므로, 없으면 2초쯤 기다리며 다시 봅니다.
+/// 그래도 없으면 고르지 않고 닫은 것으로 봅니다.
+Future<PhotoPickResult> recoverLostPhoto() async {
+  final picker = ImagePicker();
+  for (var i = 0; i < 8; i++) {
+    if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 250));
+    try {
+      final file = (await picker.retrieveLostData()).files?.lastOrNull;
+      if (file != null) return await _readPicked(file);
+    } on UnimplementedError {
+      break; // iPhone에는 없는 기능입니다.
+    } on PlatformException {
+      continue; // 화면이 아직 준비되지 않았을 수 있습니다.
+    } catch (_) {
+      return const PhotoPickResult(PhotoPickStatus.failed);
+    }
+  }
+  return const PhotoPickResult(PhotoPickStatus.cancelled);
 }
 
 /// 선택된 바이트를 한도에 맞추거나, 줄일 수 없으면 거부 결과를 돌려줍니다.

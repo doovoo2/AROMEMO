@@ -40,6 +40,7 @@ import '../catalog/add_perfume_screen.dart';
 import '../history/diary_open.dart';
 import 'ask_time_sheet.dart';
 import 'body_map.dart';
+import 'lost_record.dart';
 import 'spray_effect.dart';
 import 'spray_preset.dart';
 import 'newest_per_key.dart';
@@ -79,7 +80,12 @@ Future<void> showRecordSheet(BuildContext context, {Perfume? initial}) async {
 
 /// 남긴 기록 [log]를 고치는 시트를 띄웁니다. 한 줄·사진·무드는 바로 고치고, 향수와 시각은 줄을 눌러 고칩니다.
 /// [focusMemo]면 한 줄 칸에 바로 적을 수 있게 키보드까지 올립니다.
-Future<void> showEditLogSheet(BuildContext context, SprayLog log, {bool focusMemo = false}) {
+Future<void> showEditLogSheet(
+  BuildContext context,
+  SprayLog log, {
+  bool focusMemo = false,
+  LostRecord? lost,
+}) {
   HapticFeedback.selectionClick();
   return pushRecordSheet<void>(
     context,
@@ -89,8 +95,25 @@ Future<void> showEditLogSheet(BuildContext context, SprayLog log, {bool focusMem
       "If you don't save, the log stays as it was.",
       '保存しなければ、元の記録のまま残ります。',
     ),
-    builder: (hasDraft) => RecordSheet._edit(log: log, focusMemo: focusMemo, hasDraft: hasDraft),
+    builder: (hasDraft) =>
+        RecordSheet._edit(log: log, focusMemo: focusMemo, lost: lost, hasDraft: hasDraft),
   );
+}
+
+/// 사진을 고르다 앱이 꺼져 저장하지 못한 기록을 이어서 엽니다. 고치던 기록이 그사이 지워졌으면 열지 않습니다.
+Future<void> resumeLostRecord(BuildContext context, LostRecord lost) async {
+  final id = lost.draft.log.id;
+  if (id.isEmpty) {
+    return pushRecordSheet(
+      context,
+      builder: (hasDraft) => RecordSheet(lost: lost, hasDraft: hasDraft),
+    );
+  }
+  final log = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(logsProvider).where((log) => log.id == id).firstOrNull;
+  if (log != null) return showEditLogSheet(context, log, lost: lost);
 }
 
 String get _discardEditTitle => tr('고친 내용을 버릴까요?', 'Discard your changes?', '変更を破棄しますか？');
@@ -102,21 +125,26 @@ enum _SheetMode { add, edit, spots }
 typedef _Sprays = ({List<String> ids, Map<String, Map<BodyPart, int>> points});
 
 class RecordSheet extends ConsumerStatefulWidget {
-  const RecordSheet({super.key, this.initial, this.hasDraft})
+  const RecordSheet({super.key, this.initial, this.lost, this.hasDraft})
     : _mode = _SheetMode.add,
       log = null,
       keepIds = const [],
       focusMemo = false;
 
-  const RecordSheet._edit({required SprayLog this.log, required this.focusMemo, this.hasDraft})
-    : _mode = _SheetMode.edit,
-      initial = null,
-      keepIds = const [];
+  const RecordSheet._edit({
+    required SprayLog this.log,
+    required this.focusMemo,
+    this.lost,
+    this.hasDraft,
+  }) : _mode = _SheetMode.edit,
+       initial = null,
+       keepIds = const [];
 
   /// 지금까지 고친 [log]의 향수와 뿌린 곳에서 시작해, 확인을 누르면 고른 [_Sprays]를 돌려줍니다.
   const RecordSheet._spots({required SprayLog this.log, required this.keepIds, this.hasDraft})
     : _mode = _SheetMode.spots,
       initial = null,
+      lost = null,
       focusMemo = false;
 
   final _SheetMode _mode;
@@ -132,6 +160,9 @@ class RecordSheet extends ConsumerStatefulWidget {
   /// 열자마자 한 줄 칸에 키보드를 올릴지.
   final bool focusMemo;
 
+  /// 사진을 고르다 앱이 꺼졌으면, 이어서 쓸 내용.
+  final LostRecord? lost;
+
   /// 닫을 때 물어볼 만한 적던 내용이 있는지 알려 줄 곳.
   final ValueNotifier<bool>? hasDraft;
 
@@ -146,6 +177,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     super.initState();
     // 여는 중에 알림이 가지 않도록 입력칸을 듣기 전에 채웁니다.
     if (widget.log case final log?) _fill(log);
+    if (widget.lost case final lost?) _resume(lost);
     _customTagController.addListener(_syncDraft);
     _memoController.addListener(_syncDraft);
   }
@@ -157,9 +189,58 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     _activeId = log.perfumeId;
     _view = _viewShowing(_counts) ?? _view;
     _occasion = log.occasion;
-    _tags.addAll(log.tags);
+    _tags
+      ..clear()
+      ..addAll(log.tags);
     _memoController.text = log.memo ?? '';
   }
+
+  /// 사진을 고르러 나가기 전의 모습으로 되돌리고, 그때 고른 사진을 기다려 붙입니다.
+  void _resume(LostRecord lost) {
+    final draft = lost.draft;
+    final log = draft.log;
+    // 나간 지 오래됐으면 지금 뿌린 것으로 남지 않게 그때 시각을 씁니다.
+    if (widget.log != null ||
+        draft.timePicked ||
+        _openedAt.difference(log.sprayedAt) > const Duration(hours: 1)) {
+      _at = log.sprayedAt;
+    }
+    _fill(log);
+    if (log.perfumeId.isEmpty) {
+      // 향수를 고르기 전이었습니다. 누른 횟수는 처음 고르는 향수의 것이 됩니다.
+      _perfumeId = null;
+      _activeId = null;
+    }
+    _pinnedId = _perfumeId;
+    _customTagController.text = draft.tagText;
+    _writingTag = draft.tagText.isNotEmpty;
+    _photoRemoved = draft.photoRemoved;
+    if (decodePhotoBase64(log.photoBase64) case final bytes?) {
+      _photoBase64 = log.photoBase64;
+      _newPhoto = MemoryImage(bytes);
+    }
+    _pickingPhoto = true;
+    unawaited(_attachPhoto(lost.photo, resumed: true));
+  }
+
+  /// 사진을 고르러 나가기 전에 적어 둘 내용.
+  RecordDraft get _draft => RecordDraft(
+    log: SprayLog(
+      id: widget.log?.id ?? '',
+      perfumeId: _perfumeId ?? '',
+      sprayedAt: _at,
+      occasion: _occasion,
+      points: _counts,
+      layeredPerfumeIds: List.of(_layeredIds),
+      perfumePoints: _layeredIds.isEmpty ? const {} : _sprayedPoints,
+      tags: List.of(_tags),
+      memo: _memoController.text,
+      photoBase64: _photoBase64,
+    ),
+    timePicked: _timePicked,
+    photoRemoved: _photoRemoved,
+    tagText: _customTagController.text,
+  );
 
   /// 닫기 전에 물어볼 것이 있는지. 새로 남길 때는 다시 적어야 하는 것만 셉니다
   /// (향수만 고른 것은 다시 고르면 되므로 묻지 않습니다). 고칠 때는 바뀐 것이 있을 때만 묻습니다.
@@ -857,7 +938,17 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
   Future<void> _pickPhoto(ImageSource source) async {
     if (_pickingPhoto) return;
     setState(() => _pickingPhoto = true);
-    final result = await pickSprayPhotoBase64(source);
+    // 카메라나 앨범이 열린 동안 휴대폰이 앱을 끄면 이 창이 통째로 사라집니다.
+    final prefs = ref.read(sharedPreferencesProvider);
+    await _draft.save(prefs);
+    await _attachPhoto(
+      pickSprayPhotoBase64(source).whenComplete(() => unawaited(RecordDraft.clear(prefs))),
+    );
+  }
+
+  /// [resumed]면 앱이 꺼졌다가 이어서 연 것이라, 사진이 없어도 쓰던 기록을 불러왔다고 알립니다.
+  Future<void> _attachPhoto(Future<PhotoPickResult> picked, {bool resumed = false}) async {
+    final result = await picked;
     if (!mounted) return;
     setState(() {
       _pickingPhoto = false;
@@ -869,9 +960,21 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     });
     if (result.status == PhotoPickStatus.attached) {
       HapticFeedback.lightImpact();
-      showAppToast(context, tr('사진을 첨부했어요', 'Photo attached'), icon: Icons.photo_outlined);
+      showAppToast(
+        context,
+        resumed
+            ? tr('쓰던 기록과 사진을 다시 불러왔어요', 'Your unsaved log and photo are back', '入力中だった記録と写真を復元しました')
+            : tr('사진을 첨부했어요', 'Photo attached'),
+        icon: Icons.photo_outlined,
+      );
     } else if (photoPickProblem(result.status) case final problem?) {
       showAppToast(context, problem, icon: Icons.error_outline_rounded);
+    } else if (resumed) {
+      showAppToast(
+        context,
+        tr('쓰던 기록을 다시 불러왔어요', 'Your unsaved log is back', '入力中だった記録を復元しました'),
+        icon: Icons.edit_note_rounded,
+      );
     }
   }
 

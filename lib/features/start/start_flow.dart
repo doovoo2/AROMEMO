@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/weather_service.dart';
-
 /// 시작 화면을 빠져나온 직후 앱 안에서 한 번만 이어서 열 화면.
 enum StartNextActionKind { none, firstRecord, openBackupSettings }
 
@@ -24,12 +22,10 @@ class StartNextActionController extends Notifier<StartNextAction> {
 
   void openFirstRecord(List<String> perfumeIds) {
     if (perfumeIds.isEmpty) return;
-    ref.read(weatherHoldProvider.notifier).hold();
     state = StartNextAction.firstRecord(List.unmodifiable(perfumeIds));
   }
 
   void openBackupSettings() {
-    ref.read(weatherHoldProvider.notifier).hold();
     state = const StartNextAction.openBackupSettings();
   }
 

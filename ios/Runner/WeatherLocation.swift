@@ -7,6 +7,12 @@ final class WeatherLocation: NSObject, CLLocationManagerDelegate {
   private var timeout: DispatchWorkItem?
   private let batch = LocationBatch()
 
+  /// 위치를 허용했는지만 봅니다(허용 창을 띄우지 않음).
+  static var isAllowed: Bool {
+    let status = CLLocationManager().authorizationStatus
+    return status == .authorizedWhenInUse || status == .authorizedAlways
+  }
+
   func get(_ result: @escaping FlutterResult) {
     batch.wait { result($0) }
     guard manager == nil else { return }

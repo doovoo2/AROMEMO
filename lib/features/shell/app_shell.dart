@@ -12,7 +12,6 @@ import '../../core/notifications.dart';
 import '../../core/usage/usage.dart';
 import '../../data/models.dart' show SprayLog;
 import '../../data/stickers.dart';
-import '../../data/weather_service.dart' show weatherHoldProvider;
 import '../../state/notification_settings.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_background.dart';
@@ -26,6 +25,7 @@ import '../history/diary_open.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../home/wear_check_card.dart';
+import '../record/lost_record.dart';
 import '../record/record_sheet.dart';
 import '../settings/diary_file_buttons_stub.dart'
     if (dart.library.io) '../settings/diary_file_buttons.dart';
@@ -260,6 +260,18 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     if (!mounted || _sheetBusy) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return;
+    if (!splashVisible.value) {
+      if (ref.read(lostRecordProvider)?.take() case final lost?) {
+        _sheetBusy = true;
+        try {
+          await resumeLostRecord(context, lost);
+        } finally {
+          _sheetBusy = false;
+        }
+        if (mounted) _scheduleDrain();
+        return;
+      }
+    }
     if (_tapped?.kind case final kind?) {
       if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
       _tapped = null;
@@ -318,15 +330,13 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       return;
     }
     // 새 스티커를 먼저 알립니다. 알림이 사라지거나 창을 닫으면 다시 불립니다.
-    if (await _announceStickers() || !mounted) return;
-    // 이어서 보여 줄 것이 더 없으면, 미뤄 둔 위치 확인(홈 날씨)을 시작합니다.
-    ref.read(weatherHoldProvider.notifier).release();
+    await _announceStickers();
   }
 
   /// 새 타이틀을 받았으면 창을 한 번 열고, 스티커만 붙었으면 작은 알림만 띄웁니다.
-  /// 이번에 이미 사용 숫자 동의 창을 봤다면 창을 또 열지 않고 알림으로 줄입니다. 보여 준 것이 있으면 true.
-  Future<bool> _announceStickers() async {
-    if (splashVisible.value) return false; // 그림이 사라지면 다시 불립니다.
+  /// 이번에 이미 사용 숫자 동의 창을 봤다면 창을 또 열지 않고 알림으로 줄입니다.
+  Future<void> _announceStickers() async {
+    if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
     final now = ref.read(stickerBookProvider);
     final added = ref.read(stickerNewsQueueProvider).take();
     final before = {
@@ -334,17 +344,17 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         if (!added.contains(e.key)) e.key: e.value,
     };
     final news = StickerNews.of(before, now);
-    if (news == null) return false;
+    if (news == null) return;
     final title = news.title;
     if (title == null || _consentShownThisRun) {
       showAppToast(context, news.message, icon: Icons.star_rounded);
-      return true;
+      return;
     }
     // 창을 여는 동안 새 타이틀이 저절로 걸리지 않게, 쓰던 타이틀을 먼저 적어 둡니다.
     final chosen = ref.read(chosenStickerTitleProvider.notifier);
     if (ref.read(chosenStickerTitleProvider) == null) {
       await chosen.choose(StickerTitle.latest(before));
-      if (!mounted) return true;
+      if (!mounted) return;
     }
     _sheetBusy = true;
     try {
@@ -353,7 +363,6 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       _sheetBusy = false;
     }
     if (mounted) _scheduleDrain();
-    return true;
   }
 
   @override

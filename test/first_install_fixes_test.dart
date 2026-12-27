@@ -1,8 +1,10 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/core/remote_settings.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
@@ -22,27 +24,33 @@ import 'support/fake_billing.dart';
 import 'support/screen_boot.dart';
 
 /// 새로 설치한 아이폰(SE 크기)에서 찾은 화면 문제들(12-26 Mac 점검).
-class _CountingWeather extends WeatherController {
-  int calls = 0;
-
+class _WeatherKey implements WeatherKeySource {
   @override
-  Future<bool?> refresh() async {
-    calls++;
-    return true;
-  }
+  Future<String?> openWeatherKey() async => 'abcdef0123456789abcdef0123456789';
 }
 
 void main() {
   setUpAll(loadKoreanFont);
   tearDown(() => L.current = AppLang.ko);
 
-  group('위치 허용 창은 첫 화면에서 다른 창 위에 뜨지 않는다', () {
-    late _CountingWeather weather;
+  group('위치 허용 창은 저절로 뜨지 않고, 까닭을 읽고 눌렀을 때만 뜬다', () {
+    const native = MethodChannel('com.fragrancediary/native');
+    var asked = 0;
 
-    Future<ProviderContainer> bootApp(WidgetTester tester) async {
+    Future<void> bootApp(WidgetTester tester) async {
       WeatherController.autoFetch = true;
       WeatherController.latest = null;
-      addTearDown(() => WeatherController.latest = null);
+      asked = 0;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(native, (call) async {
+        if (call.method == 'hasLocationAccess') return false;
+        if (call.method == 'getCoarseLocation') asked++;
+        return null;
+      });
+      addTearDown(() {
+        WeatherController.latest = null;
+        messenger.setMockMethodCallHandler(native, null);
+      });
       SharedPreferences.setMockInitialValues({
         AppLangController.storageKey: AppLang.ko.name,
         AuthController.onboardingKey: false,
@@ -59,7 +67,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           ...authTestOverrides(backend),
           proOverride(const ProState()),
-          weatherProvider.overrideWith(() => weather = _CountingWeather()),
+          weatherKeySourceProvider.overrideWithValue(_WeatherKey()),
         ],
       );
       addTearDown(container.dispose);
@@ -70,7 +78,6 @@ void main() {
         ),
       );
       await settle(tester, 5);
-      return container;
     }
 
     Future<void> openFirstRecord(WidgetTester tester) async {
@@ -81,60 +88,68 @@ void main() {
       expect(find.byType(FirstRecordSheet), findsOneWidget);
     }
 
-    testWidgets('첫 기록을 저장하고 안내가 사라진 뒤에 한 번 묻는다', (tester) async {
-      await bootApp(tester);
-      await openFirstRecord(tester);
-      expect(weather.calls, 0);
-      // 앱을 잠깐 나갔다 와도 창 위에 뜨지 않는다.
+    void leaveAndReturn(WidgetTester tester) {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-      expect(weather.calls, 0);
+    }
 
+    testWidgets('첫 기록을 저장하고 홈에 와도 묻지 않고, 카드의 단추를 눌러야 묻는다', (tester) async {
+      await bootApp(tester);
+      await openFirstRecord(tester);
       await tester.tap(find.byKey(const Key('first_record_submit')));
-      await settle(tester, 3);
-      expect(find.byType(FirstRecordSheet), findsNothing);
-      expect(activeToastCount.value, 1);
-      expect(weather.calls, 0);
       await settle(tester, 50);
+      expect(find.byType(FirstRecordSheet), findsNothing);
       expect(activeToastCount.value, 0);
-      expect(weather.calls, 1);
+      leaveAndReturn(tester);
+      await settle(tester, 3);
+      expect(asked, 0);
+
+      final use = find.byKey(const Key('weather_use_location'));
+      expect(shownText('내 위치를 쓰면 오늘 날씨에 맞는 향수를 골라 드려요'), findsOneWidget);
+      await tester.ensureVisible(use);
+      await settle(tester, 2);
+      await tester.tap(use);
+      await settle(tester, 5);
+      expect(asked, 1);
+      expect(use, findsNothing);
+      leaveAndReturn(tester);
+      await settle(tester, 3);
+      expect(asked, 1, reason: '거절한 뒤에는 저절로 다시 묻지 않는다');
       await closeScreen(tester);
     });
 
-    testWidgets('기록하지 않고 닫으면 바로, 직접 고르기는 날씨 줄이 있는 기록 창에서 묻는다', (tester) async {
+    testWidgets('기록하지 않고 닫거나 직접 고르기로 기록 창을 열어도 묻지 않는다', (tester) async {
       await bootApp(tester);
       await openFirstRecord(tester);
       await tester.tap(find.byKey(const Key('first_record_close')));
       await settle(tester, 4);
-      expect(weather.calls, 1);
+      expect(asked, 0);
       await closeScreen(tester);
 
       await bootApp(tester);
       await openFirstRecord(tester);
-      expect(weather.calls, 0);
       await tester.tap(find.byKey(const Key('first_record_preset_custom')));
       await settle(tester, 5);
       expect(find.byType(RecordSheet), findsOneWidget);
-      expect(weather.calls, greaterThan(0));
+      expect(asked, 0);
       await closeScreen(tester);
     });
 
-    testWidgets('건너뛰면 홈에서 바로, 백업 불러오기는 설정을 닫은 뒤에 묻는다', (tester) async {
+    testWidgets('건너뛰거나 백업 불러오기로 들어와도 묻지 않는다', (tester) async {
       await bootApp(tester);
       await tester.tap(find.byKey(const Key('start_skip_button')));
       await settle(tester, 4);
-      expect(weather.calls, 1);
+      expect(find.byKey(const Key('weather_use_location'), skipOffstage: false), findsOneWidget);
+      expect(asked, 0);
       await closeScreen(tester);
 
       await bootApp(tester);
       await tester.tap(find.byKey(const Key('start_restore_button')));
       await settle(tester, 6);
       expect(find.text('내 일기 지키기'), findsOneWidget);
-      expect(weather.calls, 0);
       await tester.binding.handlePopRoute();
       await settle(tester, 6);
-      expect(weather.calls, 1);
+      expect(asked, 0);
       await closeScreen(tester);
     });
   });

@@ -395,17 +395,14 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('첫 기록 뒤에는 새 스티커를 먼저 알리고, 그 알림이 사라진 다음에 위치를 묻는다', (tester) async {
-      final (container, logs) = await shell(tester, const []);
-      container.read(weatherHoldProvider.notifier).hold();
+    testWidgets('첫 기록 뒤에는 새 스티커를 작은 알림으로 알린다', (tester) async {
+      final (_, logs) = await shell(tester, const []);
       logs.put(month.take(1).toList());
       await settle(tester, 3);
       expect(shownText('새 스티커'), findsOneWidget);
-      expect(container.read(weatherHoldProvider), isTrue, reason: '알림과 위치 허용 창이 겹치지 않게');
       await tester.pump(const Duration(seconds: 6));
       await settle(tester);
       expect(shownText('새 스티커'), findsNothing);
-      expect(container.read(weatherHoldProvider), isFalse);
       await closeScreen(tester);
     });
 

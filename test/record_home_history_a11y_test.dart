@@ -438,7 +438,7 @@ class _CountingWeather extends StaticWeather {
   int refreshes = 0;
 
   @override
-  Future<bool> refresh() async {
+  Future<bool> refresh({bool ask = true}) async {
     refreshes++;
     return true;
   }

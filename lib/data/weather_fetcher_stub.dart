@@ -22,6 +22,15 @@ Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
   return utf8.decode(chunks);
 }
 
+/// 위치를 읽어도 되는지. 허용 창은 띄우지 않습니다. 확인할 수 없는 환경(테스트·데스크톱)은 막지 않습니다.
+Future<bool> hasLocationAccess() async {
+  try {
+    return await _nativeChannel.invokeMethod<bool>('hasLocationAccess') ?? true;
+  } catch (_) {
+    return true;
+  }
+}
+
 /// 모바일/데스크톱(IO)용 실시간 위치(GPS) + OpenWeather 날씨 조회.
 ///
 /// **위치 좌표는 기기에서 날씨 API(OpenWeather)로만 직접 보냅니다. 운영자 서버로는 보내지 않습니다.**
@@ -32,12 +41,14 @@ Future<String?> _readBoundedUtf8(HttpClientResponse res) async {
 /// - [apiKey]가 없거나 형식이 맞지 않으면 위치를 읽지 않고 즉시 null을 반환합니다.
 /// - [manualCity]가 지정되면 해당 도시 좌표로 바로 조회합니다.
 /// - [manualCity]가 null이면 Android 네이티브 GPS(`ACCESS_COARSE_LOCATION`)를 조회하고,
-///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다.
+///   권한 거부·미지원 시 서울 기본 좌표로 안전하게 폴백합니다. 허용 창도 이때 뜨므로,
+///   묻지 않아야 하면 [useLocation]을 false로 줘 바로 기본 좌표로 조회합니다.
 /// - 권한 창을 오래 두었다가 허용하면 [onLateLocation]으로 알려 다시 받게 합니다.
 /// - 오프라인·HTTP 오류·파싱 실패 시 null을 반환해 기존 날씨/선택 도시를 덮어쓰지 않습니다.
 Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   required String? apiKey,
   WeatherCity? manualCity,
+  bool useLocation = true,
   void Function()? onLateLocation,
 }) async {
   final key = FirebaseWeatherKeySource.normalizeKey(apiKey);
@@ -49,7 +60,7 @@ Future<WeatherSnapshot?> fetchCurrentLocationWeather({
   var gotGps = false;
   var stale = false;
 
-  if (manualCity == null) {
+  if (manualCity == null && useLocation) {
     final pending = _nativeChannel.invokeMethod<Map<Object?, Object?>>('getCoarseLocation');
     try {
       final raw = await pending

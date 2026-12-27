@@ -29,7 +29,6 @@ Future<void> showFirstRecordSheet(BuildContext context, {required List<String> p
   final theme = Theme.of(context);
   final palette = AppPalette.of(context);
   final dark = theme.brightness == Brightness.dark;
-  final hold = ProviderScope.containerOf(context).read(weatherHoldProvider.notifier);
   Future<void>? saving;
   final openFull = await showModalBottomSheet<Perfume>(
     context: context,
@@ -42,12 +41,9 @@ Future<void> showFirstRecordSheet(BuildContext context, {required List<String> p
     ),
     builder: (_) => FirstRecordSheet(perfumeIds: perfumeIds, onSaving: (future) => saving = future),
   );
-  // 저장 안내가 나온 뒤에 끝나야, 다음 창(동의·위치 허용)이 안내를 가리지 않습니다.
+  // 저장 안내가 나온 뒤에 끝나야, 다음 창(사용 숫자 동의)이 안내를 가리지 않습니다.
   await saving;
-  if (openFull != null && context.mounted) {
-    hold.release(); // 기록 창에는 날씨 줄이 있어 여기서 위치를 물어도 됩니다.
-    await showRecordSheet(context, initial: openFull);
-  }
+  if (openFull != null && context.mounted) await showRecordSheet(context, initial: openFull);
 }
 
 class FirstRecordSheet extends ConsumerStatefulWidget {

@@ -18,7 +18,11 @@ void main() {
       expect(project, contains('/* $file.swift in Sources */,'));
     }
     for (final entry in {
-      'lib/data/weather_fetcher_stub.dart': ['getCoarseLocation', 'reverseGeocode'],
+      'lib/data/weather_fetcher_stub.dart': [
+        'hasLocationAccess',
+        'getCoarseLocation',
+        'reverseGeocode',
+      ],
       'lib/core/card_share_stub.dart': ['sharePng'],
       'lib/features/settings/diary_file_buttons.dart': ['saveDiaryFile', 'openDiaryFile'],
     }.entries) {

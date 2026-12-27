@@ -240,6 +240,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   picks: weatherPicks,
                   isOwnedPool: _picksOwned,
                   onPickLocation: () => showWeatherLocationSheet(context, ref),
+                  onUseLocation: () {
+                    HapticFeedback.mediumImpact();
+                    unawaited(_refreshWeather(context, ref));
+                  },
                   onTapPerfume: (p) => showRecordSheet(context, initial: p),
                 ),
               ),
@@ -893,6 +897,7 @@ class _WeatherTop3Card extends StatelessWidget {
     required this.picks,
     required this.isOwnedPool,
     required this.onPickLocation,
+    required this.onUseLocation,
     required this.onTapPerfume,
   });
 
@@ -902,11 +907,17 @@ class _WeatherTop3Card extends StatelessWidget {
   final List<WeatherPerfumePick> picks;
   final bool isOwnedPool;
   final VoidCallback onPickLocation;
+
+  /// 위치가 왜 필요한지 읽고 누르는 단추. 여기서 휴대폰의 위치 허용 창이 뜹니다.
+  final VoidCallback onUseLocation;
   final ValueChanged<Perfume> onTapPerfume;
+
+  bool get _needsLocation => status == WeatherFetchStatus.needsLocation;
 
   /// 날씨·위치 칩 글자. 좁은 폰에서는 뒤가 말줄임되므로 기온을 앞에 둡니다.
   /// 아직 받지 못한 날씨를 실제 값처럼 보여 주지 않습니다.
   String get _placeLabel {
+    if (_needsLocation) return tr('위치 정하기', 'Set location', '場所を設定');
     if (weather.isPlaceholder) {
       return status == WeatherFetchStatus.failed
           ? tr('날씨를 받지 못했어요', 'Weather unavailable', '天気を取得できません')
@@ -991,11 +1002,35 @@ class _WeatherTop3Card extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              _WeatherRefreshButton(live: weather.isLiveLocation, autoLocation: autoLocation),
+              // 아직 받을 날씨가 없을 때는 아래의 위치 단추 하나만 둡니다.
+              if (!_needsLocation) ...[
+                const SizedBox(width: 6),
+                _WeatherRefreshButton(live: weather.isLiveLocation),
+              ],
             ],
           ),
           const SizedBox(height: 5),
+          if (_needsLocation) ...[
+            Text(
+              tr(
+                '내 위치를 쓰면 오늘 날씨에 맞는 향수를 골라 드려요. 대략적인 위치만, 날씨를 확인할 때만 써요.',
+                'Use your location to get picks for today’s weather. '
+                    'Only your approximate location is used, just to check the weather.',
+                keepJapanesePhrases(
+                  '現在地を使うと、\u200B今日の天気に合う香水を\u200B選びます。\u200Bおおよその位置を、\u200B天気の確認にだけ\u200B使います。',
+                ),
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const Key('weather_use_location'),
+              onPressed: onUseLocation,
+              icon: const Icon(Icons.my_location_rounded, size: 18),
+              label: Text(tr('내 위치로 보기', 'Use my location', '現在地を使う')),
+            ),
+            const SizedBox(height: 10),
+          ],
           Text(
             // 날씨를 받기 전에는 계절로 고른 것이라, 문장에 든 기온을 실제 값처럼 보여 주지 않습니다.
             weather.isPlaceholder
@@ -1358,13 +1393,36 @@ class _EmptyToday extends StatelessWidget {
   }
 }
 
-/// 날씨 Top3의 새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돌고,
-/// 끝나면 어느 위치의 날씨인지(또는 실패) 토스트로 알려 줍니다. 다른 조회에 밀렸으면 조용히 끝냅니다.
+/// 날씨를 다시 받고, 끝나면 어느 위치의 날씨인지(또는 실패) 토스트로 알려 줍니다. 다른 조회에 밀렸으면 조용히 끝냅니다.
+Future<void> _refreshWeather(BuildContext context, WidgetRef ref) async {
+  final ok = await ref.read(weatherProvider.notifier).refresh();
+  if (ok == null || !context.mounted) return;
+  final w = ref.read(weatherProvider);
+  final place = trData(w.locationName);
+  // 자동 위치인데 위치를 얻지 못했으면(권한 거부 등) 왜 서울인지 함께 알려 줍니다.
+  final unknown = ref.read(weatherCityProvider) == null && !w.isLiveLocation;
+  showAppToast(
+    context,
+    !ok
+        ? tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon")
+        : unknown
+        ? tr(
+            '위치를 찾지 못해 $place 날씨로 새로 고쳤어요',
+            'Location not found, so this is the weather for $place',
+            '位置が分からないため、$placeの天気に更新しました',
+          )
+        : tr('$place 날씨로 새로 고쳤어요', 'Weather updated for $place', '$placeの天気に更新しました'),
+    icon: !ok
+        ? Icons.cloud_off_rounded
+        : (unknown ? Icons.location_off_outlined : Icons.my_location_rounded),
+  );
+}
+
+/// 날씨 Top3의 새로고침 버튼: 누르면 진동 + 동그란 눌림 효과, 받는 동안 빙글 돕니다.
 class _WeatherRefreshButton extends ConsumerStatefulWidget {
-  const _WeatherRefreshButton({required this.live, required this.autoLocation});
+  const _WeatherRefreshButton({required this.live});
 
   final bool live;
-  final bool autoLocation;
 
   @override
   ConsumerState<_WeatherRefreshButton> createState() => _WeatherRefreshButtonState();
@@ -1377,29 +1435,8 @@ class _WeatherRefreshButtonState extends ConsumerState<_WeatherRefreshButton> {
     if (_busy) return;
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
-    final ok = await ref.read(weatherProvider.notifier).refresh();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok == null) return;
-    final w = ref.read(weatherProvider);
-    final place = trData(w.locationName);
-    // 자동 위치인데 위치를 얻지 못했으면(권한 거부 등) 왜 서울인지 함께 알려 줍니다.
-    final unknown = widget.autoLocation && !w.isLiveLocation;
-    showAppToast(
-      context,
-      !ok
-          ? tr('날씨를 받지 못했어요 · 잠시 후 다시 눌러 주세요', "Couldn't get the weather · try again soon")
-          : unknown
-          ? tr(
-              '위치를 찾지 못해 $place 날씨로 새로 고쳤어요',
-              'Location not found, so this is the weather for $place',
-              '位置が分からないため、$placeの天気に更新しました',
-            )
-          : tr('$place 날씨로 새로 고쳤어요', 'Weather updated for $place', '$placeの天気に更新しました'),
-      icon: !ok
-          ? Icons.cloud_off_rounded
-          : (unknown ? Icons.location_off_outlined : Icons.my_location_rounded),
-    );
+    await _refreshWeather(context, ref);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override

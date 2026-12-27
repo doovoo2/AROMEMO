@@ -17,7 +17,7 @@ class _FakeWeather extends WeatherController {
   WeatherSnapshot? result;
 
   @override
-  Future<bool> refresh() async {
+  Future<bool> refresh({bool ask = true}) async {
     calls++;
     final next = result;
     final status = ref.read(weatherStatusProvider.notifier);

@@ -44,7 +44,8 @@ final weatherCityProvider = NotifierProvider<WeatherCityController, WeatherCity?
 );
 
 /// 날씨를 받는 중인지, 받았는지, 실패했는지(화면 안내용).
-enum WeatherFetchStatus { loading, ready, failed }
+/// [needsLocation]은 아직 위치 허용을 물어본 적이 없어, 왜 필요한지 먼저 알려 주고 누르기를 기다리는 때입니다.
+enum WeatherFetchStatus { loading, ready, failed, needsLocation }
 
 class WeatherStatusController extends Notifier<WeatherFetchStatus> {
   @override
@@ -57,23 +58,14 @@ final weatherStatusProvider = NotifierProvider<WeatherStatusController, WeatherF
   WeatherStatusController.new,
 );
 
-/// 처음 시작한 사람에게 첫 기록 창이나 백업 설정이 이어서 열리는 동안 위치를 묻지 않게 미룹니다.
-/// 위치 허용 창이 그 위에 겹치면 왜 묻는지 알 수 없습니다. 창이 모두 닫히면 `AppShell`이 풉니다.
-class WeatherHoldController extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void hold() => state = true;
-
-  void release() => state = false;
-}
-
-final weatherHoldProvider = NotifierProvider<WeatherHoldController, bool>(
-  WeatherHoldController.new,
-);
-
 /// 위치 기반 오늘의 날씨 상태 관리 (GPS 자동 조회 + 수동 도시 선택 + 새로고침).
+///
+/// 휴대폰의 위치 허용 창은 사용자가 위치나 새로고침을 눌렀을 때만 띄웁니다(12-28). 화면을 열거나 앱으로
+/// 돌아와 저절로 조회할 때는 이미 허용한 위치만 씁니다.
 class WeatherController extends Notifier<WeatherSnapshot> {
+  /// 위치 허용을 물어봤는지. '이번만 허용'이 끝나면 다시 안내하도록, 허용된 동안에는 지워 둡니다.
+  static const _askedKey = 'weather_location_asked_v1';
+
   /// 앱 실행 중 최근 조회된 실시간 날씨 캐시(기록 저장 시 부수 효과 없이 참조).
   static WeatherSnapshot? latest;
 
@@ -90,9 +82,6 @@ class WeatherController extends Notifier<WeatherSnapshot> {
   WeatherSnapshot build() {
     final resumed = AppLifecycleListener(onResume: ensureFresh);
     ref.onDispose(resumed.dispose);
-    ref.listen(weatherHoldProvider, (_, held) {
-      if (!held) ensureFresh();
-    });
     final city = ref.watch(weatherCityProvider);
     final lang = ref.watch(appLangProvider);
     final key = '${city?.id ?? 'auto'}|${lang.name}';
@@ -101,40 +90,52 @@ class WeatherController extends Notifier<WeatherSnapshot> {
       _lastQueryKey = key;
       if (autoFetch) {
         _scheduled = true;
+        final seq = _seq;
         Future.microtask(() {
           _scheduled = false;
-          if (ref.mounted && !_held) unawaited(refresh());
+          // 그사이 사용자가 눌러 새 조회가 시작됐으면 그 조회에 맡깁니다.
+          if (ref.mounted && seq == _seq) unawaited(refresh(ask: false));
         });
       }
     }
     return fallback;
   }
 
-  /// 도시를 직접 골랐으면 위치를 묻지 않으므로 미루지 않습니다.
-  bool get _held => ref.read(weatherHoldProvider) && ref.read(weatherCityProvider) == null;
-
   /// 지금 고른 도시의 새 날씨가 없을 때만 다시 받습니다(앱으로 돌아왔을 때·기록 화면을 열 때).
   /// 처음 조회가 실패했던 경우도 여기서 다시 시도합니다. 이미 받는 중이면 그대로 기다립니다.
   void ensureFresh() {
-    if (!autoFetch || !ref.mounted || _scheduled || _inFlight > 0 || _held) return;
+    if (!autoFetch || !ref.mounted || _scheduled || _inFlight > 0) return;
     final snapshot = latest;
     if (snapshot == null ||
         snapshot.cityId != ref.read(weatherCityProvider)?.id ||
         DateTime.now().difference(snapshot.fetchedAt) > _maxRecordWeatherAge) {
-      unawaited(refresh());
+      unawaited(refresh(ask: false));
     }
   }
 
   /// 날씨를 다시 받습니다. 받았으면 true, 못 받았으면 false(버튼이 결과를 알려 줄 수 있게).
   /// 그사이 새 조회가 시작돼 이 조회의 결과를 쓰지 않으면 null입니다(성공도 실패도 아님).
-  Future<bool?> refresh() async {
+  ///
+  /// [ask]면 필요할 때 위치 허용 창을 띄웁니다(사용자가 눌렀을 때만). 아니면 묻지 않고, 아직 물어본 적이 없으면
+  /// [WeatherFetchStatus.needsLocation]으로 두고 끝냅니다. 거절한 적이 있으면 기본 도시로 조회합니다.
+  Future<bool?> refresh({bool ask = true}) async {
     final seq = ++_seq;
     _inFlight++;
     final status = ref.read(weatherStatusProvider.notifier);
-    status.set(WeatherFetchStatus.loading);
+    if (ask) status.set(WeatherFetchStatus.loading);
     try {
       final city = ref.read(weatherCityProvider);
       final cityId = city?.id;
+      final prefs = ref.read(sharedPreferencesProvider);
+      final granted = city != null || await fetcher.hasLocationAccess();
+      if (!ref.mounted || seq != _seq) return null;
+      final asked = prefs.containsKey(_askedKey);
+      if (city == null && granted && asked) unawaited(prefs.remove(_askedKey));
+      if (!granted && !ask && !asked) {
+        status.set(WeatherFetchStatus.needsLocation);
+        return null;
+      }
+      status.set(WeatherFetchStatus.loading);
       final apiKey = await ref.read(openWeatherApiKeyProvider.future);
       if (!ref.mounted || seq != _seq) return null;
       if (apiKey == null) {
@@ -143,9 +144,11 @@ class WeatherController extends Notifier<WeatherSnapshot> {
         status.set(WeatherFetchStatus.failed);
         return false;
       }
+      if (!granted && ask) unawaited(prefs.setBool(_askedKey, true));
       final next = await fetcher.fetchCurrentLocationWeather(
         apiKey: apiKey,
         manualCity: city,
+        useLocation: granted || ask,
         onLateLocation: () {
           if (ref.mounted && ref.read(weatherCityProvider) == null) unawaited(refresh());
         },

@@ -53,6 +53,8 @@ import UIKit
         self.notifications.schedule(args, result: result)
       case "takeNotificationTap":
         result(self.notifications.takeTap())
+      case "hasLocationAccess":
+        result(WeatherLocation.isAllowed)
       case "getCoarseLocation":
         self.weatherLocation.get(result)
       case "reverseGeocode":

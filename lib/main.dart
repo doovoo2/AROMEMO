@@ -16,6 +16,7 @@ import 'core/secure_storage_codec.dart';
 import 'core/usage/usage.dart';
 import 'data/sample_logs.dart';
 import 'data/store/open_diary_store.dart';
+import 'features/record/lost_record.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
@@ -62,6 +63,7 @@ Future<void> main() async {
   final glassReady = LiquidGlassWidgets.initialize(warmUpMode: GlassWarmUpMode.never)
       .catchError((Object _) {});
   final prefs = await preferences;
+  final lost = LostRecord.find(prefs);
   // 기기 키 확인(Keystore·키체인 읽기)과 일기 저장소 열기는 서로 기다리지 않고 함께 합니다.
   // 둘 다 수십~수백 ms가 걸려, 차례로 하면 첫 화면이 그만큼 늦게 뜹니다. 기기 키로는 결제 상태 캐시만
   // 암호화하고(일기 저장소는 쓰지 않음), 화면을 만들기 전에 둘 다 끝납니다.
@@ -106,6 +108,7 @@ Future<void> main() async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         usageSessionProvider.overrideWithValue(await usage),
         diaryStoreProvider.overrideWithValue(store),
+        lostRecordProvider.overrideWithValue(lost),
       ],
       child: LiquidGlassWidgets.wrap(
         brightnessResolver: Theme.maybeBrightnessOf,
@@ -113,5 +116,7 @@ Future<void> main() async {
       ),
     ),
   );
-  unawaited(clearTempCopies(backups: true));
+  // 되찾을 사진도 임시 파일이라, 다 읽은 뒤에 지웁니다.
+  await lost?.photo;
+  await clearTempCopies(backups: true);
 }

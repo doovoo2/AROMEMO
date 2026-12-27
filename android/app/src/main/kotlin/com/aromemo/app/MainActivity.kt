@@ -139,6 +139,7 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.success(saved) }
                         }
                     }
+                    "hasLocationAccess" -> result.success(hasLocationAccess())
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
                     "reverseGeocode" -> handleReverseGeocode(
                         call.argument<Double>("lat"),
@@ -215,12 +216,14 @@ class MainActivity : FlutterActivity() {
         askLocation()
     }
 
+    // 위치를 허용했는지만 봅니다(허용 창을 띄우지 않음).
+    private fun hasLocationAccess(): Boolean = ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
     private fun askLocation() {
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
+        if (hasLocationAccess()) {
             askingLocationPermission = false
             if (cancelLocationLookup == null) fetchBestLocation()
             return

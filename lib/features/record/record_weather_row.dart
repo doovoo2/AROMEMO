@@ -49,6 +49,13 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
       action = (tr('변경', 'Change', '変更'), () => showWeatherLocationSheet(context, ref));
     } else if (status == WeatherFetchStatus.loading) {
       text = tr('날씨 확인 중…', 'Checking weather…', '天気を確認中…');
+    } else if (status == WeatherFetchStatus.needsLocation) {
+      text = tr(
+        '위치를 정하면 날씨도 함께 저장돼요',
+        'Set a location to save the weather too',
+        '場所を設定すると、天気も一緒に保存されます',
+      );
+      action = (tr('위치 정하기', 'Set', '設定'), () => showWeatherLocationSheet(context, ref));
     } else if (status == WeatherFetchStatus.ready && city == null) {
       text = tr(
         '위치를 찾지 못해 날씨 없이 저장돼요',

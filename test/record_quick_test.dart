@@ -7,6 +7,7 @@ import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/features/catalog/add_perfume_screen.dart';
 import 'package:fragrance_diary/features/catalog/catalog_screen.dart';
+import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/record/ask_time_sheet.dart';
 import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/features/record/occasion_chip.dart';
@@ -247,6 +248,34 @@ void main() {
     await _open(tester, logs: [last], perfume: _lazy);
     expect(_preset('repeat'), findsNothing);
     expect(_preset('wrists'), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets('기록할 향수를 고를 때는 줄 어디를 눌러도 고르고, 그냥 향수를 담을 때는 상세를 연다', (tester) async {
+    final row = find.ancestor(of: shown('레이지 선데이 모닝'), matching: _type('_ResultRow'));
+    Future<void> search(String query) async {
+      await tester.enterText(find.byType(TextField), query);
+      await settle(tester, 3);
+    }
+
+    final c = await bootScreen(tester, recordOpener(perfume: null), pro: free);
+    await tester.tap(find.text('open'));
+    await settle(tester, 4);
+    expect(find.byType(AddPerfumeScreen), findsOneWidget);
+    await search('레이지 선데이');
+    // 단추가 아니라 병 그림 쪽을 누른다.
+    await tester.tapAt(tester.getTopLeft(row.first) + const Offset(30, 30));
+    await settle(tester);
+    expect(find.byType(PerfumeDetailScreen), findsNothing);
+    expect(find.byType(RecordSheet), findsOneWidget);
+    expect(c.read(collectionProvider), {_lazy});
+    await closeScreen(tester);
+
+    await bootScreen(tester, const AddPerfumeScreen(), pro: free);
+    await search('레이지 선데이');
+    await tester.tapAt(tester.getTopLeft(row.first) + const Offset(30, 30));
+    await settle(tester);
+    expect(find.byType(PerfumeDetailScreen), findsOneWidget);
     await closeScreen(tester);
   });
 

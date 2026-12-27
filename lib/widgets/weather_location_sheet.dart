@@ -22,12 +22,9 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
       final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
       void pick(WeatherCity? city) {
-        // 같은 선택은 provider를 재빌드하지 않으므로 직접 다시 조회합니다.
-        if (city?.id == ref.read(weatherCityProvider)?.id) {
-          ref.read(weatherProvider.notifier).refresh();
-        } else {
-          ref.read(weatherCityProvider.notifier).select(city);
-        }
+        // 같은 선택이어도 다시 조회하고, '현재 위치'면 여기서 위치 허용을 묻습니다.
+        ref.read(weatherCityProvider.notifier).select(city);
+        ref.read(weatherProvider.notifier).refresh();
         Navigator.of(sheetCtx).pop();
       }
 

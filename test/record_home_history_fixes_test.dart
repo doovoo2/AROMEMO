@@ -66,7 +66,7 @@ class _ResultWeather extends WeatherController {
   );
 
   @override
-  Future<bool?> refresh() async => result;
+  Future<bool?> refresh({bool ask = true}) async => result;
 }
 
 /// [n]개의 서로 다른 조합을 저장해 둡니다. 가장 먼저 저장한 것의 이름이 '조합 0'입니다.

@@ -22,7 +22,7 @@ class _CountingWeatherController extends WeatherController {
   WeatherSnapshot build() => super.build();
 
   @override
-  Future<bool> refresh() async {
+  Future<bool> refresh({bool ask = true}) async {
     refreshCalls++;
     return true;
   }
