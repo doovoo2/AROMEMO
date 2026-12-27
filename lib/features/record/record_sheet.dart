@@ -36,6 +36,8 @@ import '../../widgets/pill_toggle.dart';
 import '../../widgets/record_gate.dart';
 import '../../widgets/surface_card.dart';
 import '../catalog/add_perfume_screen.dart';
+import '../history/diary_open.dart';
+import 'ask_time_sheet.dart';
 import 'body_map.dart';
 import 'spray_effect.dart';
 import 'newest_per_key.dart';
@@ -1063,6 +1065,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       weatherPlace: currentWeather?.recordPlace,
       avatar: ref.read(avatarProvider),
     );
+    // 시트가 닫힌 뒤에 누르므로 ref 대신 컨트롤러를 잡아 둡니다.
+    final diary = ref.read(diaryOpenProvider.notifier);
     final overlay = Overlay.of(context, rootOverlay: true);
     final saved = ref.read(logsProvider.notifier).addAndWait(log);
     unawaited(ref.read(usageProvider.notifier).afterLogWrite(saved));
@@ -1074,10 +1078,12 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
           '${_nameOf(id)} ${_totalOf(id)}回',
         ),
     ].join(' · ');
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context)..pop();
+    // 샘플이면 언제 다시 물을지 먼저 정합니다. 다른 창이 먼저 뜨지 않게 닫자마자 엽니다.
+    await pickAskTime(navigator.context, log.id);
     if (!await saved || !overlay.mounted) return;
     HapticFeedback.mediumImpact();
-    showOverlayToast(overlay, tr('기록했어요 · $sprays', 'Logged · $sprays', '記録しました · $sprays'));
+    showLoggedToast(overlay, sprays, onOpen: () => diary.open(log.id));
   }
 
   Future<void> _openAddPerfume() async {

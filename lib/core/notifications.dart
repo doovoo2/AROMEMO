@@ -1,0 +1,120 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// 휴대폰의 알림 허용 상태. [ask]는 아직 한 번도 묻지 않은 상태입니다.
+enum NotificationPermission { granted, ask, denied }
+
+/// 알림의 종류. 이름은 네이티브 코드와 맞춘 값이라 바꾸지 않습니다.
+enum NotificationKind { reminder, reask, news }
+
+/// 예약할 알림 하나. [at]은 시간대가 없는 벽시계 시각(`yyyy-MM-ddTHH:mm`)입니다.
+@immutable
+class PlannedNotification {
+  const PlannedNotification({
+    required this.key,
+    required this.kind,
+    required this.at,
+    required this.title,
+    required this.body,
+  });
+
+  final String key;
+  final NotificationKind kind;
+  final String at;
+  final String title;
+  final String body;
+
+  Map<String, Object?> toMap() => {
+    'key': key,
+    'kind': kind.name,
+    'at': at,
+    'title': title,
+    'body': body,
+  };
+}
+
+/// 벽시계 시각 표기. 서머타임으로 없는 시각이어도 고른 시·분을 그대로 적습니다.
+String wallClock(DateTime day, int minuteOfDay) {
+  String two(int n) => '$n'.padLeft(2, '0');
+  return '${'${day.year}'.padLeft(4, '0')}-${two(day.month)}-${two(day.day)}'
+      'T${two(minuteOfDay ~/ 60)}:${two(minuteOfDay % 60)}';
+}
+
+/// 휴대폰 안에서만 예약하는 알림. 서버·푸시 토큰을 쓰지 않습니다.
+/// 약속은 `docs/briefs/2026-12-27-notifications.md`에 있습니다.
+abstract interface class NotificationBridge {
+  bool get supported;
+  Future<NotificationPermission> status();
+  Future<NotificationPermission> request();
+  Future<bool> openSettings();
+
+  /// 앞서 예약한 것을 모두 지우고 [plan]으로 바꿉니다.
+  Future<bool> schedule(Map<String, Object?> plan);
+
+  /// 앱을 연 알림의 종류. 한 번 꺼내면 비워집니다.
+  Future<NotificationKind?> takeTap();
+
+  /// 앱이 켜져 있는 동안 알림을 누르면 불립니다.
+  set onTap(VoidCallback? callback);
+}
+
+class NativeNotificationBridge implements NotificationBridge {
+  NativeNotificationBridge();
+
+  static const _nativeChannel = MethodChannel('com.fragrancediary/native');
+
+  @override
+  bool get supported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  Future<T?> _call<T>(String method, [Object? args]) async {
+    if (!supported) return null;
+    try {
+      return await _nativeChannel.invokeMethod<T>(method, args);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static NotificationPermission _permission(String? name) =>
+      NotificationPermission.values.asNameMap()[name] ?? NotificationPermission.denied;
+
+  @override
+  Future<NotificationPermission> status() async =>
+      _permission(await _call<String>('notificationStatus'));
+
+  @override
+  Future<NotificationPermission> request() async =>
+      _permission(await _call<String>('requestNotifications'));
+
+  @override
+  Future<bool> openSettings() async => await _call<bool>('openNotificationSettings') ?? false;
+
+  @override
+  Future<bool> schedule(Map<String, Object?> plan) async =>
+      await _call<bool>('scheduleNotifications', plan) ?? false;
+
+  @override
+  Future<NotificationKind?> takeTap() async =>
+      NotificationKind.values.asNameMap()[await _call<String>('takeNotificationTap')];
+
+  @override
+  set onTap(VoidCallback? callback) {
+    if (!supported) return;
+    _nativeChannel.setMethodCallHandler(
+      callback == null
+          ? null
+          : (call) async {
+              if (call.method == 'notificationTapped') callback();
+            },
+    );
+  }
+}
+
+/// 테스트에서 가짜로 바꿉니다.
+final notificationBridgeProvider = Provider<NotificationBridge>((_) => NativeNotificationBridge());

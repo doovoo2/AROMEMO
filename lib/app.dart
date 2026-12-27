@@ -9,6 +9,7 @@ import 'core/usage/usage.dart';
 import 'features/shell/app_shell.dart';
 import 'features/start/start_screen.dart';
 import 'state/ads_controller.dart';
+import 'state/notification_settings.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
 import 'widgets/app_text.dart';
@@ -45,6 +46,7 @@ class FragranceDiaryApp extends ConsumerWidget {
     ref.watch(_billingLifecycle);
     ref.watch(_adsLifecycle);
     ref.watch(_usageLifecycle);
+    ref.watch(notificationSchedulerProvider);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
     final showStart = !auth.onboardingDone && (showStartOverride ?? !isWidgetTest);

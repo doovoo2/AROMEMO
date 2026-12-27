@@ -99,6 +99,7 @@ flutter:
     - assets/stickers/
     - assets/accords/
     - assets/licenses/
+    - assets/news/
     - assets/diary/
     - assets/brand/
 

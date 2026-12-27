@@ -282,8 +282,8 @@ void main() {
       expect(activeToastCount.value, greaterThan(0));
       expect(find.byType(UsageConsentSheet), findsNothing);
 
-      // 토스트가 사라진 뒤(2.2s + fadeout) AppShell이 동의 창을 1회 염
-      await tester.pump(const Duration(milliseconds: 2500));
+      // 눌러서 기록으로 갈 수 있는 토스트가 사라진 뒤(4s + fadeout) AppShell이 동의 창을 1회 염
+      await tester.pump(const Duration(milliseconds: 4300));
       await settle(tester, 4);
       expect(activeToastCount.value, 0);
       expect(find.byType(UsageConsentSheet), findsOneWidget);

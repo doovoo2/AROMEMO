@@ -17,6 +17,7 @@
 		8AF902012612220000000001 /* CardShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000002 /* CardShare.swift */; };
 		8AF902012612220000000011 /* WeatherLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000012 /* WeatherLocation.swift */; };
 		8AF902012612220000000021 /* DiaryDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000022 /* DiaryDocuments.swift */; };
+		8AF902012612270000000091 /* DiaryNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612270000000092 /* DiaryNotifications.swift */; };
 		8AF902012612220000000031 /* DiaryTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000032 /* DiaryTransfer.swift */; };
 		8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000042 /* GoogleSignInConfig.swift */; };
 		8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000052 /* NaverLoginConfig.swift */; };
@@ -66,6 +67,7 @@
 		8AF902012612220000000002 /* CardShare.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CardShare.swift; sourceTree = "<group>"; };
 		8AF902012612220000000012 /* WeatherLocation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WeatherLocation.swift; sourceTree = "<group>"; };
 		8AF902012612220000000022 /* DiaryDocuments.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryDocuments.swift; sourceTree = "<group>"; };
+		8AF902012612270000000092 /* DiaryNotifications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryNotifications.swift; sourceTree = "<group>"; };
 		8AF902012612220000000032 /* DiaryTransfer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryTransfer.swift; sourceTree = "<group>"; };
 		8AF902012612220000000042 /* GoogleSignInConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GoogleSignInConfig.swift; sourceTree = "<group>"; };
 		8AF902012612220000000052 /* NaverLoginConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NaverLoginConfig.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 				8AF902012612220000000002 /* CardShare.swift */,
 				8AF902012612220000000012 /* WeatherLocation.swift */,
 				8AF902012612220000000022 /* DiaryDocuments.swift */,
+				8AF902012612270000000092 /* DiaryNotifications.swift */,
 				8AF902012612220000000032 /* DiaryTransfer.swift */,
 				8AF902012612220000000042 /* GoogleSignInConfig.swift */,
 				8AF902012612220000000052 /* NaverLoginConfig.swift */,
@@ -386,6 +389,7 @@
 				8AF902012612220000000001 /* CardShare.swift in Sources */,
 				8AF902012612220000000011 /* WeatherLocation.swift in Sources */,
 				8AF902012612220000000021 /* DiaryDocuments.swift in Sources */,
+				8AF902012612270000000091 /* DiaryNotifications.swift in Sources */,
 				8AF902012612220000000031 /* DiaryTransfer.swift in Sources */,
 				8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */,
 				8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */,

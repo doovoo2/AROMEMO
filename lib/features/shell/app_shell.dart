@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +8,9 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../app.dart' show appRouteObserver;
 import '../../core/i18n.dart';
+import '../../core/notifications.dart';
 import '../../core/usage/usage.dart';
+import '../../data/models.dart' show SprayLog;
 import '../../data/stickers.dart';
 import '../../data/weather_service.dart' show weatherHoldProvider;
 import '../../state/providers.dart';
@@ -14,9 +18,12 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_splash_overlay.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../avatar/avatar_editor_screen.dart';
 import '../catalog/catalog_screen.dart';
+import '../history/diary_open.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
+import '../home/wear_check_card.dart';
 import '../record/record_sheet.dart';
 import '../settings/diary_file_buttons_stub.dart'
     if (dart.library.io) '../settings/diary_file_buttons.dart';
@@ -46,15 +53,90 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   bool _sheetBusy = false;
   bool _consentShownThisRun = false;
 
+  /// 앱을 연 알림. 화면이 준비되면 한 번 처리합니다.
+  NotificationKind? _tapped;
+  late final _notifications = ref.read(notificationBridgeProvider);
+
+  /// 다른 화면이 덮고 있어도 바로 받도록 `ref.listen` 대신 직접 듣습니다(가려진 화면의 ref는 쉽니다).
+  late final ProviderSubscription<DiaryOpenRequest?> _diaryOpens;
+
+  /// 앱을 켜 둔 채로도 정한 때가 되면 다시 묻기 카드가 나오게 합니다.
+  late final ProviderSubscription<List<SprayLog>> _wearChecks;
+  Timer? _nextWearCheck;
+
   @override
   void initState() {
     super.initState();
     activeToastCount.addListener(_onToastChanged);
     splashVisible.addListener(_onSplashChanged);
+    final container = ProviderScope.containerOf(context, listen: false);
+    _diaryOpens = container.listen(
+      diaryOpenProvider,
+      (_, next) => next == null ? null : _openDiary(),
+    );
+    _wearChecks = container.listen(openWearChecksProvider, (_, open) {
+      _nextWearCheck?.cancel();
+      final now = container.read(diaryClockProvider)();
+      final waits = [
+        for (final log in open) (log.askAt.isAfter(now) ? log.askAt : log.askUntil).difference(now),
+      ];
+      if (waits.isEmpty) return;
+      final next = waits.reduce((a, b) => a < b ? a : b) + const Duration(seconds: 1);
+      _nextWearCheck = Timer(next, () => container.invalidate(openWearChecksProvider));
+    }, fireImmediately: true);
     takeInterruptedBackup().then((interrupted) {
       if (interrupted && mounted) setState(() => _backupInterrupted = true);
     });
+    _notifications.onTap = _takeNotificationTap;
+    _takeNotificationTap();
     _scheduleDrain();
+  }
+
+  /// 위에 열린 화면을 닫고 기록 탭으로 갑니다. 어느 장을 펼칠지는 기록 화면이 정합니다.
+  /// 그사이 연 화면에 적던 내용이 있으면 버리지 않고 그대로 둡니다.
+  void _openDiary() {
+    final shell = ModalRoute.of(context);
+    if (shell == null) return;
+    var writing = false;
+    Navigator.of(context).popUntil((route) {
+      if (route == shell || route.isFirst) return true;
+      return writing = route.popDisposition == RoutePopDisposition.doNotPop;
+    });
+    if (writing) return;
+    HapticFeedback.selectionClick();
+    _goTab(2);
+  }
+
+  void _goTab(int tab) => setState(() {
+    _tab = tab;
+    _visited.add(tab);
+  });
+
+  /// 알림을 눌러 들어왔으면 기록 창이나 다시 묻기 카드, 아바타 화면을 엽니다.
+  /// 다른 화면을 보고 있었으면 쓰던 것을 가리지 않게 앱만 앞으로 나옵니다.
+  Future<void> _takeNotificationTap() async {
+    final kind = await _notifications.takeTap();
+    if (kind == null || !mounted) return;
+    if (_sheetBusy || ModalRoute.of(context)?.isCurrent == false) return;
+    _tapped = kind;
+    _scheduleDrain();
+    // 화면에 움직이는 것이 없어도 바로 열리게 다음 프레임을 부릅니다.
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// 홈으로 가서 다시 묻기 카드를 보여 줍니다(아래로 내려 두었어도).
+  Future<void> _showWearCheck() async {
+    _goTab(0);
+    await WidgetsBinding.instance.endOfFrame;
+    final card = homeWearCheckKey.currentContext;
+    if (card == null || !card.mounted) return;
+    await Scrollable.ensureVisible(
+      card,
+      alignment: 0.3,
+      duration: MediaQuery.disableAnimationsOf(card)
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+    );
   }
 
   void _onToastChanged() {
@@ -82,6 +164,10 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
 
   @override
   void dispose() {
+    _notifications.onTap = null;
+    _diaryOpens.close();
+    _wearChecks.close();
+    _nextWearCheck?.cancel();
     activeToastCount.removeListener(_onToastChanged);
     splashVisible.removeListener(_onSplashChanged);
     if (_subscribedRoute != null) {
@@ -109,6 +195,22 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     if (!mounted || _sheetBusy) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return;
+    if (_tapped case final kind?) {
+      if (splashVisible.value) return; // 그림이 사라지면 다시 불립니다.
+      _tapped = null;
+      _sheetBusy = true;
+      try {
+        await switch (kind) {
+          NotificationKind.reminder => showRecordSheet(context),
+          NotificationKind.reask => _showWearCheck(),
+          NotificationKind.news => Navigator.of(context).push(AvatarEditorScreen.route()),
+        };
+      } finally {
+        _sheetBusy = false;
+      }
+      if (mounted) _scheduleDrain();
+      return;
+    }
     final action = ref.read(startNextActionProvider.notifier).take();
     switch (action.kind) {
       case StartNextActionKind.firstRecord:
@@ -322,10 +424,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         onTabSelected: (i) {
           if (i == _tab) return;
           HapticFeedback.selectionClick();
-          setState(() {
-            _tab = i;
-            _visited.add(i);
-          });
+          _goTab(i);
         },
         extraButton: GlassTabBarExtraButton(
           icon: const Icon(Icons.water_drop_rounded),

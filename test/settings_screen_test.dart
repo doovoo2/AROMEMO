@@ -111,7 +111,7 @@ void main() {
     await _open(tester);
     expect(tester.getTopLeft(find.byType(SettingsFrame)).dy, lessThan(844 * 0.15));
     expect(shown('꾸미기').hitTestable(), findsOneWidget);
-    expect(shown('내 일기 지키기').hitTestable(), findsOneWidget);
+    expect(shown('알림').hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('닫기'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsFrame), findsNothing);

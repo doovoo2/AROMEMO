@@ -644,7 +644,10 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     var asked = 0;
-    mockChannels(tester, (call) async => call.method == 'takeInterruptedBackup' && asked++ == 0);
+    mockChannels(
+      tester,
+      (call) async => call.method == 'takeInterruptedBackup' ? asked++ == 0 : null,
+    );
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),

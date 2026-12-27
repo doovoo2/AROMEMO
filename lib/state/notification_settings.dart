@@ -1,0 +1,333 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/i18n.dart';
+import '../core/notifications.dart';
+import '../data/avatar_news.dart';
+import '../data/reminder_plan.dart';
+import 'providers.dart';
+
+/// 알림 설정. 허용 여부처럼 휴대폰마다 다른 값이라 백업 파일에 넣지 않습니다.
+@immutable
+class NotificationSettings {
+  const NotificationSettings({
+    this.reminder = false,
+    this.minuteOfDay = defaultReminderMinute,
+    this.reask = false,
+    this.news = false,
+    this.permission = NotificationPermission.ask,
+  });
+
+  /// 기록 알림을 켰는지.
+  final bool reminder;
+
+  /// 기록 알림 시각(0시부터 센 분).
+  final int minuteOfDay;
+
+  /// 샘플을 뿌리고 정한 때에 다시 묻는 알림을 켰는지.
+  final bool reask;
+
+  /// 새 옷 소식을 받기로 했는지.
+  final bool news;
+
+  bool get any => reminder || reask || news;
+
+  /// 휴대폰의 허용 상태. 아직 확인하기 전이면 [NotificationPermission.ask]입니다.
+  final NotificationPermission permission;
+
+  /// 켜 두었지만 휴대폰 설정에서 막혀 오지 않는 상태.
+  bool get blocked => any && permission == NotificationPermission.denied;
+
+  NotificationSettings copyWith({
+    bool? reminder,
+    int? minuteOfDay,
+    bool? reask,
+    bool? news,
+    NotificationPermission? permission,
+  }) => NotificationSettings(
+    reminder: reminder ?? this.reminder,
+    minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+    reask: reask ?? this.reask,
+    news: news ?? this.news,
+    permission: permission ?? this.permission,
+  );
+}
+
+/// 스위치를 누른 결과. [blocked]는 휴대폰 설정에서 막혀 켜지 못한 것입니다.
+enum NotificationToggle { saved, blocked, failed }
+
+class NotificationSettingsController extends Notifier<NotificationSettings> {
+  static const reminderKey = 'reminder_on_v1';
+  static const minuteKey = 'reminder_minute_v1';
+  static const reaskKey = 'reask_on_v1';
+  static const newsKey = 'avatar_news_on_v1';
+
+  /// 새 옷 소식에 동의한 때(광고성 정보 수신 동의 기록).
+  static const newsAgreedAtKey = 'avatar_news_agreed_at_v1';
+
+  @override
+  NotificationSettings build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final minute = prefs.getInt(minuteKey) ?? defaultReminderMinute;
+    final settings = NotificationSettings(
+      reminder: prefs.getBool(reminderKey) ?? false,
+      minuteOfDay: minute >= 0 && minute < 24 * 60 ? minute : defaultReminderMinute,
+      reask: prefs.getBool(reaskKey) ?? false,
+      news: (prefs.getBool(newsKey) ?? false) && !ref.watch(under14Provider),
+    );
+    if (settings.any) {
+      final listener = AppLifecycleListener(onResume: refreshPermission);
+      ref.onDispose(listener.dispose);
+    }
+    unawaited(Future.microtask(refreshPermission));
+    return settings;
+  }
+
+  /// 휴대폰 설정에서 허용을 바꾸고 돌아왔을 때도 부릅니다.
+  Future<void> refreshPermission() async {
+    if (!ref.mounted) return;
+    final permission = await ref.read(notificationBridgeProvider).status();
+    if (ref.mounted && state.permission != permission) {
+      state = state.copyWith(permission: permission);
+    }
+  }
+
+  Future<bool> _save(Future<bool> write) async {
+    try {
+      return await write;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 켤 때만 휴대폰의 허용 창을 띄웁니다. 허용하지 않으면 꺼진 채로 둡니다.
+  Future<bool> _allowed() async {
+    final permission = await ref.read(notificationBridgeProvider).request();
+    if (!ref.mounted) return false;
+    state = state.copyWith(permission: permission);
+    return permission == NotificationPermission.granted;
+  }
+
+  Future<NotificationToggle> setReminder(bool on) =>
+      _set(reminderKey, on, () => state.copyWith(reminder: on));
+
+  /// 살까 말까 알림을 켜거나 끈 적이 있는지. 없으면 시간을 정할 때 켠 상태로 권합니다.
+  bool get reaskDecided => ref.read(sharedPreferencesProvider).containsKey(reaskKey);
+
+  /// 시간만 정하고 알림은 받지 않기로 했을 때. 다음에는 꺼진 상태로 보여 줍니다.
+  Future<void> declineReask() async {
+    if (!reaskDecided) await _save(ref.read(sharedPreferencesProvider).setBool(reaskKey, false));
+  }
+
+  Future<NotificationToggle> setReask(bool on) =>
+      _set(reaskKey, on, () => state.copyWith(reask: on));
+
+  Future<NotificationToggle> _set(String key, bool on, NotificationSettings Function() next) async {
+    if (on && !await _allowed()) return NotificationToggle.blocked;
+    if (!await _save(ref.read(sharedPreferencesProvider).setBool(key, on))) {
+      return NotificationToggle.failed;
+    }
+    if (ref.mounted) state = next();
+    return NotificationToggle.saved;
+  }
+
+  Future<NotificationToggle> setMinuteOfDay(int minute) async {
+    if (!await _save(ref.read(sharedPreferencesProvider).setInt(minuteKey, minute))) {
+      return NotificationToggle.failed;
+    }
+    if (ref.mounted) state = state.copyWith(minuteOfDay: minute);
+    return NotificationToggle.saved;
+  }
+
+  /// 켜기 전에 화면에서 광고성 정보 수신에 동의를 받아야 합니다.
+  Future<NotificationToggle> setNews(bool on) async {
+    if (on && (ref.read(under14Provider) || !await _allowed())) return NotificationToggle.blocked;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final saved = await _save(() async {
+      if (on) {
+        final now = ref.read(diaryClockProvider)();
+        if (!await prefs.setString(newsAgreedAtKey, now.toIso8601String())) return false;
+      } else {
+        await prefs.remove(newsAgreedAtKey);
+      }
+      return prefs.setBool(newsKey, on);
+    }());
+    if (!saved) return NotificationToggle.failed;
+    if (ref.mounted) state = state.copyWith(news: on);
+    return NotificationToggle.saved;
+  }
+}
+
+final notificationSettingsProvider =
+    NotifierProvider<NotificationSettingsController, NotificationSettings>(
+      NotificationSettingsController.new,
+    );
+
+/// 앱에 들어 있는 새 옷 소식.
+final avatarNewsProvider = FutureProvider<AvatarNews>((_) async {
+  try {
+    return AvatarNews.parse(await rootBundle.loadString(AvatarNews.asset));
+  } catch (_) {
+    return AvatarNews.none;
+  }
+});
+
+/// 아바타 화면에서 이미 본 새 소식의 id.
+class SeenAvatarNewsController extends Notifier<int> {
+  static const _key = 'avatar_news_seen_v1';
+
+  @override
+  int build() => ref.watch(sharedPreferencesProvider).getInt(_key) ?? 0;
+
+  /// 아바타 화면을 열면 부릅니다.
+  Future<void> markSeen() async {
+    final news = ref.read(avatarNewsProvider).value ?? AvatarNews.none;
+    final id = news.freshId(ref.read(diaryClockProvider)());
+    if (id <= state) return;
+    state = id;
+    try {
+      await ref.read(sharedPreferencesProvider).setInt(_key, id);
+    } catch (_) {
+      // 저장하지 못하면 다음에 점이 한 번 더 보일 뿐입니다.
+    }
+  }
+}
+
+final seenAvatarNewsProvider = NotifierProvider<SeenAvatarNewsController, int>(
+  SeenAvatarNewsController.new,
+);
+
+/// 홈의 '꾸미기'에 점을 보일지.
+final unseenAvatarNewsProvider = Provider<bool>((ref) {
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  final news = ref.watch(avatarNewsProvider).value ?? AvatarNews.none;
+  return news.freshId(ref.watch(diaryClockProvider)()) > ref.watch(seenAvatarNewsProvider);
+});
+
+/// 예약을 하나씩 차례로 보냅니다. 기다리는 동안 바뀌면 마지막 것만 보냅니다.
+class _ScheduleQueue {
+  _ScheduleQueue(this._send);
+
+  final Future<bool> Function(Map<String, Object?> plan) _send;
+  String? _sent;
+  ({String signature, Map<String, Object?> plan, void Function(bool ok) done})? _next;
+  bool _busy = false;
+
+  Future<void> add(String signature, Map<String, Object?> plan, void Function(bool ok) done) async {
+    _next = (signature: signature, plan: plan, done: done);
+    if (_busy) return;
+    _busy = true;
+    try {
+      for (var next = _next; next != null; next = _next) {
+        _next = null;
+        if (next.signature == _sent) continue;
+        final ok = await _send(next.plan);
+        // 실패하면 다음에 앱으로 돌아왔을 때 다시 보냅니다.
+        _sent = ok ? next.signature : null;
+        next.done(ok);
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
+final _scheduleQueueProvider = Provider<_ScheduleQueue>(
+  (ref) => _ScheduleQueue(ref.watch(notificationBridgeProvider).schedule),
+);
+
+/// 기록·설정·언어가 바뀌거나 앱으로 돌아올 때 알림을 다시 예약합니다. 앱이 켜져 있는 동안 지켜봅니다.
+final notificationSchedulerProvider = Provider<void>((ref) {
+  final bridge = ref.watch(notificationBridgeProvider);
+  if (!bridge.supported) return;
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final (reminder, minute, reaskOn, newsOn) = ref.watch(
+    notificationSettingsProvider.select((s) => (s.reminder, s.minuteOfDay, s.reask, s.news)),
+  );
+  final on = reminder || reaskOn || newsOn;
+  // 한 번도 켜지 않은 사람에게는 아무 일도 하지 않습니다.
+  const usedKey = 'notifications_scheduled_v1';
+  if (!on && prefs.getBool(usedKey) != true) return;
+
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  final news = ref.watch(avatarNewsProvider);
+  if (news.isLoading) return;
+  final lang = ref.watch(appLangProvider);
+  final now = ref.watch(diaryClockProvider)();
+  final loggedToday = ref.watch(
+    logsProvider.select(
+      (logs) => logs.any((log) {
+        final at = log.sprayedAt;
+        return at.year == now.year && at.month == now.month && at.day == now.day;
+      }),
+    ),
+  );
+  final bundled = news.value ?? AvatarNews.none;
+  final plan = {
+    'items': [
+      if (reminder)
+        for (final item in planReminders(
+          now: now,
+          minuteOfDay: minute,
+          loggedToday: loggedToday,
+          lang: lang,
+        ))
+          item.toMap(),
+      if (reaskOn)
+        for (final item in planReasks(
+          now: now,
+          logs: ref.watch(logsProvider),
+          bottles: ref.watch(bottleSettingsProvider),
+          lang: lang,
+          dismissed: ref.watch(wearCheckDismissedProvider),
+        ))
+          item.toMap(),
+      if (newsOn)
+        for (final item in bundled.plan(now, lang)) item.toMap(),
+    ],
+    'channels': {
+      for (final kind in NotificationKind.values) kind.name: notificationKindName(kind, lang),
+    },
+    'news': {
+      'enabled': newsOn,
+      'lang': lang.name,
+      'known': bundled.known,
+      'adPrefix': newsAdPrefix(lang),
+      'offHint': newsOffHint(lang),
+    },
+  };
+  // 알림이 온 뒤에 기록하거나 답하면 예약 목록은 그대로지만, 떠 있는 알림을 치워야 해 다시 보냅니다.
+  final asking = reaskOn ? ref.watch(pendingWearCheckProvider)?.id : null;
+  final signature = '$loggedToday $asking ${jsonEncode(plan)}';
+  unawaited(
+    ref.read(_scheduleQueueProvider).add(signature, plan, (ok) {
+      if (ok) unawaited(prefs.setBool(usedKey, on).catchError((_) => false));
+    }),
+  );
+});
+
+/// 휴대폰 설정에 보이는 알림 종류 이름이자 앱 설정의 제목.
+String notificationKindName(NotificationKind kind, AppLang lang) => switch (kind) {
+  NotificationKind.reminder => switch (lang) {
+    AppLang.ko => '기록 알림',
+    AppLang.en => 'Diary reminder',
+    AppLang.ja => '記録のお知らせ',
+  },
+  NotificationKind.reask => switch (lang) {
+    AppLang.ko => '살까 말까 알림',
+    AppLang.en => 'Buy-or-skip check-in',
+    AppLang.ja => '「買う？やめる？」のお知らせ',
+  },
+  NotificationKind.news => switch (lang) {
+    AppLang.ko => '새 옷 소식',
+    AppLang.en => 'New outfit news',
+    AppLang.ja => '新しい服のお知らせ',
+  },
+};

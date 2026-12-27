@@ -251,7 +251,7 @@ class _ResultRow extends StatelessWidget {
       onTap: () => Navigator.of(context).push(perfumeDetailRoute(perfume)),
       child: Row(
         children: [
-          PerfumeImage(perfume: perfume, size: 58),
+          PerfumeImage(perfume: perfume, size: 58, browsing: true),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

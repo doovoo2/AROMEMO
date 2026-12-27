@@ -53,33 +53,48 @@ SampleVerdict sampleVerdictFor(String perfumeId, List<SprayLog> logs) {
   );
 }
 
-/// 다시 물을 샘플 기록 하나(2~24시간 전, 아직 답하지 않은 것 중 가장 최근).
-/// 같은 향수를 더 나중에 뿌린 기록에 이미 답했으면 그 전 기록은 묻지 않습니다. 답하자마자 같은 질문이
-/// 또 나오면 답이 저장되지 않은 것처럼 보입니다.
+/// 아직 답하지 않은 샘플 기록들. 묻는 때가 이른 것부터입니다.
+///
+/// 기록마다 정해 둔 때([SprayLog.askAt])에 한 번씩 묻고, 물은 뒤 하루가 지나거나([SprayLog.askUntil])
+/// 사용자가 닫은([dismissed]) 것은 뺍니다. 향수마다 답이 [kVerdictWears]번 모이면 더 묻지 않습니다.
+List<SprayLog> openWearChecks(
+  List<SprayLog> logs,
+  Map<String, BottleSetting> bottleSettings,
+  DateTime now, {
+  Set<String> dismissed = const {},
+}) {
+  final left = <String, int>{};
+  for (final log in logs) {
+    if (log.isLayered || log.check == null) continue;
+    left[log.perfumeId] = (left[log.perfumeId] ?? kVerdictWears) - 1;
+  }
+  final open = [
+    for (final log in logs)
+      if (!log.isLayered &&
+          log.check == null &&
+          !dismissed.contains(log.id) &&
+          bottleSettings[log.perfumeId]?.kind == BottleKind.sample &&
+          !log.sprayedAt.isAfter(now) &&
+          now.isBefore(log.askUntil))
+        log,
+  ]..sort((a, b) => a.askAt.compareTo(b.askAt));
+  final asks = <SprayLog>[];
+  for (final log in open) {
+    final rest = left[log.perfumeId] ?? kVerdictWears;
+    if (rest <= 0) continue;
+    left[log.perfumeId] = rest - 1;
+    asks.add(log);
+  }
+  return asks;
+}
+
+/// 지금 물을 기록 하나(없으면 null).
 SprayLog? pendingWearCheck(
   List<SprayLog> logs,
   Map<String, BottleSetting> bottleSettings,
   DateTime now, {
-  String? dismissedLogId,
+  Set<String> dismissed = const {},
 }) {
-  final answeredAt = <String, DateTime>{};
-  for (final log in logs) {
-    if (log.isLayered || log.check == null) continue;
-    final last = answeredAt[log.perfumeId];
-    if (last == null || log.sprayedAt.isAfter(last)) answeredAt[log.perfumeId] = log.sprayedAt;
-  }
-  SprayLog? newest;
-  for (final log in logs) {
-    if (log.isLayered ||
-        log.check != null ||
-        (answeredAt[log.perfumeId]?.isAfter(log.sprayedAt) ?? false) ||
-        bottleSettings[log.perfumeId]?.kind != BottleKind.sample) {
-      continue;
-    }
-    final elapsed = now.difference(log.sprayedAt);
-    if (elapsed < const Duration(hours: 2) || elapsed >= const Duration(hours: 24)) continue;
-    if (newest == null || log.sprayedAt.isAfter(newest.sprayedAt)) newest = log;
-  }
-  // 가장 최근 질문을 닫았을 때 이전 질문이 곧바로 나타나 둘이 번갈아 뜨지 않도록 합니다.
-  return newest?.id == dismissedLogId ? null : newest;
+  final first = openWearChecks(logs, bottleSettings, now, dismissed: dismissed).firstOrNull;
+  return first == null || first.askAt.isAfter(now) ? null : first;
 }

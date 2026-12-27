@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.fragrancediary/native"
         private const val REQ_COARSE_LOCATION = 4102
+        private const val REQ_NOTIFICATIONS = 4105
 
         // 이보다 오래된 마지막 위치는 바로 쓰지 않고 지금 위치를 다시 찾습니다.
         private const val FRESH_LOCATION_MS = 30L * 60 * 1000
@@ -47,9 +48,41 @@ class MainActivity : FlutterActivity() {
     private var cancelLocationLookup: (() -> Unit)? = null
     private val backupDocuments by lazy { BackupDocuments(this) }
 
+    private val notifications by lazy { DiaryNotifications(applicationContext) }
+    private val notificationWaiters = mutableListOf<MethodChannel.Result>()
+    private var askingNotifications = false
+    private var notificationTap: String? = null
+    private lateinit var nativeChannel: MethodChannel
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        notificationTap = if (savedInstanceState != null) {
+            savedInstanceState.getString("notificationTap")
+        } else if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            DiaryNotifications.tap(intent)
+        } else null
         super.onCreate(savedInstanceState)
         keepPhonePortrait(resources.configuration)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("notificationTap", notificationTap)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        notificationTap = DiaryNotifications.tap(intent) ?: return
+        nativeChannel.invokeMethod("notificationTapped", null)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        DiaryNotifications.visible = true
+    }
+
+    override fun onStop() {
+        DiaryNotifications.visible = false
+        super.onStop()
     }
 
     // 폴더블을 접거나 펼 때, 화면 분할을 끝낼 때도 여기로 옵니다.
@@ -79,12 +112,14 @@ class MainActivity : FlutterActivity() {
         cancelLocationLookup?.invoke()
         cancelLocationLookup = null
         locationWaiters.clear()
+        replyNotifications()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        nativeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        nativeChannel
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "saveDiaryFile", "openDiaryFile" -> backupDocuments.pick(
@@ -92,6 +127,18 @@ class MainActivity : FlutterActivity() {
                     )
                     "takeInterruptedBackup" -> result.success(backupDocuments.takeInterrupted())
                     "copySensitiveText" -> copySensitiveText(call.argument<String>("text"), result)
+                    "notificationStatus" -> result.success(notifications.status())
+                    "requestNotifications" -> requestNotifications(result)
+                    "openNotificationSettings" -> result.success(DiaryNotifications.openSettings(this))
+                    "takeNotificationTap" -> result.success(notificationTap.also { notificationTap = null })
+                    "scheduleNotifications" -> {
+                        val args = call.arguments as? Map<*, *>
+                        val service = notifications
+                        DiaryNotifications.worker.execute {
+                            val saved = args != null && service.replace(args)
+                            runOnUiThread { result.success(saved) }
+                        }
+                    }
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
                     "reverseGeocode" -> handleReverseGeocode(
                         call.argument<Double>("lat"),
@@ -130,10 +177,45 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun requestNotifications(result: MethodChannel.Result) {
+        notificationWaiters.add(result)
+        if (askingNotifications || askingLocationPermission) return
+        askNotifications()
+    }
+
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || notifications.status() != "ask") {
+            replyNotifications()
+            return
+        }
+        askingNotifications = true
+        try {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS
+            )
+        } catch (_: Exception) {
+            replyNotifications()
+        }
+    }
+
+    private fun replyNotifications() {
+        askingNotifications = false
+        if (notificationWaiters.isEmpty()) return
+        val waiting = notificationWaiters.toList()
+        notificationWaiters.clear()
+        val value = notifications.status()
+        for (result in waiting) result.success(value)
+    }
+
     // 위치를 찾습니다. 이미 묻거나 찾는 중이면 같은 결과를 함께 기다립니다
     // (따로 null을 주면 앱이 서울 날씨로 굳고, 뒤에 온 실제 위치를 버렸음).
     private fun handleGetCoarseLocation(result: MethodChannel.Result) {
         locationWaiters.add(result)
+        if (askingNotifications) return
+        askLocation()
+    }
+
+    private fun askLocation() {
         val granted = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.ACCESS_COARSE_LOCATION
@@ -158,8 +240,16 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIFICATIONS) {
+            if (!askingNotifications) return
+            if (grantResults.isNotEmpty()) notifications.markAsked()
+            replyNotifications()
+            if (locationWaiters.isNotEmpty() && cancelLocationLookup == null) askLocation()
+            return
+        }
         if (requestCode != REQ_COARSE_LOCATION || !askingLocationPermission) return
         askingLocationPermission = false
+        if (notificationWaiters.isNotEmpty()) askNotifications()
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             if (cancelLocationLookup == null) fetchBestLocation()
         } else {

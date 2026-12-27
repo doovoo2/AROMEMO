@@ -39,16 +39,6 @@ enum PromoTarget {
   double get u => size.width / 100 * unit;
 }
 
-/// 기기를 어디서 자를지. [y]는 앱 화면의 논리 좌표로, 그림 가장자리에 오는 곳입니다.
-/// 단추나 글자가 반쯤 잘리지 않게 화면마다 카드 사이의 빈 곳을 고릅니다.
-typedef PromoCrop = ({bool deviceOnTop, double y});
-
-/// 문구가 위, 기기는 아래(아래쪽이 [y]에서 잘림).
-PromoCrop _textFirst(double y) => (deviceOnTop: false, y: y);
-
-/// 기기가 위(위쪽이 [y]에서 잘림), 문구는 아래.
-PromoCrop _deviceFirst(double y) => (deviceOnTop: true, y: y);
-
 class PromoDesign {
   const PromoDesign({
     required this.id,
@@ -68,7 +58,7 @@ class PromoDesign {
 
   final String id;
 
-  /// 쓸 앱 화면(verdict · check · character · stickers · record · diary · bottle · home · avatar · collection).
+  /// 쓸 앱 화면(diary · home · character · stickers · collection · verdict · check · bottle).
   final String screen;
   final Map<AppLang, String> headline;
   final Map<AppLang, String> caption;
@@ -84,8 +74,9 @@ class PromoDesign {
   /// 기기 가장자리에 붙이는 스티커(assets/stickers/…). 스티커북 그림에만 씁니다.
   final List<String> badges;
 
-  /// 크기마다 자를 곳. 없는 크기는 만들지 않습니다.
-  final Map<PromoTarget, PromoCrop> crops;
+  /// 크기마다 기기를 자를 곳: 그림 아래 가장자리에 오는 앱 화면의 논리 좌표. 없는 크기는 만들지 않습니다.
+  /// 단추나 글자가 반쯤 잘리지 않게 화면마다 카드 사이의 빈 곳을 고릅니다.
+  final Map<PromoTarget, double> crops;
 
   /// 다른 크기의 기기로 찍은 디자인의 논리 크기. 비우면 [PromoTarget.phone] 그대로.
   final Size? phoneSize;
@@ -105,53 +96,45 @@ const promoLongPhone = Size(390, 900);
 /// 내용이 짧은 화면(살까 말까 결과)을 찍는 작은 아이패드(iPad mini). 큰 아이패드에서는 아래가 많이 빕니다.
 const promoSmallIpad = Size(744, 1133);
 
+/// 순서는 사용자가 정했습니다(12-27): 일기가 먼저, 샘플을 쓰는 "살까 말까"는 뒤쪽. Play와 App Store가 같은 8장입니다.
 final promoDesigns = <PromoDesign>[
   PromoDesign(
-    id: '1_verdict',
-    screen: 'verdict',
+    id: '1_diary',
+    screen: 'diary',
     headline: {
-      AppLang.ko: '살까 말까?\n내 기록이 답해요',
-      AppLang.en: 'Buy or skip?\nYour diary knows',
-      AppLang.ja: '買う？やめる？\n答えは自分の記録に',
+      AppLang.ko: '오늘의 향기를\n다이어리로 남기다',
+      AppLang.en: 'Turn today’s scent\ninto a diary page',
+      AppLang.ja: '今日の香りを\nダイアリーに残そう',
     },
     caption: {
-      AppLang.ko: '샘플을 세 번 써 보면 결과가 한 장에',
-      AppLang.en: 'Wear a sample 3 times, get your verdict',
-      AppLang.ja: 'サンプルを3回試すと、結果が1ページに',
+      AppLang.ko: '사진·메모·기분까지 한 장에',
+      AppLang.en: 'Photo, memo and mood on one page',
+      AppLang.ja: '写真・メモ・気分を1ページに',
     },
-    colors: [Color(0xFFFFEEF1), Color(0xFFF7C9D4)],
-    ink: Color(0xFF4A2334),
-    accent: Color(0xFFC0527A),
-    notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
-    crops: {
-      PromoTarget.appstore: _textFirst(700),
-      PromoTarget.play: _textFirst(610),
-      PromoTarget.ipad: _textFirst(700),
-    },
-    ipadSize: promoSmallIpad,
+    colors: [Color(0xFFFFF6E8), Color(0xFFF3D9B8)],
+    ink: Color(0xFF4B3323),
+    accent: Color(0xFFB7793F),
+    notes: ['nb_vanilla_pod', 'nb_sandalwood', 'nb_bergamot'],
+    crops: {PromoTarget.appstore: 748, PromoTarget.play: 640, PromoTarget.ipad: 1264},
   ),
   PromoDesign(
-    id: '2_check',
-    screen: 'check',
+    id: '2_weather',
+    screen: 'home',
     headline: {
-      AppLang.ko: '아까 그 향,\n지금은 어때요?',
-      AppLang.en: 'How is that\nscent now?',
-      AppLang.ja: 'さっきの香り、\n今はどう？',
+      AppLang.ko: '오늘 날씨에\n어울리는 향수는?',
+      AppLang.en: 'A perfume for\ntoday’s weather',
+      AppLang.ja: '今日の天気に\n合う香水は？',
     },
     caption: {
-      AppLang.ko: '샘플을 뿌린 뒤 앱을 열면 다시 물어봐요',
-      AppLang.en: 'Open the app later and it asks again',
-      AppLang.ja: 'つけたあとアプリを開くと、もう一度たずねます',
+      AppLang.ko: '내 컬렉션에서 날씨에 맞춰 추천',
+      AppLang.en: 'Picked from your own collection',
+      AppLang.ja: 'マイコレクションから天気に合わせて提案',
     },
-    colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
-    ink: Color(0xFF32264D),
-    accent: Color(0xFF7A5FB5),
-    notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
-    crops: {
-      PromoTarget.appstore: _textFirst(780),
-      PromoTarget.play: _textFirst(780),
-      PromoTarget.ipad: _textFirst(1200),
-    },
+    colors: [Color(0xFFEAF4FB), Color(0xFFC6DDF0)],
+    ink: Color(0xFF22384D),
+    accent: Color(0xFF4F86B8),
+    notes: ['nb_lemon', 'nb_orange_blossom', 'nb_musk_cotton'],
+    crops: {PromoTarget.appstore: 788, PromoTarget.play: 788, PromoTarget.ipad: 1228},
     phoneSize: promoLongPhone,
   ),
   // 캐릭터와 스티커북은 아바타가 아니라 내 사진을 넣은 모습으로 소개합니다(12-27 사용자 결정).
@@ -172,11 +155,7 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF4D2620),
     accent: Color(0xFFC45F4B),
     notes: ['nb_grapefruit', 'nb_orange_blossom', 'nb_fig'],
-    crops: {
-      PromoTarget.appstore: _textFirst(745),
-      PromoTarget.play: _textFirst(640),
-      PromoTarget.ipad: _textFirst(860),
-    },
+    crops: {PromoTarget.appstore: 745, PromoTarget.play: 640, PromoTarget.ipad: 860},
     ipadSize: promoSmallIpad,
   ),
   PromoDesign(
@@ -197,61 +176,71 @@ final promoDesigns = <PromoDesign>[
     accent: Color(0xFFA9781F),
     notes: ['nb_lemon', 'nb_cherry_blossom', 'nb_cinnamon'],
     badges: ['icon_rainbow', 'icon_heart', 'icon_umb', 'icon_moon'],
-    crops: {
-      PromoTarget.appstore: _textFirst(745),
-      PromoTarget.play: _textFirst(640),
-      PromoTarget.ipad: _textFirst(860),
-    },
+    crops: {PromoTarget.appstore: 745, PromoTarget.play: 640, PromoTarget.ipad: 860},
     ipadSize: promoSmallIpad,
   ),
   PromoDesign(
-    id: '5_spray_map',
-    screen: 'record',
+    id: '5_collection',
+    screen: 'collection',
     headline: {
-      AppLang.ko: '어디에, 몇 번?\n탭 한 번으로 기록',
-      AppLang.en: 'Where and how many?\nLog it in one tap',
-      AppLang.ja: 'どこに、何プッシュ？\nタップひとつで記録',
+      AppLang.ko: '내 향수 컬렉션,\n한곳에 모아 보기',
+      AppLang.en: 'Your perfume shelf,\nall in one place',
+      AppLang.ja: 'マイ香水コレクションを\nひとつにまとめて',
     },
     caption: {
-      AppLang.ko: '뿌린 부위와 횟수를 인체 맵에 콕',
-      AppLang.en: 'Tap the body map to save every spray',
-      AppLang.ja: 'つけた場所と回数をボディマップにタップ',
+      AppLang.ko: '인기 향수 카탈로그에서 찾거나 직접 등록',
+      AppLang.en: 'Pick from popular perfumes or add your own',
+      AppLang.ja: '人気の香水から選ぶか、自分で登録',
     },
-    colors: [Color(0xFFFFF0E9), Color(0xFFF6CDB9)],
-    ink: Color(0xFF4C2A1F),
-    accent: Color(0xFFBC6243),
-    notes: ['nb_saffron', 'nb_jasmine', 'nb_amber_resin'],
-    crops: {
-      PromoTarget.appstore: _textFirst(730),
-      PromoTarget.play: _textFirst(690),
-      PromoTarget.ipad: _textFirst(1188),
-    },
+    colors: [Color(0xFFE9F6F4), Color(0xFFBFE0DB)],
+    ink: Color(0xFF1F3F3B),
+    accent: Color(0xFF3A877D),
+    notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
+    crops: {PromoTarget.appstore: 735, PromoTarget.play: 735},
+    tilt: 3,
   ),
   PromoDesign(
-    id: '6_diary',
-    screen: 'diary',
+    id: '6_verdict',
+    screen: 'verdict',
     headline: {
-      AppLang.ko: '오늘의 향기를\n다이어리로 남기다',
-      AppLang.en: 'Turn today’s scent\ninto a diary page',
-      AppLang.ja: '今日の香りを\nダイアリーに残そう',
+      AppLang.ko: '살까 말까?\n내 기록이 답해요',
+      AppLang.en: 'Buy or skip?\nYour diary knows',
+      AppLang.ja: '買う？やめる？\n答えは自分の記録に',
     },
     caption: {
-      AppLang.ko: '사진·메모·기분까지 한 장에',
-      AppLang.en: 'Photo, memo and mood on one page',
-      AppLang.ja: '写真・メモ・気分を1ページに',
+      AppLang.ko: '샘플을 써 보고 세 번 답하면 결과가 한 장에',
+      AppLang.en: 'Try a sample, answer 3 times, get your verdict',
+      AppLang.ja: 'サンプルを試して3回答えると、結果が1ページに',
     },
-    colors: [Color(0xFFFFF6E8), Color(0xFFF3D9B8)],
-    ink: Color(0xFF4B3323),
-    accent: Color(0xFFB7793F),
-    notes: ['nb_vanilla_pod', 'nb_sandalwood', 'nb_bergamot'],
-    crops: {
-      PromoTarget.appstore: _deviceFirst(48),
-      PromoTarget.play: _deviceFirst(222),
-      PromoTarget.ipad: _textFirst(1264),
-    },
+    colors: [Color(0xFFFFEEF1), Color(0xFFF7C9D4)],
+    ink: Color(0xFF4A2334),
+    accent: Color(0xFFC0527A),
+    notes: ['nb_rose', 'nb_peony', 'nb_jasmine'],
+    crops: {PromoTarget.appstore: 700, PromoTarget.play: 610, PromoTarget.ipad: 700},
+    ipadSize: promoSmallIpad,
   ),
   PromoDesign(
-    id: '7_bottle',
+    id: '7_check',
+    screen: 'check',
+    headline: {
+      AppLang.ko: '아까 그 향,\n지금은 어때요?',
+      AppLang.en: 'How is that\nscent now?',
+      AppLang.ja: 'さっきの香り、\n今はどう？',
+    },
+    caption: {
+      AppLang.ko: '샘플을 뿌리고, 내가 정한 시간에 다시 물어봐요',
+      AppLang.en: 'Try a sample, then answer when you choose',
+      AppLang.ja: 'サンプルをつけて、自分で決めた時間に答えます',
+    },
+    colors: [Color(0xFFF1ECFA), Color(0xFFD5C8EE)],
+    ink: Color(0xFF32264D),
+    accent: Color(0xFF7A5FB5),
+    notes: ['nb_lavender', 'nb_iris', 'nb_violet_leaf'],
+    crops: {PromoTarget.appstore: 780, PromoTarget.play: 780, PromoTarget.ipad: 1200},
+    phoneSize: promoLongPhone,
+  ),
+  PromoDesign(
+    id: '8_bottle',
     screen: 'bottle',
     headline: {
       AppLang.ko: '산 향수는\n마지막 한 방울까지',
@@ -267,71 +256,7 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF2B3F27),
     accent: Color(0xFF5E8E4E),
     notes: ['nb_fig', 'nb_tea', 'nb_cedarwood'],
-    crops: {PromoTarget.appstore: _textFirst(735), PromoTarget.play: _textFirst(735)},
-  ),
-  PromoDesign(
-    id: '8_weather',
-    screen: 'home',
-    headline: {
-      AppLang.ko: '오늘 날씨에\n어울리는 향수는?',
-      AppLang.en: 'A perfume for\ntoday’s weather',
-      AppLang.ja: '今日の天気に\n合う香水は？',
-    },
-    caption: {
-      AppLang.ko: '내 컬렉션에서 날씨에 맞춰 추천',
-      AppLang.en: 'Picked from your own collection',
-      AppLang.ja: 'マイコレクションから天気に合わせて提案',
-    },
-    colors: [Color(0xFFEAF4FB), Color(0xFFC6DDF0)],
-    ink: Color(0xFF22384D),
-    accent: Color(0xFF4F86B8),
-    notes: ['nb_lemon', 'nb_orange_blossom', 'nb_musk_cotton'],
-    crops: {
-      PromoTarget.appstore: _textFirst(788),
-      PromoTarget.play: _textFirst(788),
-      PromoTarget.ipad: _textFirst(1228),
-    },
-    phoneSize: promoLongPhone,
-  ),
-  // 9·10번은 App Store에만 올립니다(Play는 최대 8장, App Store는 10장).
-  PromoDesign(
-    id: '9_avatar',
-    screen: 'avatar',
-    headline: {
-      AppLang.ko: '나를 닮은 아바타,\n오늘의 옷까지',
-      AppLang.en: 'An avatar like you,\ndressed for today',
-      AppLang.ja: 'わたしに似たアバターに\n今日の服を着せて',
-    },
-    caption: {
-      AppLang.ko: '얼굴·헤어·의상·색을 마음대로 조합',
-      AppLang.en: 'Mix faces, hair, outfits and colors',
-      AppLang.ja: '顔・髪・服・色を自由にコーデ',
-    },
-    colors: [Color(0xFFE9F6F4), Color(0xFFBFE0DB)],
-    ink: Color(0xFF1F3F3B),
-    accent: Color(0xFF3A877D),
-    notes: ['nb_lily_valley', 'nb_mint', 'nb_freesia'],
-    crops: {PromoTarget.appstore: _textFirst(753), PromoTarget.ipad: _textFirst(1286)},
-  ),
-  PromoDesign(
-    id: '10_collection',
-    screen: 'collection',
-    headline: {
-      AppLang.ko: '내 향수 컬렉션,\n한곳에 모아 보기',
-      AppLang.en: 'Your perfume shelf,\nall in one place',
-      AppLang.ja: 'マイ香水コレクションを\nひとつにまとめて',
-    },
-    caption: {
-      AppLang.ko: '인기 향수 카탈로그에서 찾거나 직접 등록',
-      AppLang.en: 'Pick from popular perfumes or add your own',
-      AppLang.ja: '人気の香水から選ぶか、自分で登録',
-    },
-    colors: [Color(0xFFFFEEF1), Color(0xFFF7C9D4)],
-    ink: Color(0xFF4A2334),
-    accent: Color(0xFFC0527A),
-    notes: ['nb_rose', 'nb_peony', 'nb_freesia'],
-    crops: {PromoTarget.appstore: _textFirst(735)},
-    tilt: 3,
+    crops: {PromoTarget.appstore: 735, PromoTarget.play: 735},
   ),
 ];
 
@@ -354,15 +279,13 @@ class PromoPoster extends StatelessWidget {
     final Size(width: w, height: h) = target.size;
     final u = target.u;
     final headlineFamily = lang == AppLang.en ? 'Montserrat' : promoBodyFamily;
-    final (:deviceOnTop, y: cropY) = design.crops[target]!;
+    final cropY = design.crops[target]!;
 
     // 자를 곳([cropY])이 그림 가장자리에 정확히 오도록 기기 크기를 정합니다.
-    final textBlock = target.textBlock;
-    final textBlockH = u * textBlock;
+    final textBlockH = u * target.textBlock;
     final deviceRoom = h - textBlockH - u * 12;
     final app = design.appSize(target);
-    final shown = deviceOnTop ? app.height - cropY : cropY;
-    final scale = deviceRoom / (shown + app.width * _Device.bezelShare);
+    final scale = deviceRoom / (cropY + app.width * _Device.bezelShare);
 
     final text = Column(
       mainAxisSize: MainAxisSize.min,
@@ -417,7 +340,6 @@ class PromoPoster extends StatelessWidget {
       child: _Device(app: app, scale: scale, screen: screen, u: u),
     );
     final phoneW = _Device.widthOf(app, scale);
-    final phoneH = _Device.heightOf(app, scale);
     final badgeEnd = (w - phoneW) / 2 + app.width * scale * (_Device.bezelShare + 0.035);
     final badgeSize = math.min(u * 16, badgeEnd - u * 0.4);
     final badgeInset = badgeEnd - badgeSize;
@@ -467,9 +389,7 @@ class PromoPoster extends StatelessWidget {
                 for (var i = 0; i < design.notes.length; i++)
                   Positioned(
                     left: [u * 4, w - u * 17, u * 1.5][i],
-                    top: deviceOnTop
-                        ? h - u * [textBlock + 5.5, textBlock + 6, 20][i]
-                        : u * [6.5, 7.5, 45][i],
+                    top: u * [6.5, 7.5, 45][i],
                     child: Transform.rotate(
                       angle: [-0.25, 0.3, 0.18][i],
                       child: Opacity(
@@ -485,16 +405,11 @@ class PromoPoster extends StatelessWidget {
                 Positioned(
                   left: u * 6,
                   right: u * 6,
-                  top: deviceOnTop ? null : u * 8,
-                  bottom: deviceOnTop ? u * 8 : null,
+                  top: u * 8,
                   height: textBlockH,
                   child: Center(child: text),
                 ),
-                Positioned(
-                  left: (w - phoneW) / 2,
-                  top: deviceOnTop ? deviceRoom - phoneH : h - deviceRoom,
-                  child: phone,
-                ),
+                Positioned(left: (w - phoneW) / 2, top: h - deviceRoom, child: phone),
                 // 스티커는 기기 테두리에만 걸쳐, 화면 속 글자와 숫자를 가리지 않게 합니다.
                 for (final (i, badge) in design.badges.indexed)
                   Positioned(

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/hidden_bottles.dart';
 import '../core/i18n.dart';
+import '../data/bottle_supply.dart';
 import '../data/models.dart';
 import '../state/providers.dart';
 import 'bottle_art.dart';
+import 'sample_vial.dart';
 
 /// 앱에 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 에셋 목록.
 /// 모든 이미지는 브랜드 상표·공식 사진을 무단 복제하지 않은 자체 제작 스튜디오 일러스트입니다.
@@ -1718,15 +1720,29 @@ bool isBottleHidden(Set<String> hidden, Perfume p) =>
 
 /// 향수 병 이미지:
 /// 1) 사용자가 직접 등록한 '내 병 사진'이 있으면 우선 표시
-/// 2) 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 표시(원격 숨김 목록에 있으면 3으로)
-/// 3) 사용자가 새로 등록한 커스텀 향수는 병 일러스트([BottleArt])로 표시
+/// 2) 샘플로 담은 향수는 공통 샘플병([SampleVial]) 표시(12-27 사용자 결정: 병 그림은 본품에만)
+/// 3) 기본 탑재된 나노바나나 스튜디오 향수병 투명 PNG 표시(원격 숨김 목록에 있으면 4로)
+/// 4) 사용자가 새로 등록한 커스텀 향수는 병 일러스트([BottleArt])로 표시
 class PerfumeImage extends ConsumerWidget {
-  const PerfumeImage({super.key, required this.perfume, this.size = 96});
+  const PerfumeImage({
+    super.key,
+    required this.perfume,
+    this.size = 96,
+    this.browsing = false,
+    this.sample,
+  });
 
   final Perfume perfume;
 
   /// 그림의 높이(px). 너비는 높이의 0.72배.
   final double size;
+
+  /// 카탈로그처럼 고르려고 둘러보는 화면. 컬렉션에서 뺀 옛 샘플은 병 그림으로 보여 줍니다.
+  /// 일기·통계처럼 지난 기록을 보는 화면에서는 뺀 뒤에도 샘플병으로 남습니다.
+  final bool browsing;
+
+  /// 아직 담지 않고 고르는 중일 때의 샘플 여부. null이면 저장된 구분을 따릅니다.
+  final bool? sample;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1771,7 +1787,26 @@ class PerfumeImage extends ConsumerWidget {
       );
     }
 
-    // 2) 나노바나나 스튜디오 향수병 투명 이미지(권리자 요청 등으로 원격에서 숨긴 그림은 제외)
+    // 2) 공통 샘플병
+    final isSample =
+        sample ??
+        (ref.watch(
+              bottleSettingsProvider.select((m) => m[perfume.id]?.kind == BottleKind.sample),
+            ) &&
+            (!browsing || ref.watch(collectionProvider.select((c) => c.contains(perfume.id)))));
+    if (isSample) {
+      return SampleVial(
+        color: perfume.color,
+        size: size,
+        semanticLabel: tr(
+          '${perfume.brandKo} ${perfume.nameKo} 샘플',
+          '${perfume.brand} ${perfume.name} sample',
+          '${perfume.brand} ${perfume.name} のサンプル',
+        ),
+      );
+    }
+
+    // 3) 나노바나나 스튜디오 향수병 투명 이미지(권리자 요청 등으로 원격에서 숨긴 그림은 제외)
     final hidden = ref.watch(hiddenBottlesProvider).value ?? const <String>{};
     final asset = isBottleHidden(hidden, perfume) ? null : bottleAssetPathFor(perfume);
     if (asset != null) {
@@ -1819,7 +1854,7 @@ class PerfumeImage extends ConsumerWidget {
       );
     }
 
-    // 3) 직접 등록한 커스텀 향수 기본 일러스트
+    // 4) 직접 등록한 커스텀 향수 기본 일러스트
     return BottleArt(perfume: perfume, size: size);
   }
 }

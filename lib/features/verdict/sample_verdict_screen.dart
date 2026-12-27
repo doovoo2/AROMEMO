@@ -43,6 +43,17 @@ const _koNumerals = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱
 /// 한국어 횟수 표현: 10까지는 한글 수사("세 번", "다섯 번"), 11부터는 숫자("11번").
 String koTimesLabel(int n) => n >= 1 && n <= 10 ? '${_koNumerals[n]} 번' : '$n번';
 
+/// 결과까지 남은 답: "세 번"(아직 답이 없을 때), "두 번 더" / "3 answers", "2 more answers" / "あと2回".
+String answersLeftLabel(SampleVerdict verdict) {
+  final left = math.max(1, kVerdictWears - verdict.total);
+  final started = verdict.total > 0;
+  return tr(
+    started ? '${koTimesLabel(left)} 더' : koTimesLabel(left),
+    enCount(left, started ? 'more answer' : 'answer'),
+    started ? 'あと$left回' : '$left回',
+  );
+}
+
 /// 살까 말까 결과 큰 문장(세 언어 모두 자연스럽게).
 String verdictHeadline(SampleVerdict verdict) {
   final total = verdict.total;

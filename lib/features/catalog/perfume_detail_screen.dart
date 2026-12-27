@@ -137,7 +137,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final stat = personalStatFor(perfume.id, logs);
     final pad = MediaQuery.paddingOf(context);
 
-    Widget bottle = PerfumeImage(perfume: perfume, size: 220);
+    Widget bottle = PerfumeImage(perfume: perfume, size: 220, browsing: true);
     final tag = heroTag;
     if (tag != null) bottle = Hero(tag: tag, child: bottle);
 

@@ -419,7 +419,7 @@ void main() {
       expect(wearCheckPartsSummary(const {BodyPart.wristL: 1, BodyPart.wristR: 1}), '手首 2回');
     });
 
-    testWidgets('답한 뒤 다시 고르기로 비우고 다시 답해도 sampleRechecked는 1번만 세고, 24시간 지나면 단추가 숨는다', (
+    testWidgets('답한 뒤 다시 고르기로 비우고 다시 답해도 sampleRechecked는 1번만 세고, 물은 때부터 하루가 지나면 단추가 숨는다', (
       tester,
     ) async {
       var now = DateTime(2026, 12, 26, 14, 0);
@@ -493,8 +493,12 @@ void main() {
       await c.read(usageProvider.notifier).settled();
       expect(sent.where((e) => e['milestone'] == 'sampleRechecked'), hasLength(1));
 
-      // 24시간 지난 시점이 되면 '다시 고르기' 단추가 숨음
-      now = now.add(const Duration(hours: 21));
+      // 10시에 뿌리고 12시에 물었으므로 다음 날 12시 전까지는 고칠 수 있고, 그 뒤에는 단추가 숨음
+      now = DateTime(2026, 12, 27, 11, 59);
+      c.invalidate(diaryClockProvider);
+      await settle(tester, 2);
+      expect(find.byKey(const Key('wear_check_repick_button')), findsOneWidget);
+      now = DateTime(2026, 12, 27, 12);
       c.invalidate(diaryClockProvider);
       await settle(tester, 2);
       expect(find.byKey(const Key('wear_check_repick_button')), findsNothing);

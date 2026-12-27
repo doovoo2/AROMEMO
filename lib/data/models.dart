@@ -615,7 +615,13 @@ class SprayLog {
     this.weatherPlace,
     this.avatar,
     this.check,
+    this.askAfterMinutes,
   });
+
+  /// 샘플을 뿌리고 "아까 그 향, 지금 어때요?"를 묻기까지(분). 사용자가 정하되 24시간을 넘지 않습니다(12-27).
+  static const int askAfterMin = 10;
+  static const int askAfterMax = 24 * 60;
+  static const int askAfterDefault = 2 * 60;
 
   /// 한 줄 메모 길이. 일기장·공유 카드에서 사진과 함께 두 줄 안에 보이는 길이입니다(12-23).
   /// 예전 버전은 20자까지라, 그 버전에서 열면 20자에서 잘립니다.
@@ -696,6 +702,20 @@ class SprayLog {
   final Avatar? avatar;
   final WearCheck? check;
 
+  /// 사용자가 정한, 뿌리고 다시 묻기까지의 시간(분). 정하지 않았으면 null이고 [askAfterDefault]로 봅니다.
+  final int? askAfterMinutes;
+
+  /// 다시 묻는 때. 알림은 분 단위로 오므로, 알림을 눌렀을 때 질문이 이미 열려 있게 초를 버립니다.
+  DateTime get askAt {
+    final at = sprayedAt.add(Duration(minutes: askAfterMinutes ?? askAfterDefault));
+    return at.subtract(
+      Duration(seconds: at.second, milliseconds: at.millisecond, microseconds: at.microsecond),
+    );
+  }
+
+  /// 답을 받는 마지막 때: 물은 뒤 하루.
+  DateTime get askUntil => askAt.add(const Duration(days: 1));
+
   /// 메인 + 레이어링 향수 ID 전체.
   List<String> get allPerfumeIds =>
       layeredPerfumeIds.isEmpty ? [perfumeId] : [perfumeId, ...layeredPerfumeIds];
@@ -730,12 +750,17 @@ class SprayLog {
 
   SprayLog withCheck(WearCheck? value) => _with(check: value, replaceCheck: true);
 
+  /// 다시 물을 시간을 정한 기록. 범위를 벗어나면 가장 가까운 값으로 맞춥니다.
+  SprayLog withAskAfter(int minutes) =>
+      _with(askAfterMinutes: minutes.clamp(askAfterMin, askAfterMax));
+
   SprayLog _with({
     String? photoBase64,
     String? photoFile,
     Avatar? avatar,
     WearCheck? check,
     bool replaceCheck = false,
+    int? askAfterMinutes,
   }) => SprayLog(
     id: id,
     perfumeId: perfumeId,
@@ -754,6 +779,7 @@ class SprayLog {
     weatherPlace: weatherPlace,
     avatar: avatar ?? this.avatar,
     check: replaceCheck ? check : this.check,
+    askAfterMinutes: askAfterMinutes ?? this.askAfterMinutes,
   );
 
   /// 고친 기록. 기록 번호와 그때의 아바타는 그대로 둡니다.
@@ -797,6 +823,7 @@ class SprayLog {
               sprayedAt.isAtSameMomentAs(this.sprayedAt)
           ? check
           : null,
+      askAfterMinutes: askAfterMinutes,
     );
   }
 
@@ -869,6 +896,7 @@ class SprayLog {
     'weather_place': ?weatherPlace,
     'avatar': ?avatar?.toJson(),
     'check': ?check?.toJson(),
+    'ask_after_min': ?askAfterMinutes,
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
@@ -937,6 +965,10 @@ class SprayLog {
       weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
       avatar: avatar,
       check: WearCheck.fromJson(json['check']),
+      askAfterMinutes: switch (json['ask_after_min']) {
+        final int value when value >= askAfterMin && value <= askAfterMax => value,
+        _ => null,
+      },
     );
   }
 }

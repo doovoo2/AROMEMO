@@ -1,0 +1,72 @@
+import 'package:flutter/foundation.dart';
+import 'package:fragrance_diary/core/notifications.dart';
+
+/// 휴대폰 대신 답하는 가짜 알림. 예약한 목록을 [plans]에 남깁니다.
+class FakeNotifications implements NotificationBridge {
+  FakeNotifications({
+    this.permission = NotificationPermission.ask,
+    this.answer = NotificationPermission.granted,
+    this.supported = true,
+    this.tap,
+  });
+
+  /// 지금 허용 상태.
+  NotificationPermission permission;
+
+  /// 허용 창에서 고를 답.
+  NotificationPermission answer;
+
+  @override
+  final bool supported;
+
+  /// 앱을 연 알림.
+  NotificationKind? tap;
+
+  /// false면 예약에 실패합니다.
+  bool scheduleOk = true;
+  final plans = <Map<String, Object?>>[];
+  int requests = 0;
+  int settingsOpened = 0;
+  VoidCallback? _onTap;
+
+  List<Map<String, Object?>> get lastItems =>
+      (plans.last['items']! as List<Object?>).cast<Map<String, Object?>>();
+
+  /// 앱이 켜져 있을 때 알림을 누릅니다.
+  void press(NotificationKind kind) {
+    tap = kind;
+    _onTap?.call();
+  }
+
+  @override
+  Future<NotificationPermission> status() async => permission;
+
+  @override
+  Future<NotificationPermission> request() async {
+    requests++;
+    if (permission == NotificationPermission.ask) permission = answer;
+    return permission;
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    settingsOpened++;
+    return true;
+  }
+
+  @override
+  Future<bool> schedule(Map<String, Object?> plan) async {
+    plans.add(plan);
+    return scheduleOk;
+  }
+
+  @override
+  Future<NotificationKind?> takeTap() async {
+    final taken = tap;
+    tap = null;
+    return taken;
+  }
+
+  @override
+  set onTap(VoidCallback? callback) => _onTap = callback;
+}

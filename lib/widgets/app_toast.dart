@@ -28,12 +28,16 @@ void showAppToast(
 }
 
 /// 저장을 기다리는 동안 시트가 사라져도 앱의 최상위 오버레이에 알립니다.
+///
+/// [tapAnywhere]면 버튼뿐 아니라 알약 어디를 눌러도 [onAction]을 부릅니다. '되돌리기'처럼 잘못 누르면
+/// 곤란한 일에는 쓰지 않습니다.
 void showOverlayToast(
   OverlayState overlay,
   String message, {
   IconData icon = Icons.check_circle_rounded,
   String? actionLabel,
   VoidCallback? onAction,
+  bool tapAnywhere = false,
 }) {
   if (!overlay.mounted) return;
   _hideActionToast?.call();
@@ -52,6 +56,7 @@ void showOverlayToast(
       icon: icon,
       actionLabel: onAction == null ? null : actionLabel,
       onAction: onAction,
+      tapAnywhere: tapAnywhere,
       onDone: () {
         if (entry.mounted) entry.remove();
         entry.dispose();
@@ -69,6 +74,7 @@ class _Toast extends StatefulWidget {
     required this.icon,
     required this.actionLabel,
     required this.onAction,
+    required this.tapAnywhere,
     required this.onDone,
     required this.onDisposed,
   });
@@ -77,6 +83,7 @@ class _Toast extends StatefulWidget {
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool tapAnywhere;
   final VoidCallback onDone;
   final VoidCallback onDisposed;
 
@@ -112,8 +119,11 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     // 버튼이 있으면 읽고 누를 시간을 더 줍니다(화면 읽기를 쓰면 더 길게).
     final reading =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.accessibleNavigation;
+    // 알약 전체가 버튼이면 뒤의 화면을 가리니 조금 일찍 치웁니다.
     _hideTimer = Timer(
-      _hasAction ? Duration(seconds: reading ? 15 : 5) : const Duration(milliseconds: 2200),
+      _hasAction
+          ? Duration(seconds: reading ? 15 : (widget.tapAnywhere ? 4 : 5))
+          : const Duration(milliseconds: 2200),
       _hide,
     );
   }
@@ -184,6 +194,31 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
         if (_hasAction && !stacked) ...[const SizedBox(width: 6), _actionButton(theme)],
       ],
     );
+    final pill = Container(
+      padding: stacked
+          ? const EdgeInsets.fromLTRB(18, 12, 10, 4)
+          : _hasAction
+          ? const EdgeInsets.fromLTRB(18, 2, 8, 2)
+          : const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xEE24202E) : const Color(0xF2FFFFFF),
+        borderRadius: BorderRadius.circular(stacked ? 24 : 999),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: stacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [line, _actionButton(theme)],
+            )
+          : line,
+    );
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 12,
       left: 24,
@@ -198,31 +233,15 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
             child: Center(
               child: Material(
                 type: MaterialType.transparency,
-                child: Container(
-                  padding: stacked
-                      ? const EdgeInsets.fromLTRB(18, 12, 10, 4)
-                      : _hasAction
-                      ? const EdgeInsets.fromLTRB(18, 2, 8, 2)
-                      : const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: dark ? const Color(0xEE24202E) : const Color(0xF2FFFFFF),
-                    borderRadius: BorderRadius.circular(stacked ? 24 : 999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: stacked
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [line, _actionButton(theme)],
-                        )
-                      : line,
-                ),
+                child: widget.tapAnywhere && _hasAction
+                    ? GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        // 화면 읽기는 안에 있는 버튼 하나만 읽습니다.
+                        excludeFromSemantics: true,
+                        onTap: _runAction,
+                        child: pill,
+                      )
+                    : pill,
               ),
             ),
           ),

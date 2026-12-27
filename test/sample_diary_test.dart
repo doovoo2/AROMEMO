@@ -127,19 +127,30 @@ void main() {
     expect(edit(layered: true).check, isNull);
   });
 
-  test('다시 묻기는 자정과 시간대가 달라도 2시간 이상 24시간 미만인 최근 단독 샘플만', () {
+  test('다시 묻기는 자정과 시간대가 달라도 정한 때부터 하루 동안, 단독 샘플만 이른 것부터 묻는다', () {
     const settings = {'p': _sample, 'q': _sample};
     final l = _wear(2);
     final offset = SprayLog.fromJson({...l.toJson(), 'sprayed_at': '2026-12-01T08:00:00+09:00'});
-    SprayLog? ask(List<SprayLog> logs, DateTime now, {String? dismissed}) =>
-        pendingWearCheck(logs, settings, now, dismissedLogId: dismissed);
+    SprayLog? ask(List<SprayLog> logs, DateTime now, {Set<String> dismissed = const {}}) =>
+        pendingWearCheck(logs, settings, now, dismissed: dismissed);
+    const tick = Duration(microseconds: 1);
+    // 정하지 않았으면 2시간 뒤부터, 물은 뒤 하루까지.
     expect(ask([offset], _now.toLocal()), offset);
-    expect(ask([l], _now.subtract(const Duration(microseconds: 1))), isNull);
-    expect(ask([_wear(24)], _now), isNull);
-    expect(ask([_wear(24)], _now.subtract(const Duration(microseconds: 1))), isNotNull);
-    expect(ask([_wear(5), l, _wear(3)], _now), l);
-    expect(ask([l], _now, dismissed: l.id), isNull);
-    expect(ask([_wear(3), l], _now, dismissed: l.id), isNull);
+    expect(ask([l], _now.subtract(tick)), isNull);
+    expect(ask([_wear(26)], _now), isNull);
+    expect(ask([_wear(26)], _now.subtract(tick)), isNotNull);
+    // 정한 시간이 있으면 그때부터. 24시간 뒤로 정해도 하루 동안 답할 수 있다.
+    final soon = _wear(2).withAskAfter(10);
+    expect(ask([soon], soon.sprayedAt.add(const Duration(minutes: 10)).subtract(tick)), isNull);
+    expect(ask([soon], soon.sprayedAt.add(const Duration(minutes: 10))), soon);
+    final late = _wear(24).withAskAfter(24 * 60);
+    expect(ask([late], _now.subtract(tick)), isNull);
+    expect(ask([late], _now), late);
+    expect(ask([late], _now.add(const Duration(days: 1))), isNull);
+    // 여러 번 뿌렸으면 이른 것부터 하나씩, 닫은 것은 건너뛴다.
+    expect(ask([l, _wear(5), _wear(3)], _now)?.id, 'log-5');
+    expect(ask([l, _wear(5), _wear(3)], _now, dismissed: {'log-5'})?.id, 'log-3');
+    expect(ask([l, _wear(5), _wear(3)], _now, dismissed: {'log-5', 'log-3', 'log-2'}), isNull);
     expect(
       ask([
         _wear(-1),
@@ -149,6 +160,50 @@ void main() {
       ], _now),
       isNull,
     );
+  });
+
+  test('향수마다 답이 세 번 모이면 더 묻지 않고, 닫은 것은 세지 않는다', () {
+    const settings = {'p': _sample, 'q': _sample};
+    List<String> open(List<SprayLog> logs, {Set<String> dismissed = const {}}) => [
+      for (final log in openWearChecks(logs, settings, _now, dismissed: dismissed)) log.id,
+    ];
+    final fresh = [
+      for (final h in [2, 3, 4, 5, 6]) _wear(h),
+    ];
+    expect(open(fresh), ['log-6', 'log-5', 'log-4']);
+    expect(open(fresh, dismissed: {'log-6'}), ['log-5', 'log-4', 'log-3']);
+    final answered = [
+      for (final h in [30, 40]) _wear(h, check: _check),
+    ];
+    expect(open([...answered, ...fresh]), ['log-6']);
+    expect(open([...answered, _wear(50, check: _check), ...fresh]), isEmpty);
+    expect(open([...answered, _wear(50, check: _check), _wear(7, perfume: 'q')]), ['log-7']);
+  });
+
+  test('다시 물을 시간은 10분~24시간 안에서만 남고, 기록을 고쳐도 그대로다', () {
+    final log = _wear(2);
+    expect(log.withAskAfter(5).askAfterMinutes, 10);
+    expect(log.withAskAfter(48 * 60).askAfterMinutes, 24 * 60);
+    expect(log.askAfterMinutes, isNull);
+    expect(log.toJson().containsKey('ask_after_min'), isFalse);
+    final set = log.withAskAfter(90);
+    expect(SprayLog.fromJson(set.toJson()).askAfterMinutes, 90);
+    expect(set.withCheck(_check).withPhoto('eA==').askAfterMinutes, 90);
+    for (final bad in [9, 1441, -1, '90', 90.5, null]) {
+      expect(SprayLog.fromJson({...log.toJson(), 'ask_after_min': bad}).askAfterMinutes, isNull);
+    }
+    final moved = set.edited(
+      perfumeId: 'p',
+      layeredPerfumeIds: const [],
+      points: set.points,
+      perfumePoints: const {},
+      sprayedAt: _now,
+      occasion: set.occasion,
+      tags: const [],
+      memo: null,
+      keepPhoto: true,
+    );
+    expect(moved.askAt, _now.add(const Duration(minutes: 90)));
   });
 
   test('단독 답을 오래된 순으로 모두 세고 남아 있던 가장 긴 시간을 고른다', () {

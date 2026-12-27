@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -60,11 +61,10 @@ String wearCheckPartsSummary(Map<BodyPart, int> points) {
 
 /// 방금 답을 저장해 완료 상태로 보이는 다시 묻기 카드 정보.
 class WearCheckAnswered {
-  const WearCheckAnswered({required this.perfumeId, required this.logId, required this.sprayedAt});
+  const WearCheckAnswered({required this.perfumeId, required this.logId});
 
   final String perfumeId;
   final String logId;
-  final DateTime sprayedAt;
 }
 
 class WearCheckAnsweredController extends Notifier<WearCheckAnswered?> {
@@ -81,12 +81,19 @@ final wearCheckAnsweredProvider = NotifierProvider<WearCheckAnsweredController, 
   WearCheckAnsweredController.new,
 );
 
+/// 홈의 다시 묻기 카드 자리. 살까 말까 알림을 누르면 여기로 스크롤합니다.
+final homeWearCheckKey = GlobalKey();
+
 /// 홈 '오늘' 카드 바로 아래에 나오는 샘플 다시 묻기 카드.
 ///
 /// `pendingWearCheckProvider`가 있을 때만 보이고, 두 질문에 모두 답해 저장되면
-/// '고마워요' 없이 조용히 남은 횟수 점 또는 '결과 보기' 상태로 바뀝니다.
+/// '고마워요' 없이 조용히 남은 횟수 점 또는 '결과 보기' 상태로 바뀝니다. 물을 기록이 더 있으면 이어서 묻습니다.
+///
+/// [perfumeId]를 주면 향수 상세의 '살까 말까' 칸 안에 그 향수의 질문만 그립니다.
 class WearCheckCard extends ConsumerStatefulWidget {
-  const WearCheckCard({super.key});
+  const WearCheckCard({super.key, this.perfumeId});
+
+  final String? perfumeId;
 
   @override
   ConsumerState<WearCheckCard> createState() => _WearCheckCardState();
@@ -103,7 +110,7 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
   @override
   void initState() {
     super.initState();
-    // 앱으로 돌아오면 'N시간 전'과 다시 고르기(24시간)를 지금 시각으로 다시 그립니다.
+    // 앱으로 돌아오면 'N시간 전'과 다시 고르기를 지금 시각으로 다시 그립니다.
     _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
   }
 
@@ -153,15 +160,39 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     if (_countedLogIds.add(log.id)) {
       ref.read(usageProvider.notifier).mark(UsageMilestone.sampleRechecked);
     }
-    ref
-        .read(wearCheckAnsweredProvider.notifier)
-        .set(WearCheckAnswered(perfumeId: log.perfumeId, logId: log.id, sprayedAt: log.sprayedAt));
+    if (widget.perfumeId == null) {
+      ref
+          .read(wearCheckAnsweredProvider.notifier)
+          .set(WearCheckAnswered(perfumeId: log.perfumeId, logId: log.id));
+    }
     setState(() {
       _saving = false;
       _draftLogId = null;
       _stay = null;
       _again = null;
     });
+    // 곧바로 다음 기록을 물으면 답이 저장되지 않은 것처럼 보이므로 알려 줍니다.
+    final verdict = sampleVerdictFor(log.perfumeId, ref.read(logsProvider));
+    if (_pending() == null || verdict.ready) return;
+    showAppToast(
+      context,
+      tr(
+        '답을 남겼어요 · ${answersLeftLabel(verdict)} 답하면 결과가 나와요',
+        'Answer saved · ${answersLeftLabel(verdict)} to see your verdict',
+        '回答を残しました · ${answersLeftLabel(verdict)}答えると結果が出ます',
+      ),
+    );
+  }
+
+  /// 지금 물을 기록. 향수 상세에서는 그 향수 것만 봅니다.
+  SprayLog? _pending() {
+    final only = widget.perfumeId;
+    if (only == null) return ref.read(pendingWearCheckProvider);
+    final now = ref.read(diaryClockProvider)();
+    return ref
+        .read(openWearChecksProvider)
+        .where((log) => log.perfumeId == only && !log.askAt.isAfter(now))
+        .firstOrNull;
   }
 
   void _dismissPending(SprayLog log) {
@@ -206,32 +237,39 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
 
   @override
   Widget build(BuildContext context) {
-    final pending = ref.watch(pendingWearCheckProvider);
-    final answered = ref.watch(wearCheckAnsweredProvider);
+    ref.watch(openWearChecksProvider);
+    final embedded = widget.perfumeId != null;
+    final answered = embedded ? null : ref.watch(wearCheckAnsweredProvider);
     final logs = ref.watch(logsProvider);
     final byId = ref.watch(catalogByIdProvider);
     final settings = ref.watch(bottleSettingsProvider);
     final now = ref.watch(diaryClockProvider)();
+    // 결과가 나온 향수가 있으면 '결과 보기'를 먼저 두고, 닫은 뒤에 남은 질문을 이어서 묻습니다.
+    final pending = answered != null && sampleVerdictFor(answered.perfumeId, logs).ready
+        ? null
+        : _pending();
 
     if (pending != null) {
       _syncDraftLog(pending.id);
       final perfume = byId[pending.perfumeId];
       if (perfume == null) return const SizedBox.shrink();
-      final verdict = sampleVerdictFor(perfume.id, logs);
+      final card = _AskingCard(
+        log: pending,
+        perfume: perfume,
+        verdict: sampleVerdictFor(perfume.id, logs),
+        now: now,
+        stay: _stay,
+        again: _again,
+        saving: _saving,
+        embedded: embedded,
+        onStay: (s) => _selectStay(pending, s),
+        onAgain: (a) => _selectAgain(pending, a),
+        onClose: () => _dismissPending(pending),
+      );
+      if (embedded) return card;
       return Padding(
         padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
-        child: _AskingCard(
-          log: pending,
-          perfume: perfume,
-          verdict: verdict,
-          now: now,
-          stay: _stay,
-          again: _again,
-          saving: _saving,
-          onStay: (s) => _selectStay(pending, s),
-          onAgain: (a) => _selectAgain(pending, a),
-          onClose: () => _dismissPending(pending),
-        ),
+        child: card,
       );
     }
 
@@ -239,10 +277,11 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     final perfume = byId[answered.perfumeId];
     if (perfume == null) return const SizedBox.shrink();
     final verdict = sampleVerdictFor(perfume.id, logs);
-    final logStillExists = logs.any((l) => l.id == answered.logId && l.check != null);
+    // 다시 물을 수 있는 동안에만 답을 고칠 수 있습니다.
     final isSample = (settings[answered.perfumeId]?.kind ?? BottleKind.full) == BottleKind.sample;
-    final within24h = now.difference(answered.sprayedAt) < const Duration(hours: 24);
-    final canRepick = logStillExists && isSample && within24h;
+    final canRepick =
+        isSample &&
+        logs.any((l) => l.id == answered.logId && l.check != null && now.isBefore(l.askUntil));
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
       child: _AnsweredCard(
@@ -266,6 +305,7 @@ class _AskingCard extends StatelessWidget {
     required this.stay,
     required this.again,
     required this.saving,
+    required this.embedded,
     required this.onStay,
     required this.onAgain,
     required this.onClose,
@@ -278,6 +318,9 @@ class _AskingCard extends StatelessWidget {
   final ScentStay? stay;
   final WearAgain? again;
   final bool saving;
+
+  /// 향수 상세 안에 그릴 때: 향수 그림·이름과 남은 횟수는 이미 옆에 있어 뺍니다.
+  final bool embedded;
   final ValueChanged<ScentStay> onStay;
   final ValueChanged<WearAgain> onAgain;
   final VoidCallback onClose;
@@ -287,10 +330,15 @@ class _AskingCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
-    final hours = math.max(1, now.difference(log.sprayedAt).inHours);
+    final ago = now.difference(log.sprayedAt);
+    final (hours, minutes) = (ago.inHours, math.max(1, ago.inMinutes));
     final parts = wearCheckPartsSummary(log.points);
     final timeAndParts = [
-      tr('$hours시간 전', '${hours}h ago', '$hours時間前'),
+      // 같은 향수를 여러 번 뿌렸을 때 어느 기록인지 알 수 있게 뿌린 시각을 앞에 둡니다.
+      formatTime(log.sprayedAt.toLocal()),
+      hours >= 1
+          ? tr('$hours시간 전', '${hours}h ago', '$hours時間前')
+          : tr('$minutes분 전', '${minutes}m ago', '$minutes分前'),
       if (parts.isNotEmpty) parts,
     ].join(' · ');
     final remaining = math.max(0, kVerdictWears - verdict.total);
@@ -299,36 +347,36 @@ class _AskingCard extends StatelessWidget {
         : remaining == 1
         ? tr('이번에 답하면 결과가 나와요', 'Answer this to see your verdict', 'これに答えると結果が出ます')
         : tr(
-            '${koTimesLabel(remaining)} 더 답하면 결과가 나와요',
-            '${enCount(remaining, 'more answer')} to see your verdict',
-            'あと$remaining回答えると結果が出ます',
+            '${answersLeftLabel(verdict)} 답하면 결과가 나와요',
+            '${answersLeftLabel(verdict)} to see your verdict',
+            '${answersLeftLabel(verdict)}答えると結果が出ます',
           );
 
-    return SurfaceCard(
-      key: const Key('wear_check_card'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!embedded) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: PerfumeImage(perfume: perfume, size: 70),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr('아까 그 향, 지금 어때요?', 'How is that scent now?', 'さっきの香り、今はどう？'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('아까 그 향, 지금 어때요?', 'How is that scent now?', 'さっきの香り、今はどう？'),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
+                  ),
+                  if (!embedded) ...[
                     const SizedBox(height: 3),
                     Wrap(
                       spacing: 6,
@@ -342,67 +390,75 @@ class _AskingCard extends StatelessWidget {
                         BottleMiniBadge(label: bottleKindLabel(BottleKind.sample), compact: true),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(timeAndParts, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
-                ),
+                  const SizedBox(height: 2),
+                  Text(timeAndParts, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                ],
               ),
-              IconButton(
-                key: const Key('wear_check_close'),
-                tooltip: tr('닫기', 'Close', '閉じる'),
-                constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                onPressed: saving ? null : onClose,
-                // 색을 정하지 않으면 홈 화면 틀의 기본값인 파란색을 물려받습니다.
-                icon: Icon(Icons.close_rounded, size: 20, color: muted),
+            ),
+            IconButton(
+              key: const Key('wear_check_close'),
+              tooltip: tr('닫기', 'Close', '閉じる'),
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: saving ? null : onClose,
+              // 색을 정하지 않으면 홈 화면 틀의 기본값인 파란색을 물려받습니다.
+              icon: Icon(Icons.close_rounded, size: 20, color: muted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('아직 향이 나나요?', 'Can you still smell it?', 'まだ香っていますか？'),
+                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tr('아직 향이 나나요?', 'Can you still smell it?', 'まだ香っていますか？'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                _ChoiceRow<ScentStay>(
-                  options: [
-                    (ScentStay.strong, tr('잘 나요', 'Strong', 'しっかり')),
-                    (ScentStay.soft, tr('은은해요', 'Soft', 'ほんのり')),
-                    (ScentStay.gone, tr('안 나요', 'Gone', '消えた')),
-                  ],
-                  selected: stay,
-                  keyOf: (v) => Key('wear_check_stay_${v.name}'),
-                  onSelected: saving ? null : onStay,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  tr('또 뿌리고 싶어요?', 'Would you wear it again?', 'またつけたいですか？'),
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                _ChoiceRow<WearAgain>(
-                  options: [
-                    (WearAgain.yes, tr('네', 'Yes', 'はい')),
-                    (WearAgain.maybe, tr('글쎄요', 'Maybe', 'うーん')),
-                    (WearAgain.no, tr('아니요', 'No', 'いいえ')),
-                  ],
-                  selected: again,
-                  keyOf: (v) => Key('wear_check_again_${v.name}'),
-                  onSelected: saving ? null : onAgain,
-                ),
+              const SizedBox(height: 8),
+              _ChoiceRow<ScentStay>(
+                options: [
+                  (ScentStay.strong, tr('잘 나요', 'Strong', 'しっかり')),
+                  (ScentStay.soft, tr('은은해요', 'Soft', 'ほんのり')),
+                  (ScentStay.gone, tr('안 나요', 'Gone', '消えた')),
+                ],
+                selected: stay,
+                keyOf: (v) => Key('wear_check_stay_${v.name}'),
+                onSelected: saving ? null : onStay,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                tr('또 뿌리고 싶어요?', 'Would you wear it again?', 'またつけたいですか？'),
+                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              _ChoiceRow<WearAgain>(
+                options: [
+                  (WearAgain.yes, tr('네', 'Yes', 'はい')),
+                  (WearAgain.maybe, tr('글쎄요', 'Maybe', 'うーん')),
+                  (WearAgain.no, tr('아니요', 'No', 'いいえ')),
+                ],
+                selected: again,
+                keyOf: (v) => Key('wear_check_again_${v.name}'),
+                onSelected: saving ? null : onAgain,
+              ),
+              if (!embedded) ...[
                 const SizedBox(height: 16),
                 Divider(height: 1, thickness: 1, color: palette.paperLine),
                 const SizedBox(height: 12),
                 _VerdictDotsRow(filled: verdict.total, label: progressText),
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+    if (embedded) return content;
+    return SurfaceCard(
+      key: const Key('wear_check_card'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
+      child: content,
     );
   }
 }
@@ -428,15 +484,12 @@ class _AnsweredCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
-    final remaining = math.max(0, kVerdictWears - verdict.total);
     final statusLine = verdict.ready
         ? tr('살까 말까 결과가 준비됐어요', 'Your buy-or-skip verdict is ready', '「買う？やめる？」の結果が出ました')
         : tr(
-            '${koTimesLabel(remaining)} 더 뿌리면 결과가 나와요',
-            remaining == 1
-                ? 'Wear once more for your verdict'
-                : 'Wear $remaining more times for your verdict',
-            'あと$remaining回つけると結果が出ます',
+            '${answersLeftLabel(verdict)} 답하면 결과가 나와요',
+            '${answersLeftLabel(verdict)} to see your verdict',
+            '${answersLeftLabel(verdict)}答えると結果が出ます',
           );
 
     return SurfaceCard(

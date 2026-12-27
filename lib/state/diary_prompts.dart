@@ -42,31 +42,59 @@ Future<bool> _savePreference(Future<bool> write) async {
   }
 }
 
-class WearCheckDismissedController extends Notifier<String?> {
-  static const _key = 'wear_check_dismissed_v1';
+/// 답하지 않고 닫은 질문의 기록 번호들. 질문은 이틀이면 끝나므로 최근 것만 남깁니다.
+class WearCheckDismissedController extends Notifier<Set<String>> {
+  static const _key = 'wear_check_dismissed_v2';
+  static const _kept = 30;
 
   @override
-  String? build() => ref.watch(sharedPreferencesProvider).getString(_key);
+  Set<String> build() =>
+      Set.unmodifiable(ref.watch(sharedPreferencesProvider).getStringList(_key) ?? const []);
 
   Future<bool> dismiss(String logId) {
-    state = logId;
-    return _savePreference(ref.read(sharedPreferencesProvider).setString(_key, logId));
+    final all = [...state.where((id) => id != logId), logId];
+    final kept = all.length > _kept ? all.sublist(all.length - _kept) : all;
+    state = Set.unmodifiable(kept);
+    return _savePreference(ref.read(sharedPreferencesProvider).setStringList(_key, kept));
   }
 }
 
-final wearCheckDismissedProvider = NotifierProvider<WearCheckDismissedController, String?>(
+final wearCheckDismissedProvider = NotifierProvider<WearCheckDismissedController, Set<String>>(
   WearCheckDismissedController.new,
 );
 
-final pendingWearCheckProvider = Provider<SprayLog?>((ref) {
+/// 아직 답하지 않은 샘플 기록들(물을 때가 된 것과 기다리는 것, 이른 순).
+final openWearChecksProvider = Provider<List<SprayLog>>((ref) {
   _refreshOnResume(ref);
-  return pendingWearCheck(
+  return openWearChecks(
     ref.watch(logsProvider),
     ref.watch(bottleSettingsProvider),
     ref.watch(diaryClockProvider)(),
-    dismissedLogId: ref.watch(wearCheckDismissedProvider),
+    dismissed: ref.watch(wearCheckDismissedProvider),
   );
 });
+
+/// 지금 물을 기록 하나.
+final pendingWearCheckProvider = Provider<SprayLog?>((ref) {
+  final first = ref.watch(openWearChecksProvider).firstOrNull;
+  return first == null || first.askAt.isAfter(ref.watch(diaryClockProvider)()) ? null : first;
+});
+
+/// 다시 물을 시간을 마지막에 어떻게 골랐는지(분). 다음 샘플을 뿌릴 때 처음 값이 됩니다.
+class AskAfterController extends Notifier<int> {
+  static const _key = 'wear_ask_after_v1';
+
+  @override
+  int build() => (ref.watch(sharedPreferencesProvider).getInt(_key) ?? SprayLog.askAfterDefault)
+      .clamp(SprayLog.askAfterMin, SprayLog.askAfterMax);
+
+  Future<bool> remember(int minutes) {
+    state = minutes;
+    return _savePreference(ref.read(sharedPreferencesProvider).setInt(_key, minutes));
+  }
+}
+
+final askAfterProvider = NotifierProvider<AskAfterController, int>(AskAfterController.new);
 
 class LastBackupAtController extends Notifier<DateTime?> {
   static const storageKey = 'last_backup_at_v1';

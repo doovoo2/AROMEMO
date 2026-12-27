@@ -24,6 +24,7 @@ import 'backup_reminder_card.dart';
 import 'day_dot.dart';
 import 'diary_book.dart';
 import 'diary_entry_card.dart';
+import 'diary_open.dart';
 import 'month_calendar_sheet.dart';
 import 'scent_stats_sheet.dart';
 import 'week_strip.dart';
@@ -52,6 +53,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   /// 장들의 차례가 바뀔 때마다 올라갑니다.
   int _order = 0;
+
+  /// 이미 펼쳐 준 요청("기록했어요" 알림을 누른 것).
+  DiaryOpenRequest? _opened;
 
   // 페이지 넘김 때마다 전체 로그 정렬·그루핑·한 줄 문구 생성을 반복하지 않도록 캐시합니다.
   Object? _cacheKey;
@@ -184,6 +188,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       }
     }
     _lastCount = logs.length;
+    final open = ref.watch(diaryOpenProvider);
+    if (!identical(open, _opened)) {
+      _opened = open;
+      final wanted = pages.indexWhere((l) => l.id == open?.logId);
+      if (wanted >= 0) {
+        _page = wanted;
+        _visibleMonday = null;
+      }
+    }
     final index = pages.isEmpty ? 0 : (_page ?? pages.length - 1).clamp(0, pages.length - 1);
     _openId = pages.isEmpty ? null : pages[index].id;
 

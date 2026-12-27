@@ -661,7 +661,11 @@ class _StarterTile extends StatelessWidget {
                         child: Center(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: PerfumeImage(perfume: perfume, size: 84),
+                            child: PerfumeImage(
+                              perfume: perfume,
+                              size: 84,
+                              sample: selectedKind == BottleKind.sample,
+                            ),
                           ),
                         ),
                       ),

@@ -19,7 +19,6 @@ import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/character/scent_character_screen.dart';
-import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/features/verdict/sample_verdict_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
@@ -451,6 +450,15 @@ void main() {
         await settle();
       }
 
+      /// 살까 말까와 다시 묻기 화면에서만 뒤의 두 향수를 샘플로 둡니다.
+      void setSample(bool on) {
+        for (final id in _promoIds.skip(2)) {
+          container
+              .read(collectionProvider.notifier)
+              .changeKind(id, on ? BottleKind.sample : BottleKind.full);
+        }
+      }
+
       final screens = <String, Uint8List>{};
 
       // 0) 샘플을 다시 묻는 카드: 카드가 화면 위쪽에 오도록 내려서 찍고, 닫은 뒤 처음으로 돌아갑니다.
@@ -475,6 +483,9 @@ void main() {
       homeScroll.jumpTo(0);
       await settle();
 
+      // 여기부터는 본품으로만 보여 줍니다(샘플은 병 그림 대신 샘플병으로 보임).
+      setSample(false);
+
       // 1) 오늘
       if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(785));
       screens['home'] = await shot('home');
@@ -483,46 +494,15 @@ void main() {
 
       // 살까 말까 결과. 아이패드는 내용이 화면을 채우게 작은 아이패드로 찍습니다.
       if (_ipad) tester.view.physicalSize = promoSmallIpad * ratio;
+      setSample(true);
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .push(SampleVerdictScreen.route(sampleCatalog.firstWhere((p) => p.id == _promoIds.last)));
       screens['verdict'] = await shot('verdict');
       await back();
+      setSample(false);
       tester.view.physicalSize = app * ratio;
       await settle();
-
-      // 2) 뿌리기 시트: 부위 몇 곳을 눌러 기록 중인 모습
-      await tester.tap(find.text(tr('지금 향수 뿌리기', 'Spray perfume now')));
-      await settle();
-      // 영어처럼 칩이 길면 화면 밖에 있으므로 먼저 보이게 밀어 줍니다.
-      final chip = find.text(Occasion.goingOut.label).first;
-      final chipAt = tester.getCenter(chip);
-      if (chipAt.dx > app.width - 70) {
-        await tester.dragFrom(Offset(200, chipAt.dy), Offset(250 - chipAt.dx, 0));
-        await tester.pump(const Duration(milliseconds: 400));
-      }
-      await tester.tap(chip);
-      await settle();
-      await tester.ensureVisible(find.byType(BodyMap));
-      await settle();
-      for (final part in const [BodyPart.neckL, BodyPart.collarboneR, BodyPart.elbowL]) {
-        await tester.tapAt(
-          tester.getCenter(
-            find.byWidgetPredicate((w) => w is Semantics && w.properties.label == part.label),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      screens['record'] = await shot('record');
-      await back();
-      // 부위를 눌러 둔 채 닫으면 버릴지 묻습니다.
-      await tester.tap(find.text(tr('버리기', 'Discard', '破棄する')));
-      await settle();
-
-      // 3) 아바타 꾸미기
-      await tester.tap(find.text(tr('꾸미기', 'Customize')).first);
-      screens['avatar'] = await shot('avatar');
-      await back();
 
       // 4) 기록(다이어리)
       await tester.tap(find.text(tr('기록', 'Diary')).last);
@@ -705,7 +685,7 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(
           key: featureKey,
-          child: PromoFeature(lang: lang, front: screens['record']!, back: screens['diary']!),
+          child: PromoFeature(lang: lang, front: screens['diary']!, back: screens['home']!),
         ),
       );
       await settle();

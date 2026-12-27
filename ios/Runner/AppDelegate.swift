@@ -13,6 +13,7 @@ import UIKit
 
   private let weatherLocation = WeatherLocation()
   private let documents = DiaryDocuments()
+  let notifications = DiaryNotifications()
   private var nativeChannel: FlutterMethodChannel?
 
   override func application(
@@ -20,7 +21,12 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     _ = excludeDiaryStorageFromBackup()
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    notifications.onTap = { [weak self] in
+      self?.nativeChannel?.invokeMethod("notificationTapped", arguments: nil)
+    }
+    notifications.install(fallback: self)
+    return launched
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -37,6 +43,16 @@ import UIKit
       }
       let args = call.arguments as? [String: Any] ?? [:]
       switch call.method {
+      case "notificationStatus":
+        self.notifications.status(request: false, result: result)
+      case "requestNotifications":
+        self.notifications.status(request: true, result: result)
+      case "openNotificationSettings":
+        self.notifications.openSettings(result)
+      case "scheduleNotifications":
+        self.notifications.schedule(args, result: result)
+      case "takeNotificationTap":
+        result(self.notifications.takeTap())
       case "getCoarseLocation":
         self.weatherLocation.get(result)
       case "reverseGeocode":

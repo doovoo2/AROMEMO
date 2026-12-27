@@ -30,6 +30,7 @@ import '../auth/social_brand_logo.dart';
 import '../avatar/avatar_editor_screen.dart';
 import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
+import 'notification_settings_group.dart';
 import 'restore_notice.dart';
 import 'settings_rows.dart';
 import 'usage_setting.dart';
@@ -572,6 +573,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               ),
             ],
           ),
+          const NotificationSettingsGroup(),
           SettingsGroup(
             key: _backupKey,
             title: tr('내 일기 지키기', 'Keep your diary safe', '日記を守る'),

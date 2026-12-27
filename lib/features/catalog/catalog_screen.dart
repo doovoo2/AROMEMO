@@ -1323,7 +1323,7 @@ class _PerfumeCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Hero(
                         tag: tag,
-                        child: PerfumeImage(perfume: perfume, size: 146),
+                        child: PerfumeImage(perfume: perfume, size: 146, browsing: true),
                       ),
                     ),
                   ),
@@ -1413,7 +1413,7 @@ class _PerfumeRow extends StatelessWidget {
         children: [
           Hero(
             tag: tag,
-            child: PerfumeImage(perfume: perfume, size: 56),
+            child: PerfumeImage(perfume: perfume, size: 56, browsing: true),
           ),
           const SizedBox(width: 12),
           Expanded(

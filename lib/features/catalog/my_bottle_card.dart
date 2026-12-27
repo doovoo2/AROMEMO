@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
@@ -20,6 +18,8 @@ import '../../widgets/handwritten_text.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
+import '../home/wear_check_card.dart';
+import '../record/ask_time_sheet.dart';
 import '../verdict/sample_verdict_screen.dart';
 
 /// 향수 상세의 '내 병' 카드(기존 '남은 양 예상' 자리와 합침).
@@ -120,9 +120,9 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
                     subtitle: Text(
                       kind == BottleKind.sample
                           ? tr(
-                              '뿌린 뒤 다시 묻고 3번 모이면 결과를 정리해요',
-                              'Checks in after wearing and builds a verdict after 3 wears',
-                              'つけた後に聞き返し、3回集まると結果をまとめます',
+                              '뿌린 뒤 정한 시간에 어땠는지 물어요. 세 번 답하면 살까 말까 결과가 나와요',
+                              'Asks how it was at the time you pick. 3 answers give your verdict',
+                              'つけたあと、決めた時間に感想をたずねます。3回答えると結果が出ます',
                             )
                           : tr(
                               '남은 양 예상과 다 쓰면 또 살지 기록해요',
@@ -662,7 +662,6 @@ class _SampleVerdictBox extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.65);
-    final remaining = math.max(0, kVerdictWears - verdict.total);
     final filled = verdict.total.clamp(0, kVerdictWears);
 
     return Container(
@@ -729,14 +728,73 @@ class _SampleVerdictBox extends StatelessWidget {
                 Expanded(
                   child: Text(
                     tr(
-                      '${koTimesLabel(remaining)} 더 답하면 나와요',
-                      '${enCount(remaining, 'more answer')} to see it',
-                      'あと$remaining回答えると出ます',
+                      '${answersLeftLabel(verdict)} 답하면 나와요',
+                      '${answersLeftLabel(verdict)} to see it',
+                      '${answersLeftLabel(verdict)}答えると出ます',
                     ),
                     style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
                 ),
               ],
+            ),
+          if (!verdict.ready && kind == BottleKind.sample) _WearCheckStatus(perfumeId: perfume.id),
+        ],
+      ),
+    );
+  }
+}
+
+/// 뿌린 횟수가 아니라 답한 횟수를 세므로, 지금 답할지 언제 물을지를 여기서 바로 보여 줍니다.
+class _WearCheckStatus extends ConsumerWidget {
+  const _WearCheckStatus({required this.perfumeId});
+
+  final String perfumeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.65);
+    final now = ref.watch(diaryClockProvider)();
+    final next = ref
+        .watch(openWearChecksProvider)
+        .where((log) => log.perfumeId == perfumeId)
+        .firstOrNull;
+    if (next != null && !next.askAt.isAfter(now)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: WearCheckCard(perfumeId: perfumeId),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            next == null
+                ? tr(
+                    '샘플을 뿌리고 기록하면, 언제 다시 물어볼지 정할 수 있어요.',
+                    'Log a wear, then pick when we should ask how it was.',
+                    keepJapanesePhrases('つけて記録すると、いつたずねるかを決められます。'),
+                  )
+                : tr(
+                    '${askTimeLabel(next.askAt, now)}에 물어볼게요',
+                    'We’ll ask ${askTimeLabel(next.askAt, now)}',
+                    '${askTimeLabel(next.askAt, now)}にたずねます',
+                  ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: next == null ? muted : theme.colorScheme.onSurface,
+              fontWeight: next == null ? null : FontWeight.w700,
+            ),
+          ),
+          if (next != null)
+            TextButton(
+              key: const Key('my_bottle_ask_time'),
+              onPressed: () => pickAskTime(context, next.id),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
+              child: Text(tr('시간 바꾸기', 'Change time', '時間を変える')),
             ),
         ],
       ),

@@ -14,9 +14,10 @@ import '../../data/models.dart';
 import '../../data/weather_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
-import '../../widgets/app_toast.dart';
 import '../../widgets/bottle_badges.dart';
 import '../../widgets/perfume_image.dart';
+import '../history/diary_open.dart';
+import '../record/ask_time_sheet.dart';
 import '../record/record_sheet.dart';
 
 /// 시작 화면에서 고른 향수로 첫 기록을 한 번에 남기는 창.
@@ -102,6 +103,7 @@ class _FirstRecordSheetState extends ConsumerState<FirstRecordSheet> {
       weatherPlace: currentWeather?.recordPlace,
       avatar: ref.read(avatarProvider),
     );
+    final diary = ref.read(diaryOpenProvider.notifier);
     final overlay = Overlay.of(context, rootOverlay: true);
     final saved = ref.read(logsProvider.notifier).addAndWait(log);
     unawaited(ref.read(usageProvider.notifier).afterLogWrite(saved));
@@ -110,10 +112,11 @@ class _FirstRecordSheetState extends ConsumerState<FirstRecordSheet> {
       '${perfume.nameLocal} ×${log.total}',
       '${perfume.nameLocal} ${log.total}回',
     );
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context)..pop();
+    await pickAskTime(navigator.context, log.id);
     if (!await saved || !overlay.mounted) return;
     HapticFeedback.mediumImpact();
-    showOverlayToast(overlay, tr('기록했어요 · $sprays', 'Logged · $sprays', '記録しました · $sprays'));
+    showLoggedToast(overlay, sprays, onOpen: () => diary.open(log.id));
   }
 
   @override

@@ -88,10 +88,10 @@ void main() {
         answeredAt: DateTime(2026, 12, 25, 22),
       ),
     ),
-    // 다시 묻기 카드용 4시간 전 미답변 샘플 기록
+    // 다시 묻기 카드용 4시간 전 미답변 샘플 기록(상탈은 세 번 답했으므로 더 묻지 않음)
     SprayLog(
       id: 's-pending',
-      perfumeId: santal.id,
+      perfumeId: 'byredo_blanche',
       sprayedAt: now.subtract(const Duration(hours: 4)),
       occasion: Occasion.goingOut,
       points: const {BodyPart.wristL: 1, BodyPart.wristR: 1},
@@ -148,6 +148,9 @@ void main() {
             santal.id,
             const BottleSetting(kind: BottleKind.sample, decision: BottleDecision.buy),
           );
+      container
+          .read(bottleSettingsProvider.notifier)
+          .set('byredo_blanche', const BottleSetting(kind: BottleKind.sample));
       container
           .read(bottleSettingsProvider.notifier)
           .set(

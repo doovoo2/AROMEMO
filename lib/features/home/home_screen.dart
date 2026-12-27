@@ -18,6 +18,7 @@ import '../../data/spray_guide.dart';
 import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
 import '../../state/ads_controller.dart';
+import '../../state/notification_settings.dart';
 import '../../state/providers.dart';
 import '../../widgets/gentle_loop.dart';
 import '../../widgets/ad_banner.dart';
@@ -186,6 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 last: lastToday,
                 lastPerfume: lastPerfume,
                 collectionEmpty: collection.isEmpty,
+                hasNewAvatar: ref.watch(unseenAvatarNewsProvider),
                 onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
                 // 컬렉션에서 뺀 향수면 다시 담으라고 묻지 않고 빈 시트로 엽니다.
                 onSprayNow: () => showRecordSheet(
@@ -203,7 +205,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
-        const SliverToBoxAdapter(child: WearCheckCard()),
+        SliverToBoxAdapter(child: WearCheckCard(key: homeWearCheckKey)),
         // ── 새 향기 캐릭터 도착 카드 ──
         const SliverToBoxAdapter(child: CharacterArrivalCard()),
         // ── 로그인 권유 카드(다른 카드가 없을 때만) ──
@@ -281,6 +283,7 @@ class _AvatarHeroCard extends StatefulWidget {
     required this.last,
     required this.lastPerfume,
     required this.collectionEmpty,
+    required this.hasNewAvatar,
     required this.onEditAvatar,
     required this.onSprayNow,
   });
@@ -294,6 +297,7 @@ class _AvatarHeroCard extends StatefulWidget {
 
   /// 담은 향수가 없으면 기록할 수 없으므로, 큰 버튼이 향수 담기부터 안내합니다.
   final bool collectionEmpty;
+  final bool hasNewAvatar;
   final VoidCallback onEditAvatar;
   final VoidCallback onSprayNow;
 
@@ -412,44 +416,66 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                           Positioned(
                             left: 10,
                             bottom: 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                              decoration: BoxDecoration(
-                                color: dark
-                                    ? const Color(0xE8261E24)
-                                    : Colors.white.withValues(alpha: 0.94),
-                                borderRadius: BorderRadius.circular(AppRadii.chip),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(alpha: 0.62),
-                                  width: 1.3,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                                  decoration: BoxDecoration(
+                                    color: dark
+                                        ? const Color(0xE8261E24)
+                                        : Colors.white.withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(AppRadii.chip),
+                                    border: Border.all(
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.62),
+                                      width: 1.3,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x22000000),
+                                        blurRadius: 6,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.auto_fix_high_rounded,
+                                        size: 12.5,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 3.5),
+                                      Text(
+                                        tr('꾸미기', 'Customize'),
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x22000000),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_fix_high_rounded,
-                                    size: 12.5,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                  const SizedBox(width: 3.5),
-                                  Text(
-                                    tr('꾸미기', 'Customize'),
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: theme.colorScheme.primary,
+                                if (widget.hasNewAvatar)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Semantics(
+                                      key: const Key('home_avatar_news_dot'),
+                                      label: tr('새 옷이 있어요', 'New outfits available', '新しい服があります'),
+                                      child: Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme.primary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
                         ],
@@ -1053,7 +1079,7 @@ class _WeatherPickTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            PerfumeImage(perfume: pick.perfume, size: 60),
+            PerfumeImage(perfume: pick.perfume, size: 60, browsing: true),
             const SizedBox(height: 6),
             Text(
               pick.perfume.nameLocal,
@@ -1161,7 +1187,7 @@ class _PerfumeCarousel extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Hero(
                           tag: tag,
-                          child: PerfumeImage(perfume: p, size: 84),
+                          child: PerfumeImage(perfume: p, size: 84, browsing: true),
                         ),
                       ),
                     ),

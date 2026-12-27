@@ -3,10 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/core/i18n.dart';
-import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
-import 'package:fragrance_diary/data/sample_verdict.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
@@ -98,7 +96,7 @@ void main() {
       expect(find.byType(FirstRecordSheet), findsNothing);
       expect(activeToastCount.value, 1);
       expect(weather.calls, 0);
-      await settle(tester, 30);
+      await settle(tester, 50);
       expect(activeToastCount.value, 0);
       expect(weather.calls, 1);
       await closeScreen(tester);
@@ -196,37 +194,6 @@ void main() {
       }
       await closeScreen(tester);
     }
-  });
-
-  test('이미 답한 것보다 먼저 뿌린 같은 샘플은 다시 묻지 않는다', () {
-    final now = DateTime(2026, 12, 26, 20);
-    SprayLog log(String id, String perfume, int hoursAgo, {bool answered = false}) => SprayLog(
-      id: id,
-      perfumeId: perfume,
-      sprayedAt: now.subtract(Duration(hours: hoursAgo)),
-      occasion: Occasion.beforeWork,
-      points: const {BodyPart.wristL: 1},
-      check: answered
-          ? WearCheck(stay: ScentStay.soft, again: WearAgain.yes, answeredAt: now)
-          : null,
-    );
-    const sample = BottleSetting(kind: BottleKind.sample);
-    const settings = {'a': sample, 'b': sample};
-
-    // 답하자마자 같은 향수의 더 이른 기록을 또 물으면 답이 안 된 것처럼 보인다.
-    expect(
-      pendingWearCheck([log('new', 'a', 3, answered: true), log('old', 'a', 9)], settings, now),
-      isNull,
-    );
-    // 다른 샘플과, 답한 뒤에 새로 뿌린 것은 묻는다.
-    expect(
-      pendingWearCheck([log('new', 'a', 3, answered: true), log('b', 'b', 9)], settings, now)?.id,
-      'b',
-    );
-    expect(
-      pendingWearCheck([log('new', 'a', 3), log('old', 'a', 9, answered: true)], settings, now)?.id,
-      'new',
-    );
   });
 
   testWidgets('일본어 PRO 카드의 값은 윗줄과 같은 글꼴·크기로 나온다', (tester) async {
