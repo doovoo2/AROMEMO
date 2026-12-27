@@ -23,9 +23,10 @@ import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
 import 'brand_wordmark.dart';
-import 'glass_sheet_style.dart';
+import 'glass_sheet_route.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
+import 'side_safe.dart';
 
 /// Aromemo PRO 구독/평생권 페이월 시트를 엽니다.
 /// 결제가 완료되어 PRO가 활성화되면 `true`를 반환합니다.
@@ -34,20 +35,13 @@ Future<bool> showPaywallSheet(
   PaywallFeature trigger = PaywallFeature.general,
 }) async {
   HapticFeedback.selectionClick();
-  final screenHeight = MediaQuery.sizeOf(context).height;
   // 설정 시트와 같은 리퀴드 글래스: 뒤 화면이 살짝 비칩니다. 내용이 길어 크게 열립니다.
-  final result = await GlassModalSheet.show<bool>(
-    context: context,
-    initialState: GlassSheetState.full,
-    fullSize: screenHeight < 480 ? 0.94 : null,
+  final result = await showGlassSheet<bool>(
+    context,
     // 기본은 크게 열면 불투명해집니다(60%부터). PRO 안내는 크게 열려도 글래스로 둡니다.
     fillThreshold: 1.0,
     detents: const {GlassSheetDetent.medium, GlassSheetDetent.large},
-    barrierColor: appSheetBarrier(context),
-    settings: appSheetGlass(context),
-    quality: appSheetQuality(context),
-    // 시트가 움직이는 동안 안의 글자·그림자를 다시 그리지 않게 따로 떼어 둡니다.
-    builder: (_) => RepaintBoundary(child: _PaywallSheet(trigger: trigger)),
+    child: _PaywallSheet(trigger: trigger),
   );
   return result == true;
 }
@@ -552,6 +546,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           final visibleHeight = (sheetMaxHeight - submergedBottom).clamp(0.0, double.infinity);
           final compactHeight = visibleHeight < 480;
           final purchaseButton = buildPurchaseButton(compact: compactHeight);
+          final side = wideGutter(constraints.maxWidth, 640);
 
           if (compactHeight) {
             // 플립 커버처럼 매우 낮은 화면에서는 청약철회 제한 문구와 구매 버튼을 하단에 함께 고정해
@@ -566,7 +561,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                   children: [
                     Flexible(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                        padding: EdgeInsets.fromLTRB(side + 16, 14, side + 16, 8),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -592,7 +587,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     ),
                     Container(
                       key: const ValueKey('paywall-legal-notice'),
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      padding: EdgeInsets.fromLTRB(side + 16, 6, side + 16, 8),
                       decoration: BoxDecoration(
                         color: Color.alphaBlend(legalTint, theme.colorScheme.surface),
                         border: Border(top: legalBorderSide),
@@ -613,9 +608,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
             constraints: BoxConstraints(maxHeight: sheetMaxHeight),
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
-                20,
+                side + 20,
                 18,
-                20,
+                side + 20,
                 14 + submergedBottom,
               ), // 위: 글래스 시트 손잡이와 겹치지 않게
               child: Column(

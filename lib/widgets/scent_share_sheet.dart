@@ -43,6 +43,7 @@ Future<void> showLogShareCardSheet(BuildContext context, {required SprayLog log}
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _ScentShareSheet.log(log: log),
   );
@@ -54,6 +55,7 @@ Future<void> showStatsShareCardSheet(BuildContext context, {required ScentStatsR
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _ScentShareSheet.stats(report: report),
   );
@@ -69,6 +71,7 @@ Future<void> showVerdictShareCardSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _ScentShareSheet.verdict(perfume: perfume, verdict: verdict),
   );
@@ -80,6 +83,7 @@ Future<void> showCharacterShareCardSheet(BuildContext context, {required Charact
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _ScentShareSheet.character(character: result),
   );

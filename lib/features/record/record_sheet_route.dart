@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../widgets/discard_guard.dart';
+import '../../widgets/glass_sheet_route.dart';
 import '../../widgets/glass_sheet_style.dart';
 
 /// 기록 시트를 띄웁니다. 모양·움직임은 `GlassModalSheet.show(initialState: full, detents: {large})`와 같고,
 /// 적던 내용이 있으면(builder가 받는 값이 true) 닫기 전에 한 번 묻는 것만 다릅니다.
 ///
 /// `show`는 바깥을 누르거나 끌어내리면 `Navigator.pop`을 바로 불러 [PopScope]로 막을 수 없습니다. 그래서
-/// 같은 시트([GlassModalSheetScaffold])를 우리 경로에 직접 올립니다. `test/record_sheet_discard_test.dart`가
+/// 같은 시트([GlassModalSheetScaffold])를 우리 경로([pushGlassSheet])에 직접 올립니다. `test/record_sheet_discard_test.dart`가
 /// 여닫는 위치·배경색이 `show`와 같은지 비교하므로, 패키지를 올릴 때 달라지면 그 테스트가 알려 줍니다.
 ///
 /// [discardTitle]·[discardMessage]는 닫기 전에 묻는 말입니다. 시트가 `Navigator.pop`에 넘긴 값을 돌려줍니다.
@@ -19,54 +20,16 @@ Future<T?> pushRecordSheet<T>(
   String? discardTitle,
   String? discardMessage,
 }) {
-  final style = (GlassTheme.maybeOf(context)?.data ?? GlassThemeData.fallback()).style;
-  final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
   final quality = appSheetQuality(context);
-  // 반으로 접은 폴더블에서는 접힌 선의 한쪽에만 엽니다.
-  final side = _foldSide(context);
-  return Navigator.of(context).push(
-    RawDialogRoute<T>(
-      anchorPoint: side?.center,
-      barrierLabel: tr('닫기', 'Close'),
-      barrierColor: style == GlassStyle.classic
-          ? GlassDefaults.barrierColor
-          : Color(dark ? 0x6D000000 : 0x2B000000),
-      transitionDuration: const Duration(milliseconds: 500),
-      transitionBuilder: (_, animation, _, child) => SlideTransition(
-        position: animation.drive(
-          Tween(
-            begin: const Offset(0, 1),
-            end: Offset.zero,
-          ).chain(CurveTween(curve: Curves.easeOutQuart)),
-        ),
-        child: child,
-      ),
-      pageBuilder: (context, _, _) {
-        final host = _RecordSheetHost(
-          quality: quality,
-          builder: builder,
-          discardTitle: discardTitle,
-          discardMessage: discardMessage,
-        );
-        if (side == null) return host;
-        return MediaQuery(
-          data: MediaQuery.of(context).removeDisplayFeatures(side).copyWith(size: side.size),
-          child: host,
-        );
-      },
+  return pushGlassSheet<T>(
+    context,
+    builder: (_) => _RecordSheetHost(
+      quality: quality,
+      builder: builder,
+      discardTitle: discardTitle,
+      discardMessage: discardMessage,
     ),
   );
-}
-
-/// 화면이 접힌 선으로 나뉘어 있으면 왼쪽 위에 가까운 쪽, 아니면 null.
-Rect? _foldSide(BuildContext context) {
-  final media = MediaQuery.of(context);
-  final sides = DisplayFeatureSubScreen.subScreensInBounds(
-    Offset.zero & media.size,
-    DisplayFeatureSubScreen.avoidBounds(media),
-  ).toList();
-  if (sides.length < 2) return null;
-  return sides.reduce((a, b) => b.topLeft.distance < a.topLeft.distance ? b : a);
 }
 
 class _RecordSheetHost extends StatefulWidget {
@@ -125,6 +88,7 @@ class _RecordSheetHostState extends State<_RecordSheetHost> {
         initialState: GlassSheetState.full,
         detents: const {GlassSheetDetent.large},
         quality: widget.quality,
+        fullSize: lowScreenSheetHeight(context),
         // 이 둘은 show의 기본값입니다(GlassModalSheetScaffold의 기본값과 다릅니다).
         fillThreshold: 0.60,
         fillTransition: GlassFillTransition.instant,

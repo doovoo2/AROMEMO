@@ -14,6 +14,7 @@ Future<void> showWeatherLocationSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);

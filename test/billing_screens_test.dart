@@ -268,7 +268,13 @@ void main() {
       final closeSize = tester.getSize(closeBtn);
       expect(closeSize.width, greaterThanOrEqualTo(48));
       expect(closeSize.height, greaterThanOrEqualTo(48));
-      expect(find.bySemanticsLabel(tr('닫기', 'Close', '閉じる')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: closeBtn,
+          matching: find.bySemanticsLabel(tr('닫기', 'Close', '閉じる')),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(closeBtn);
       await tester.pumpAndSettle();
       expect(await opened.paywallResult, isFalse);

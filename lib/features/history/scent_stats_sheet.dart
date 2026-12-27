@@ -31,6 +31,7 @@ Future<void> showScentStatsSheet(BuildContext context) async {
   final picked = await showModalBottomSheet<Perfume?>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => const _ScentStatsSheet(),
   );

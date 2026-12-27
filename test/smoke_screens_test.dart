@@ -30,6 +30,10 @@ void main() {
     'fold_inner_landscape': Size(832, 714),
     'flip_main': Size(412, 1000),
     'flip_cover': Size(340, 330),
+    // 폴드8·플립8(12-27).
+    'fold8_inner_landscape': Size(933, 704),
+    'fold8_cover': Size(416, 657),
+    'flip8_cover': Size(446, 493),
   };
   for (final entry in sizes.entries) {
     for (final lang in AppLang.values) {

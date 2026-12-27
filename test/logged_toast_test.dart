@@ -35,6 +35,9 @@ void main() {
   Future<void> record(WidgetTester tester, BuildContext from) async {
     showRecordSheet(from, initial: perfume);
     await settle(tester);
+    // 밤에는 '잠들기 전'이 미리 골라져 새 스티커 알림이 끼어듭니다. 언제 돌려도 같게 직접 고릅니다.
+    await tester.ensureVisible(find.text('외출 전'));
+    await tester.tap(find.text('외출 전'));
     await tester.ensureVisible(find.text('옷'));
     await settle(tester, 2);
     await tester.tap(find.text('옷'));

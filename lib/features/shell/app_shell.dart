@@ -19,6 +19,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_splash_overlay.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/side_safe.dart';
 import '../avatar/avatar_editor_screen.dart';
 import '../catalog/catalog_screen.dart';
 import '../history/diary_open.dart';
@@ -44,6 +45,15 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   static const _screens = <Widget>[HomeScreen(), CatalogScreen(), HistoryScreen()];
+
+  /// iPhone Duo 오른쪽 칸에 세로로 선 탭 바의 높이(탭 세 칸 + 위아래 6씩).
+  static final double _stripTabsHeight = _screens.length * GlassVerticalBarMetrics.itemExtent + 12;
+
+  /// 탭 바를 누르고 있으면 이름이 보이며 위로 약 20 커지므로, 뿌리기 단추와 겹치지 않게 띄웁니다.
+  static const double _stripSprayGap = 24;
+
+  static double _stripOuterGap(GlassVerticalBarData strip) =>
+      strip.width - GlassVerticalBarMetrics.inset - GlassVerticalBarMetrics.controlExtent;
 
   int _tab = 0;
   final Set<int> _visited = {0};
@@ -369,93 +379,119 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       ),
     );
 
+    final strip = GlassVerticalBar.maybeOf(context);
+    final sprayIcon = const Icon(Icons.water_drop_rounded);
+    final sprayLabel = tr('뿌리기', 'Spray');
+
     return GlassScaffold(
       background: AppBackground(tint: tint),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                for (var i = 0; i < _screens.length; i++)
-                  // 방문하지 않은 탭은 첫 프레임에서 마운트하지 않아 콜드 스타트와 메모리를 아끼고,
-                  // 보이지 않는 탭의 반복 애니메이션은 멈춥니다.
-                  HeroMode(
-                    enabled: i == _tab,
-                    child: TickerMode(
-                      enabled: i == _tab,
-                      child: _visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+      bodyOverlays: [
+        // iPhone Duo에서는 탭 바가 오른쪽 칸으로 옮겨 가면서 옆 단추를 빼므로, 뿌리기를 그 위에 따로 둡니다.
+        if (strip != null)
           Positioned(
-            top: MediaQuery.paddingOf(context).top + 8,
-            left: 16,
-            right: 16,
-            child: ListenableBuilder(
-              listenable: store.writeErrorListenable,
-              builder: (context, _) {
-                if (store.isFallback && !_fallbackNoticeClosed) {
-                  return _ShellNotice(
-                    text: [
-                      tr(
-                        '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
-                        "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
-                        '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
-                      ),
-                      // 임시 저장소는 앱 설정과 같은 자리라, iPhone에서는 기기 백업에서 빠지지 않습니다.
-                      if (defaultTargetPlatform == TargetPlatform.iOS)
-                        tr(
-                          '지금 적는 내용은 iCloud 기기 백업에 들어갈 수 있어요.',
-                          'What you write now may be included in iCloud device backups.',
-                          '今書いた内容はiCloudの端末バックアップに含まれる場合があります。',
-                        ),
-                    ].join(L.isJa ? '' : ' '),
-                    action: tr('확인', 'OK', 'OK'),
-                    onAction: () => setState(() => _fallbackNoticeClosed = true),
-                  );
-                }
-                if (store.lastWriteError != null) {
-                  return _ShellNotice(
-                    text: tr(
-                      '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
-                      'Some changes could not be saved. Please try again.',
-                      '一部の変更を保存できませんでした。もう一度お試しください。',
-                    ),
-                    action: tr('다시 시도', 'Retry', '再試行'),
-                    onAction: store.retryFailedWrites,
-                  );
-                }
-                if (_backupInterrupted) {
-                  return _ShellNotice(
-                    text: tr(
-                      '백업 파일을 저장하지 못했어요. 저장 위치를 고르는 동안 앱이 꺼졌어요. 설정에서 다시 저장해 주세요.',
-                      "Your backup file wasn't saved. The app was closed while you were choosing where to save it. Please save it again in Settings.",
-                      'バックアップファイルを保存できませんでした。保存先を選んでいる間にアプリが終了しました。設定からもう一度保存してください。',
-                    ),
-                    action: tr('확인', 'OK', 'OK'),
-                    onAction: () => setState(() => _backupInterrupted = false),
-                  );
-                }
-                if (released > 0) {
-                  return _ShellNotice(
-                    error: false,
-                    text: tr(
-                      '무료 한도에 맞춰 최근에 담은 본품과 샘플을 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
-                      'Your collection keeps the most recently added bottles and samples within the free limits. The other $released come back when you use PRO again. Your past logs are unchanged.',
-                      '無料版の上限に合わせて、最近追加したフルボトルとサンプルを残しました。外れた$released本はPROを再開すると戻ります。これまでの記録はそのままです。',
-                    ),
-                    action: tr('확인', 'OK', 'OK'),
-                    onAction: () => ref.read(releasedNoticeProvider.notifier).close(),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
+            left: strip.edge == GlassVerticalBarEdge.leading ? _stripOuterGap(strip) : null,
+            right: strip.edge == GlassVerticalBarEdge.trailing ? _stripOuterGap(strip) : null,
+            bottom: strip.bottom + _stripTabsHeight + _stripSprayGap,
+            child: GlassButton(
+              key: const Key('strip_spray_button'),
+              icon: sprayIcon,
+              iconColor: accent,
+              label: sprayLabel,
+              width: GlassVerticalBarMetrics.controlExtent,
+              height: GlassVerticalBarMetrics.controlExtent,
+              useOwnLayer: true,
+              quality: quality,
+              onTap: () => showRecordSheet(context),
             ),
           ),
-        ],
+      ],
+      body: SideSafe(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  for (var i = 0; i < _screens.length; i++)
+                    // 방문하지 않은 탭은 첫 프레임에서 마운트하지 않아 콜드 스타트와 메모리를 아끼고,
+                    // 보이지 않는 탭의 반복 애니메이션은 멈춥니다.
+                    HeroMode(
+                      enabled: i == _tab,
+                      child: TickerMode(
+                        enabled: i == _tab,
+                        child: _visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 8,
+              left: 16,
+              right: 16,
+              child: ListenableBuilder(
+                listenable: store.writeErrorListenable,
+                builder: (context, _) {
+                  if (store.isFallback && !_fallbackNoticeClosed) {
+                    return _ShellNotice(
+                      text: [
+                        tr(
+                          '일기를 열지 못했어요. 지난 기록은 휴대폰에 남아 있으니 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요. 지금 바꾼 내용은 저장되지 않을 수 있어요.',
+                          "Couldn't open your diary. Your past logs are still on this phone, so please don't uninstall the app. Close it fully and open it again. Changes made now may not be saved.",
+                          '日記を開けませんでした。これまでの記録は端末に残っています。アプリを削除せず、完全に閉じてからもう一度開いてください。今の変更は保存されない場合があります。',
+                        ),
+                        // 임시 저장소는 앱 설정과 같은 자리라, iPhone에서는 기기 백업에서 빠지지 않습니다.
+                        if (defaultTargetPlatform == TargetPlatform.iOS)
+                          tr(
+                            '지금 적는 내용은 iCloud 기기 백업에 들어갈 수 있어요.',
+                            'What you write now may be included in iCloud device backups.',
+                            '今書いた内容はiCloudの端末バックアップに含まれる場合があります。',
+                          ),
+                      ].join(L.isJa ? '' : ' '),
+                      action: tr('확인', 'OK', 'OK'),
+                      onAction: () => setState(() => _fallbackNoticeClosed = true),
+                    );
+                  }
+                  if (store.lastWriteError != null) {
+                    return _ShellNotice(
+                      text: tr(
+                        '일부 변경사항을 저장하지 못했어요. 다시 시도해 주세요.',
+                        'Some changes could not be saved. Please try again.',
+                        '一部の変更を保存できませんでした。もう一度お試しください。',
+                      ),
+                      action: tr('다시 시도', 'Retry', '再試行'),
+                      onAction: store.retryFailedWrites,
+                    );
+                  }
+                  if (_backupInterrupted) {
+                    return _ShellNotice(
+                      text: tr(
+                        '백업 파일을 저장하지 못했어요. 저장 위치를 고르는 동안 앱이 꺼졌어요. 설정에서 다시 저장해 주세요.',
+                        "Your backup file wasn't saved. The app was closed while you were choosing where to save it. Please save it again in Settings.",
+                        'バックアップファイルを保存できませんでした。保存先を選んでいる間にアプリが終了しました。設定からもう一度保存してください。',
+                      ),
+                      action: tr('확인', 'OK', 'OK'),
+                      onAction: () => setState(() => _backupInterrupted = false),
+                    );
+                  }
+                  if (released > 0) {
+                    return _ShellNotice(
+                      error: false,
+                      text: tr(
+                        '무료 한도에 맞춰 최근에 담은 본품과 샘플을 남겼어요. 풀린 $released개는 PRO를 다시 쓰면 돌아오고, 지난 기록은 그대로 있어요.',
+                        'Your collection keeps the most recently added bottles and samples within the free limits. The other $released come back when you use PRO again. Your past logs are unchanged.',
+                        '無料版の上限に合わせて、最近追加したフルボトルとサンプルを残しました。外れた$released本はPROを再開すると戻ります。これまでの記録はそのままです。',
+                      ),
+                      action: tr('확인', 'OK', 'OK'),
+                      onAction: () => ref.read(releasedNoticeProvider.notifier).close(),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
       ),
       bottomBar: GlassTabBar.bottom(
         tabs: [
@@ -482,9 +518,9 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
           _goTab(i);
         },
         extraButton: GlassTabBarExtraButton(
-          icon: const Icon(Icons.water_drop_rounded),
+          icon: sprayIcon,
           iconColor: accent,
-          label: tr('뿌리기', 'Spray'),
+          label: sprayLabel,
           onTap: () => showRecordSheet(context),
         ),
         selectedIconColor: accent,

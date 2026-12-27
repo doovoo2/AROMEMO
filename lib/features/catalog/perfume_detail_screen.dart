@@ -29,6 +29,7 @@ import '../../widgets/collection_toggle.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/record_gate.dart';
+import '../../widgets/side_safe.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
 import '../../widgets/visible_ticker.dart';
@@ -176,77 +177,81 @@ class PerfumeDetailScreen extends ConsumerWidget {
             child: Stack(
               children: [
                 Positioned.fill(child: AppBackground(tint: perfume.color)),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 태블릿·펼친 폴드 가로처럼 아주 넓으면(900+) 두 칸, 펼친 폴드 세로(약 700~800)는
-                    // 한 칸을 가운데 640 폭으로 둬서 글이 너무 길게 퍼지지 않게 합니다.
-                    final wide = constraints.maxWidth >= 900;
-                    return CustomScrollView(
-                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: pad.top + 344),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(0, pad.top + 40, 0, 12),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  bottle,
-                                  const SizedBox(height: 10),
-                                  _MyPhotoButton(perfume: perfume),
-                                ],
+                SideSafe(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // 태블릿·펼친 폴드 가로처럼 아주 넓으면(900+) 두 칸, 펼친 폴드 세로(약 700~800)는
+                      // 한 칸을 가운데 640 폭으로 둬서 글이 너무 길게 퍼지지 않게 합니다.
+                      final wide = constraints.maxWidth >= 900;
+                      return CustomScrollView(
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: pad.top + 344),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(0, pad.top + 40, 0, 12),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    bottle,
+                                    const SizedBox(height: 10),
+                                    _MyPhotoButton(perfume: perfume),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-                          sliver: SliverToBoxAdapter(
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
-                                child: wide
-                                    ? Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(
-                                            child: column([
-                                              title,
-                                              accords,
-                                              pyramid,
-                                              ?customActions,
-                                            ]),
-                                          ),
-                                          const SizedBox(width: AppSpace.xl),
-                                          Expanded(child: column([guideCard, ?supply, rating])),
-                                        ],
-                                      )
-                                    : column([
-                                        title,
-                                        accords,
-                                        pyramid,
-                                        guideCard,
-                                        ?supply,
-                                        rating,
-                                        ?customActions,
-                                      ]),
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+                            sliver: SliverToBoxAdapter(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
+                                  child: wide
+                                      ? Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Expanded(
+                                              child: column([
+                                                title,
+                                                accords,
+                                                pyramid,
+                                                ?customActions,
+                                              ]),
+                                            ),
+                                            const SizedBox(width: AppSpace.xl),
+                                            Expanded(child: column([guideCard, ?supply, rating])),
+                                          ],
+                                        )
+                                      : column([
+                                          title,
+                                          accords,
+                                          pyramid,
+                                          guideCard,
+                                          ?supply,
+                                          rating,
+                                          ?customActions,
+                                        ]),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-                        const SliverToBoxAdapter(child: BrandDisclaimer()),
-                        if (adsEnabled) ...[
-                          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-                          const SliverAdBanner(),
+                          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+                          const SliverToBoxAdapter(child: BrandDisclaimer()),
+                          if (adsEnabled) ...[
+                            const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
+                            const SliverAdBanner(),
+                          ],
+                          SliverToBoxAdapter(
+                            child: SizedBox(height: archived ? pad.bottom + 24 : 24),
+                          ),
                         ],
-                        SliverToBoxAdapter(
-                          child: SizedBox(height: archived ? pad.bottom + 24 : 24),
-                        ),
-                      ],
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
                 // 떠 있는 버튼 뒤로 글자가 지나갈 때 읽기 쉽도록 위쪽을 살짝 덮습니다.
                 Positioned(
@@ -271,7 +276,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 ),
                 Positioned(
                   top: pad.top + 8,
-                  left: 12,
+                  left: pad.left + 12,
                   child: _SettledGlass(
                     quality: quality,
                     builder: (quality) => GlassButton(
@@ -289,7 +294,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                 if (!archived)
                   Positioned(
                     top: pad.top + 8,
-                    right: 12,
+                    right: pad.right + 12,
                     child: _SettledGlass(
                       quality: quality,
                       builder: (quality) => GlassButton(
@@ -373,41 +378,43 @@ class _DetailBottomBar extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(AppSpace.screen, 10, AppSpace.screen, bottomInset + 12),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: onPressed,
-                style: FilledButton.styleFrom(
-                  shape: const StadiumBorder(),
-                  minimumSize: const Size(0, 52),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.w700,
+        child: SideSafe(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: onPressed,
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(0, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        canRecord ? Icons.water_drop_rounded : Icons.bookmark_add_rounded,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

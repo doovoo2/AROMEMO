@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../widgets/app_text.dart';
+import '../../widgets/side_safe.dart';
 
 /// 설정에서 쓰는 흰 카드. 안의 줄을 누르면 이 카드 위에 물결이 번집니다.
 class SettingsCard extends StatelessWidget {
@@ -456,51 +457,60 @@ class _SettingsFrameState extends State<SettingsFrame> {
         MediaQuery.viewPaddingOf(context).bottom;
     return Material(
       type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 10, 0),
-            child: Row(
+      child: SideSafe(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final side = wideGutter(box.maxWidth, 640);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(side + 24, 12, side + 10, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            tr('설정', 'Settings', '設定'),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        tooltip: tr('닫기', 'Close', '閉じる'),
+                        color: theme.colorScheme.onSurface,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: 1,
+                  child: ColoredBox(
+                    color: theme.colorScheme.onSurface.withValues(alpha: _scrolled ? 0.1 : 0),
+                  ),
+                ),
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      tr('설정', 'Settings', '設定'),
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  child: NotificationListener<ScrollUpdateNotification>(
+                    onNotification: (notification) {
+                      final scrolled = notification.metrics.pixels > 4;
+                      if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(side + 18, 8, side + 18, 24 + hiddenBottom),
+                      child: widget.child,
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  tooltip: tr('닫기', 'Close', '閉じる'),
-                  color: theme.colorScheme.onSurface,
-                  icon: const Icon(Icons.close_rounded),
-                ),
               ],
-            ),
-          ),
-          SizedBox(
-            height: 1,
-            child: ColoredBox(
-              color: theme.colorScheme.onSurface.withValues(alpha: _scrolled ? 0.1 : 0),
-            ),
-          ),
-          Expanded(
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: (notification) {
-                final scrolled = notification.metrics.pixels > 4;
-                if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
-                return false;
-              },
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, 8, 18, 24 + hiddenBottom),
-                child: widget.child,
-              ),
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }

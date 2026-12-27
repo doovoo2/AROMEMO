@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/scent_share_sheet.dart';
+import '../../widgets/side_safe.dart';
 import '../../widgets/surface_card.dart';
 import '../character/scent_character_screen.dart';
 import '../record/record_sheet.dart';
@@ -87,6 +88,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   static int _turnsBetween(DateTime a, DateTime b) =>
       (a.difference(b).inDays.abs() / 2).ceil().clamp(1, 4);
 
+  /// 그 달에 남긴 장 수.
+  String _monthCount(DateTime month, DateTime now) {
+    final count = _cachedMonthCounts[(month.year, month.month)] ?? 0;
+    return month.year == now.year && month.month == now.month
+        ? tr('이번 달 $count장', '${enCount(count, 'page')} this month', '今月 $count枚')
+        : tr('$count장', enCount(count, 'page'), '$count枚');
+  }
+
   Future<void> _confirmDelete(SprayLog log) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -135,7 +144,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   void _openDay(DateTime day, DateTime from, List<SprayLog> pages) {
     final i = pages.lastIndexWhere((l) => _dayOf(l.sprayedAt) == day);
     if (i < 0) return;
-    HapticFeedback.selectionClick();
     setState(() {
       _preferredTurns = _turnsBetween(day, from);
       _page = i;
@@ -153,6 +161,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       phrases: _cachedPhrases,
     );
     if (day == null || !mounted) return;
+    HapticFeedback.selectionClick();
     _openDay(day, from, _cachedPages);
   }
 
@@ -219,7 +228,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     final backupCard = BackupReminderCard(onCreate: () => runDiaryFileBackup(context, ref));
 
-    final header = Padding(
+    Widget header(double width) => Padding(
       padding: const EdgeInsets.only(left: 2, bottom: 2),
       child: Row(
         children: [
@@ -243,7 +252,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             key: const Key('open_character'),
             icon: Icons.theater_comedy_outlined,
             label: tr('캐릭터', 'Character', 'キャラ'),
-            iconOnly: textScale >= 1.3 || MediaQuery.sizeOf(context).width < 340,
+            iconOnly: textScale >= 1.3 || width < 300,
             dot: ref.watch(arrivedCharacterProvider) != null,
             onTap: () => Navigator.of(context).push(ScentCharacterScreen.route()),
           ),
@@ -263,8 +272,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         children: [
           _MonthRow(
             month: weekMid,
-            isThisMonth: weekMid.year == now.year && weekMid.month == now.month,
-            count: _cachedMonthCounts[(weekMid.year, weekMid.month)] ?? 0,
+            count: _monthCount(weekMid, now),
             onTap: () => _pickDay(weekMid, selectedDay),
           ),
           WeekStrip(
@@ -279,7 +287,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               selected: day == selectedDay && phrases.containsKey(day),
               today: day == today,
               outside: day.isAfter(today) || day.isBefore(firstDay),
-              onTap: () => _openDay(day, selectedDay, pages),
+              onTap: () {
+                if (phrases.containsKey(day)) HapticFeedback.selectionClick();
+                _openDay(day, selectedDay, pages);
+              },
             ),
           ),
         ],
@@ -317,20 +328,67 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           );
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.screen, pad.top + 2, AppSpace.screen, pad.bottom + 94),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        pad.top + 2,
+        AppSpace.screen,
+        pad.bottom + tabBarRoom(context),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final BoxConstraints(maxWidth: width, maxHeight: height) = constraints;
+          // 펼친 폴더블·눕힌 태블릿처럼 넓고 낮은 화면에서는 일기장이 납작해지지 않게 달력을 왼쪽에 둡니다.
+          if (width >= 700 && width > height) {
+            final side = (width * 0.4).clamp(320.0, 380.0);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: side,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        header(side),
+                        backupCard,
+                        SurfaceCard(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                          child: MonthCalendar(
+                            month: DateTime(selectedDay.year, selectedDay.month),
+                            selected: selectedDay,
+                            today: today,
+                            phrases: phrases,
+                            onPick: (day) => _openDay(day, selectedDay, pages),
+                            footer: (month) => _monthCount(month, now),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Padding(padding: const EdgeInsets.only(top: 6), child: book),
+                ),
+              ],
+            );
+          }
           // 작은 폰·큰 글씨에서는 백업 권유 카드가 일기장을 누르지 않게 함께 스크롤합니다.
+          // 플립 바깥 화면처럼 아주 낮으면 카드가 없어도 함께 스크롤해, 일기 한 장이 화면을 거의 다 쓰게 합니다.
           final scrollTogether =
-              showBackupReminder && (constraints.maxHeight < 680 || textScale >= 1.4);
+              height < 520 || (showBackupReminder && (height < 680 || textScale >= 1.4));
           if (scrollTogether) {
-            final bookHeight = math.max(360.0, constraints.maxHeight * 0.64);
+            final bookHeight = math.max(
+              360.0,
+              math.max(math.min(height - 8, 440.0), height * 0.64),
+            );
             return SingleChildScrollView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  header,
+                  header(width),
                   backupCard,
                   calendarCard,
                   const SizedBox(height: 8),
@@ -342,7 +400,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              header,
+              header(width),
               backupCard,
               calendarCard,
               const SizedBox(height: 8),
@@ -426,16 +484,10 @@ class _HeaderPill extends StatelessWidget {
 
 /// 주간 줄 위: 누르면 한 달 달력이 열리는 달 이름과, 그 달에 남긴 장 수.
 class _MonthRow extends StatelessWidget {
-  const _MonthRow({
-    required this.month,
-    required this.isThisMonth,
-    required this.count,
-    required this.onTap,
-  });
+  const _MonthRow({required this.month, required this.count, required this.onTap});
 
   final DateTime month;
-  final bool isThisMonth;
-  final int count;
+  final String count;
   final VoidCallback onTap;
 
   @override
@@ -482,9 +534,7 @@ class _MonthRow extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              isThisMonth
-                  ? tr('이번 달 $count장', '${enCount(count, 'page')} this month', '今月 $count枚')
-                  : tr('$count장', enCount(count, 'page'), '$count枚'),
+              count,
               maxLines: 1,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.64),

@@ -30,6 +30,7 @@ import '../../widgets/large_title_header.dart';
 import '../../widgets/log_tile.dart';
 import '../../widgets/openweather_attribution.dart';
 import '../../widgets/perfume_image.dart';
+import '../../widgets/side_safe.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/sticker_view.dart' show TitleRibbon;
 import '../../widgets/surface_card.dart';
@@ -130,6 +131,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final carousel = [for (final id in recentIds.isNotEmpty ? recentIds : collection) ?byId[id]];
 
+    // 펼친 폴더블·태블릿에서는 카드와 단추가 옆으로 길게 늘어나지 않게 가운데로 모읍니다.
+    final side = wideGutter(MediaQuery.sizeOf(context).width, 760);
+    Widget centered(List<Widget> slivers) => SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: side),
+      sliver: SliverMainAxisGroup(slivers: slivers),
+    );
+
     return CustomScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       slivers: [
@@ -139,6 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             title: tr('오늘', 'Today'),
             subtitle: formatDateLong(now),
             topPadding: MediaQuery.paddingOf(context).top,
+            sidePadding: side,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -175,101 +184,115 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-        // ── 전면 아바타 히어로 스테이지: 첫 화면에서 내 아바타 + 오늘 분사 요약 + 바로 뿌리기 ──
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-            child: VisibleTicker(
-              child: _AvatarHeroCard(
-                avatar: displayAvatar,
-                now: now,
-                total: todayTotal,
-                sessions: today.length,
-                last: lastToday,
-                lastPerfume: lastPerfume,
-                collectionEmpty: collection.isEmpty,
-                hasNewAvatar: ref.watch(unseenAvatarNewsProvider),
-                onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
-                // 컬렉션에서 뺀 향수면 다시 담으라고 묻지 않고 빈 시트로 엽니다.
-                onSprayNow: () => showRecordSheet(
-                  context,
-                  initial:
-                      lastPerfume != null &&
-                          ref
-                              .read(proProvider)
-                              .canRecord(ref.read(collectionProvider), lastPerfume.id)
-                      ? lastPerfume
-                      : null,
+        centered([
+          // ── 전면 아바타 히어로 스테이지: 첫 화면에서 내 아바타 + 오늘 분사 요약 + 바로 뿌리기 ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+              child: VisibleTicker(
+                child: _AvatarHeroCard(
+                  avatar: displayAvatar,
+                  now: now,
+                  total: todayTotal,
+                  sessions: today.length,
+                  last: lastToday,
+                  lastPerfume: lastPerfume,
+                  collectionEmpty: collection.isEmpty,
+                  hasNewAvatar: ref.watch(unseenAvatarNewsProvider),
+                  onEditAvatar: () => Navigator.of(context).push(AvatarEditorScreen.route()),
+                  // 컬렉션에서 뺀 향수면 다시 담으라고 묻지 않고 빈 시트로 엽니다.
+                  onSprayNow: () => showRecordSheet(
+                    context,
+                    initial:
+                        lastPerfume != null &&
+                            ref
+                                .read(proProvider)
+                                .canRecord(ref.read(collectionProvider), lastPerfume.id)
+                        ? lastPerfume
+                        : null,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
-        SliverToBoxAdapter(child: WearCheckCard(key: homeWearCheckKey)),
-        // ── 다 쓴 샘플 카드(다시 묻기 카드가 없을 때만) ──
-        const SliverToBoxAdapter(child: SampleEndCard()),
-        // ── 새 향기 캐릭터 도착 카드 ──
-        const SliverToBoxAdapter(child: CharacterArrivalCard()),
-        // ── 로그인 권유 카드(다른 카드가 없을 때만) ──
-        const SliverToBoxAdapter(child: LoginNudgeCard()),
-        // ── 위치·날씨 기반 보유 향수 Top 3 추천 ──
-        if (weatherPicks.isNotEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
-              child: _WeatherTop3Card(
-                weather: weather,
-                status: ref.watch(weatherStatusProvider),
-                autoLocation: ref.watch(weatherCityProvider) == null,
-                picks: weatherPicks,
-                isOwnedPool: _picksOwned,
-                onPickLocation: () => showWeatherLocationSheet(context, ref),
-                onTapPerfume: (p) => showRecordSheet(context, initial: p),
+          // ── 샘플 다시 묻기 카드(오늘 카드 바로 아래) ──
+          SliverToBoxAdapter(child: WearCheckCard(key: homeWearCheckKey)),
+          // ── 다 쓴 샘플 카드(다시 묻기 카드가 없을 때만) ──
+          const SliverToBoxAdapter(child: SampleEndCard()),
+          // ── 새 향기 캐릭터 도착 카드 ──
+          const SliverToBoxAdapter(child: CharacterArrivalCard()),
+          // ── 로그인 권유 카드(다른 카드가 없을 때만) ──
+          const SliverToBoxAdapter(child: LoginNudgeCard()),
+          // ── 위치·날씨 기반 보유 향수 Top 3 추천 ──
+          if (weatherPicks.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screen,
+                  AppSpace.md,
+                  AppSpace.screen,
+                  0,
+                ),
+                child: _WeatherTop3Card(
+                  weather: weather,
+                  status: ref.watch(weatherStatusProvider),
+                  autoLocation: ref.watch(weatherCityProvider) == null,
+                  picks: weatherPicks,
+                  isOwnedPool: _picksOwned,
+                  onPickLocation: () => showWeatherLocationSheet(context, ref),
+                  onTapPerfume: (p) => showRecordSheet(context, initial: p),
+                ),
               ),
             ),
+          SliverToBoxAdapter(
+            child: SectionTitle(
+              recentIds.isNotEmpty ? tr('최근 쓴 향수', 'Recently used') : tr('내 컬렉션', 'My collection'),
+            ),
           ),
-        SliverToBoxAdapter(
-          child: SectionTitle(
-            recentIds.isNotEmpty ? tr('최근 쓴 향수', 'Recently used') : tr('내 컬렉션', 'My collection'),
-          ),
-        ),
+        ]),
         SliverToBoxAdapter(
           child: carousel.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpace.screen),
-                  child: _EmptyCollection(),
+              ? Padding(
+                  padding: EdgeInsets.symmetric(horizontal: side + AppSpace.screen),
+                  child: const _EmptyCollection(),
                 )
-              : _PerfumeCarousel(perfumes: carousel),
+              : _PerfumeCarousel(perfumes: carousel, sidePadding: side + AppSpace.screen),
         ),
-        SliverToBoxAdapter(child: SectionTitle(tr('오늘의 기록', "Today's log"))),
-        if (today.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-              child: _EmptyToday(
-                hasAnyLogs: logs.isNotEmpty,
-                collectionEmpty: collection.isEmpty,
-                onDemo: () => ref.read(logsProvider.notifier).addDemoData(),
+        centered([
+          SliverToBoxAdapter(child: SectionTitle(tr('오늘의 기록', "Today's log"))),
+          if (today.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+                child: _EmptyToday(
+                  hasAnyLogs: logs.isNotEmpty,
+                  collectionEmpty: collection.isEmpty,
+                  onDemo: () => ref.read(logsProvider.notifier).addDemoData(),
+                ),
+              ),
+            )
+          else
+            SliverList.builder(
+              itemCount: today.length,
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screen,
+                  0,
+                  AppSpace.screen,
+                  AppSpace.md,
+                ),
+                child: StaggerIn(
+                  index: i,
+                  child: LogTile(log: today[i]),
+                ),
               ),
             ),
-          )
-        else
-          SliverList.builder(
-            itemCount: today.length,
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.screen, 0, AppSpace.screen, AppSpace.md),
-              child: StaggerIn(
-                index: i,
-                child: LogTile(log: today[i]),
-              ),
-            ),
-          ),
+        ]),
         if (ref.watch(adsEnabledProvider)) ...[
           const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
           const SliverAdBanner(),
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 118)),
+        SliverToBoxAdapter(child: SizedBox(height: tabBarRoom(context) + 24)),
       ],
     );
   }
@@ -1174,9 +1197,10 @@ class _WeatherPickTile extends StatelessWidget {
 }
 
 class _PerfumeCarousel extends StatelessWidget {
-  const _PerfumeCarousel({required this.perfumes});
+  const _PerfumeCarousel({required this.perfumes, required this.sidePadding});
 
   final List<Perfume> perfumes;
+  final double sidePadding;
 
   @override
   Widget build(BuildContext context) {
@@ -1185,7 +1209,7 @@ class _PerfumeCarousel extends StatelessWidget {
       height: 188,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+        padding: EdgeInsets.symmetric(horizontal: sidePadding),
         physics: const BouncingScrollPhysics(),
         itemCount: perfumes.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpace.md),

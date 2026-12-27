@@ -147,11 +147,9 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
         : (_customTagFocus.hasFocus ? _customTagFieldKey : null);
     final ctx = targetKey?.currentContext;
     if (ctx == null) return;
-    final view = View.of(context);
-    final rawKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
     // 여기서 viewInsetsOf를 쓰면 시트 전체가 키보드 높이를 구독해 프레임마다 다시 만들어집니다.
     final media = context.getInheritedWidgetOfExactType<MediaQuery>()?.data;
-    final keyboard = math.max(media?.viewInsets.bottom ?? 0, rawKeyboard);
+    final keyboard = math.max(media?.viewInsets.bottom ?? 0, _rawKeyboard(context));
     Scrollable.ensureVisible(
       ctx,
       // 키보드 높이가 보고되면 보이는 영역의 중상단(0.35), 보고되지 않는 모바일 브라우저면 상단부(0.18)로 올립니다.
@@ -162,16 +160,26 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
     );
   }
 
+  /// 시트가 화면 아래 끝까지 닿는 만큼의 키보드 높이. 반으로 접은 폴더블에서는 시트가 위쪽 절반에만 열리고
+  /// 키보드는 아래쪽 절반에 뜨므로, 그때는 시트를 가리지 않습니다([MediaQuery]에 남은 높이만 봅니다).
+  double _rawKeyboard(BuildContext context) => _onUpperHalf(context)
+      ? 0
+      : View.of(context).viewInsets.bottom / View.of(context).devicePixelRatio;
+
+  bool _onUpperHalf(BuildContext context) {
+    final view = View.of(context);
+    return MediaQuery.sizeOf(context).height < view.physicalSize.height / view.devicePixelRatio - 1;
+  }
+
   void _measureBottomOverhang() {
     if (!mounted) return;
     final box = _rootKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     final view = View.of(context);
-    final dpr = view.devicePixelRatio;
-    final screenH = view.physicalSize.height / dpr;
+    final screenH = MediaQuery.sizeOf(context).height;
     // 정적인 하단 시스템 영역(내비게이션 바·홈 인디케이터)만 측정합니다. 키보드 높이는 build에서 실시간 반영합니다.
     final staticBlocked = math.max(
-      view.viewPadding.bottom / dpr,
+      _onUpperHalf(context) ? 0.0 : view.viewPadding.bottom / view.devicePixelRatio,
       MediaQuery.viewPaddingOf(context).bottom,
     );
     final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
@@ -214,13 +222,8 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
     ),
   );
 
-  double _keyboardHeight(BuildContext context) {
-    final view = View.of(context);
-    return math.max(
-      MediaQuery.viewInsetsOf(context).bottom,
-      view.viewInsets.bottom / view.devicePixelRatio,
-    );
-  }
+  double _keyboardHeight(BuildContext context) =>
+      math.max(MediaQuery.viewInsetsOf(context).bottom, _rawKeyboard(context));
 
   /// 시트 바닥에서 비워 둘 높이. 글래스 시트는 화면 아래로 (아래 여백 + 모서리 반경)만큼 더 내려가 있고,
   /// 안드로이드 내비게이션 바·키보드도 아래를 가립니다. 그래서 정적 여유(_bottomOverhang)와 실시간

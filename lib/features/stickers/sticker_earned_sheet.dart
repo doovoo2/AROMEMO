@@ -83,14 +83,12 @@ class _EarnedSheet extends ConsumerWidget {
 
   final StickerNews news;
 
-  static const double _size = 150;
-
-  /// 창 위로 튀어나온 스티커 높이와, 그 위 색종이가 날리는 높이.
-  static const double _above = 58;
-  static const double _confetti = 130;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 플립 바깥 화면처럼 낮은 곳에서는 스티커가 위로 잘리지 않게 줄이고, 색종이 자리를 거의 비우지 않습니다.
+    // above는 창 위로 튀어나온 스티커 높이, confetti는 그 위 색종이가 날리는 높이입니다.
+    final low = MediaQuery.sizeOf(context).height < 560;
+    final (double size, double above, double confetti) = low ? (92, 36, 10) : (150, 58, 130);
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     final sticker = news.stickers.first;
@@ -103,7 +101,7 @@ class _EarnedSheet extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, _size - _above + 14, 24, 14),
+          padding: EdgeInsets.fromLTRB(24, size - above + 14, 24, 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,7 +180,7 @@ class _EarnedSheet extends ConsumerWidget {
             left: 0,
             right: 0,
             top: 0,
-            height: _confetti + _above,
+            height: confetti + above,
             child: ExcludeSemantics(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -192,16 +190,16 @@ class _EarnedSheet extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: _confetti + _above),
+            padding: EdgeInsets.only(top: confetti + above),
             child: sheet,
           ),
           Positioned(
-            top: _confetti,
+            top: confetti,
             left: 0,
             right: 0,
             child: Center(
               child: _Pop(
-                child: StickerView(sticker, size: _size, earned: true, male: male),
+                child: StickerView(sticker, size: size, earned: true, male: male),
               ),
             ),
           ),

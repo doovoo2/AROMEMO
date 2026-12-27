@@ -18,6 +18,7 @@ import '../../widgets/bottle_badges.dart';
 import '../../widgets/brand_wordmark.dart';
 import '../../widgets/legal_links_row.dart';
 import '../../widgets/perfume_image.dart';
+import '../../widgets/side_safe.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
 import '../catalog/custom_perfume_screen.dart';
@@ -219,224 +220,228 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               // 목록을 올려도 상태 표시줄의 시계와 겹치지 않게 그 아래에서 자릅니다.
               SizedBox(height: pad.top),
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: CustomScrollView(
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
-                          sliver: SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Flexible(
-                                      child: BrandName(
-                                        fontSize: 14,
-                                        letterSpacing: 3.0,
-                                        color: theme.colorScheme.onSurface,
-                                      ),
-                                    ),
-                                    TextButton(
-                                      key: const Key('start_login_button'),
-                                      onPressed: _openLogin,
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(48, 48),
-                                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                                        foregroundColor: theme.colorScheme.primary,
-                                      ),
-                                      child: Text(
-                                        tr('로그인', 'Sign in', 'ログイン'),
-                                        style: theme.textTheme.labelLarge?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: theme.colorScheme.primary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    tr(
-                                      '가지고 있는 향수를\n골라 주세요',
-                                      'Pick the perfumes\nyou have',
-                                      'お持ちの香水を\n選んでください',
-                                    ),
-                                    style: theme.textTheme.headlineSmall?.copyWith(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.28,
-                                      letterSpacing: -0.4,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  tr(
-                                    '샘플도 좋아요. 여러 개를 한 번에 담아요.',
-                                    'Samples count too. Pick as many as you like.',
-                                    'サンプルでも大丈夫。まとめて選べます。',
-                                  ),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: muted,
-                                    fontSize: 13,
-                                    height: 1.45,
-                                  ),
-                                ),
-                                const SizedBox(height: 13),
-                                TextField(
-                                  key: const Key('start_search_field'),
-                                  controller: _search,
-                                  onChanged: (v) => _onSearchChanged(v, catalog),
-                                  textInputAction: TextInputAction.search,
-                                  decoration: InputDecoration(
-                                    hintText: tr(
-                                      '브랜드나 향수 이름으로 찾기',
-                                      'Search by brand or perfume',
-                                      'ブランドや香水名で探す',
-                                    ),
-                                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                                    suffixIcon: searching
-                                        ? IconButton(
-                                            tooltip: tr('지우기', 'Clear', 'クリア'),
-                                            onPressed: () {
-                                              _search.clear();
-                                              _onSearchChanged('', catalog);
-                                            },
-                                            icon: const Icon(Icons.close_rounded, size: 18),
-                                          )
-                                        : null,
-                                    filled: true,
-                                    fillColor: dark
-                                        ? Colors.white.withValues(alpha: 0.08)
-                                        : Colors.white.withValues(alpha: 0.92),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                      horizontal: 14,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(23),
-                                      borderSide: BorderSide(
-                                        color: dark
-                                            ? Colors.white.withValues(alpha: 0.14)
-                                            : palette.paperLine,
-                                      ),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(23),
-                                      borderSide: BorderSide(
-                                        color: dark
-                                            ? Colors.white.withValues(alpha: 0.14)
-                                            : palette.paperLine,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (!searching && extraSelected.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
+                child: SideSafe(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: CustomScrollView(
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      for (final p in extraSelected)
-                                        InputChip(
-                                          label: Text(
-                                            '${p.nameLocal} · ${bottleKindLabel(_selected[p.id]!)}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          onPressed: () => _setKind(
-                                            p.id,
-                                            _selected[p.id] == BottleKind.sample
-                                                ? BottleKind.full
-                                                : BottleKind.sample,
-                                          ),
-                                          onDeleted: () => _toggleTile(p),
+                                      Flexible(
+                                        child: BrandName(
+                                          fontSize: 14,
+                                          letterSpacing: 3.0,
+                                          color: theme.colorScheme.onSurface,
                                         ),
+                                      ),
+                                      TextButton(
+                                        key: const Key('start_login_button'),
+                                        onPressed: _openLogin,
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(48, 48),
+                                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                                          foregroundColor: theme.colorScheme.primary,
+                                        ),
+                                        child: Text(
+                                          tr('로그인', 'Sign in', 'ログイン'),
+                                          style: theme.textTheme.labelLarge?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (items.isNotEmpty)
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            sliver: SliverGrid.builder(
-                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: cols,
-                                mainAxisSpacing: 9,
-                                crossAxisSpacing: 9,
-                                mainAxisExtent: tileHeight,
-                              ),
-                              itemCount: items.length,
-                              itemBuilder: (context, index) {
-                                final perfume = items[index];
-                                final chosenKind = _selected[perfume.id];
-                                return _StarterTile(
-                                  key: Key('start_tile_${perfume.id}'),
-                                  perfume: perfume,
-                                  selectedKind: chosenKind,
-                                  onToggle: () => _toggleTile(perfume),
-                                  onKindChanged: (kind) => _setKind(perfume.id, kind),
-                                );
-                              },
-                            ),
-                          ),
-                        if (searching)
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-                            sliver: SliverToBoxAdapter(
-                              child: SurfaceCard(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      items.isEmpty
-                                          ? tr('찾는 향수가 없어요', 'No perfumes found', '見つかりませんでした')
-                                          : tr(
-                                              '찾는 향수가 없나요?',
-                                              "Can't find your perfume?",
-                                              '探している香水がありませんか？',
-                                            ),
-                                      style: theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
+                                  const SizedBox(height: 6),
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      tr(
+                                        '가지고 있는 향수를\n골라 주세요',
+                                        'Pick the perfumes\nyou have',
+                                        'お持ちの香水を\n選んでください',
+                                      ),
+                                      style: theme.textTheme.headlineSmall?.copyWith(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.28,
+                                        letterSpacing: -0.4,
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
-                                    FilledButton.tonalIcon(
-                                      onPressed: _registerCustom,
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(double.infinity, 48),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    tr(
+                                      '샘플도 좋아요. 여러 개를 한 번에 담아요.',
+                                      'Samples count too. Pick as many as you like.',
+                                      'サンプルでも大丈夫。まとめて選べます。',
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: muted,
+                                      fontSize: 13,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 13),
+                                  TextField(
+                                    key: const Key('start_search_field'),
+                                    controller: _search,
+                                    onChanged: (v) => _onSearchChanged(v, catalog),
+                                    textInputAction: TextInputAction.search,
+                                    decoration: InputDecoration(
+                                      hintText: tr(
+                                        '브랜드나 향수 이름으로 찾기',
+                                        'Search by brand or perfume',
+                                        'ブランドや香水名で探す',
                                       ),
-                                      icon: const Icon(Icons.add_rounded),
-                                      label: Text(tr('직접 등록하기', 'Add it myself', '自分で登録する')),
+                                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                                      suffixIcon: searching
+                                          ? IconButton(
+                                              tooltip: tr('지우기', 'Clear', 'クリア'),
+                                              onPressed: () {
+                                                _search.clear();
+                                                _onSearchChanged('', catalog);
+                                              },
+                                              icon: const Icon(Icons.close_rounded, size: 18),
+                                            )
+                                          : null,
+                                      filled: true,
+                                      fillColor: dark
+                                          ? Colors.white.withValues(alpha: 0.08)
+                                          : Colors.white.withValues(alpha: 0.92),
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                        horizontal: 14,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(23),
+                                        borderSide: BorderSide(
+                                          color: dark
+                                              ? Colors.white.withValues(alpha: 0.14)
+                                              : palette.paperLine,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(23),
+                                        borderSide: BorderSide(
+                                          color: dark
+                                              ? Colors.white.withValues(alpha: 0.14)
+                                              : palette.paperLine,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (!searching && extraSelected.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (final p in extraSelected)
+                                          InputChip(
+                                            label: Text(
+                                              '${p.nameLocal} · ${bottleKindLabel(_selected[p.id]!)}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            onPressed: () => _setKind(
+                                              p.id,
+                                              _selected[p.id] == BottleKind.sample
+                                                  ? BottleKind.full
+                                                  : BottleKind.sample,
+                                            ),
+                                            onDeleted: () => _toggleTile(p),
+                                          ),
+                                      ],
                                     ),
                                   ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (items.isNotEmpty)
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              sliver: SliverGrid.builder(
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: cols,
+                                  mainAxisSpacing: 9,
+                                  crossAxisSpacing: 9,
+                                  mainAxisExtent: tileHeight,
+                                ),
+                                itemCount: items.length,
+                                itemBuilder: (context, index) {
+                                  final perfume = items[index];
+                                  final chosenKind = _selected[perfume.id];
+                                  return _StarterTile(
+                                    key: Key('start_tile_${perfume.id}'),
+                                    perfume: perfume,
+                                    selectedKind: chosenKind,
+                                    onToggle: () => _toggleTile(perfume),
+                                    onKindChanged: (kind) => _setKind(perfume.id, kind),
+                                  );
+                                },
+                              ),
+                            ),
+                          if (searching)
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                              sliver: SliverToBoxAdapter(
+                                child: SurfaceCard(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        items.isEmpty
+                                            ? tr('찾는 향수가 없어요', 'No perfumes found', '見つかりませんでした')
+                                            : tr(
+                                                '찾는 향수가 없나요?',
+                                                "Can't find your perfume?",
+                                                '探している香水がありませんか？',
+                                              ),
+                                        style: theme.textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      FilledButton.tonalIcon(
+                                        onPressed: _registerCustom,
+                                        style: FilledButton.styleFrom(
+                                          minimumSize: const Size(double.infinity, 48),
+                                        ),
+                                        icon: const Icon(Icons.add_rounded),
+                                        label: Text(tr('직접 등록하기', 'Add it myself', '自分で登録する')),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-                          sliver: SliverToBoxAdapter(
-                            child: LegalLinksRow(
-                              color: muted,
-                              privacyKey: const Key('start_link_privacy'),
-                              termsKey: const Key('start_link_terms'),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                            sliver: SliverToBoxAdapter(
+                              child: LegalLinksRow(
+                                color: muted,
+                                privacyKey: const Key('start_link_privacy'),
+                                termsKey: const Key('start_link_terms'),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -487,90 +492,97 @@ class _StartBottomBar extends StatelessWidget {
         color: dark ? palette.bgBottom.withValues(alpha: 0.96) : palette.bgBottom,
         border: Border(top: BorderSide(color: palette.paperLine)),
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(18, compact ? 8 : 12, 18, bottomInset + (compact ? 4 : 8)),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (limitMessage case final message?) ...[
-                  Semantics(
-                    liveRegion: true,
-                    child: Padding(
-                      key: const Key('start_limit_notice'),
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w700,
+      child: SideSafe(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                compact ? 8 : 12,
+                18,
+                bottomInset + (compact ? 4 : 8),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (limitMessage case final message?) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        key: const Key('start_limit_notice'),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
+                  ],
+                  FilledButton(
+                    key: const Key('start_submit_button'),
+                    onPressed: onSubmit,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    ),
+                    child: Text(
+                      count == 0
+                          ? tr('향수를 골라 주세요', 'Pick perfumes to start', '香水を選んでください')
+                          : tr('$count개 담고 시작하기', 'Add $count and start', '$count本追加してはじめる'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onSubmit != null
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: MediaQuery.textScalerOf(context).scale(1) >= 1.5 ? 12 : 4,
+                    children: [
+                      TextButton(
+                        key: const Key('start_skip_button'),
+                        onPressed: onSkip,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          foregroundColor: muted,
+                        ),
+                        child: Text(
+                          tr('지금은 건너뛰기', 'Skip for now', '今はスキップ'),
+                          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                        ),
+                      ),
+                      if (MediaQuery.textScalerOf(context).scale(1) < 1.5)
+                        Text('·', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                      TextButton(
+                        key: const Key('start_restore_button'),
+                        onPressed: onRestore,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          foregroundColor: muted,
+                        ),
+                        child: Text(
+                          tr('백업 불러오기', 'Restore backup', 'バックアップを復元'),
+                          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-                FilledButton(
-                  key: const Key('start_submit_button'),
-                  onPressed: onSubmit,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  ),
-                  child: Text(
-                    count == 0
-                        ? tr('향수를 골라 주세요', 'Pick perfumes to start', '香水を選んでください')
-                        : tr('$count개 담고 시작하기', 'Add $count and start', '$count本追加してはじめる'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: onSubmit != null
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.onSurface.withValues(alpha: 0.38),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: MediaQuery.textScalerOf(context).scale(1) >= 1.5 ? 12 : 4,
-                  children: [
-                    TextButton(
-                      key: const Key('start_skip_button'),
-                      onPressed: onSkip,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        foregroundColor: muted,
-                      ),
-                      child: Text(
-                        tr('지금은 건너뛰기', 'Skip for now', '今はスキップ'),
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                      ),
-                    ),
-                    if (MediaQuery.textScalerOf(context).scale(1) < 1.5)
-                      Text('·', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                    TextButton(
-                      key: const Key('start_restore_button'),
-                      onPressed: onRestore,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        foregroundColor: muted,
-                      ),
-                      child: Text(
-                        tr('백업 불러오기', 'Restore backup', 'バックアップを復元'),
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ),

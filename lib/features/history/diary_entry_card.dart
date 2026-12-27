@@ -116,33 +116,35 @@ class DiaryEntryCard extends ConsumerWidget {
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.only(top: memoGap),
             alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Expanded(child: dayTitle),
-                const SizedBox(width: 8),
-                // 글자를 크게 써도 왼쪽 글이 남도록, 너무 길어지면 줄입니다.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined, size: 15, color: theme.colorScheme.primary),
-                        const SizedBox(width: 3),
-                        Text(
-                          tr('한 줄 적기', 'Add a line', 'ひとこと書く'),
-                          maxLines: 1,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  Expanded(child: dayTitle),
+                  const SizedBox(width: 8),
+                  // 글자를 크게 써도 왼쪽 글이 남도록, 너무 길어지면 줄입니다.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 15, color: theme.colorScheme.primary),
+                          const SizedBox(width: 3),
+                          Text(
+                            tr('한 줄 적기', 'Add a line', 'ひとこと書く'),
+                            maxLines: 1,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

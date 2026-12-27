@@ -1111,6 +1111,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     final picked = await showModalBottomSheet<Perfume>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (_) =>
           _LayeringPickerSheet(perfumes: ordered, collection: collection, settings: settings),

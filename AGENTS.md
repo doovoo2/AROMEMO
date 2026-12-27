@@ -155,7 +155,7 @@ Astra 결과에서 볼 점: 분석·테스트 결과를 어느 범위로 돌렸�
 - 포맷: `dart format`(줄 길이 100, `analysis_options.yaml`).
 - 끝내기 전에: `flutter analyze`(`lib/`·`tool/` 0건 유지), `flutter test` 전부 통과.
   12-13 기준 320개 통과, 17개 건너뜀. 테스트 파일의 기존 경미한 경고 24건은 새로 늘리지 않습니다.
-- 화면을 바꾸면 작은 폰과 폴더블에서 넘침이 없어야 합니다(`test/smoke_screens_test.dart`의 7개 크기).
+- 화면을 바꾸면 작은 폰과 폴더블에서 넘침이 없어야 합니다(`test/smoke_screens_test.dart`의 10개 크기, iPhone Duo는 `test/iphone_duo_test.dart`, 접고 펼 때는 `test/half_fold_sheet_test.dart`·`test/foldable_layout_test.dart`).
 - 버그를 고칠 때는 먼저 재현 테스트를 쓰고, 고친 뒤 통과를 확인합니다.
 - 커밋 메시지는 한국어 한 줄로 무엇을 왜 바꿨는지 씁니다.
 - 사용자에게는 한국어로, 쉬운 말로 보고합니다.

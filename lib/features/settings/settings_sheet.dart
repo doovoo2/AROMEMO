@@ -22,7 +22,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
 import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/confirm_dialog.dart';
-import '../../widgets/glass_sheet_style.dart';
+import '../../widgets/glass_sheet_route.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
@@ -38,18 +38,7 @@ import 'usage_setting.dart';
 /// 설정 창. 찾는 것이 화면 아래에 숨지 않게 처음부터 다 펼쳐서 엽니다.
 /// [scrollToBackup]이 true면 '내 일기 지키기' 자리로 바로 내립니다.
 Future<void> showSettingsSheet(BuildContext context, {bool scrollToBackup = false}) {
-  return GlassModalSheet.show<void>(
-    context: context,
-    initialState: GlassSheetState.full,
-    // 플립 커버처럼 아주 낮은 화면에서는 위쪽 여백을 줄여 내용을 더 보여 줍니다(PRO 안내와 같음).
-    fullSize: MediaQuery.sizeOf(context).height < 480 ? 0.94 : null,
-    detents: const {GlassSheetDetent.large},
-    barrierColor: appSheetBarrier(context),
-    settings: appSheetGlass(context),
-    quality: appSheetQuality(context),
-    // 시트가 움직이는 동안 안의 글자·그림자를 다시 그리지 않게 따로 떼어 둡니다.
-    builder: (_) => RepaintBoundary(child: _SettingsBody(scrollToBackup: scrollToBackup)),
-  );
+  return showGlassSheet<void>(context, child: _SettingsBody(scrollToBackup: scrollToBackup));
 }
 
 /// 이보다 긴 백업(사진이 든 백업)은 붙여넣기 칸에 그대로 넣지 않습니다(그리기만 몇 초 걸림).

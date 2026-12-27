@@ -105,12 +105,16 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.topPadding,
     required this.subtitle,
     required this.trailing,
+    this.sidePadding = 0,
   });
 
   final String title;
   final String subtitle;
   final Widget trailing;
   final double topPadding;
+
+  /// 넓은 화면에서 내용을 가운데로 모을 때 양옆에 더 두는 여백. 뒤에 깔리는 반투명 바는 화면 폭 그대로입니다.
+  final double sidePadding;
 
   /// 오른쪽 버튼 묶음(44짜리 두 개)의 너비. 제목이 버튼 밑으로 들어가지 않게 비워 둡니다.
   static const double _trailingWidth = 96;
@@ -170,8 +174,8 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
         if (barOpacity > 0) _HeaderBar(opacity: barOpacity),
         if (brandOpacity > 0.01)
           Positioned(
-            left: 20,
-            right: 20,
+            left: sidePadding + 20,
+            right: sidePadding + 20,
             top: topPadding + lerpDouble(_brandTop, 4, t)!,
             child: IgnorePointer(
               child: Opacity(
@@ -225,8 +229,8 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
         Positioned(
-          left: 20,
-          right: _trailingWidth + 32,
+          left: sidePadding + 20,
+          right: sidePadding + _trailingWidth + 32,
           bottom: lerpDouble(_bottomGap, 15, t),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +264,7 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
             ],
           ),
         ),
-        Positioned(right: 16, bottom: 6, child: trailing),
+        Positioned(right: sidePadding + 16, bottom: 6, child: trailing),
       ],
     );
   }
@@ -270,5 +274,6 @@ class LargeTitleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.title != title ||
       oldDelegate.subtitle != subtitle ||
       oldDelegate.topPadding != topPadding ||
+      oldDelegate.sidePadding != sidePadding ||
       oldDelegate.trailing != trailing;
 }

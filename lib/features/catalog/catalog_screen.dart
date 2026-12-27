@@ -21,6 +21,7 @@ import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/collection_toggle.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/large_title_header.dart';
+import '../../widgets/side_safe.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
 import 'add_perfume_screen.dart';
@@ -500,7 +501,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
           ad,
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 150)),
+        SliverToBoxAdapter(child: SizedBox(height: tabBarRoom(context) + 56)),
       ],
     );
     return Stack(
@@ -514,7 +515,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         ),
         Positioned(
           right: AppSpace.screen,
-          bottom: MediaQuery.paddingOf(context).bottom + 96,
+          bottom: MediaQuery.paddingOf(context).bottom + tabBarRoom(context) + 2,
           child: ValueListenableBuilder(
             valueListenable: _showToTop,
             builder: (_, show, _) => _ToTopButton(show: show, onTap: _scrollToTop),

@@ -219,10 +219,11 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
             )
           : line,
     );
+    final pad = MediaQuery.paddingOf(context);
     return Positioned(
-      top: MediaQuery.paddingOf(context).top + 12,
-      left: 24,
-      right: 24,
+      top: pad.top + 12,
+      left: pad.left + 24,
+      right: pad.right + 24,
       child: IgnorePointer(
         // 버튼이 없으면 뒤의 화면을 가리지 않습니다. 버튼이 있을 때도 알약 바깥은 뒤로 넘어갑니다.
         ignoring: !_hasAction,

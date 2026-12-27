@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassNavigationShell;
 import 'package:material_ui/material_ui.dart' hide Text;
 
 import 'core/i18n.dart';
@@ -13,6 +15,7 @@ import 'state/notification_settings.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
 import 'widgets/app_text.dart';
+import 'widgets/side_safe.dart';
 
 /// 앱 전체 화면 전환을 감지해 시트·동의 창이 다른 화면 위에 겹치지 않게 합니다.
 final appRouteObserver = RouteObserver<ModalRoute<void>>();
@@ -77,7 +80,7 @@ class FragranceDiaryApp extends ConsumerWidget {
       // InkWell·TextField 같은 Material 위젯이 어디서나 동작하게 합니다.
       builder: (context, child) {
         final theme = Theme.of(context);
-        return Material(
+        final app = Material(
           type: MaterialType.transparency,
           child: locked
               ? Column(
@@ -112,6 +115,11 @@ class FragranceDiaryApp extends ConsumerWidget {
                 )
               : child!,
         );
+        // iPhone Duo는 오른쪽 칸에 시계와 탭 바를 둡니다. 이 틀이 그 칸과 접힌 선의 자리를 iOS에서 읽어 와
+        // 탭 바·시트·대화상자에 알려 줍니다. 다른 iPhone·iPad에서는 달라지는 것이 없습니다.
+        return defaultTargetPlatform == TargetPlatform.iOS
+            ? GlassNavigationShell(child: StripTopInset(child: app))
+            : app;
       },
       home: AppSplashOverlay(
         enabled: !isWidgetTest,

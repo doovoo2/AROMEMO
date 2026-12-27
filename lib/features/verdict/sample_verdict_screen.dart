@@ -22,6 +22,7 @@ import '../../widgets/handwritten_text.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/scent_share_sheet.dart';
+import '../../widgets/side_safe.dart';
 import '../history/diary_book.dart';
 
 /// 무료 한도를 확인한 뒤 살까 말까 결과 화면을 엽니다.
@@ -208,171 +209,181 @@ class _SampleVerdictScreenState extends ConsumerState<SampleVerdictScreen> {
       child: Stack(
         children: [
           Positioned.fill(child: AppBackground(tint: widget.perfume.color)),
-          Column(
-            children: [
-              SizedBox(height: pad.top + 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    GlassButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                      iconSize: 18,
-                      width: 44,
-                      height: 44,
-                      label: tr('뒤로', 'Back', '戻る'),
-                      useOwnLayer: true,
-                      quality: quality,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              tr('살까 말까', 'Buy or skip?', '買う？やめる？'),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          BottleMiniBadge(
-                            label: tr(
-                              '샘플 ${verdict.total}번',
-                              'Sample ×${verdict.total}',
-                              'サンプル${verdict.total}回',
-                            ),
-                          ),
-                        ],
+          SideSafe(
+            child: Column(
+              children: [
+                SizedBox(height: pad.top + 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      GlassButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                        iconSize: 18,
+                        width: 44,
+                        height: 44,
+                        label: tr('뒤로', 'Back', '戻る'),
+                        useOwnLayer: true,
+                        quality: quality,
+                        onTap: () => Navigator.of(context).maybePop(),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    GlassButton(
-                      key: const Key('verdict_share_button'),
-                      icon: const Icon(Icons.ios_share_rounded),
-                      iconSize: 19,
-                      width: 44,
-                      height: 44,
-                      label: tr('공유', 'Share', '共有'),
-                      useOwnLayer: true,
-                      quality: quality,
-                      onTap: () => showVerdictShareCardSheet(
-                        context,
-                        perfume: widget.perfume,
-                        verdict: verdict,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                  padding: EdgeInsets.fromLTRB(24, 14, 18, pad.bottom + 24),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          DiaryPaperSheet(
-                            child: VerdictPaperBody(
-                              perfume: widget.perfume,
-                              verdict: verdict,
-                              wears: visibleWears,
-                              hiddenCount: hiddenCount,
-                              onShowMore: hiddenCount > 0
-                                  ? () => setState(() => _showAllWears = true)
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          if (isOwnedFull)
-                            Padding(
-                              key: const Key('verdict_owned_full_notice'),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Semantics(
+                              header: true,
                               child: Text(
-                                tr(
-                                  '지금은 본품으로 함께하고 있어요.',
-                                  'You already have this as a full bottle.',
-                                  '今はフルボトルで一緒に過ごしています。',
-                                ),
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: palette.ink,
-                                  fontWeight: FontWeight.w700,
+                                tr('살까 말까', 'Buy or skip?', '買う？やめる？'),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                            )
-                          else ...[
-                            _DecisionPrimaryButton(
-                              key: const Key('verdict_decision_buy'),
-                              label: bottleDecisionLabel(BottleDecision.buy),
-                              selected: setting.decision == BottleDecision.buy,
-                              onTap: () => _saveDecision(setting, BottleDecision.buy),
                             ),
-                            const SizedBox(height: 8),
-                            if (textScale >= 1.5) ...[
-                              _DecisionSecondaryButton(
-                                key: const Key('verdict_decision_sampleEnough'),
-                                label: bottleDecisionLabel(BottleDecision.sampleEnough),
-                                selected: setting.decision == BottleDecision.sampleEnough,
-                                palette: palette,
-                                onTap: () => _saveDecision(setting, BottleDecision.sampleEnough),
+                            BottleMiniBadge(
+                              label: tr(
+                                '샘플 ${verdict.total}번',
+                                'Sample ×${verdict.total}',
+                                'サンプル${verdict.total}回',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      GlassButton(
+                        key: const Key('verdict_share_button'),
+                        icon: const Icon(Icons.ios_share_rounded),
+                        iconSize: 19,
+                        width: 44,
+                        height: 44,
+                        label: tr('공유', 'Share', '共有'),
+                        useOwnLayer: true,
+                        quality: quality,
+                        onTap: () => showVerdictShareCardSheet(
+                          context,
+                          perfume: widget.perfume,
+                          verdict: verdict,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    padding: EdgeInsets.fromLTRB(24, 14, 18, pad.bottom + 24),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            DiaryPaperSheet(
+                              child: VerdictPaperBody(
+                                perfume: widget.perfume,
+                                verdict: verdict,
+                                wears: visibleWears,
+                                hiddenCount: hiddenCount,
+                                onShowMore: hiddenCount > 0
+                                    ? () => setState(() => _showAllWears = true)
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            if (isOwnedFull)
+                              Padding(
+                                key: const Key('verdict_owned_full_notice'),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  tr(
+                                    '지금은 본품으로 함께하고 있어요.',
+                                    'You already have this as a full bottle.',
+                                    '今はフルボトルで一緒に過ごしています。',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: palette.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            else ...[
+                              _DecisionPrimaryButton(
+                                key: const Key('verdict_decision_buy'),
+                                label: bottleDecisionLabel(BottleDecision.buy),
+                                selected: setting.decision == BottleDecision.buy,
+                                onTap: () => _saveDecision(setting, BottleDecision.buy),
                               ),
                               const SizedBox(height: 8),
-                              _DecisionSecondaryButton(
-                                key: const Key('verdict_decision_notForMe'),
-                                label: bottleDecisionLabel(BottleDecision.notForMe),
-                                selected: setting.decision == BottleDecision.notForMe,
-                                palette: palette,
-                                onTap: () => _saveDecision(setting, BottleDecision.notForMe),
-                              ),
-                            ] else
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _DecisionSecondaryButton(
-                                      key: const Key('verdict_decision_sampleEnough'),
-                                      label: bottleDecisionLabel(BottleDecision.sampleEnough),
-                                      selected: setting.decision == BottleDecision.sampleEnough,
-                                      palette: palette,
-                                      onTap: () =>
-                                          _saveDecision(setting, BottleDecision.sampleEnough),
+                              if (textScale >= 1.5) ...[
+                                _DecisionSecondaryButton(
+                                  key: const Key('verdict_decision_sampleEnough'),
+                                  label: bottleDecisionLabel(BottleDecision.sampleEnough),
+                                  selected: setting.decision == BottleDecision.sampleEnough,
+                                  palette: palette,
+                                  onTap: () => _saveDecision(setting, BottleDecision.sampleEnough),
+                                ),
+                                const SizedBox(height: 8),
+                                _DecisionSecondaryButton(
+                                  key: const Key('verdict_decision_notForMe'),
+                                  label: bottleDecisionLabel(BottleDecision.notForMe),
+                                  selected: setting.decision == BottleDecision.notForMe,
+                                  palette: palette,
+                                  onTap: () => _saveDecision(setting, BottleDecision.notForMe),
+                                ),
+                              ] else
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _DecisionSecondaryButton(
+                                        key: const Key('verdict_decision_sampleEnough'),
+                                        label: bottleDecisionLabel(BottleDecision.sampleEnough),
+                                        selected: setting.decision == BottleDecision.sampleEnough,
+                                        palette: palette,
+                                        onTap: () =>
+                                            _saveDecision(setting, BottleDecision.sampleEnough),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _DecisionSecondaryButton(
-                                      key: const Key('verdict_decision_notForMe'),
-                                      label: bottleDecisionLabel(BottleDecision.notForMe),
-                                      selected: setting.decision == BottleDecision.notForMe,
-                                      palette: palette,
-                                      onTap: () => _saveDecision(setting, BottleDecision.notForMe),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _DecisionSecondaryButton(
+                                        key: const Key('verdict_decision_notForMe'),
+                                        label: bottleDecisionLabel(BottleDecision.notForMe),
+                                        selected: setting.decision == BottleDecision.notForMe,
+                                        palette: palette,
+                                        onTap: () =>
+                                            _saveDecision(setting, BottleDecision.notForMe),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                            ],
+                            const SizedBox(height: 10),
+                            Text(
+                              tr(
+                                '내 기록으로만 정리했어요.',
+                                'Based only on your own logs.',
+                                '自分の記録だけでまとめました。',
                               ),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
-                          const SizedBox(height: 10),
-                          Text(
-                            tr('내 기록으로만 정리했어요.', 'Based only on your own logs.', '自分の記録だけでまとめました。'),
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 12),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
