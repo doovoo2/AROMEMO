@@ -329,7 +329,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('본품/샘플 전환, 무료 한도 한 줄 안내(페이월 없음), 찾기·선택 유지, 직접 등록이 동작한다', (tester) async {
+    testWidgets('본품/샘플 전환, 본품이 차면 샘플로 고르고 알림(페이월 없음), 찾기·선택 유지, 직접 등록이 동작한다', (tester) async {
       final c = await bootScreen(tester, const StartScreen(), pro: free);
       final koIds = starterPerfumeIds[AppLang.ko]!;
 
@@ -341,21 +341,25 @@ void main() {
       expect(find.text('5개 담고 시작하기'), findsOneWidget);
       expect(find.byKey(const Key('start_limit_notice')), findsNothing);
 
-      // 6번째 본품 탭 -> 결제 화면 없이 한 줄 안내만
+      // 6번째는 본품 자리가 없으므로 결제 화면 없이 샘플로 고르고 한 줄로 알립니다.
       await tester.tap(find.byKey(Key('start_tile_${koIds[5]}')));
       await settle(tester, 2);
-      expect(find.byKey(const Key('start_limit_notice')), findsOneWidget);
+      expect(find.text('본품 5병이 다 차서 샘플로 골랐어요'), findsOneWidget);
+      expect(find.text('6개 담고 시작하기'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PaywallSheet'),
         findsNothing,
       );
-      expect(find.text('5개 담고 시작하기'), findsOneWidget);
 
-      // 첫 번째를 샘플로 바꾸면 본품 자리가 1개 생겨 6번째도 본품으로 담김
+      // 다시 눌러 빼고 첫 번째를 샘플로 바꾸면 본품 자리가 1개 생겨 6번째도 본품으로 담김
+      await tester.tap(find.byKey(Key('start_tile_${koIds[5]}')));
+      await settle(tester, 1);
+      expect(find.text('5개 담고 시작하기'), findsOneWidget);
       await tester.tap(find.byKey(Key('start_kind_sample_${koIds[0]}')));
       await settle(tester, 1);
       await tester.tap(find.byKey(Key('start_tile_${koIds[5]}')));
       await settle(tester, 1);
+      expect(find.byKey(const Key('start_limit_notice')), findsNothing);
       expect(find.text('6개 담고 시작하기'), findsOneWidget);
 
       // 검색 후 지워도 선택이 유지됨
@@ -378,6 +382,16 @@ void main() {
       await settle(tester, 2);
       expect(find.text('6개 담고 시작하기'), findsOneWidget);
       expect(c.read(collectionProvider), isEmpty); // 아직 시작하기 누르기 전
+
+      // 본품 5·샘플 3이 모두 차면 더 고르지 않고 안내만 합니다.
+      for (final id in koIds.skip(6).take(3)) {
+        await tester.ensureVisible(find.byKey(Key('start_tile_$id')));
+        await tester.tap(find.byKey(Key('start_tile_$id')));
+        await settle(tester, 1);
+      }
+      expect(find.text('8개 담고 시작하기'), findsOneWidget);
+      expect(find.textContaining('샘플로 골랐어요'), findsNothing);
+      expect(find.byKey(const Key('start_limit_notice')), findsOneWidget);
       await closeScreen(tester);
     });
 

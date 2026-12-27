@@ -110,7 +110,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.fall, DollSeason.winter},
     front: DollGarmentView(topMid: 0.6114, bottomMid: 0.6458, hide: true),
-    back: DollGarmentView(topMid: 0.6114, bottomMid: 0.6461),
+    back: DollGarmentView(topMid: 0.6114, bottomMid: 0.6461, hide: true),
   ),
   'boy_denim_knee': DollGarment(
     male: false,
@@ -236,7 +236,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.spring, DollSeason.summer},
     front: DollGarmentView(topMid: 0.6325, bottomMid: 0.6458, hide: true),
-    back: DollGarmentView(topMid: 0.6353, bottomMid: 0.6469),
+    back: DollGarmentView(topMid: 0.6353, bottomMid: 0.6469, hide: true),
   ),
   'gst_knee_wrap': DollGarment(
     male: false,
@@ -272,7 +272,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.spring, DollSeason.summer},
     front: DollGarmentView(topMid: 0.6145, hide: true),
-    back: DollGarmentView(topMid: 0.6207),
+    back: DollGarmentView(topMid: 0.6207, hide: true),
   ),
   'gst_tweed_mini': DollGarment(
     male: false,
@@ -289,7 +289,7 @@ const dollGarments = <String, DollGarment>{
   'lavender': DollGarment(
     male: false,
     seasons: {DollSeason.spring, DollSeason.fall},
-    front: DollGarmentView(topMid: 0.6208, bottomMid: 0.6412),
+    front: DollGarmentView(topMid: 0.6208, bottomMid: 0.6412, hide: true),
     back: DollGarmentView(topMid: 0.6243, bottomMid: 0.6416, hide: true),
   ),
   'masc_blazer': DollGarment(
@@ -367,7 +367,7 @@ const dollGarments = <String, DollGarment>{
   'off_cardigan_knee': DollGarment(
     male: false,
     seasons: {DollSeason.spring, DollSeason.fall},
-    front: DollGarmentView(topMid: 0.6204, bottomMid: 0.6457),
+    front: DollGarmentView(topMid: 0.6204, bottomMid: 0.6457, hide: true),
     back: DollGarmentView(topMid: 0.6243, bottomMid: 0.6462, hide: true),
   ),
   'off_knee_pencil': DollGarment(
@@ -380,7 +380,7 @@ const dollGarments = <String, DollGarment>{
     male: false,
     seasons: {DollSeason.spring, DollSeason.fall},
     front: DollGarmentView(topMid: 0.6165, bottomMid: 0.6387, hide: true),
-    back: DollGarmentView(topMid: 0.6192, bottomMid: 0.6457),
+    back: DollGarmentView(topMid: 0.6192, bottomMid: 0.6457, hide: true),
   ),
   'off_shirt_wrap': DollGarment(
     male: false,
@@ -409,7 +409,7 @@ const dollGarments = <String, DollGarment>{
   'off_vest': DollGarment(
     male: false,
     seasons: {DollSeason.fall, DollSeason.winter},
-    front: DollGarmentView(topMid: 0.6118, bottomMid: 0.6379),
+    front: DollGarmentView(topMid: 0.6118, bottomMid: 0.6379, hide: true),
     back: DollGarmentView(topMid: 0.6158, bottomMid: 0.6379, hide: true),
   ),
   'rose': DollGarment(

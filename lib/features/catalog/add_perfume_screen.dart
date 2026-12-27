@@ -6,14 +6,13 @@ import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/usage/usage.dart';
 import '../../data/models.dart';
-import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
-import '../../widgets/app_toast.dart';
-import '../../widgets/paywall_sheet.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/collection_room.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/note_tile.dart';
+import '../../widgets/search_clear_button.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/sub_page.dart';
 import '../../widgets/surface_card.dart';
@@ -35,26 +34,34 @@ class AddPerfumeScreen extends ConsumerStatefulWidget {
 }
 
 class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _searchChanged(String v) {
+    setState(() => _query = v);
+    final usage = ref.read(usageProvider.notifier);
+    if (!usage.needsSearch) return;
+    final q = v.trim();
+    usage.searchChanged(
+      empty: q.isEmpty ? null : Perfume.search(ref.read(catalogProvider), q).isEmpty,
+    );
+  }
 
   Future<void> _add(Perfume p) async {
     HapticFeedback.lightImpact();
-    if (!ref.read(collectionProvider.notifier).canAdd(p.id)) {
-      final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
-      if (!unlocked || !mounted) return;
-    }
-    if (!ref.read(collectionProvider.notifier).add(p.id)) return;
+    final kind = await chooseCollectionKind(context, p);
+    if (kind == null || !mounted) return;
+    if (!ref.read(collectionProvider.notifier).addAs(p.id, kind)) return;
     if (widget.pickMode) {
       Navigator.of(context).pop(p.id);
     } else {
-      showAppToast(
-        context,
-        tr(
-          '내 컬렉션에 담았어요 · ${p.nameLocal}',
-          'Added to my collection · ${p.nameLocal}',
-          'マイコレクションに追加しました · ${p.nameLocal}',
-        ),
-      );
+      showAddedToast(context, p, kind);
     }
   }
 
@@ -71,11 +78,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     final catalog = ref.watch(catalogProvider);
     final collection = ref.watch(collectionProvider);
     final q = _query.trim();
-    final matchesQuery = Perfume.matcher(q);
-    final results = Perfume.rankByQuery([
-      for (final p in catalog)
-        if (matchesQuery(p)) p,
-    ], q);
+    final results = Perfume.search(catalog, q);
     final pad = MediaQuery.paddingOf(context);
 
     return SubPage(
@@ -92,15 +95,8 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                 children: [
                   TextField(
                     autofocus: true,
-                    onChanged: (v) {
-                      setState(() => _query = v);
-                      final usage = ref.read(usageProvider.notifier);
-                      if (usage.needsSearch) {
-                        usage.searchChanged(
-                          empty: v.trim().isEmpty ? null : !catalog.any(Perfume.matcher(v.trim())),
-                        );
-                      }
-                    },
+                    controller: _search,
+                    onChanged: _searchChanged,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: tr(
@@ -109,6 +105,7 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                         'ブランド・香水名・ノートで検索',
                       ),
                       prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: searchClearButton(_search, _searchChanged),
                       filled: true,
                       fillColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -130,14 +127,29 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
                     ),
                   if (q.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 10, left: 4),
-                      child: Text(
-                        tr(
-                          '검색 결과 ${results.length}개',
-                          enCount(results.length, 'result'),
-                          '検索結果 ${results.length}件',
-                        ),
-                        style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                      padding: const EdgeInsets.only(top: 2, left: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tr(
+                                '검색 결과 ${results.length}개',
+                                enCount(results.length, 'result'),
+                                '検索結果 ${results.length}件',
+                              ),
+                              style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                            ),
+                          ),
+                          // 결과가 많으면 아래의 직접 등록 카드까지 한참 내려야 해서 위에도 둡니다.
+                          if (results.isNotEmpty)
+                            TextButton(
+                              key: const Key('add_custom_top'),
+                              onPressed: _registerCustom,
+                              child: Text(tr('직접 등록', 'Add it myself', '自分で登録')),
+                            )
+                          else
+                            const SizedBox(height: 48),
+                        ],
                       ),
                     ),
                 ],

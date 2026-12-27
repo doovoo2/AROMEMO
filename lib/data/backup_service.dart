@@ -48,8 +48,9 @@ class DiaryBackupData {
   // 카탈로그 전체와 직접 등록한 향수를 함께 담습니다. 용량 제한과 별개로 항목 수도 제한합니다.
   static const int maxLogs = 50000;
   static const int maxCollection = 50000;
-  static const int maxCustomPerfumes = 500;
-  static const int maxPerfumePhotos = 500;
+  // 읽을 때도 검사합니다. 출시한 뒤에 올리면 예전 앱이 새 백업을 거절하므로 넉넉하게 둡니다.
+  static const int maxCustomPerfumes = 2000;
+  static const int maxPerfumePhotos = 2000;
   static const int maxCombos = 30;
 
   /// 사진까지 담은 백업인지. 사진을 뺀 백업을 복원할 때는 기기에 있던 사진을 지우지 않습니다.

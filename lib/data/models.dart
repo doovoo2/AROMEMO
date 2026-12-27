@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../core/i18n_data_ja.dart';
 import 'avatar.dart';
 import 'brand_names_ja.dart';
 import 'catalog_en.dart';
+import 'perfume_names_ja.dart';
 
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
 enum Concentration {
@@ -98,6 +100,8 @@ String searchKey(String text) {
         final combined = _combineKanaMark(out.last, c);
         if (combined != null) out[out.length - 1] = combined;
       }
+    } else if (c == 0x153 || c == 0xe6) {
+      out.addAll(c == 0x153 ? 'oe'.codeUnits : 'ae'.codeUnits); // œ·æ
     } else if (!_searchIgnored.contains(c)) {
       out.add(_unaccented[c] ?? c);
     }
@@ -105,7 +109,7 @@ String searchKey(String text) {
   return String.fromCharCodes(out);
 }
 
-/// 소리가 비슷한 한글 표기를 하나로 모읍니다(소바주·소바쥬, 루즈·루쥬, 클로에·끌로에).
+/// 소리가 비슷한 표기를 하나로 모읍니다(소바주·소바쥬, 루즈·루쥬, 클로에·끌로에, ソヴァージュ·ソバージュ).
 /// [searchKey]를 거친 글에 씁니다. 결과는 비교에만 쓰고 화면에는 보이지 않습니다.
 ///
 /// 노트에는 [tense]를 끄고 씁니다. 된소리까지 합치면 엉뚱한 노트가 나올 수 있습니다.
@@ -114,11 +118,15 @@ String _soundKey(String key, {bool tense = true}) {
   const vowel = {10: 15, 11: 15}; // ㅙ·ㅚ → ㅞ (ㅐ·ㅔ는 합치지 않음: 배 → 베르가못)
   const afterJ = {2: 0, 6: 4, 12: 8, 13: 18, 17: 18, 7: 5}; // ㅈ·ㅊ 뒤: ㅑㅕㅛㅜㅠㅖ → ㅏㅓㅗㅡㅡㅔ
   final out = StringBuffer();
+  var hangul = false;
+  var kana = false;
   for (final c in key.codeUnits) {
     if (c < 0xac00 || c > 0xd7a3) {
+      kana = kana || c >= 0x30a1;
       out.writeCharCode(c);
       continue;
     }
+    hangul = true;
     final n = c - 0xac00;
     var l = n ~/ 588;
     var v = n % 588 ~/ 28;
@@ -127,37 +135,84 @@ String _soundKey(String key, {bool tense = true}) {
     if (l == 12 || l == 14) v = afterJ[v] ?? v;
     out.writeCharCode(0xac00 + l * 588 + v * 28 + n % 28);
   }
-  return out
-      .toString()
-      .replaceAll('산탈', '상탈')
-      .replaceAll('오피엄', '오피움')
-      .replaceAll('재스민', '자스민')
-      .replaceAll('찬스', '샹스')
-      .replaceAll('로옴므', '롬므')
-      .replaceAll('아이디얼', '이데알');
+  var text = out.toString();
+  if (hangul) text = _replaceEach(text, _sameSoundKo);
+  if (kana) text = _replaceEach(text, _sameSoundJa);
+  return text;
 }
+
+String _replaceEach(String text, Map<String, String> pairs) {
+  for (final MapEntry(:key, :value) in pairs.entries) {
+    text = text.replaceAll(key, value);
+  }
+  return text;
+}
+
+/// 외래어를 다르게 적는 낱말(된소리와 ㅈ·ㅊ 뒤 모음을 맞춘 다음의 꼴).
+const _sameSoundKo = {
+  '산탈': '상탈',
+  '샹탈': '상탈',
+  '오피엄': '오피움',
+  '재스민': '자스민',
+  '찬스': '샹스',
+  '로옴므': '롬므',
+  '아이디얼': '이데알',
+  '블란': '블랑',
+  '블랑슈': '블랑시',
+  '쉬': '시',
+  '쉐': '셰',
+  '앤': '엔',
+};
+
+/// ヴァ·バ처럼 섞어 쓰는 가나([searchKey]를 거쳐 긴소리표가 없습니다)와 비누(石鹸·石けん·せっけん·ソープ).
+const _sameSoundJa = {
+  'ヴァ': 'バ',
+  'ヴィ': 'ビ',
+  'ヴェ': 'ベ',
+  'ヴォ': 'ボ',
+  'ヴ': 'ブ',
+  'ドゥ': 'ド',
+  'トゥ': 'ト',
+  '石鹸': 'ソプ',
+  '石ケン': 'ソプ',
+  'セッケン': 'ソプ',
+};
 
 /// 사람들이 흔히 다르게 쓰는 브랜드 이름. 화면에는 나오지 않고 검색에만 씁니다.
 const _brandAliases = <String, List<String>>{
   'BDK Parfums': ['비디케이'],
   'Yves Saint Laurent': ['이브생로랑', '생로랑', 'YSL'],
   'Maison Francis Kurkdjian': ['메종프랑시스커정', 'MFK'],
-  'Diptyque': ['딥디크'],
+  'Diptyque': ['딥디크', 'Diptique', 'Dyptique'],
   'Giorgio Armani': ['아르마니', '알마니', 'Armani'],
   'Dior': ['크리스찬디올', '크리스챤디올'],
   'Dolce & Gabbana': ['돌체가바나', 'D&G'],
   'Comme des Garçons': ['CDG'],
   'Salvatore Ferragamo': ['페라가모', '살바토레페라가모', 'Ferragamo'],
   'Rabanne': ['파코라반', 'Paco Rabanne'],
-  'Parfums de Marly': ['PDM'],
+  'Parfums de Marly': ['PDM', '퍼드말'],
+  'Byredo': ['Byrdo'],
+  // 카탈로그의 마르지엘라 향수는 모두 레플리카입니다.
+  'Maison Margiela': ['레플리카', 'Replica', 'レプリカ'],
   'Kilian Paris': ['바이킬리안', '킬리안파리스', 'By Kilian'],
-  'Frédéric Malle': ['프레데릭말레'],
+  'Frédéric Malle': ['프레데릭말레', '프말'],
   'Goutal Paris': ['아닉구딸', 'Annick Goutal'],
   'Calvin Klein': ['켈빈클라인', 'CK'],
   'Van Cleef & Arpels': ['반클리프앤아펠'],
   'Estée Lauder': ['에스떼로더'],
   'Viktor & Rolf': ['빅터롤프'],
-  'Santa Maria Novella': ['SMN'],
+  'Santa Maria Novella': ['SMN', '산마노'],
+};
+
+/// 두세 글자 브랜드 약칭. 낱말 전체가 같을 때만 봅니다('lv'가 Silver에, 'mm'이 Summer에 걸리지 않게).
+const _brandCodes = <String, String>{
+  'tf': 'Tom Ford',
+  'lv': 'Louis Vuitton',
+  'jm': 'Jo Malone London',
+  'mm': 'Maison Margiela',
+  'fm': 'Frédéric Malle',
+  'sl': 'Serge Lutens',
+  'adp': 'Acqua di Parma',
 };
 
 /// 이름이 바뀐 향수의 예전 이름이나 흔한 표기. 화면에는 나오지 않고 검색에만 씁니다.
@@ -174,7 +229,115 @@ const _perfumeAliases = <String, List<String>>{
   'aesop_aurner': ['오르너', '엔타이어리 오르너', 'Aurner'],
   'kilian_voulez_vous': ['불레부 쿠셰 아베크 무아', '블레 부 쿠셰 아베크 무아', 'VVCAM'],
   'creed_iris_debonair': ['아이리스 데보네르', 'Iris Debonaire'],
+  // 한글로 옮기는 법이 여럿인 이름과 줄여 부르는 이름.
+  'kilian_angels_share': ['엔젤 셰어'],
+  'creed_aventus': ['아벤투스'],
+  'creed_aventus_for_her': ['아벤투스 포 허'],
+  'creed_absolu_aventus': ['압솔뤼 아벤투스'],
+  'creed_aventus_cologne': ['아벤투스 코롱'],
+  'mfk_br540_edp': ['BR540', '바카라 540'],
+  'mfk_br540_extrait': ['BR540 엑스트레', '바카라 540 엑스트레'],
+  'dior_sauvage_edt': ['사바쥬', 'Savage'],
+  'dior_sauvage_edp': ['사바쥬', 'Savage'],
+  'dior_sauvage_parfum': ['사바쥬', 'Savage'],
+  'dior_sauvage_elixir': ['사바쥬 엘릭서', 'Savage Elixir'],
+  'dior_sauvage_eau_forte': ['사바쥬', 'Savage'],
+  'lelabo_another13': ['아나더 13'],
+  'nishane_hacivat': ['하시바트', '하지바트'],
+  'nishane_hacivat_x_extrait': ['하시바트 X', '하지바트 X'],
+  'diptyque_philosykos': ['필로시쿠스', '필로시코스'],
+  'diptyque_philosykos_edp': ['필로시쿠스', '필로시코스'],
+  'penhaligons_halfeti': ['하르페티', '하페티'],
+  'prada_paradoxe': ['파라독스'],
+  'tf_fabulous': ['페뷸러스', '퍼킹 패뷸러스'],
+  'guerlain_shalimar': ['샤리마', '샬리마르'],
+  'ck_one': ['씨케이 원'],
+  'ysl_y_edp': ['와이'],
+  'ysl_y_edt': ['와이'],
 };
+
+/// 노트를 부르는 다른 말. 검색에만 씁니다.
+const _noteAliases = <String, String>{
+  '그린 티': '녹차',
+  '그린티': '녹차',
+  '블랙 티': '홍차',
+  '블랙티': '홍차',
+  '밀크': '우유',
+};
+
+/// 검색어 끝에 붙여 쓰는 '향'·'향수' 같은 말. 이름과 노트에는 없으므로 떼고도 찾습니다(장미향 → 장미).
+final _scentWord = RegExp(
+  r'(의)?\s*(향수|향기|향)$|\s(scent|perfume|fragrance)s?$|の?(香り|香水)$',
+  caseSensitive: false,
+);
+
+/// 견줄 수 있게 다듬은 검색어 하나.
+class _SearchQuery {
+  _SearchQuery._(String query)
+    : _whole = _Key(searchKey(query)),
+      _spaced = _soundKey(Perfume._spaced(query)),
+      _words = [
+        for (final w in query.trim().split(Perfume._ws).map(searchKey))
+          if (w.isNotEmpty) _Key(w),
+      ];
+
+  /// [query] 그대로와, 끝의 '향'·'perfume' 같은 말을 뗀 것. 찾을 글자가 없으면 비어 있습니다.
+  static List<_SearchQuery> of(String query) {
+    final bare = query.trim().replaceFirst(_scentWord, '');
+    final key = searchKey(bare);
+    // 'a perfume'의 a처럼 영문 한 글자만 남으면 거의 모든 향수가 걸립니다.
+    final enough = key.length > 1 || (key.isNotEmpty && key.codeUnitAt(0) >= 0x80);
+    return [
+      if (searchKey(query).isNotEmpty) _SearchQuery._(query),
+      if (enough && bare != query.trim()) _SearchQuery._(bare),
+    ];
+  }
+
+  final _Key _whole;
+  final String _spaced;
+  final List<_Key> _words;
+
+  bool matches(Perfume p) =>
+      _whole.isIn(p) || (_words.length > 1 && _words.every((word) => word.isIn(p)));
+
+  late final String _exact = '\n${_whole.name}\n';
+  late final String _start = '\n$_spaced';
+  late final String _word = ' $_spaced';
+  late final List<_Key> _nameWords = [for (final w in _spaced.split(' ')) _Key._(w, w)];
+
+  /// 작을수록 이름이 잘 맞습니다.
+  int rank(Perfume p) {
+    bool either(String text, String hay, String Function() jaHay) =>
+        hay.contains(text) || (_whole.kana && jaHay().contains(text));
+    if (either(_exact, p._exactHay, () => p._jaHay)) return 0; // 이름이나 브랜드 그대로
+    if (either(_start, p._wordHay, () => p._jaWordHay)) return 1; // 첫 낱말부터
+    if (either(_word, p._wordHay, () => p._jaWordHay)) return 2; // 중간 낱말부터
+    if (_whole.isInName(p)) return 3; // 낱말의 일부, 붙여 쓴 검색어
+    // 낱말이 흩어져 있으면 이름·브랜드에 없는 낱말(노트·부향률)이 적은 것부터.
+    return 4 + _nameWords.where((w) => !w.isInName(p)).length;
+  }
+}
+
+/// 다듬은 글자 한 덩이. 이름과 노트는 소리를 맞추는 정도가 달라 둘로 둡니다([_soundKey]).
+class _Key {
+  _Key(String key) : this._(_soundKey(key), _soundKey(key, tense: false), _brandCodes[key]);
+  _Key._(this.name, this._note, [this._brand])
+    : kana = name.codeUnits.any((c) => c >= 0x3000 && c < 0xac00);
+
+  final String name;
+  final String _note;
+
+  /// 브랜드 약칭이면 그 브랜드.
+  final String? _brand;
+
+  /// 가나나 한자가 있으면 가타카나 이름까지 봅니다.
+  final bool kana;
+
+  bool isInName(Perfume p) =>
+      p.brand == _brand || p._nameHay.contains(name) || (kana && p._jaHay.contains(name));
+
+  bool isIn(Perfume p) => isInName(p) || p._searchHay.contains(_note);
+}
 
 /// 제품 사진 대신 그리는 병 실루엣의 모양.
 enum BottleShape { classic, tall, round, square }
@@ -286,6 +449,8 @@ class Perfume {
   static final _nameHayCache = Expando<String>('Perfume.nameHay');
   static final _wordHayCache = Expando<String>('Perfume.wordHay');
   static final _exactHayCache = Expando<String>('Perfume.exactHay');
+  static final _jaWordHayCache = Expando<String>('Perfume.jaWordHay');
+  static final _jaHayCache = Expando<String>('Perfume.jaHay');
   static final _dataKeyCache = <String, String>{};
 
   /// 컬렉션 향조별 정렬·분류에 쓰는 대표 향조(예: '플로럴 머스크' → '플로럴').
@@ -318,22 +483,64 @@ class Perfume {
   }
 
   /// 검색용 브랜드·이름. 조각을 줄바꿈으로 이어, 서로 다른 조각에 걸친 우연한 일치를 막습니다.
-  /// 이어 붙여 쓴 검색어("루이비통리멍시떼")도 찾도록 브랜드와 이름은 한 조각으로 둡니다.
+  /// 이어 붙여 쓴 검색어("루이비통리멍시떼")도 찾도록 브랜드와 이름은 한 조각으로 둡니다. 이름 뒤에 브랜드를
+  /// 붙이면 이름 끝과 브랜드 첫 글자가 이어져('…글로우디올'의 '우디') 엉뚱한 향수가 걸리므로 붙이지 않습니다.
   String get _nameHay => _nameHayCache[this] ??= _soundKey(
     [
-      for (final name in _koNames) ...['$brandKo$name', '$name$brandKo'],
+      for (final name in _koNames) '$brandKo$name',
       '$brand$name',
-      '$name$brand',
       for (final alias in _perfumeAliases[id] ?? const <String>[]) ...[
         '$brandKo$alias',
-        '$alias$brandKo',
         '$brand$alias',
-        '$alias$brand',
       ],
       ...?_brandAliases[brand],
       ...?kBrandNamesJa[brand],
     ].map(searchKey).join('\n'),
   );
+
+  /// 가타카나로 읽은 이름. 한 줄에 하나, 낱말 사이는 한 칸, 앞뒤는 줄바꿈입니다. 이름은 원어로만 보이지만
+  /// 일본에서는 가타카나로 많이 찾습니다. 읽는 법을 모르는 낱말은 `□`로 둡니다.
+  String get _jaWordHay => _jaWordHayCache[this] ??= _soundKey(
+    [
+      '',
+      ...{
+        for (final s in kPerfumeNamesJa[id] ?? const <String>[]) _spaced(s),
+        for (final last in const [false, true])
+          for (final and in const ['', 'アンド']) ..._readInKana(name, last: last, and: and),
+      },
+      '',
+    ].join('\n'),
+  );
+
+  /// [_jaWordHay]에서 띄어쓰기를 뺀 것과, 브랜드를 앞에 붙인 것.
+  String get _jaHay => _jaHayCache[this] ??= () {
+    final names = _jaWordHay.replaceAll(' ', '');
+    final brandJa = _soundKey(searchKey(kBrandNamesJa[brand]?.first ?? ''));
+    if (brandJa.isEmpty) return names;
+    return '$names${names.split('\n').where((n) => n.isNotEmpty).map((n) => '$brandJa$n').join('\n')}\n';
+  }();
+
+  static final _jaGap = RegExp(r'[\s\-–—/,.+]+');
+
+  static List<String> _readInKana(String name, {required bool last, required String and}) {
+    final words = <String>[];
+    var known = false;
+    for (final word in name.split(_jaGap)) {
+      if (word == '&') {
+        if (and.isNotEmpty) words.add(and);
+        continue;
+      }
+      final key = searchKey(word);
+      if (key.isEmpty) continue;
+      final readings = kNameWordsJa[key]?.split('/');
+      known = known || readings != null;
+      words.add(switch (readings) {
+        null => int.tryParse(key) == null ? '□' : key,
+        _ => searchKey(last ? readings.last : readings.first),
+      });
+    }
+    return [if (known) words.join(' ')];
+  }
 
   /// 한글 이름. N°5는 "넘버5", "No5", "5"로도 찾습니다.
   Set<String> get _koNames => {
@@ -355,6 +562,8 @@ class Perfume {
         brandKo,
         brand,
         ...?kBrandNamesJa[brand],
+        for (final MapEntry(:key, :value) in _brandCodes.entries)
+          if (value == brand) key,
       })
         _spaced(s),
       '',
@@ -377,7 +586,8 @@ class Perfume {
     searchKey(concentration.short),
     for (final w in {family, ...family.split(' '), ...top, ...middle, ...base})
       _dataKeyCache[w] ??= [
-        for (final s in [w, ?kDataEn[w], ?kDataJa[w]]) _soundKey(searchKey(s), tense: false),
+        for (final s in [w, ?_noteAliases[w], ?kDataEn[w], ?kDataJa[w]])
+          _soundKey(searchKey(s), tense: false),
       ].join('\n'),
   ].join('\n');
 
@@ -389,43 +599,39 @@ class Perfume {
   /// (검색어를 향수마다 다시 다듬지 않아, 글자를 칠 때마다 목록 전체를 훑는 시간이 줄어듭니다).
   static bool Function(Perfume perfume) matcher(String query) {
     if (query.trim().isEmpty) return (_) => true;
-    final joined = searchKey(query);
-    if (joined.isEmpty) return (_) => false;
-    (String, String) keys(String key) => (_soundKey(key), _soundKey(key, tense: false));
-    bool has(Perfume p, (String, String) k) =>
-        p._nameHay.contains(k.$1) || p._searchHay.contains(k.$2);
-    final whole = keys(joined);
-    final words = [
-      for (final w in query.trim().split(_ws).map(searchKey))
-        if (w.isNotEmpty) keys(w),
-    ];
-    return (p) => has(p, whole) || (words.length > 1 && words.every((k) => has(p, k)));
+    final tries = _SearchQuery.of(query);
+    return (p) => tries.any((q) => q.matches(p));
   }
 
   /// 검색 결과([matcher]로 거른 [items])를 이름이 잘 맞는 것부터 다시 늘어놓습니다. 똑같이 맞으면
   /// [items]의 순서 그대로입니다. 낱말이 노트에만 있는 향수가 앞을 차지해, 이름을 그대로 쳐도 한참 내려야
   /// 찾던 것을 고칩니다(12-25).
   static List<Perfume> rankByQuery(List<Perfume> items, String query) {
-    final joined = _soundKey(searchKey(query));
-    if (joined.isEmpty || items.length < 2) return items;
-    final spaced = _soundKey(_spaced(query));
-    final words = spaced.split(' ');
-    final (exact, start, word) = ('\n$joined\n', '\n$spaced', ' $spaced');
-    int rank(Perfume p) {
-      if (p._exactHay.contains(exact)) return 0; // 이름이나 브랜드 그대로
-      if (p._wordHay.contains(start)) return 1; // 첫 낱말부터
-      if (p._wordHay.contains(word)) return 2; // 중간 낱말부터
-      if (p._nameHay.contains(joined)) return 3; // 낱말의 일부, 붙여 쓴 검색어
-      // 낱말이 흩어져 있으면 이름·브랜드에 없는 낱말(노트·부향률)이 적은 것부터.
-      return 4 + words.where((w) => !p._nameHay.contains(w)).length;
-    }
-
-    final byRank = List.generate(5 + words.length, (_) => <Perfume>[]);
+    if (items.length < 2) return items;
+    final tries = _SearchQuery.of(query);
+    if (tries.isEmpty) return items;
+    final byRank = <int, List<Perfume>>{};
     for (final p in items) {
-      byRank[rank(p)].add(p);
+      final rank = tries.map((q) => q.rank(p)).reduce(math.min);
+      (byRank[rank] ??= []).add(p);
     }
-    return [for (final same in byRank) ...same];
+    return [for (final rank in byRank.keys.toList()..sort()) ...byRank[rank]!];
   }
+
+  /// [items]에서 [query]에 맞는 향수를 이름이 잘 맞는 것부터. 화면이 다시 그려질 때마다 목록 전체를 훑지 않게
+  /// 마지막 결과를 기억합니다(목록이 바뀌면 새 목록 객체가 오므로 다시 찾습니다).
+  static List<Perfume> search(List<Perfume> items, String query) {
+    if (query.trim().isEmpty) return items;
+    if (_lastSearch case (final list, final q, final found)?
+        when identical(list, items) && q == query) {
+      return found;
+    }
+    final found = rankByQuery(items.where(matcher(query)).toList(), query);
+    _lastSearch = (items, query, found);
+    return found;
+  }
+
+  static (List<Perfume>, String, List<Perfume>)? _lastSearch;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -786,6 +992,7 @@ class SprayLog {
   ///
   /// [keepPhoto]면 붙어 있던 사진을 그대로 두고, 아니면 [photoBase64]로 바꿉니다(null이면 사진 없음).
   /// 다른 날로 옮기면 그날의 날씨를 알 수 없어 날씨를 비웁니다.
+  /// 살까 말까 답은 향수가 바뀌거나 레이어링이 되면 비웁니다.
   SprayLog edited({
     required String perfumeId,
     required List<String> layeredPerfumeIds,
@@ -799,7 +1006,7 @@ class SprayLog {
     String? photoBase64,
   }) {
     final sameDay = isSameDay(sprayedAt, this.sprayedAt);
-    return SprayLog(
+    final log = SprayLog(
       id: id,
       perfumeId: perfumeId,
       sprayedAt: sprayedAt,
@@ -816,15 +1023,13 @@ class SprayLog {
       weatherTempC: sameDay ? weatherTempC : null,
       weatherPlace: sameDay ? weatherPlace : null,
       avatar: avatar,
-      check:
-          !isLayered &&
-              layeredPerfumeIds.isEmpty &&
-              perfumeId == this.perfumeId &&
-              sprayedAt.isAtSameMomentAs(this.sprayedAt)
-          ? check
-          : null,
+      check: !isLayered && layeredPerfumeIds.isEmpty && perfumeId == this.perfumeId ? check : null,
       askAfterMinutes: askAfterMinutes,
     );
+    // 시각만 고치면 답은 남습니다. 고친 시각으로는 답할 수 없던 때의 답이면 비웁니다.
+    final at = log.check?.answeredAt;
+    if (at == null || (!at.isBefore(sprayedAt) && !at.isAfter(log.askUntil))) return log;
+    return log.withCheck(null);
   }
 
   int get total => points.values.fold(0, (sum, v) => sum + v);

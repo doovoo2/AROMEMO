@@ -250,12 +250,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(bridge.requests, 1);
       expect(c.read(notificationSettingsProvider).news, isTrue);
-      expect(shown('2026년 12월 27일, 새 옷 소식(광고성 정보) 받기에 동의했어요'), findsOneWidget);
+      expect(shown('2026년 12월 27일, Aromemo의 새 옷 소식(광고성 정보) 받기에 동의했어요'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 3));
       await _tapVisible(tester, shown('새 옷 소식'));
       expect(c.read(notificationSettingsProvider).news, isFalse);
-      expect(shown('2026년 12월 27일, 새 옷 소식 받기를 그만뒀어요'), findsOneWidget);
+      expect(shown('2026년 12월 27일, Aromemo의 새 옷 소식 받기를 그만뒀어요'), findsOneWidget);
       await closeScreen(tester);
     });
 

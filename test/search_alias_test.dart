@@ -1,0 +1,159 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/perfume_names_ja.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
+
+/// 사람들이 실제로 치는 말로 찾기(12-28 출시 전 진단 P1-5): 줄임말, 다르게 적은 이름, 가타카나, '○○향'.
+void main() {
+  List<Perfume> find(String q) => Perfume.search(sampleCatalog, q);
+  List<String> ids(String q) => [for (final p in find(q)) p.id];
+
+  test('줄여 부르거나 다르게 적은 이름으로도 그 향수가 맨 앞에 나온다', () {
+    for (final (q, id) in const [
+      ('아벤투스', 'creed_aventus'),
+      ('BR540', 'mfk_br540_edp'),
+      ('바카라540', 'mfk_br540_edp'),
+      ('아나더13', 'lelabo_another13'),
+      ('샹탈 33', 'lelabo_santal33'),
+      ('우드세이지엔씨솔트', 'jm_wood_sage'),
+      ('우드 세이지 앤 씨 솔트', 'jm_wood_sage'),
+      ('블란쉬', 'byredo_blanche'),
+      ('블랑슈', 'byredo_blanche'),
+      ('하시바트', 'nishane_hacivat'),
+      ('니샤네 하시바트', 'nishane_hacivat'),
+      ('savage', 'dior_sauvage_edt'),
+      ('사바쥬', 'dior_sauvage_edt'),
+      ('엔젤쉐어', 'kilian_angels_share'),
+      ('엔젤스쉐어', 'kilian_angels_share'),
+      ('잉글리시 페어', 'jm_pear_freesia'),
+      ('할페티', 'penhaligons_halfeti'),
+      ('씨케이원', 'ck_one'),
+      ('페뷸러스', 'tf_fabulous'),
+      ('파라독스', 'prada_paradoxe'),
+    ]) {
+      expect(ids(q), isNotEmpty, reason: q);
+      expect(ids(q).first, id, reason: q);
+    }
+    expect(ids('녹차'), contains('arden_green_tea'));
+    expect(ids('필로시쿠스').take(2), everyElement(startsWith('diptyque_philosykos')));
+  });
+
+  test('브랜드 약칭과 줄임말은 그 브랜드를 먼저 보여 준다', () {
+    for (final (q, brand) in const [
+      ('tf', 'Tom Ford'),
+      ('LV', 'Louis Vuitton'),
+      ('jm', 'Jo Malone London'),
+      ('mm', 'Maison Margiela'),
+      ('fm', 'Frédéric Malle'),
+      ('sl', 'Serge Lutens'),
+      ('레플리카', 'Maison Margiela'),
+      ('replica', 'Maison Margiela'),
+      ('산마노', 'Santa Maria Novella'),
+      ('프말', 'Frédéric Malle'),
+      ('diptique', 'Diptyque'),
+      ('byrdo', 'Byredo'),
+    ]) {
+      final own = sampleCatalog.where((p) => p.brand == brand).length;
+      final found = find(q);
+      expect(found.length, greaterThanOrEqualTo(own), reason: q);
+      expect(found.take(own).map((p) => p.brand).toSet(), {brand}, reason: q);
+    }
+    expect(ids('tf oud wood').first, 'tf_oud_wood');
+    expect(ids('lv imagination').first, 'lv_imagination');
+  });
+
+  test("끝에 붙인 '향'·'향수'는 떼고도 찾는다", () {
+    for (final (q, bare) in const [
+      ('장미향', '장미'),
+      ('우디향', '우디'),
+      ('비누향', '비누'),
+      ('비누 향기', '비누'),
+      ('장미의 향', '장미'),
+      ('디올 향수', '디올'),
+      ('rose perfume', 'rose'),
+      ('ローズの香り', 'ローズ'),
+      ('ローズ 香水', 'ローズ'),
+    ]) {
+      expect(ids(bare), isNotEmpty, reason: bare);
+      expect(ids(q), ids(bare), reason: q);
+    }
+    // 뗄 것만 있거나 영문 한 글자만 남으면 목록 전체가 나오지 않습니다.
+    expect(find('a perfume').length, lessThan(sampleCatalog.length ~/ 10));
+    expect(find('향수').length, lessThan(sampleCatalog.length ~/ 10));
+  });
+
+  test("이름 끝과 브랜드 첫 글자가 이어진 '우디'로는 걸리지 않는다", () {
+    final found = find('우디');
+    expect(found, isNotEmpty);
+    for (final p in found) {
+      final all = [p.brandKo, p.nameKo, p.family, ...p.top, ...p.middle, ...p.base];
+      expect(all.any((s) => s.replaceAll(' ', '').contains('우디')), isTrue, reason: p.id);
+    }
+  });
+
+  test('이름을 가타카나로 쳐도 그 향수가 나온다', () {
+    for (final (q, id) in const [
+      ('フィロシコス', 'diptyque_philosykos'),
+      ('シロ サボン', 'shiro_savon'),
+      ('サボン', 'shiro_savon'),
+      ('ミスディオール', 'dior_miss_dior_parfum'),
+      ('ミス ディオール ブルーミングブーケ', 'dior_blooming_bouquet'),
+      ('ソヴァージュ', 'dior_sauvage_edt'),
+      ('ソバージュ', 'dior_sauvage_edt'),
+      ('ブルー ドゥ シャネル', 'chanel_bleu_edp'),
+      ('ブルードゥシャネル', 'chanel_bleu_edp'),
+      ('チャンス オー タンドゥル', 'chanel_chance_tendre'),
+      ('ココ マドモアゼル', 'chanel_coco_mademoiselle'),
+      ('レイジーサンデーモーニング', 'mm_lazy_sunday'),
+      ('イングリッシュペアー＆フリージア', 'jm_pear_freesia'),
+      ('ウッドセージ＆シーソルト', 'jm_wood_sage'),
+      ('ウッドセージアンドシーソルト', 'jm_wood_sage'),
+      ('フルール ドゥ ポー', 'diptyque_fleur_de_peau'),
+      ('アナザー13', 'lelabo_another13'),
+      ('サンタル33', 'lelabo_santal33'),
+      ('ルラボ サンタル33', 'lelabo_santal33'),
+      ('ブランシュ', 'byredo_blanche'),
+      ('ナイルの庭', 'hermes_un_jardin_nil'),
+      ('リブレ', 'ysl_libre_edp'),
+      ('パラドックス', 'prada_paradoxe'),
+      ('デリーナ', 'pdm_delina'),
+      ('ロストチェリー', 'tf_lost_cherry'),
+      ('バカラ ルージュ 540', 'mfk_br540_edp'),
+      ('アバントゥス', 'creed_aventus'),
+      ('アヴェントゥス', 'creed_aventus'),
+      ('エンジェルズシェア', 'kilian_angels_share'),
+      ('ブラックオピウム', 'ysl_black_opium'),
+      ('エクラ ドゥ アルページュ', 'lanvin_eclat_darpege'),
+      ('きんもくせい', 'shiro_kinmokusei'),
+      ('金木犀', 'shiro_kinmokusei'),
+    ]) {
+      expect(ids(q), contains(id), reason: q);
+      // 농도만 다른 같은 이름이 여럿일 수 있습니다.
+      expect(ids(q).indexOf(id), lessThan(6), reason: '$q: ${ids(q).take(6)}');
+    }
+    expect(ids('ソープ'), isNotEmpty);
+    for (final q in ['石鹸', '石けん', 'せっけん', '石鹸の香り']) {
+      expect(ids(q), ids('ソープ'), reason: q);
+    }
+  });
+
+  test('가타카나 표에는 카탈로그에 있는 향수와 낱말만 있다', () {
+    final names = {for (final p in sampleCatalog) p.id: p.name};
+    expect(kPerfumeNamesJa.keys.where((id) => !names.containsKey(id)), isEmpty);
+    final words = {
+      for (final name in names.values)
+        for (final w in name.split(RegExp(r'[\s\-–—/,.+]+'))) searchKey(w),
+    };
+    expect(kNameWordsJa.keys.where((w) => !words.contains(w)), isEmpty);
+    final kana = RegExp(r'^[ァ-ヺー一-龥0-9]+(/[ァ-ヺー一-龥0-9]+)?$');
+    expect(kNameWordsJa.entries.where((e) => !kana.hasMatch(e.value)), isEmpty);
+  });
+
+  test('같은 목록과 검색어를 다시 물으면 찾아 둔 결과를 그대로 쓰고, 목록이 바뀌면 새로 찾는다', () {
+    final first = Perfume.search(sampleCatalog, '로즈');
+    expect(identical(Perfume.search(sampleCatalog, '로즈'), first), isTrue);
+    final fewer = sampleCatalog.sublist(0, 200);
+    expect(Perfume.search(fewer, '로즈').length, lessThan(first.length));
+    expect(Perfume.search(sampleCatalog, '  '), same(sampleCatalog));
+  });
+}

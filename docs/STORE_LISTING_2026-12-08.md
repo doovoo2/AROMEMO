@@ -14,6 +14,9 @@
 - App Store 키워드 칸은 공식 안내에 **100바이트**로 적혀 있습니다(12-27 확인, 한글·일본어는 한 글자가 3바이트). 그래서 100바이트 안으로 줄였습니다.
   이름과 부제에 있는 낱말은 이미 검색되므로 뺐습니다. 입력 칸이 더 받아 주면 한국어는 `추천,캐릭터,통계`, 일본어는 `コスメ,統計,レイヤリング,キャラ`를 뒤에 붙입니다.
 - 가격은 나라마다 다르고 바뀔 수 있어 숫자를 적지 않습니다. 무료 체험은 없습니다(12-15 삭제).
+- **App Store 설명 끝에는 이용약관·개인정보처리방침 링크를 꼭 붙입니다(12-28).** 구독이 있는 앱은 앱 안과 스토어 정보 두 곳에 모두 있어야 합니다. 없으면 거절됩니다.
+  언어마다 아래에 따로 적어 두었습니다. 제출하기 전에 세 링크가 열리는지 확인합니다(사업자 정보를 넣은 법률 페이지를 먼저 올려야 함).
+- **"만 14세 이상" 문장은 App Store에만 씁니다(12-28).** Play에는 대상 연령을 18세 이상으로 신고하므로, 설명에 14세라고 적으면 서로 어긋납니다.
 - Play 콘솔에 넣을 나머지 답변은 `docs/PLAY_CONSOLE_PREP_2026-12-15.md`와 `docs/briefs/2026-12-26-prelaunch-7/store-privacy-answers.md`에 있습니다.
 
 ## 한국어
@@ -79,9 +82,17 @@ Aromemo는 그날 뿌린 향수를 사진과 기분, 한 줄 메모와 함께 �
 PRO: 향수를 개수 제한 없이 담아 기록하고, 전체 기간 통계를 볼 수 있습니다. 향수를 3종까지 겹쳐 뿌린 레이어링도 기록합니다. 향기 캐릭터의 성격 소개와 잘 맞는 캐릭터, 지난 캐릭터 모아 보기, PRO 스티커, 모든 "살까 말까" 결과도 열립니다.
 PRO는 앱 안에서 월간·연간 구독 또는 평생 소장으로 살 수 있습니다. 구독은 해지할 때까지 자동으로 갱신되며, 스토어의 구독 관리에서 언제든 해지할 수 있습니다.
 
+한국어 · English · 日本語 지원.
+
+**App Store 설명에만 끝에 붙이는 글** (Play 설명에는 넣지 않음)
+
+```
 만 14세 이상을 위한 앱입니다.
 
-한국어 · English · 日本語 지원.
+이용약관: https://aromemo.web.app/ko/terms
+개인정보처리방침: https://aromemo.web.app/ko/privacy
+Apple 표준 사용권 계약(EULA): https://www.apple.com/legal/internet-services/itunes/appstore/dev/stdeula/
+```
 
 ## English
 
@@ -146,9 +157,17 @@ Free: keep and log up to 5 full bottles and 3 samples (swap them any time). Your
 PRO: add and log perfumes without a limit, open stats for all time, and log layering of up to 3 perfumes. You also get your character’s personality and best match, a collection of past characters, PRO stickers, and every buy-or-skip verdict.
 PRO is an in-app purchase: a monthly or yearly subscription, or a one-time lifetime pass. Subscriptions renew automatically until you cancel, which you can do any time in your store’s subscription settings.
 
+Available in English, Korean and Japanese.
+
+**App Store 설명에만 끝에 붙이는 글** (Play 설명에는 넣지 않음)
+
+```
 For ages 14 and over.
 
-Available in English, Korean and Japanese.
+Terms of Use: https://aromemo.web.app/en/terms
+Privacy Policy: https://aromemo.web.app/en/privacy
+Apple Standard License Agreement (EULA): https://www.apple.com/legal/internet-services/itunes/appstore/dev/stdeula/
+```
 
 ## 日本語
 
@@ -213,9 +232,17 @@ Aromemoは、その日につけた香水を写真と気分、ひとことメモ�
 PRO：香水を本数制限なしで追加・記録でき、全期間の統計を見られます。最大3種のレイヤリングも記録できます。香りキャラの性格紹介と相性ぴったりのキャラ、これまでのキャラのコレクション、PROステッカー、すべての「買う？やめる？」の結果も開きます。
 PROはアプリ内で、月額・年額の定期購入または買い切りの永久ライセンスとして購入できます。定期購入は解約するまで自動更新され、ストアの定期購入の管理画面からいつでも解約できます。
 
+日本語・English・한국어に対応。
+
+**App Store 설명에만 끝에 붙이는 글** (Play 설명에는 넣지 않음)
+
+```
 14歳以上の方を対象としたアプリです。
 
-日本語・English・한국어に対応。
+利用規約: https://aromemo.web.app/ja/terms
+プライバシーポリシー: https://aromemo.web.app/ja/privacy
+Apple標準の使用許諾契約（EULA）: https://www.apple.com/legal/internet-services/itunes/appstore/dev/stdeula/
+```
 
 ## 그림
 

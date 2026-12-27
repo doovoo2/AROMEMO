@@ -8,10 +8,12 @@ import '../core/theme/tokens.dart';
 import '../data/models.dart';
 import '../data/record_tags.dart';
 import '../features/catalog/perfume_detail_screen.dart';
+import '../features/record/record_sheet.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'perfume_image.dart';
 import 'handwritten_text.dart';
+import 'log_menu.dart';
 import 'scent_share_sheet.dart';
 import 'surface_card.dart';
 
@@ -41,7 +43,7 @@ class LogTile extends ConsumerWidget {
     final hasExtra = log.tags.isNotEmpty || (log.memo?.isNotEmpty ?? false) || photo != null;
 
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
       onTap: p == null ? null : () => Navigator.of(context).push(perfumeDetailRoute(p)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,17 +147,29 @@ class LogTile extends ConsumerWidget {
                 ],
               ),
               const SizedBox(width: 2),
-              IconButton(
-                onPressed: () => showLogShareCardSheet(context, log: log),
-                tooltip: tr('9:16 향기 카드 공유', 'Share 9:16 scent card'),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                icon: Icon(
-                  Icons.ios_share_rounded,
-                  size: 18,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.8),
-                ),
+              // 글자 자리를 줄이지 않게 고치기·공유를 위아래로 둡니다.
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LogMenu(
+                    color: muted,
+                    height: 38,
+                    onEdit: () => showEditLogSheet(context, log),
+                    onDelete: () => confirmDeleteLog(context, log),
+                  ),
+                  IconButton(
+                    onPressed: () => showLogShareCardSheet(context, log: log),
+                    tooltip: tr('9:16 향기 카드 공유', 'Share 9:16 scent card'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 38),
+                    icon: Icon(
+                      Icons.ios_share_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -176,17 +190,27 @@ class LogTile extends ConsumerWidget {
                         ),
                       if (log.memo != null && log.memo!.isNotEmpty) ...[
                         if (log.tags.isNotEmpty) const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.format_quote_rounded,
-                              size: 15,
-                              color: theme.colorScheme.primary.withValues(alpha: 0.7),
+                        Semantics(
+                          button: true,
+                          onTapHint: tr('한 줄 고치기', 'Edit this line', 'ひとことを編集'),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => showEditLogSheet(context, log, focusMemo: true),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.format_quote_rounded,
+                                  size: 15,
+                                  color: theme.colorScheme.primary.withValues(alpha: 0.7),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: HandwrittenText(log.memo!, fontSize: 21, maxLines: 2),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Expanded(child: HandwrittenText(log.memo!, fontSize: 21, maxLines: 2)),
-                          ],
+                          ),
                         ),
                       ],
                     ],

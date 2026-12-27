@@ -101,7 +101,8 @@ they contain no logos, wordmarks, or crests. No official product photography is 
 The app displays a non-affiliation notice on the catalog, perfume detail, add-perfume, and settings
 screens, and in the Terms of Use: https://aromemo.web.app/en/terms
 
-We do not sell perfume, link to retailers, or compare products as alternatives to one another.
+We do not sell perfume and have no affiliate or paid links. The perfume page has a plain link to the
+brand's own official website. We do not compare products as alternatives to one another.
 
 If there is a specific brand, screen, or screenshot you would like changed, please let us know which
 one and we will replace it with a generic bottle or remove it promptly.

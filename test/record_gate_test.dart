@@ -9,9 +9,12 @@ import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
+import 'package:fragrance_diary/features/catalog/add_perfume_screen.dart';
+import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/collection_toggle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,7 +30,18 @@ const _owned = 'creed_aventus';
 
 void main() {
   late SharedPreferences prefs;
-  final other = sampleCatalog.firstWhere((p) => p.id != _owned && !_five.contains(p.id));
+  final free4 = [
+    for (final p in sampleCatalog)
+      if (!_five.contains(p.id)) p,
+  ].take(4).toList();
+  final other = free4.first;
+  final three = {for (final p in free4.skip(1)) p.id};
+
+  void asSamples(ProviderContainer c, Iterable<String> ids) {
+    for (final id in ids) {
+      c.read(bottleSettingsProvider.notifier).set(id, const BottleSetting(kind: BottleKind.sample));
+    }
+  }
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'ko'});
@@ -122,8 +136,95 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('5개가 차면 기록 시트 대신 PRO를 안내하고, 하나를 빼면 다시 담을 수 있다', (tester) async {
+  testWidgets('본품만 가득 차면 샘플로 담을지 묻고, 고르면 샘플로 담아 기록한다', (tester) async {
     final c = scope(_five);
+    await pump(tester, c, opener(other));
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(find.text('본품 5병이 다 찼어요'), findsOneWidget);
+    expect(find.textContaining('샘플은 3개 더 담을 수 있어요'), findsOneWidget);
+    await tester.tap(find.text('닫기'));
+    await settle(tester);
+    expect(c.read(collectionProvider), _five);
+    expect(find.byType(RecordSheet), findsNothing);
+
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.text('샘플로 담기'));
+    await settle(tester);
+    expect(c.read(collectionProvider), {..._five, other.id});
+    expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
+    expect(find.byType(RecordSheet), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('샘플만 가득 차면 본품으로 담을지 묻는다', (tester) async {
+    final c = scope({_owned, ...three});
+    asSamples(c, [...three, other.id]);
+    await pump(tester, c, opener(other));
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(find.text('샘플 3개가 다 찼어요'), findsOneWidget);
+    expect(find.textContaining('본품은 4병 더 담을 수 있어요'), findsOneWidget);
+    await tester.tap(find.text('본품으로 담기'));
+    await settle(tester);
+    expect(c.read(collectionProvider), contains(other.id));
+    expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.full);
+    expect(find.byType(RecordSheet), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('북마크와 상세의 담기 버튼도 PRO 창보다 먼저 샘플로 담을지 묻는다', (tester) async {
+    for (final button in ['북마크', '큰 버튼']) {
+      final c = scope(_five);
+      await pump(
+        tester,
+        c,
+        button == '북마크'
+            ? Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => toggleCollection(context, other),
+                  child: const Text('open'),
+                ),
+              )
+            : PerfumeDetailScreen(perfume: other),
+      );
+      await tester.tap(find.text(button == '북마크' ? 'open' : '컬렉션에 담기'));
+      await settle(tester);
+      expect(find.text('본품 5병이 다 찼어요'), findsOneWidget, reason: button);
+      expect(find.text(PaywallFeature.unlimitedCollection.headline), findsNothing);
+      await tester.tap(find.text('샘플로 담기'));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(c.read(collectionProvider), contains(other.id), reason: button);
+      expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
+      expect(find.textContaining('샘플로 담았어요'), findsOneWidget, reason: button);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      await prefs.clear(); // 샘플로 정한 설정이 다음 경우에 남지 않게
+    }
+  });
+
+  testWidgets('향수 추가 화면에서도 묻고, PRO 알아보기를 누르면 PRO 창이 열린다', (tester) async {
+    final c = scope(_five);
+    await pump(tester, c, const AddPerfumeScreen());
+    await tester.enterText(find.byType(TextField), '${other.brand} ${other.name}');
+    await settle(tester);
+    await tester.tap(find.text('담기').first);
+    await settle(tester);
+    expect(find.text('본품 5병이 다 찼어요'), findsOneWidget);
+    await tester.tap(find.text('PRO 알아보기'));
+    await settle(tester);
+    expect(find.text(PaywallFeature.unlimitedCollection.headline), findsOneWidget);
+    expect(c.read(collectionProvider), _five);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('본품과 샘플이 다 차면 기록 시트 대신 PRO를 안내하고, 하나를 빼면 다시 담을 수 있다', (tester) async {
+    final c = scope({..._five, ...three});
+    asSamples(c, three);
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
@@ -132,7 +233,7 @@ void main() {
     await settle(tester);
     expect(find.text(PaywallFeature.unlimitedCollection.headline), findsOneWidget);
     expect(find.byType(RecordSheet), findsNothing);
-    expect(c.read(collectionProvider), _five);
+    expect(c.read(collectionProvider), {..._five, ...three});
 
     await tester.pumpWidget(const SizedBox());
     c.read(collectionProvider.notifier).remove(_owned);
@@ -260,13 +361,28 @@ void main() {
       }
 
       for (final size in const [Size(340, 330), Size(360, 740), Size(832, 714)]) {
-        for (final collection in [<String>{}, _five]) {
+        for (final (collection, samples, title) in [
+          (<String>{}, <String>{}, null),
+          (_five, <String>{}, ('본품 5병이 다 찼어요', 'Your 5 full bottles are in', 'フルボトルは5本すべて追加済みです')),
+          (
+            {_owned, ...three},
+            {...three, other.id},
+            ('샘플 3개가 다 찼어요', 'Your 3 samples are in', 'サンプルは3本すべて追加済みです'),
+          ),
+          ({..._five, ...three}, three, null),
+        ]) {
           final c = scope(collection);
+          asSamples(c, samples);
           await pump(tester, c, opener(other), size: size);
           await tester.tap(find.text('open'));
           await settle(tester);
           expect(find.byType(AlertDialog), findsOneWidget);
+          if (title case (final ko, final en, final ja)) {
+            expect(find.text(tr(ko, en, ja)), findsOneWidget);
+          }
           check('$size ${collection.length}');
+          // 설정은 저장소에 남으므로 다음 경우를 위해 비웁니다.
+          await prefs.clear();
           await tester.pumpWidget(const SizedBox());
         }
         if (size.height > 700) {

@@ -101,6 +101,9 @@ class WearCheckCard extends ConsumerStatefulWidget {
 
 class _WearCheckCardState extends ConsumerState<WearCheckCard> {
   String? _draftLogId;
+
+  /// '다시 고르기'를 누른 기록. 새 답을 끝까지 고를 때까지 저장된 답은 그대로 둡니다.
+  String? _repickLogId;
   ScentStay? _stay;
   WearAgain? _again;
   bool _saving = false;
@@ -168,6 +171,7 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     setState(() {
       _saving = false;
       _draftLogId = null;
+      _repickLogId = null;
       _stay = null;
       _again = null;
     });
@@ -206,22 +210,16 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     ref.read(wearCheckAnsweredProvider.notifier).clear();
   }
 
-  Future<void> _repickAnswered(WearCheckAnswered answered) async {
+  /// 답한 기록의 질문을 다시 열거나([logId]), 고르지 않고 닫습니다(null).
+  void _repick(String? logId) {
     if (_saving) return;
     HapticFeedback.selectionClick();
-    setState(() => _saving = true);
-    final ok = await ref.read(logsProvider.notifier).saveWearCheck(answered.logId, null);
-    if (!mounted) return;
-    setState(() => _saving = false);
-    if (!ok) {
-      showAppToast(
-        context,
-        tr('저장하지 못했어요. 다시 시도해 주세요', "Couldn't save. Please try again.", '保存できませんでした。もう一度お試しください。'),
-        icon: Icons.error_outline_rounded,
-      );
-      return;
-    }
-    ref.read(wearCheckAnsweredProvider.notifier).clear();
+    setState(() {
+      _repickLogId = logId;
+      _draftLogId = null;
+      _stay = null;
+      _again = null;
+    });
   }
 
   Future<void> _openVerdict(Perfume perfume) async {
@@ -241,10 +239,17 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     final byId = ref.watch(catalogByIdProvider);
     final settings = ref.watch(bottleSettingsProvider);
     final now = ref.watch(diaryClockProvider)();
-    // 결과가 나온 향수가 있으면 '결과 보기'를 먼저 두고, 닫은 뒤에 남은 질문을 이어서 묻습니다.
-    final pending = answered != null && sampleVerdictFor(answered.perfumeId, logs).ready
+    // 다시 물을 수 있는 동안에만 답을 고칠 수 있습니다.
+    final answeredLog = answered == null || settings[answered.perfumeId]?.kind != BottleKind.sample
         ? null
-        : _pending();
+        : logs
+              .where((l) => l.id == answered.logId && l.check != null && now.isBefore(l.askUntil))
+              .firstOrNull;
+    final repick = answeredLog?.id == _repickLogId ? answeredLog : null;
+    // 결과가 나온 향수가 있으면 '결과 보기'를 먼저 두고, 닫은 뒤에 남은 질문을 이어서 묻습니다.
+    final pending =
+        repick ??
+        (answered != null && sampleVerdictFor(answered.perfumeId, logs).ready ? null : _pending());
 
     if (pending != null) {
       _syncDraftLog(pending.id);
@@ -253,16 +258,20 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
       final card = _AskingCard(
         log: pending,
         perfume: perfume,
-        verdict: sampleVerdictFor(perfume.id, logs),
+        // 다시 고르는 답은 아직 정하지 않은 것으로 보고 남은 횟수를 셉니다.
+        verdict: sampleVerdictFor(perfume.id, [
+          for (final l in logs)
+            if (l.id != repick?.id) l,
+        ]),
         now: now,
         stay: _stay,
         again: _again,
         saving: _saving,
         embedded: embedded,
-        waiting: due.length - 1,
+        waiting: repick == null ? due.length - 1 : due.length,
         onStay: (s) => _selectStay(pending, s),
         onAgain: (a) => _selectAgain(pending, a),
-        onClose: () => _dismissPending(pending),
+        onClose: () => repick == null ? _dismissPending(pending) : _repick(null),
       );
       if (embedded) return card;
       return Padding(
@@ -275,11 +284,6 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
     final perfume = byId[answered.perfumeId];
     if (perfume == null) return const SizedBox.shrink();
     final verdict = sampleVerdictFor(perfume.id, logs);
-    // 다시 물을 수 있는 동안에만 답을 고칠 수 있습니다.
-    final isSample = (settings[answered.perfumeId]?.kind ?? BottleKind.full) == BottleKind.sample;
-    final canRepick =
-        isSample &&
-        logs.any((l) => l.id == answered.logId && l.check != null && now.isBefore(l.askUntil));
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, 0),
       child: _AnsweredCard(
@@ -287,7 +291,7 @@ class _WearCheckCardState extends ConsumerState<WearCheckCard> {
         verdict: verdict,
         saving: _saving,
         onClose: _closeAnswered,
-        onRepick: canRepick ? () => _repickAnswered(answered) : null,
+        onRepick: answeredLog == null ? null : () => _repick(answeredLog.id),
         onOpenVerdict: () => _openVerdict(perfume),
       ),
     );

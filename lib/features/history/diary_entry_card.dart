@@ -24,12 +24,12 @@ import '../catalog/perfume_detail_screen.dart';
 /// 다이어리 한 장: 마스킹 테이프, 시각·장소·날씨, 그날의 사진(없으면 내 아바타 장면),
 /// 손글씨 한 줄·해시태그·향수 정보. 높이가 정해진 자리에 놓고, 사진 칸이 남는 높이를 채웁니다.
 class DiaryEntryCard extends ConsumerWidget {
-  const DiaryEntryCard({super.key, required this.log, this.onAddMemo});
+  const DiaryEntryCard({super.key, required this.log, this.onEditMemo});
 
   final SprayLog log;
 
-  /// 한 줄이 비어 있는 기록에 '한 줄 적기'를 보이고, 누르면 부릅니다. null이면 보이지 않습니다.
-  final VoidCallback? onAddMemo;
+  /// 한 줄을 누르면 부릅니다. 비어 있는 기록에는 '한 줄 적기'를 보입니다. null이면 읽기만 합니다.
+  final VoidCallback? onEditMemo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,12 +106,12 @@ class DiaryEntryCard extends ConsumerWidget {
       style: hand.copyWith(fontSize: 19, color: palette.inkSoft),
     );
     final Widget memoWidget;
-    if (memo.isEmpty && onAddMemo != null) {
+    if (memo.isEmpty && onEditMemo != null) {
       memoWidget = Semantics(
         button: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onAddMemo,
+          onTap: onEditMemo,
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.only(top: memoGap),
@@ -150,7 +150,7 @@ class DiaryEntryCard extends ConsumerWidget {
         ),
       );
     } else {
-      memoWidget = Padding(
+      final line = Padding(
         padding: const EdgeInsets.only(top: memoGap),
         child: Align(
           alignment: Alignment.centerLeft,
@@ -159,6 +159,17 @@ class DiaryEntryCard extends ConsumerWidget {
               : HandwrittenText(memo, fontSize: 19, maxLines: 2, color: palette.ink),
         ),
       );
+      memoWidget = onEditMemo == null
+          ? line
+          : Semantics(
+              button: true,
+              onTapHint: tr('한 줄 고치기', 'Edit this line', 'ひとことを編集'),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onEditMemo,
+                child: line,
+              ),
+            );
     }
 
     final tagsWidget = log.tags.isEmpty

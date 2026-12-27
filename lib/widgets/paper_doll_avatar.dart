@@ -82,6 +82,9 @@ class PaperDollSpec {
   final Color bottom;
   final Color hairColor;
 
+  /// 눈썹 색. 히잡은 스카프 색이 [hairColor]에 들어 있어, 눈썹까지 같은 색이 되지 않게 정해 둔 진갈색을 씁니다.
+  Color get browColor => hair == 'hijab' ? const Color(0xFF3E2C23) : browColorFor(hairColor);
+
   static const _dir = 'assets/avatars/doll';
 
   static const femaleDefaultFace = 'classic';
@@ -593,7 +596,7 @@ class _DollPainter extends CustomPainter {
             0, 0, 0, 1, 0, //
           ]),
       );
-      draw(f.faceBrow, colored(browColorFor(s.hairColor)));
+      draw(f.faceBrow, colored(s.browColor));
       draw(f.faceInk);
       // 안경: 얼굴 위, 앞머리 아래(옆머리가 안경다리를 덮도록)
       draw(f.glasses);

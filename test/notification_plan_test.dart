@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
@@ -305,6 +308,51 @@ void main() {
       expect(bridge.plans, hasLength(sent), reason: '모두 지운 뒤에는 다시 보내지 않는다');
     });
 
+    test('처음 켠 예약이 끝나기 전에 꺼도, 휴대폰에 남은 예약을 지운다', () async {
+      final container = await boot({});
+      final settings = container.read(notificationSettingsProvider.notifier);
+      bridge.scheduleGate = Completer();
+      await settings.setReminder(true);
+      await pumpEventQueue();
+      expect(bridge.lastItems, hasLength(14));
+      await settings.setReminder(false);
+      await pumpEventQueue();
+      bridge.scheduleGate!.complete();
+      await pumpEventQueue();
+      expect(bridge.lastItems, isEmpty);
+    });
+
+    test('예약을 지우는 사이 다시 켜도, 그 뒤에 끄면 또 지운다', () async {
+      final container = await boot({NotificationSettingsController.reminderKey: true});
+      final settings = container.read(notificationSettingsProvider.notifier);
+      bridge.scheduleGate = Completer();
+      await settings.setReminder(false);
+      await pumpEventQueue();
+      await settings.setReminder(true);
+      await pumpEventQueue();
+      final gate = bridge.scheduleGate!;
+      bridge.scheduleGate = null;
+      gate.complete();
+      await pumpEventQueue();
+      expect(bridge.lastItems, hasLength(14));
+      await settings.setReminder(false);
+      await pumpEventQueue();
+      expect(bridge.lastItems, isEmpty);
+    });
+
+    test('켠 뒤 휴대폰 설정에서 막고 돌아오면 바로 안다', () async {
+      final container = await boot({});
+      await container.read(notificationSettingsProvider.notifier).setReminder(true);
+      await pumpEventQueue();
+      bridge.permission = NotificationPermission.denied;
+      final binding = TestWidgetsFlutterBinding.instance;
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        binding.handleAppLifecycleStateChanged(state);
+      }
+      await pumpEventQueue();
+      expect(container.read(notificationSettingsProvider).blocked, isTrue);
+    });
+
     test('알림이 온 뒤에 기록하면 떠 있는 알림을 치우도록 한 번 더 보낸다', () async {
       now = DateTime(2026, 12, 27, 21, 30);
       final container = await boot({NotificationSettingsController.reminderKey: true});
@@ -406,6 +454,18 @@ void main() {
         await container.read(notificationSettingsProvider.notifier).setNews(true),
         NotificationToggle.blocked,
       );
+    });
+
+    test('새 옷 소식을 켠 뒤 만 14세 미만으로 답하면 예약도 지운다', () async {
+      final container = await boot({}, news: AvatarNews([_release(3, DateTime(2027, 6, 1))]));
+      await container.read(notificationSettingsProvider.notifier).setNews(true);
+      await pumpEventQueue();
+      expect(bridge.lastItems, hasLength(1));
+      await container.read(under14Provider.notifier).set(true);
+      await pumpEventQueue();
+      expect(container.read(notificationSettingsProvider).news, isFalse);
+      expect(bridge.lastItems, isEmpty);
+      expect((bridge.plans.last['news']! as Map)['enabled'], isFalse);
     });
 
     test('저장된 시각이 틀리면 기본 시각을 쓴다', () async {

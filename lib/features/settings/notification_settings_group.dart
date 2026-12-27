@@ -106,14 +106,14 @@ class _NotificationSettingsGroupState extends ConsumerState<NotificationSettings
       context,
       on
           ? tr(
-              '$date, 새 옷 소식(광고성 정보) 받기에 동의했어요',
-              'On $date, you agreed to receive new outfit news (promotional updates)',
-              '$date、新しい服のお知らせ（広告を含む）の受け取りに同意しました',
+              '$date, Aromemo의 새 옷 소식(광고성 정보) 받기에 동의했어요',
+              'On $date, you agreed to receive new outfit news (promotional updates) from Aromemo',
+              '$date、Aromemoからの新しい服のお知らせ（広告を含む）の受け取りに同意しました',
             )
           : tr(
-              '$date, 새 옷 소식 받기를 그만뒀어요',
-              'On $date, you turned off new outfit news',
-              '$date、新しい服のお知らせをオフにしました',
+              '$date, Aromemo의 새 옷 소식 받기를 그만뒀어요',
+              'On $date, you turned off new outfit news from Aromemo',
+              '$date、Aromemoからの新しい服のお知らせをオフにしました',
             ),
     );
   });

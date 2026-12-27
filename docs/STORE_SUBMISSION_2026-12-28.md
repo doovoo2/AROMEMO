@@ -1,0 +1,133 @@
+# 스토어 제출 점검표와 심사 메모 (2026-12-28)
+
+출시 전 진단(`docs/briefs/2026-12-28-prelaunch-diagnosis.md`)에서 나온 "심사에서 막힐 수 있는 것"을 제출할 때 하나씩 지우는 문서입니다.
+설명 문구는 `docs/STORE_LISTING_2026-12-08.md`, Play 콘솔 답은 `docs/PLAY_CONSOLE_PREP_2026-12-15.md`, 배포 순서는 `docs/briefs/2026-12-26-prelaunch-7/deploy-checklist.md`에 있습니다.
+콘솔 화면은 아직 보지 못했습니다. 칸 이름과 순서는 다를 수 있습니다.
+
+- 출시 국가: **한국·일본·미국**. 다른 나라는 나중에 따로 정합니다.
+- 비공개 테스트: **3월 1일쯤 시작**(12-28 사용자 결정). 2월 중순까지 Play 계정과 테스트 트랙이 있어야 합니다.
+
+## 1. 1월에 할 일
+
+| 할 일 | 메모 | 상태 |
+| --- | --- | --- |
+| 법률 페이지 배포(3개 언어) | 사업자 정보, App Store 결제 기록, iPhone 위치·주소 변환, Apple 로그인을 함께 적음. 선택 기능(사용 숫자·오류 보고)의 국외 이전은 "동의"로 나눠 적음. 탈퇴 안내는 앱 없이도 요청할 수 있게 문장을 고침. 배포는 따로 승인 | ⬜ |
+| Play 계정 가입 화면에서 **신고번호 칸** 확인 | 통신판매업 신고번호가 필수로 나오면 그날 정부24에서 신고(처리 약 3일). 비워 둘 수 있으면 12-26 결정대로 50회까지 기다림 | ⬜ |
+| Play 신규 개인 계정 필수 확인 | Play Console 앱으로 휴대폰 확인, 판매자(Trader) 신고 | ⬜ |
+| Apple 로그인 넣기 | 권한(entitlement)과 앱 코드를 **함께** 켬. 한쪽만 켜면 `test/ios_release_features_test.dart`가 실패. 탈퇴할 때 토큰 취소, Services ID를 만들면 Apple 서버 알림 주소도 등록 | ⬜ |
+| iPhone 결제 연결 | RevenueCat Apple 공개 키(`appl_`)를 넣으면 앱이 결제를 켭니다. 실제 구매는 아직 한 번도 시험하지 않았음 | ⬜ |
+| Apple 개인정보 답변과 앱 안 명세 맞추기 | 최종 빌드의 Xcode 개인정보 보고서와 대조 | ⬜ |
+| Play 데이터 보안의 "대략적 위치" | 결제 도구가 접속 IP로 나라를 알아내므로 "필수"로 답할지 다시 확인 | ⬜ |
+| App Check 켜는 순서 | **앱을 먼저** 내보내고 서버 강제는 나중에. 거꾸로 하면 로그인·탈퇴·구매 연결이 막힘 | ⬜ |
+
+## 2. 제출 직전 점검
+
+**두 스토어 공통**
+- [ ] 이용약관·개인정보처리방침·탈퇴 안내 링크가 3개 언어 모두 열림
+- [ ] 서버 함수와 원격 설정(날씨 키, `ads_enabled` 꺼짐) 확인
+- [ ] 스토어 판을 새로 설치해 PRO 화면에 가격 3개가 나옴. "—"나 "결제를 준비하고 있어요"가 보이면 제출하지 않음
+- [ ] 월간·연간·평생을 한 번씩 사 보고, 구독 갱신 뒤에도 PRO가 유지되는지 확인
+- [ ] 예시 기록만 든 백업 파일을 그때 판으로 만들어 심사 메모에 첨부(실제 일기는 넣지 않음). 비밀번호는 콘솔에만 적음
+
+**Google Play**
+- [ ] 폴더블 스크린샷 3장씩 3개 언어(1:1, 4:3 가로, 10:16 세로). **아바타를 정한 뒤 만듦**(12-28 사용자)
+- [ ] 구글 폴더블 에뮬레이터 두 종류에서 접고 펴기, 회전, 화면 분할
+- [ ] Play 설명에 "만 14세 이상" 문장이 없음. 대상 연령 18세 이상. "미성년자 접근 제한"은 켜지 않음
+- [ ] AI로 만든 스토어 그림을 그림마다 신고
+- [ ] 심사용 계정에서 PRO가 실제로 열리고 2단계 인증을 묻지 않음
+- [ ] 계정 삭제 웹 주소, 광고 "아니요", 광고 ID "아니요"
+- [ ] 비공개 테스트 12명 이상, 14일 연속. 테스트 중 업데이트 1번 이상, 받은 의견과 고친 점을 적어 둠(신청할 때 물음)
+
+**App Store**
+- [ ] 설명 끝에 이용약관·개인정보처리방침·Apple 표준 EULA 링크, 개인정보처리방침은 전용 칸에도 입력
+- [ ] 구독 그룹, 구독 2개, 평생 상품을 **앱 버전과 한 묶음으로** 제출. 첫 구독은 앱과 따로 낼 수 없음
+- [ ] 출시 빌드 검사 통과(3장)
+- [ ] 암호화 질문: "표준 암호화 사용"(4장)
+- [ ] 연령 등급을 **16+**로 올림. 약관이 만 14세 이상이고 등급은 4+·9+·13+·16+·18+뿐임
+- [ ] 고객 지원 주소(실제 연락처가 있는 페이지)
+- [ ] 스크린샷: 큰 iPhone, 13형 iPad, iPhone Duo. 요구하면 6.3형(1206×2622)
+- [ ] 한국 판매자 정보(이메일, 전화번호 인증, 사업자등록번호)
+
+## 3. iPhone 출시 빌드 검사 (12-28 추가)
+
+`com.aromemo.app`을 Release로 만들 때 아래가 하나라도 없으면 Xcode 빌드가 멈춥니다. Debug·Profile과 시험용 앱 ID는 검사하지 않습니다.
+
+| 검사 | 어디서 |
+| --- | --- |
+| AdMob iOS 앱 ID, 네이버 비밀값, Google 로그인 설정 | 전부터 있던 검사 |
+| RevenueCat Apple 공개 키(`appl_`) | `ios/Flutter/validate_release_features.sh` |
+| Apple 로그인 권한과 앱 코드 | 같은 파일 |
+
+```bash
+flutter build ipa --release --dart-define=AROMEMO_USAGE_MAJOR=1 --dart-define=AROMEMO_RC_KEY=<RevenueCat Apple 공개 키>
+```
+
+## 4. 암호화 신고 (12-05 문서를 바꿈)
+
+앱이 백업 파일을 직접 암호화합니다(AES-256, Argon2id). 그래서 "HTTPS만 쓴다"고 답하면 사실과 다릅니다.
+App Store Connect에는 **애플 운영체제 밖의 표준 암호화를 쓴다**고 답합니다. 프랑스 암호화 신고서는 [프랑스에 배포할 때만](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption) 필요합니다.
+한국·일본·미국에만 내므로 지금은 필요 없습니다. 콘솔이 알려 주는 값을 그때 `Info.plist`에 넣습니다. 미국 쪽 신고 의무가 더 있는지는 확인하지 못했습니다.
+
+## 5. 심사 메모 (영어)
+
+두 스토어에 따로 붙여 넣습니다. 기능이 바뀌면 함께 고칩니다. 계정과 비밀번호는 콘솔에만 적습니다.
+
+### App Store "App Review 정보 → 메모"
+
+```text
+Aromemo is a personal fragrance diary. No sign-in is needed: tap "Skip for now" or choose any
+perfumes on the first screen.
+
+HOW TO SEE EACH FEATURE
+- Scent Character (Diary tab): appears once there are 15 logs and the oldest is at least 30 days old.
+  To see it right away: log any perfume 15 times, then open one log > "..." > Edit this log, and move
+  its time to 31 days ago. You can also open the attached sample
+  backup in Settings > Open a backup file.
+- Buy or skip?: add a perfume as a Sample and log it. You choose when to be asked (10 minutes to 24
+  hours). Answer on the Today tab. The verdict appears after three answers for the same sample.
+- Notifications: all off by default. In Settings > Notifications, turn on Diary reminder and set the
+  time a few minutes ahead (it is skipped if you have already logged today). They are scheduled on
+  the device; there is no push server.
+- Backup: the file is encrypted on the device with a password you set, using standard AES-256.
+
+PRO (auto-renewable subscriptions and one lifetime purchase)
+- Open Settings > the PRO card. Purchases work without an account. "Restore purchase" is on the same
+  screen, with links to the Terms of Use and Privacy Policy.
+- PRO unlocks unlimited perfumes, all-time stats, layering, every verdict, and the character details.
+
+SIGN-IN (optional)
+- It only links purchases to an account. The diary is never uploaded. Sign in with Apple is offered in
+  every language; Google in every language; Naver and Kakao in Korean; LINE in Japanese.
+- An account can be deleted in Settings, or on the web: https://aromemo.web.app/en/delete-account
+
+ADS
+- This version shows and requests no ads. The Google Mobile Ads SDK is included but is not started.
+  Before we ever turn ads on, we will submit updated privacy answers.
+
+BRANDS
+- The catalog names real perfumes only so users can identify what they wore. All bottle pictures are
+  our own illustrations, with no logos or official photos. We are not affiliated with any brand, do
+  not sell perfume, and have no affiliate or paid links. A perfume page may have a plain link to the
+  brand's own official website. If a rights holder objects, we can replace a picture remotely.
+```
+
+제출 전에 메모의 화면 이름이 그때 앱과 같은지 봅니다. **Apple 로그인과 결제 문장은 그 기능이 실제로 들어간 뒤에만 씁니다.**
+
+### Google Play "앱 액세스 권한" 안내
+
+```text
+No sign-in is required. All free features work without an account. On first launch, choose any perfumes
+or tap "Skip for now".
+
+To review PRO features: Settings > Sign in > Google, confirm you are 14 or older, and use the account
+provided above. PRO is already active on it.
+
+- Scent Character (Diary tab) appears once there are 15 logs and the oldest is at least 30 days old.
+  To see it right away: log any perfume 15 times, then open one log > "..." > Edit this log, and move
+  its time to 31 days ago.
+- Buy or skip?: add a perfume as a Sample and log it, choose when to be asked (10 minutes to 24 hours),
+  and answer on the Today tab. The verdict appears after three answers.
+- Notifications are off by default and scheduled on the device only (Settings > Notifications).
+- Sign-in options depend on the app language: Google (all), Naver and Kakao (Korean), LINE (Japanese).
+- This version shows and requests no ads.
+```

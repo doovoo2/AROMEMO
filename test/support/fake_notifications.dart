@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:fragrance_diary/core/notifications.dart';
 
@@ -27,6 +29,9 @@ class FakeNotifications implements NotificationBridge {
 
   /// false면 예약에 실패합니다.
   bool scheduleOk = true;
+
+  /// 있으면 휴대폰의 답이 늦은 것처럼 이것이 끝날 때까지 기다립니다.
+  Completer<void>? scheduleGate;
   final plans = <Map<String, Object?>>[];
   int requests = 0;
   int settingsOpened = 0;
@@ -61,6 +66,7 @@ class FakeNotifications implements NotificationBridge {
   @override
   Future<bool> schedule(Map<String, Object?> plan) async {
     plans.add(plan);
+    await scheduleGate?.future;
     return scheduleOk;
   }
 

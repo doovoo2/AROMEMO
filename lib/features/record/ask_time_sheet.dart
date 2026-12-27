@@ -62,11 +62,11 @@ Future<void> pickAskTime(BuildContext context, String logId) async {
   container.read(logsProvider.notifier).update(now.withAskAfter(picked.minutes));
   unawaited(container.read(askAfterProvider.notifier).remember(picked.minutes));
   if (!container.read(notificationBridgeProvider).supported) return;
-  final settings = container.read(notificationSettingsProvider.notifier);
-  if (!picked.notify && !container.read(notificationSettingsProvider).reask) {
-    return settings.declineReask();
-  }
-  final result = await settings.setReask(picked.notify);
+  // 꺼 둔 채 시간만 정했으면 휴대폰에 허용을 묻지 않습니다.
+  if (!picked.notify && !container.read(notificationSettingsProvider).reask) return;
+  final result = await container
+      .read(notificationSettingsProvider.notifier)
+      .setReask(picked.notify);
   if (context.mounted) showNotificationOutcome(context, result);
 }
 
@@ -85,6 +85,8 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
 
   late int _hour;
   late int _minute;
+
+  /// 처음에는 꺼진 채로 보여 줍니다. 한 번 켜면 모든 샘플에 적용되어 다음에도 켜진 채로 보입니다.
   late bool _notify;
 
   @override
@@ -93,9 +95,7 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
     final int start = widget.log.askAfterMinutes ?? ref.read(askAfterProvider);
     _hour = start ~/ 60;
     _minute = start % 60 ~/ _step * _step;
-    final settings = ref.read(notificationSettingsProvider);
-    // 켜거나 끈 적이 없으면, 시간을 정하는 김에 알림도 받도록 켜 둔 채로 보여 줍니다.
-    _notify = settings.reask || !ref.read(notificationSettingsProvider.notifier).reaskDecided;
+    _notify = ref.read(notificationSettingsProvider).reask;
   }
 
   /// 시에 맞춰 고를 수 있는 분: 0시간이면 10분부터, 24시간이면 0분뿐입니다.
@@ -205,7 +205,7 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
                       onChanged: (on) => _set(() => _notify = on),
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        tr('그 시간에 알림 받기', 'Notify me then', 'その時間に通知を受け取る'),
+                        tr('정한 시간에 알림 받기', 'Notify me at the set time', '決めた時間に通知を受け取る'),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -213,9 +213,11 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
                       ),
                       subtitle: Text(
                         tr(
-                          '끄면 앱을 열었을 때 홈에서만 물어요.',
-                          'If off, Home asks when you open the app.',
-                          keepJapanesePhrases('オフのときは、アプリを開くとホームで\u200Bたずねます。'),
+                          '모든 샘플에 함께 적용돼요. 끄면 앱을 열었을 때 홈에서만 물어요.',
+                          'Applies to all your samples. If off, Home asks when you open the app.',
+                          keepJapanesePhrases(
+                            'すべてのサンプルに適用されます。\u200Bオフのときは、アプリを開くとホームで\u200Bたずねます。',
+                          ),
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),

@@ -29,6 +29,47 @@ abstract final class AvatarViewport {
   return (scale: scale, origin: origin);
 }
 
+/// 아바타(1:2 칸) 발밑의 납작한 그림자. 아바타와 같은 칸에 그 뒤에 깝니다.
+class GroundShadow extends StatelessWidget {
+  const GroundShadow({super.key, required this.opacity});
+
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _GroundShadowPainter(opacity));
+}
+
+class _GroundShadowPainter extends CustomPainter {
+  const _GroundShadowPainter(this.opacity);
+
+  final double opacity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const color = Color(0xFF3A2C3A);
+    final radius = size.width * 0.29;
+    canvas
+      ..translate(size.width / 2, size.height * 0.949)
+      ..scale(1, 0.2)
+      ..drawCircle(
+        Offset.zero,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: opacity),
+              color.withValues(alpha: opacity * 0.75),
+              color.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.55, 1],
+          ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius)),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_GroundShadowPainter old) => old.opacity != opacity;
+}
+
 class AvatarView extends StatelessWidget {
   const AvatarView({
     super.key,
@@ -62,22 +103,11 @@ class AvatarView extends StatelessWidget {
           children: [
             if (viewport == AvatarViewport.full)
               Positioned(
-                left: fit.origin.dx + 24 * fit.scale,
-                top: fit.origin.dy + 186 * fit.scale,
-                width: 52 * fit.scale,
-                height: 10 * fit.scale,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    gradient: RadialGradient(
-                      colors: [
-                        avatar.top.withValues(alpha: ground ? 0.30 : 0.18),
-                        const Color(0xFF4A374C).withValues(alpha: 0.10),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
+                left: fit.origin.dx,
+                top: fit.origin.dy,
+                width: imgW,
+                height: imgH,
+                child: GroundShadow(opacity: ground ? 0.30 : 0.20),
               ),
             Positioned(
               left: fit.origin.dx,

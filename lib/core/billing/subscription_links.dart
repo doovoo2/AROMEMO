@@ -35,6 +35,20 @@ Uri? subscriptionUri(ProState pro, {TargetPlatform? platform}) {
   };
 }
 
+/// 안내 문구에 쓰는 스토어 이름. 산 곳을 알면 그 스토어, 모르면 지금 기기의 스토어만 적습니다.
+/// iPhone 화면에 다른 스토어 이름이 나오면 App Store 심사(지침 2.3.10)에 걸릴 수 있습니다.
+String subscriptionStoreName(ProState pro, {TargetPlatform? platform}) => switch (pro.store) {
+  BillingStore.appStore => 'App Store',
+  BillingStore.playStore => 'Google Play',
+  BillingStore.other || BillingStore.unknown => deviceStoreName(platform: platform),
+};
+
+/// 지금 기기에서 결제를 맡는 스토어 이름.
+String deviceStoreName({TargetPlatform? platform}) => switch (platform ?? defaultTargetPlatform) {
+  TargetPlatform.iOS || TargetPlatform.macOS => 'App Store',
+  _ => 'Google Play',
+};
+
 /// 구독 관리 화면을 열거나, 관리 링크를 특정할 수 없는 외부 결제처인 경우 안내 메시지를 띄웁니다.
 Future<void> openSubscriptionManagement(
   BuildContext context,

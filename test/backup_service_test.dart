@@ -8,6 +8,7 @@ import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/store/diary_store.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -180,6 +181,19 @@ void main() {
         'bad-photo-log',
         'healthy-log',
       ]);
+    });
+
+    test('직접 등록한 향수와 병 사진이 500개를 넘어도 백업할 수 있다', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = PrefsDiaryStore(prefs)
+        ..writePerfumes([
+          for (var i = 0; i < 1500; i++)
+            Perfume.fromJson({...sampleCatalog.first.toJson(), 'id': 'custom-$i'}),
+        ], archived: false);
+      final data = DiaryBackupData.fileSnapshot(store, prefs, const []);
+      expect(DiaryBackupData.parse(data.toJsonString()).customPerfumes, hasLength(1500));
+      expect(DiaryBackupData.maxPerfumePhotos, greaterThanOrEqualTo(2000));
     });
 
     test('사용자 향수·보관 향수·병 사진·병 설정 한도 초과 백업을 거부한다', () {

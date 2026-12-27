@@ -16,17 +16,26 @@ typedef SprayedWhen = ({DateTime at, Occasion occasion});
 /// 남긴 기록의 날짜·시각과 시점을 고치는 창. 확인을 누르면 고른 값을, 그냥 닫으면 null을 돌려줍니다.
 ///
 /// [original]은 기록에 처음 남아 있던 시각입니다. 기기 시계가 바뀌어 앞으로 올 시각이 되었더라도 그대로 둘 수 있습니다.
+/// 새로 남기는 중이면 [isNew]: 시점은 기록 창에서 고르므로 빼고, 날씨가 언제 빠지는지 알려 줍니다.
 Future<SprayedWhen?> showWhenSheet(
   BuildContext context, {
   required SprayedWhen value,
   required DateTime original,
   required bool hasWeather,
+  bool isNew = false,
 }) => showModalBottomSheet<SprayedWhen>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => WhenSheet(value: value, original: original, hasWeather: hasWeather),
+  builder: (_) => WhenSheet(value: value, original: original, hasWeather: hasWeather, isNew: isNew),
+);
+
+/// 지난 시각으로 새로 남길 때, 지금 날씨를 붙이지 않는 까닭.
+String pastWeatherNote() => tr(
+  '한 시간보다 더 지난 때로 적으면 날씨는 남지 않아요. 그때의 날씨를 다시 알 수 없어서예요.',
+  "Logs from more than an hour ago are saved without weather, because it can't be looked up.",
+  '1時間より前の記録には、天気は残りません。そのときの天気を調べ直せないためです。',
 );
 
 class WhenSheet extends StatefulWidget {
@@ -35,6 +44,7 @@ class WhenSheet extends StatefulWidget {
     required this.value,
     required this.original,
     required this.hasWeather,
+    this.isNew = false,
   });
 
   final SprayedWhen value;
@@ -42,6 +52,7 @@ class WhenSheet extends StatefulWidget {
 
   /// 기록에 날씨가 남아 있는지. 다른 날로 옮기면 빠진다고 알려 줍니다.
   final bool hasWeather;
+  final bool isNew;
 
   @override
   State<WhenSheet> createState() => _WhenSheetState();
@@ -208,30 +219,32 @@ class _WhenSheetState extends State<WhenSheet> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final o in occasionOrder)
-                        // 글자를 아주 크게 써서 한 칸이 화면보다 넓어지면 줄여서 다 보여 줍니다.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 40),
-                            child: IntrinsicWidth(
-                              child: IntrinsicHeight(
-                                child: OccasionChip(
-                                  occasion: o,
-                                  selected: o == _occasion,
-                                  onTap: () => _set(() => _occasion = o),
+                  if (!widget.isNew) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final o in occasionOrder)
+                          // 글자를 아주 크게 써서 한 칸이 화면보다 넓어지면 줄여서 다 보여 줍니다.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 40),
+                              child: IntrinsicWidth(
+                                child: IntrinsicHeight(
+                                  child: OccasionChip(
+                                    occasion: o,
+                                    selected: o == _occasion,
+                                    onTap: () => _set(() => _occasion = o),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                   if (widget.hasWeather) ...[
                     const SizedBox(height: 14),
                     Row(
@@ -241,11 +254,13 @@ class _WhenSheetState extends State<WhenSheet> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            tr(
-                              '날짜를 다른 날로 바꾸면 날씨 표시는 빠져요. 그날의 날씨를 다시 알 수 없어서예요.',
-                              "Moving this log to another day removes its weather, because that day's weather can't be looked up.",
-                              '別の日に変えると、天気の表示はなくなります。その日の天気を調べ直せないためです。',
-                            ),
+                            widget.isNew
+                                ? pastWeatherNote()
+                                : tr(
+                                    '날짜를 다른 날로 바꾸면 날씨 표시는 빠져요. 그날의 날씨를 다시 알 수 없어서예요.',
+                                    "Moving this log to another day removes its weather, because that day's weather can't be looked up.",
+                                    '別の日に変えると、天気の表示はなくなります。その日の天気を調べ直せないためです。',
+                                  ),
                             style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
                           ),
                         ),

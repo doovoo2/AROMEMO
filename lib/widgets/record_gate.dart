@@ -7,22 +7,27 @@ import '../data/models.dart';
 import '../data/pro_membership.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
+import 'collection_room.dart';
 import 'paywall_sheet.dart';
 
 enum _GateAnswer { add, pro }
 
 /// 무료 버전은 내 컬렉션에 담은 향수만 기록할 수 있습니다(12-16 확정).
 ///
-/// 이미 담았거나 PRO면 바로 true. 아니면 담고 기록할지 묻고, 컬렉션이 가득 찼으면 PRO를 안내합니다.
+/// 이미 담았거나 PRO면 바로 true. 아니면 담고 기록할지 묻고, 한 종류만 찼으면 다른 종류로 담을지 묻습니다.
+/// 본품과 샘플이 모두 찼으면 PRO를 안내합니다.
 /// 지난 기록은 컬렉션에서 빼도 그대로 남습니다.
 Future<bool> ensureCanRecord(BuildContext context, Perfume perfume) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final collection = container.read(collectionProvider);
   final pro = container.read(proProvider);
   if (pro.canRecord(collection, perfume.id)) return true;
-  final settings = container.read(bottleSettingsProvider);
-  final kind = settings[perfume.id]?.kind ?? BottleKind.full;
-  final count = collectionCount(collection, settings, kind);
+  if (spareKindOf(container, perfume.id) != null) {
+    final kind = await chooseCollectionKind(context, perfume);
+    return kind != null && container.read(collectionProvider.notifier).addAs(perfume.id, kind);
+  }
+  final kind = usualKindOf(container, perfume.id);
+  final count = collectionCount(collection, container.read(bottleSettingsProvider), kind);
   final full = !container.read(collectionProvider.notifier).canAdd(perfume.id);
   final answer = await showDialog<_GateAnswer>(
     context: context,

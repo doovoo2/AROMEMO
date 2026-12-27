@@ -431,16 +431,17 @@ void main() {
 
   testWidgets('복원 안내는 세 언어에서 날짜를 모르거나 사진이 없는 백업도 정확히 말한다', (tester) async {
     final korean = RegExp(r'[가-힣]');
-    DiaryBackupData backup({String? at, bool photos = true}) => DiaryBackupData.parse(
-      jsonEncode({
-        'schema': DiaryBackupData.schemaTag,
-        'version': DiaryBackupData.currentVersion,
-        'exported_at': ?at,
-        'photos_included': photos,
-        'logs': [_log(1).toJson()],
-        'collection': <String>[],
-      }),
-    );
+    DiaryBackupData backup({String? at, bool photos = true, String? photo}) =>
+        DiaryBackupData.parse(
+          jsonEncode({
+            'schema': DiaryBackupData.schemaTag,
+            'version': DiaryBackupData.currentVersion,
+            'exported_at': ?at,
+            'photos_included': photos,
+            'logs': [_log(1, photo: photo).toJson()],
+            'collection': <String>[],
+          }),
+        );
     Future<String> textOf(AppLang lang, DiaryBackupData data, List<SprayLog> current) async {
       L.current = lang;
       await tester.pumpWidget(
@@ -458,7 +459,7 @@ void main() {
 
     final old = backup(at: '2026-09-01T10:30:00.000');
     expect(await textOf(AppLang.ko, old, [_log(9), _log(1)]), contains('백업한 날: 2026년 9월 1일'));
-    for (final (lang, lost, changed, kept, unknown, noPhotos) in [
+    for (final (lang, lost, changed, kept, unknown, noPhotos, photoNote, stickers) in [
       (
         AppLang.ko,
         '이 휴대폰에만 있는 기록 1건이 사라져요.',
@@ -466,6 +467,8 @@ void main() {
         '모두 이 백업에 있어요',
         '알 수 없음',
         '이 백업에는 사진이 없어요',
+        '기록에 붙은 사진은 백업한 날의 사진으로 바뀌어요.',
+        '스티커·타이틀',
       ),
       (
         AppLang.en,
@@ -474,6 +477,8 @@ void main() {
         'Every log on this phone',
         'unknown',
         'no photos',
+        'Photos on your logs will change to the ones from the backup.',
+        'stickers and title',
       ),
       (
         AppLang.ja,
@@ -482,6 +487,8 @@ void main() {
         'すべてこのバックアップにあります',
         '不明',
         '写真はありません',
+        '記録に付いた写真は、バックアップした日の写真に変わります。',
+        'ステッカー・称号',
       ),
     ]) {
       final first = await textOf(lang, old, [_log(9), _log(1)]);
@@ -497,6 +504,30 @@ void main() {
       final edited = await textOf(lang, old, [_log(1, memo: '고친 한 줄')]);
       expect(edited, allOf(contains(changed), isNot(contains(kept))), reason: '백업한 뒤 고친 기록');
       expect(edited, isNot(contains(lost)), reason: lang.name);
+      final answered = _log(1).withCheck(
+        WearCheck(
+          stay: ScentStay.soft,
+          again: WearAgain.yes,
+          answeredAt: _log(1).sprayedAt.add(const Duration(hours: 3)),
+        ),
+      );
+      for (final (reason, log) in [
+        ('백업한 뒤 남긴 살까 말까 답', answered),
+        ('백업한 뒤 정한 묻는 시간', _log(1).withAskAfter(60)),
+      ]) {
+        final text = await textOf(lang, old, [log]);
+        expect(
+          text,
+          allOf(contains(changed), isNot(contains(kept))),
+          reason: '${lang.name} $reason',
+        );
+      }
+      // 사진의 내용이 같은지는 알 수 없으므로, 둘 다 사진이 있으면 바뀔 수 있다고 말합니다.
+      final photoBackup = backup(at: '2026-09-01T10:30:00.000', photo: 'QUJD');
+      final swapped = await textOf(lang, photoBackup, [_log(1, photo: 'QUJE')]);
+      expect(swapped, allOf(contains(kept), contains(photoNote)), reason: '다른 사진으로 바꾼 기록');
+      expect(first, isNot(contains(photoNote)), reason: '사진이 없는 기록');
+      expect(first, contains(stickers), reason: '스티커와 타이틀도 바뀐다');
       final both = await textOf(lang, old, [_log(9), _log(1, photo: 'QUJD')]);
       expect(both, allOf(contains(lost), contains(changed)), reason: '사진을 붙인 기록');
       final noPhoto = await textOf(lang, backup(photos: false), [_log(1, photo: 'QUJD')]);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint, kDebugMode, Listenable;
@@ -1193,7 +1194,7 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
     final createdFiles = <String>{};
     try {
       final oldFileNames = {..._logPhotoNames.values.nonNulls, ..._perfumePhotoNames.values};
-      final knownLogIds = _logPhotoNames.keys.toSet();
+      final knownLogIds = _logPhotoNames.keys.toList();
       final targetNames = <String, String?>{};
       final targetLogs = <SprayLog>[];
       final targetLogRows = <LogRowsCompanion>[];
@@ -1258,8 +1259,10 @@ class DriftDiaryStore extends ChangeNotifier implements DiaryStore {
           ]);
         }
         await _db.batch((batch) {
-          if (knownLogIds.isNotEmpty) {
-            batch.deleteWhere(_db.logRows, (table) => table.id.isIn(knownLogIds));
+          // 한 문장에 넣을 수 있는 변수 수에 한도가 있어 나눠 지웁니다.
+          for (var i = 0; i < knownLogIds.length; i += 500) {
+            final ids = knownLogIds.sublist(i, math.min(i + 500, knownLogIds.length));
+            batch.deleteWhere(_db.logRows, (table) => table.id.isIn(ids));
           }
           batch.insertAll(_db.logRows, targetLogRows);
           batch.deleteWhere(_db.perfumeRows, (table) => const Constant(true));

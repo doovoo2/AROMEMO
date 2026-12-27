@@ -114,6 +114,32 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('비슷한 향수만 나왔을 때도 결과 끝에서 바로 직접 등록할 수 있다', (tester) async {
+    await open(tester, size: const Size(390, 2400));
+    const button = Key('catalog_register_after_results');
+    expect(find.byKey(button), findsNothing);
+    await search(tester, '어벤투스');
+    await tap(tester, find.byKey(button));
+    await settle(tester);
+    expect(
+      tester.widget<CustomPerfumeScreen>(find.byType(CustomPerfumeScreen)).initialName,
+      '어벤투스',
+    );
+    await closeScreen(tester);
+  });
+
+  testWidgets('향수 추가 화면은 결과가 많아도 위에서 바로 직접 등록할 수 있다', (tester) async {
+    await bootScreen(tester, const AddPerfumeScreen(), size: const Size(390, 700));
+    const button = Key('add_custom_top');
+    expect(find.byKey(button), findsNothing);
+    await search(tester, '로즈');
+    expect(tester.getBottomLeft(find.byKey(button)).dy, lessThan(300));
+    await tap(tester, find.byKey(button));
+    await settle(tester);
+    expect(tester.widget<CustomPerfumeScreen>(find.byType(CustomPerfumeScreen)).initialName, '로즈');
+    await closeScreen(tester);
+  });
+
   for (final (lang, message, button) in const [
     (AppLang.en, 'Nothing here, but', 'Search all perfumes'),
     (AppLang.ja, '種見つかりました', '全体で見る'),

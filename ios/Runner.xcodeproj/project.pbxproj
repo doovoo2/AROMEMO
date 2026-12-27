@@ -187,6 +187,7 @@
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
 				FC000003CCCC0000CCCC0002 /* Validate AdMob App ID */,
+				FC000006FFFF0000FFFF0001 /* Validate Release Features */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
@@ -289,6 +290,19 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/bash \"$SRCROOT/Flutter/validate_admob_app_id.sh\"";
+			showEnvVarsInLog = 0;
+		};
+		FC000006FFFF0000FFFF0001 /* Validate Release Features */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Validate Release Features";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/bash \"$SRCROOT/Flutter/validate_release_features.sh\"";
 			showEnvVarsInLog = 0;
 		};
 		FC000004DDDD0000DDDD0001 /* Configure Google Sign-In */ = {

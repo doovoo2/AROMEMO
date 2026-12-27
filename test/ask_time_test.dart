@@ -102,6 +102,8 @@ void main() {
     expect(shownText('기록했어요'), findsNothing, reason: '시간을 정한 뒤에 알린다');
     await roll(tester, '시간', SemanticsAction.increase, 1);
     await roll(tester, '분', SemanticsAction.increase, 2);
+    await tester.tap(find.byKey(const Key('ask_time_notify')));
+    await settle(tester, 2);
     await tester.tap(find.byKey(const Key('ask_time_done')));
     await settle(tester, 5);
     expect(find.byType(AskTimeSheet), findsNothing);
@@ -126,18 +128,25 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('알림을 끄고 시간만 정하면 허용을 묻지 않고, 다음에도 꺼진 채로 보인다', (tester) async {
+  testWidgets('알림은 꺼진 채로 시작해 시간만 정하면 허용을 묻지 않고, 한 번 켜면 다음 샘플에서도 켜져 있다', (tester) async {
     final (c, bridge) = await boot(tester, realClock: true);
+    bool shownOn() => tester.widget<SwitchListTile>(find.byKey(const Key('ask_time_notify'))).value;
     await record(tester);
-    await tester.tap(find.byKey(const Key('ask_time_notify')));
-    await settle(tester, 2);
+    expect(shownOn(), isFalse);
+    expect(shownText('모든 샘플에 함께 적용돼요'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ask_time_done')));
     await settle(tester, 4);
     expect(c.read(logsProvider).single.askAfterMinutes, 120);
     expect(bridge.requests, 0);
     await record(tester);
-    final again = tester.widget<SwitchListTile>(find.byKey(const Key('ask_time_notify')));
-    expect(again.value, isFalse);
+    expect(shownOn(), isFalse);
+    await tester.tap(find.byKey(const Key('ask_time_notify')));
+    await settle(tester, 2);
+    await tester.tap(find.byKey(const Key('ask_time_done')));
+    await settle(tester, 4);
+    expect(bridge.requests, 1);
+    await record(tester);
+    expect(shownOn(), isTrue);
     await closeScreen(tester);
   });
 

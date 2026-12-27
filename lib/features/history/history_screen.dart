@@ -13,7 +13,7 @@ import '../../data/day_phrase.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
-import '../../widgets/app_toast.dart';
+import '../../widgets/log_menu.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/surface_card.dart';
@@ -94,36 +94,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return month.year == now.year && month.month == now.month
         ? tr('이번 달 $count장', '${enCount(count, 'page')} this month', '今月 $count枚')
         : tr('$count장', enCount(count, 'page'), '$count枚');
-  }
-
-  Future<void> _confirmDelete(SprayLog log) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('이 기록을 지울까요?', 'Delete this log?')),
-        content: Text(
-          tr(
-            '${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} 기록이 사라져요.',
-            'The log from ${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)} will be removed.',
-            '${formatDateLong(log.sprayedAt)} ${formatTime(log.sprayedAt)}の記録が削除されます。',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('취소', 'Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-            child: Text(tr('지우기', 'Delete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    ref.read(logsProvider.notifier).remove(log.id);
-    showAppToast(context, tr('기록을 지웠어요', 'Log deleted'), icon: Icons.delete_outline_rounded);
   }
 
   /// 주간 줄을 밀어 다른 주에 멈췄을 때.
@@ -322,7 +292,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 onShare: () => showLogShareCardSheet(context, log: pages[i]),
                 onEdit: ({bool memo = false}) =>
                     showEditLogSheet(context, pages[i], focusMemo: memo),
-                onDelete: () => _confirmDelete(pages[i]),
+                onDelete: () => confirmDeleteLog(context, pages[i]),
               ),
             ),
           );
@@ -608,7 +578,7 @@ class _DiaryPage extends StatelessWidget {
             BoxShadow(color: Color(0x1F2A1F25), blurRadius: 8, offset: Offset(0, 3)),
           ],
         ),
-        child: DiaryEntryCard(log: log, onAddMemo: () => onEdit(memo: true)),
+        child: DiaryEntryCard(log: log, onEditMemo: () => onEdit(memo: true)),
       ),
     );
     return Padding(
@@ -662,7 +632,7 @@ class _DiaryPage extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
                   icon: Icon(Icons.ios_share_rounded, size: 19, color: accent),
                 ),
-                _PageMenu(color: palette.inkSoft, onEdit: onEdit, onDelete: onDelete),
+                LogMenu(color: palette.inkSoft, onEdit: onEdit, onDelete: onDelete),
               ],
             ),
           ),
@@ -700,69 +670,6 @@ class _DiaryPage extends StatelessWidget {
     final day = _dayOf(log.sprayedAt);
     final near = day == _dayOf(now) || day == DateTime(now.year, now.month, now.day - 1);
     return near ? '$date · ${formatDayHeader(log.sprayedAt, now)}' : date;
-  }
-}
-
-/// 고치기와 지우기를 넣어 둔 ⋯ 단추. 공유 옆에서 잘못 누르지 않게 한 번 더 열어야 보입니다.
-class _PageMenu extends StatelessWidget {
-  const _PageMenu({required this.color, required this.onEdit, required this.onDelete});
-
-  final Color color;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    PopupMenuItem<VoidCallback> item(
-      IconData icon,
-      String label,
-      Color color,
-      VoidCallback action,
-    ) => PopupMenuItem(
-      value: action,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return SizedBox(
-      width: 36,
-      height: 44,
-      child: PopupMenuButton<VoidCallback>(
-        tooltip: tr('더 보기', 'More', 'その他'),
-        padding: EdgeInsets.zero,
-        position: PopupMenuPosition.under,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        icon: Icon(Icons.more_horiz_rounded, size: 22, color: color),
-        onSelected: (action) => action(),
-        itemBuilder: (_) => [
-          item(
-            Icons.edit_outlined,
-            tr('이 기록 고치기', 'Edit this log', 'この記録を編集'),
-            theme.colorScheme.onSurface,
-            onEdit,
-          ),
-          item(
-            Icons.delete_outline_rounded,
-            tr('이 기록 지우기', 'Delete this log'),
-            theme.colorScheme.error,
-            onDelete,
-          ),
-        ],
-      ),
-    );
   }
 }
 

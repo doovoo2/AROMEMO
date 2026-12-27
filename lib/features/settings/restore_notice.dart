@@ -50,6 +50,13 @@ class RestoreNotice extends StatelessWidget {
       final saved = inBackup[log.id];
       return saved != null && _differs(log, saved);
     }).length;
+    // 사진은 같은 것인지 비교하지 않으므로, 둘 다 사진이 있으면 바뀐다고 알립니다.
+    final photosChange =
+        backup.photosIncluded &&
+        current.any((log) {
+          final saved = inBackup[log.id];
+          return saved != null && _hasPhoto(log) && _hasPhoto(saved);
+        });
     final made = backup.exportedAt;
     final lines = [
       summary,
@@ -65,6 +72,12 @@ class RestoreNotice extends StatelessWidget {
           '지금 휴대폰: 기록 ${current.length}건(마지막 ${formatDateYear(current.first.sprayedAt)})',
           'On this phone now: ${enCount(current.length, 'log')} (latest ${formatDateYear(current.first.sprayedAt)})',
           '今の端末：記録${current.length}件（最新 ${formatDateYear(current.first.sprayedAt)}）',
+        ),
+      if (photosChange)
+        tr(
+          '기록에 붙은 사진은 백업한 날의 사진으로 바뀌어요.',
+          'Photos on your logs will change to the ones from the backup.',
+          '記録に付いた写真は、バックアップした日の写真に変わります。',
         ),
       if (!backup.photosIncluded)
         tr(
@@ -113,9 +126,9 @@ class RestoreNotice extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           tr(
-            '현재 기록·사진·컬렉션·조합·아바타를 이 백업으로 교체합니다. 되돌릴 수 없어요.',
-            'This replaces your logs, photos, collection, combinations and avatar. This cannot be undone.',
-            '現在の記録・写真・コレクション・組み合わせ・アバターを置き換えます。元に戻せません。',
+            '현재 기록·사진·컬렉션·조합·아바타·스티커·타이틀을 이 백업으로 교체합니다. 되돌릴 수 없어요.',
+            'This replaces your logs, photos, collection, combinations, avatar, stickers and title. This cannot be undone.',
+            '現在の記録・写真・コレクション・組み合わせ・アバター・ステッカー・称号を置き換えます。元に戻せません。',
           ),
           style: theme.textTheme.bodySmall,
         ),
@@ -134,11 +147,13 @@ class RestoreNotice extends StatelessWidget {
     ),
   );
 
-  /// 같은 기록인데 고쳐서 백업과 달라졌는지. 사진은 있고 없음만 봅니다(다른 사진으로 바꾼 것은 모름).
+  /// 같은 기록인데 고쳐서 백업과 달라졌는지. 사진은 있고 없음만 봅니다(다른 사진으로 바꾼 것은 따로 알림).
   /// 아바타는 고치는 것이 아니라 나중에 굳는 값이라 보지 않습니다.
   bool _differs(SprayLog now, SprayLog saved) =>
       now.sprayedAt != saved.sprayedAt ||
       now.occasion != saved.occasion ||
+      now.check != saved.check ||
+      now.askAfterMinutes != saved.askAfterMinutes ||
       (now.memo ?? '').trim() != (saved.memo ?? '').trim() ||
       !listEquals(now.tags, saved.tags) ||
       !listEquals(now.allPerfumeIds, saved.allPerfumeIds) ||

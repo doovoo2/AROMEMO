@@ -579,10 +579,11 @@ class _ComboNameDialogState extends State<_ComboNameDialog> {
 }
 
 /// 향수 찾기 칸의 모양.
-InputDecoration _searchBox(BuildContext context, String hint) => InputDecoration(
+InputDecoration _searchBox(BuildContext context, String hint, {Widget? clear}) => InputDecoration(
   isDense: true,
   hintText: hint,
   prefixIcon: const Icon(Icons.search_rounded, size: 20),
+  suffixIcon: clear,
   filled: true,
   fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
   border: softInputBorder(AppRadii.chip),
@@ -617,10 +618,7 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = Perfume.rankByQuery(
-      widget.perfumes.where(Perfume.matcher(_search.text)).toList(),
-      _search.text,
-    ).take(60).toList();
+    final filtered = Perfume.search(widget.perfumes, _search.text).take(60).toList();
     final kb = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: Padding(
@@ -649,6 +647,7 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
                       decoration: _searchBox(
                         context,
                         tr('브랜드·향수 이름·노트 검색', 'Search brand, name, or note'),
+                        clear: searchClearButton(_search, (_) => setState(() {})),
                       ),
                     ),
                   ],

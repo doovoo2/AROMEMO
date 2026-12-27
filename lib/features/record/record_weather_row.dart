@@ -10,7 +10,10 @@ import '../../widgets/weather_location_sheet.dart';
 /// 기록 화면의 날씨 줄: 이번 기록에 어떤 날씨가 함께 저장되는지 미리 보여 주고,
 /// 저장할 날씨가 없으면 이유와 해결 버튼(도시 고르기·다시 시도)을 보여 줍니다.
 class RecordWeatherRow extends ConsumerStatefulWidget {
-  const RecordWeatherRow({super.key});
+  const RecordWeatherRow({super.key, this.tooOld = false});
+
+  /// 뿌린 때가 지금 날씨를 붙이기에는 너무 지났는지.
+  final bool tooOld;
 
   @override
   ConsumerState<RecordWeatherRow> createState() => _RecordWeatherRowState();
@@ -38,7 +41,9 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
 
     final String text;
     (String, VoidCallback)? action;
-    if (weather != null) {
+    if (widget.tooOld) {
+      text = tr('지난 시각이라 날씨 없이 저장돼요', 'Past time, so no weather is saved', '過去の時刻なので、天気なしで保存されます');
+    } else if (weather != null) {
       text =
           '${weather.kind.emoji} ${weather.tempC.round()}° ${weather.kind.label} · ${trData(weather.locationName)}';
       action = (tr('변경', 'Change', '変更'), () => showWeatherLocationSheet(context, ref));
@@ -65,7 +70,7 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
       children: [
         Row(
           children: [
-            if (weather == null) ...[
+            if (weather == null || widget.tooOld) ...[
               Icon(Icons.thermostat_rounded, size: 18, color: accent),
               const SizedBox(width: 6),
             ],

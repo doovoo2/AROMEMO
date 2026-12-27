@@ -348,6 +348,82 @@ class _FloatingPill extends StatelessWidget {
   }
 }
 
+/// 몸 그림 위의 빠른 단추: 지난번 그대로 채우기와, 누를 때마다 더해지는 많이 뿌리는 곳.
+class _PresetRow extends StatelessWidget {
+  const _PresetRow({required this.onTap, this.onRepeat});
+
+  final ValueChanged<SprayPreset> onTap;
+
+  /// 고른 향수가 지난번 향수일 때만: 지난번 부위·횟수로 채웁니다.
+  final VoidCallback? onRepeat;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    Widget chip(String name, IconData icon, String label, VoidCallback onTap, {String? reading}) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Semantics(
+            container: true,
+            button: true,
+            label: reading ?? label,
+            onTap: onTap,
+            excludeSemantics: true,
+            child: PressableButton(
+              key: Key('spray_preset_$name'),
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                padding: const EdgeInsets.fromLTRB(8, 6, 13, 6),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(AppRadii.chip),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 17, color: accent),
+                    const SizedBox(width: 3),
+                    Text(
+                      label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          if (onRepeat case final onRepeat?)
+            chip(
+              'repeat',
+              Icons.replay_rounded,
+              tr('지난번과 똑같이', 'Same as last time', '前回と同じ'),
+              onRepeat,
+            ),
+          for (final preset in SprayPreset.values)
+            chip(
+              preset.name,
+              Icons.add_rounded,
+              preset.label,
+              () => onTap(preset),
+              reading: '${preset.label} ${tr('더하기', 'add', '追加')}',
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 몸 밖의 부위(옷·공중 분사). 탭하면 +1, 길게 누르면 −1.
 class _ExtraCounter extends StatelessWidget {
   const _ExtraCounter({

@@ -18,6 +18,7 @@ import '../../widgets/bottle_badges.dart';
 import '../../widgets/brand_wordmark.dart';
 import '../../widgets/legal_links_row.dart';
 import '../../widgets/perfume_image.dart';
+import '../../widgets/search_clear_button.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
@@ -74,6 +75,26 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     );
   }
 
+  /// 본품 자리가 없으면 샘플로 고르고 그렇게 했다고 알립니다. 고른 뒤 아래에서 종류를 바꿀 수 있습니다.
+  void _select(String id) {
+    final kind = _canUseKind(id, BottleKind.full)
+        ? BottleKind.full
+        : _canUseKind(id, BottleKind.sample)
+        ? BottleKind.sample
+        : null;
+    if (kind != null) _selected[id] = kind;
+    final limit = freeLimitFor(BottleKind.full);
+    _limitMessage = switch (kind) {
+      BottleKind.full => null,
+      BottleKind.sample => tr(
+        '본품 $limit병이 다 차서 샘플로 골랐어요',
+        'Your $limit full bottles are in, so this one is a sample',
+        'フルボトルが$limit本そろったので、サンプルとして選びました',
+      ),
+      null => _limitNoticeFor(BottleKind.full),
+    };
+  }
+
   void _toggleTile(Perfume perfume) {
     HapticFeedback.selectionClick();
     if (_selected.containsKey(perfume.id)) {
@@ -83,14 +104,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
       });
       return;
     }
-    if (_canUseKind(perfume.id, BottleKind.full)) {
-      setState(() {
-        _selected[perfume.id] = BottleKind.full;
-        _limitMessage = null;
-      });
-      return;
-    }
-    setState(() => _limitMessage = _limitNoticeFor(BottleKind.full));
+    setState(() => _select(perfume.id));
   }
 
   void _setKind(String id, BottleKind kind) {
@@ -112,15 +126,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         .push(CustomPerfumeScreen.route(initialName: _query.trim(), addToCollection: false));
     if (id == null || !mounted) return;
     setState(() {
-      if (_canUseKind(id, BottleKind.full)) {
-        _selected[id] = BottleKind.full;
-        _limitMessage = null;
-      } else if (_canUseKind(id, BottleKind.sample)) {
-        _selected[id] = BottleKind.sample;
-        _limitMessage = _limitNoticeFor(BottleKind.full);
-      } else {
-        _limitMessage = _limitNoticeFor(BottleKind.full);
-      }
+      _select(id);
       _search.clear();
       _query = '';
     });
@@ -179,7 +185,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final usage = ref.read(usageProvider.notifier);
     if (!usage.needsSearch) return;
     final trimmed = value.trim();
-    usage.searchChanged(empty: trimmed.isEmpty ? null : !catalog.any(Perfume.matcher(trimmed)));
+    usage.searchChanged(empty: trimmed.isEmpty ? null : Perfume.search(catalog, trimmed).isEmpty);
   }
 
   @override
@@ -194,9 +200,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final starterIdSet = {for (final p in starters) p.id};
     final q = _query.trim();
     final searching = q.isNotEmpty;
-    final items = searching
-        ? Perfume.rankByQuery(catalog.where(Perfume.matcher(q)).toList(), q)
-        : starters;
+    final items = searching ? Perfume.search(catalog, q) : starters;
     final extraSelected = [
       for (final id in _selected.keys)
         if (!starterIdSet.contains(id) && byId[id] != null) byId[id]!,
@@ -307,16 +311,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                                         'ブランドや香水名で探す',
                                       ),
                                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                                      suffixIcon: searching
-                                          ? IconButton(
-                                              tooltip: tr('지우기', 'Clear', 'クリア'),
-                                              onPressed: () {
-                                                _search.clear();
-                                                _onSearchChanged('', catalog);
-                                              },
-                                              icon: const Icon(Icons.close_rounded, size: 18),
-                                            )
-                                          : null,
+                                      suffixIcon: searchClearButton(
+                                        _search,
+                                        (v) => _onSearchChanged(v, catalog),
+                                      ),
                                       filled: true,
                                       fillColor: dark
                                           ? Colors.white.withValues(alpha: 0.08)

@@ -19,6 +19,7 @@ import '../../widgets/perfume_image.dart';
 import '../history/diary_open.dart';
 import '../record/ask_time_sheet.dart';
 import '../record/record_sheet.dart';
+import '../record/spray_preset.dart';
 
 /// 시작 화면에서 고른 향수로 첫 기록을 한 번에 남기는 창.
 ///
@@ -49,24 +50,6 @@ Future<void> showFirstRecordSheet(BuildContext context, {required List<String> p
   }
 }
 
-enum _FirstPreset {
-  wrists,
-  neck,
-  clothes;
-
-  Map<BodyPart, int> get points => switch (this) {
-    wrists => const {BodyPart.wristL: 1, BodyPart.wristR: 1},
-    neck => const {BodyPart.neckL: 1, BodyPart.neckR: 1},
-    clothes => const {BodyPart.clothes: 1},
-  };
-
-  String get label => switch (this) {
-    wrists => tr('손목 2번', 'Wrists ×2', '手首 2回'),
-    neck => tr('목 2번', 'Neck ×2', '首 2回'),
-    clothes => tr('옷 1번', 'Clothes ×1', '服 1回'),
-  };
-}
-
 class FirstRecordSheet extends ConsumerStatefulWidget {
   const FirstRecordSheet({super.key, required this.perfumeIds, this.onSaving});
 
@@ -81,7 +64,7 @@ class FirstRecordSheet extends ConsumerStatefulWidget {
 
 class _FirstRecordSheetState extends ConsumerState<FirstRecordSheet> {
   late String _selectedId = widget.perfumeIds.first;
-  _FirstPreset _preset = _FirstPreset.wrists;
+  SprayPreset _preset = SprayPreset.wrists;
   bool _saving = false;
 
   Future<void> _save(Perfume perfume) async {
@@ -351,7 +334,7 @@ class _FirstRecordSheetState extends ConsumerState<FirstRecordSheet> {
               spacing: 7,
               runSpacing: 7,
               children: [
-                for (final preset in _FirstPreset.values)
+                for (final preset in SprayPreset.values)
                   pill(
                     key: Key('first_record_preset_${preset.name}'),
                     label: preset.label,

@@ -26,7 +26,7 @@
 
 **코드에서 iOS용으로 해야 할 일**
 - 위치(`getCoarseLocation`)·카드 공유(`sharePng`)가 안드로이드 전용(Kotlin)으로만 만들어져 있음. 아이폰에서는 지금 위치가 서울로, 공유는 실패 토스트로 떨어짐 → Swift로 같은 채널을 만들거나, 검증된 패키지(geolocator, share_plus)로 바꾸기(패키지 추가는 승인 후).
-- Info.plist: 위치 사용 이유 문구(NSLocationWhenInUseUsageDescription), 사진 보관함 이유 문구(이미 쓰는 image_picker), 암호화 신고(HTTPS만 쓰면 ITSAppUsesNonExemptEncryption=NO).
+- Info.plist: 위치 사용 이유 문구(NSLocationWhenInUseUsageDescription), 사진 보관함 이유 문구(이미 쓰는 image_picker), 암호화 신고(~~HTTPS만 쓰면 ITSAppUsesNonExemptEncryption=NO~~ → **12-28 바뀜**: 앱이 백업 파일을 직접 암호화하므로 "표준 암호화 사용"으로 답함. `docs/STORE_SUBMISSION_2026-12-28.md` 4장).
 - 광고(AdMob) 붙일 때: UMP 동의 + iOS 앱 추적 투명성(ATT) 창, App Privacy(개인정보 라벨) 작성.
 - 아이콘·런치 화면 iOS 크기, 개인정보처리방침 URL(필수), 스크린샷(6.9인치 아이폰 필수, 아이패드는 지원할 때만).
 

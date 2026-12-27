@@ -30,6 +30,7 @@ rc.CustomerInfo _info({
   rc.VerificationResult proVerification = rc.VerificationResult.notRequested,
   String? expiry,
   String bought = '',
+  DateTime? requested,
 }) {
   final pro = rc.EntitlementInfo(
     'pro',
@@ -52,7 +53,7 @@ rc.CustomerInfo _info({
     '',
     '',
     {},
-    '',
+    requested?.toUtc().toIso8601String() ?? '',
     managementURL: 'https://play.google.com/store/account/subscriptions',
   );
 }
@@ -346,7 +347,11 @@ void main() {
     for (final (key, web, platform, debug, allowed) in [
       ('', false, TargetPlatform.android, true, false),
       ('test_x', true, TargetPlatform.android, true, false),
-      ('test_x', false, TargetPlatform.iOS, true, false),
+      ('test_x', false, TargetPlatform.iOS, true, true),
+      ('test_x', false, TargetPlatform.iOS, false, false),
+      ('appl_x', false, TargetPlatform.iOS, false, true),
+      ('goog_x', false, TargetPlatform.iOS, false, false),
+      ('appl_x', false, TargetPlatform.android, false, false),
       ('test_x', false, TargetPlatform.android, false, false),
       ('test_x', false, TargetPlatform.android, true, true),
       ('goog_x', false, TargetPlatform.android, false, true),
@@ -392,6 +397,37 @@ void main() {
     }
   });
 
+  // SDK는 저장해 둔 옛 응답을 먼저 준다. 3일이 지난 응답은 만료일을 지금 시각과 비교하므로,
+  // 그사이 갱신된 구독도 비활성으로 나온다.
+  test('응답을 받을 때 살아 있던 구독이나 3일 넘은 응답은 무료로 확정하지 않는다', () {
+    final now = DateTime.now();
+    DateTime ago(int days) => now.subtract(Duration(days: days));
+    for (final (reason, info, free) in [
+      (
+        '7일 전 응답 뒤 갱신됨',
+        _info(active: false, expiry: ago(2).toIso8601String(), requested: ago(7)),
+        false,
+      ),
+      (
+        '방금 받은 응답에서 이미 끝난 구독',
+        _info(active: false, expiry: ago(2).toIso8601String(), requested: now),
+        true,
+      ),
+      ('권한이 없는 옛 응답', _info(missing: true, requested: ago(7)), false),
+      (
+        '받을 때 이미 끝났던 옛 응답',
+        _info(active: false, expiry: ago(9).toIso8601String(), requested: ago(7)),
+        false,
+      ),
+      ('권한이 없는 새 응답', _info(missing: true, requested: now), true),
+      ('이틀 된 응답', _info(missing: true, requested: ago(2)), true),
+    ]) {
+      final state = proFromCustomer(info);
+      expect(state.isPro, isFalse, reason: reason);
+      expect(state.isConfirmedFree, free, reason: reason);
+    }
+  });
+
   test('검증에 실패하지 않은 활성 구독과 평생권은 PRO로 인식한다', () {
     for (final v in rc.VerificationResult.values.where((v) => v != rc.VerificationResult.failed)) {
       expect(proFromCustomer(_info(verification: v)).isPro, isTrue);
@@ -421,6 +457,14 @@ void main() {
     ('서명 검증 실패', _info(verification: rc.VerificationResult.failed)),
     ('잘못된 만료일', _info(expiry: 'invalid')),
     ('활성 상태인데 이미 지난 만료일', _info(expiry: '2020-01-01T00:00:00Z')),
+    (
+      '갱신되기 전에 받아 둔 응답',
+      _info(
+        active: false,
+        expiry: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
+        requested: DateTime.now().subtract(const Duration(days: 7)),
+      ),
+    ),
   ]) {
     test('$reason 시 컬렉션과 캐시를 보존하고 이후 무료 확정과 재구독을 반영한다', () async {
       final ids = [for (final p in sampleCatalog.take(8)) p.id];
@@ -557,8 +601,6 @@ void main() {
 
   test('showPaywallSheet는 사용자 탭 처리 안에서만 호출되고 자동 호출 경로가 없다', () {
     const allowedCalls = {
-      'lib/features/catalog/add_perfume_screen.dart': 1,
-      'lib/features/catalog/custom_perfume_screen.dart': 1,
       'lib/features/catalog/my_bottle_card.dart': 1,
       'lib/features/catalog/sample_end_sheet.dart': 1,
       'lib/features/character/scent_character_screen.dart': 1,
@@ -568,14 +610,14 @@ void main() {
       'lib/features/stickers/sticker_book_screen.dart': 1,
       'lib/features/verdict/sample_verdict_screen.dart': 1,
       'lib/widgets/ad_banner.dart': 1,
-      'lib/widgets/collection_toggle.dart': 1,
+      'lib/widgets/collection_room.dart': 1,
       'lib/widgets/record_gate.dart': 1,
     };
     final autoTriggers = RegExp(
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(asSpare\) return spare;|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
     );
     final found = <String, int>{};
 
@@ -599,7 +641,33 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 13);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
+
+    // 컬렉션이 찼을 때의 PRO 안내는 collection_room.dart 한 곳에 모았다. 담기·저장·기록 단추에서만 부른다.
+    final roomCallers = <String, int>{};
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final rel = entity.path.replaceAll(r'\', '/');
+      if (rel == 'lib/widgets/collection_room.dart') continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (!lines[i].contains('chooseCollectionKind(')) continue;
+        roomCallers[rel] = (roomCallers[rel] ?? 0) + 1;
+        final block = lines.sublist(i - 16 < 0 ? 0 : i - 16, i + 1).join('\n');
+        expect(autoTriggers.hasMatch(block), isFalse, reason: '$rel:${i + 1}');
+        expect(
+          block,
+          matches(RegExp(r'Future<(void|bool)>\s+(_add|_save|toggleCollection|ensureCanRecord)\(')),
+          reason: '$rel:${i + 1}',
+        );
+      }
+    }
+    expect(roomCallers, {
+      'lib/features/catalog/add_perfume_screen.dart': 1,
+      'lib/features/catalog/custom_perfume_screen.dart': 1,
+      'lib/widgets/collection_toggle.dart': 1,
+      'lib/widgets/record_gate.dart': 1,
+    });
 
     // 살까 말까 결과(openSampleVerdict)·병 구분 바꾸기(_pickKind)·다 쓴 샘플 정하기도 사용자 탭 처리 안에서만 부릅니다.
     final verdictCallers = {

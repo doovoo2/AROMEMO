@@ -4,16 +4,49 @@ part of 'record_sheet.dart';
 
 /// 시트 맨 위에 붙어 있는 제목·날짜·닫기. 내용을 내리면 아래에 가는 선이 생깁니다.
 class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.title, required this.at, required this.scroll});
+  const _SheetHeader({
+    required this.title,
+    required this.at,
+    required this.scroll,
+    this.onChangeTime,
+  });
 
   final String title;
   final DateTime at;
+
+  /// 새로 남길 때 제목이나 시각을 누르면 뿌린 때를 바꿉니다. 없으면 시각만 보여 줍니다.
+  final VoidCallback? onChangeTime;
   final ScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
+    final change = onChangeTime;
+    final when = '${formatDateFull(at, DateTime.now())} · ${formatTime(at)}';
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        if (change == null)
+          Text(when, style: theme.textTheme.bodySmall?.copyWith(color: ink.withValues(alpha: 0.6)))
+        else
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  when,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Icon(Icons.expand_more_rounded, size: 18, color: theme.colorScheme.primary),
+            ],
+          ),
+      ],
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -27,21 +60,22 @@ class _SheetHeader extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        '${formatDateFull(at, DateTime.now())} · ${formatTime(at)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: ink.withValues(alpha: 0.6),
+                  child: change == null
+                      ? heading
+                      // 글자 한 줄만으로는 누르기 작아, 제목까지 한 단추로 묶습니다.
+                      : Semantics(
+                          container: true,
+                          button: true,
+                          label: '$title, $when, ${tr('뿌린 때 바꾸기', 'Change time', 'つけた時刻を変更')}',
+                          onTap: change,
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            key: const Key('record_change_time'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: change,
+                            child: heading,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),

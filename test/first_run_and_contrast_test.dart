@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
+import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
@@ -298,17 +299,24 @@ void main() {
     });
 
     testWidgets('무료 한도가 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 준다', (tester) async {
-      final five = {for (final p in sampleCatalog.where((p) => p.id != _other.id).take(5)) p.id};
+      final eight = [for (final p in sampleCatalog.where((p) => p.id != _other.id).take(8)) p.id];
+      final five = eight.take(5).toSet();
+      final three = eight.skip(5).toSet();
       final c = await bootScreen(
         tester,
         PerfumeDetailScreen(perfume: _other),
         pro: free,
-        collection: five,
+        collection: {...five, ...three},
       );
+      for (final id in three) {
+        c
+            .read(bottleSettingsProvider.notifier)
+            .set(id, const BottleSetting(kind: BottleKind.sample));
+      }
       await tester.tap(find.text('컬렉션에 담기'));
       await settle(tester);
       expect(find.text('내 컬렉션이 가득 찼어요'), findsOneWidget);
-      expect(c.read(collectionProvider), five);
+      expect(c.read(collectionProvider), {...five, ...three});
       await closeScreen(tester);
     });
   });

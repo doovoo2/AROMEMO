@@ -21,6 +21,7 @@ import '../../widgets/brand_disclaimer.dart';
 import '../../widgets/collection_toggle.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/large_title_header.dart';
+import '../../widgets/search_clear_button.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/stagger_in.dart';
 import '../../widgets/surface_card.dart';
@@ -195,18 +196,23 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     });
   }
 
+  void _register() =>
+      Navigator.of(context).push(CustomPerfumeScreen.route(initialName: _query.trim()));
+
+  Widget get _registerLabel {
+    final query = _query.trim();
+    return Text(
+      tr('‘$query’ 직접 등록하기', "Add '$query' myself", '「$query」を自分で登録'),
+      textAlign: TextAlign.center,
+    );
+  }
+
   /// 보이는 향수가 없을 때의 안내. 컬렉션·분류에 가려졌을 뿐이면 그렇게 말하고 푸는 단추를 먼저 둡니다.
   Widget _emptyResult(BuildContext context, _CatalogComputed computed) {
     final theme = Theme.of(context);
     final query = _query.trim();
     final hidden = computed.matchesInAll;
     final onlyTier = query.isEmpty && _filter == 1 && computed.hasOwned;
-    final registerLabel = Text(
-      tr('‘$query’ 직접 등록하기', "Add '$query' myself", '「$query」を自分で登録'),
-      textAlign: TextAlign.center,
-    );
-    void register() => Navigator.of(context).push(CustomPerfumeScreen.route(initialName: query));
-
     return Column(
       children: [
         Text(
@@ -244,7 +250,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             child: Text(tr('전체에서 보기', 'Search all perfumes', '全体で見る')),
           ),
           const SizedBox(height: AppSpace.xs),
-          TextButton(onPressed: register, child: registerLabel),
+          TextButton(onPressed: _register, child: _registerLabel),
         ] else if (onlyTier)
           FilledButton.tonal(
             onPressed: () {
@@ -263,9 +269,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           FilledButton.tonalIcon(
             onPressed: query.isEmpty
                 ? () => Navigator.of(context).push(AddPerfumeScreen.route())
-                : register,
+                : _register,
             icon: const Icon(Icons.add_rounded),
-            label: query.isEmpty ? Text(tr('향수 추가하기', 'Add a perfume')) : registerLabel,
+            label: query.isEmpty ? Text(tr('향수 추가하기', 'Add a perfume')) : _registerLabel,
           ),
       ],
     );
@@ -495,6 +501,31 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 ),
             ],
           ],
+        // 비슷한 향수만 나왔을 때도 여기서 바로 등록할 수 있게 합니다.
+        if (groups.isNotEmpty && _query.trim().isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.xl, AppSpace.screen, 0),
+              child: Column(
+                children: [
+                  Text(
+                    tr('찾는 향수가 없나요?', "Can't find your perfume?"),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  TextButton.icon(
+                    key: const Key('catalog_register_after_results'),
+                    onPressed: _register,
+                    icon: const Icon(Icons.add_rounded),
+                    label: _registerLabel,
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
         const SliverToBoxAdapter(child: BrandDisclaimer()),
         if (ad != null && adSlot == null) ...[
@@ -1272,20 +1303,40 @@ class _GroupHeader extends StatelessWidget {
   }
 }
 
-class _SearchField extends StatelessWidget {
+class _SearchField extends StatefulWidget {
   const _SearchField({required this.onChanged});
 
   final ValueChanged<String> onChanged;
 
   @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _changed(String value) {
+    setState(() {});
+    widget.onChanged(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return TextField(
-      onChanged: onChanged,
+      controller: _controller,
+      onChanged: _changed,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: tr('브랜드, 향수, 노트로 찾기', 'Search brands, perfumes, notes'),
         prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: searchClearButton(_controller, _changed),
         filled: true,
         fillColor: dark
             ? Colors.white.withValues(alpha: 0.07)

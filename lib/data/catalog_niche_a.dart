@@ -1404,7 +1404,7 @@ const catalogNicheA = <Perfume>[
     brand: "Penhaligon's",
     brandKo: '펜할리곤스',
     name: 'Halfeti',
-    nameKo: '하르페티',
+    nameKo: '할페티',
     concentration: Concentration.edp,
     year: 2015,
     family: '앰버 우디 스파이시 로즈',

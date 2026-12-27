@@ -93,7 +93,7 @@ void main() {
     }
   });
 
-  test('답이 깨져도 본문은 유지하고 수정하면 향수·시각·레이어링이 바뀔 때만 답을 지운다', () {
+  test('답이 깨져도 본문은 유지하고, 고치면 향수·레이어링이 바뀌거나 답할 수 없던 시각일 때만 답을 지운다', () {
     final log = _wear(4).withCheck(_check);
     for (final bad in [
       false,
@@ -123,7 +123,16 @@ void main() {
     expect(edit().check, _check);
     expect(edit(at: log.sprayedAt.toLocal()).check, _check);
     expect(edit(id: 'q').check, isNull);
-    expect(edit(at: _now).check, isNull);
+    // 시각만 고치면 답은 남고, 향이 남은 시간은 고친 시각부터 다시 셉니다.
+    final earlier = edit(at: log.sprayedAt.subtract(const Duration(hours: 1)));
+    expect(earlier.check, _check);
+    expect(
+      sampleVerdictFor('p', [earlier]).stayed! - sampleVerdictFor('p', [log]).stayed!,
+      const Duration(hours: 1),
+    );
+    // 답한 뒤에 뿌린 것이 되거나, 다시 물을 수 있는 때가 이미 지난 뒤의 답이 되면 비웁니다.
+    expect(edit(at: _check.answeredAt.add(const Duration(minutes: 1))).check, isNull);
+    expect(edit(at: _check.answeredAt.subtract(const Duration(hours: 27))).check, isNull);
     expect(edit(layered: true).check, isNull);
   });
 

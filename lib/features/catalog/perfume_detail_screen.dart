@@ -13,6 +13,7 @@ import '../../core/photo_picker.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
+import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
@@ -25,6 +26,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
+import '../../widgets/collection_room.dart';
 import '../../widgets/collection_toggle.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/perfume_image.dart';
@@ -331,15 +333,14 @@ class PerfumeDetailScreen extends ConsumerWidget {
   /// 아래쪽 큰 버튼으로 담기. 가득 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 줍니다.
   Future<void> _addToCollection(BuildContext context, WidgetRef ref) async {
     HapticFeedback.lightImpact();
-    if (!ref.read(collectionProvider.notifier).add(perfume.id)) {
-      await ensureCanRecord(context, perfume);
-      return;
+    final collection = ref.read(collectionProvider.notifier);
+    if (!collection.add(perfume.id)) {
+      if (!await ensureCanRecord(context, perfume) || !context.mounted) return;
+      // 창에서 PRO를 시작했으면 아직 담기 전입니다.
+      if (!ref.read(collectionProvider).contains(perfume.id) && !collection.add(perfume.id)) return;
     }
-    showAppToast(
-      context,
-      tr('내 컬렉션에 담았어요', 'Added to my collection'),
-      icon: Icons.bookmark_added_rounded,
-    );
+    final kind = ref.read(bottleSettingsProvider)[perfume.id]?.kind ?? BottleKind.full;
+    showAddedToast(context, perfume, kind);
   }
 }
 

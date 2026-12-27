@@ -34,12 +34,14 @@ import '../../widgets/note_tile.dart';
 import '../../widgets/paywall_sheet.dart';
 import '../../widgets/pill_toggle.dart';
 import '../../widgets/record_gate.dart';
+import '../../widgets/search_clear_button.dart';
 import '../../widgets/surface_card.dart';
 import '../catalog/add_perfume_screen.dart';
 import '../history/diary_open.dart';
 import 'ask_time_sheet.dart';
 import 'body_map.dart';
 import 'spray_effect.dart';
+import 'spray_preset.dart';
 import 'newest_per_key.dart';
 import 'occasion_chip.dart';
 import 'record_sheet_route.dart';
@@ -205,8 +207,16 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     _syncDraft();
   }
 
-  /// 이 기록의 시각: 새로 남길 때는 시트를 연 순간, 고칠 때는 기록에 남은(또는 새로 고른) 시각.
-  late DateTime _at = widget.log?.sprayedAt ?? DateTime.now();
+  /// 이 기록의 시각: 새로 남길 때는 시트를 연 순간(또는 새로 고른 지난 시각), 고칠 때는 기록에 남은(또는 새로 고른) 시각.
+  late DateTime _at = _openedAt;
+
+  /// 처음 시각. 새로 남길 때 이것을 바꾸지 않았으면 저장하는 순간의 시각을 남깁니다.
+  late final DateTime _openedAt = widget.log?.sprayedAt ?? DateTime.now();
+  bool get _timePicked => _at != _openedAt;
+
+  /// 지금 날씨를 붙이기에는 너무 지난 때를 골랐는지.
+  bool get _tooOldForWeather =>
+      _timePicked && DateTime.now().difference(_at) > const Duration(hours: 1);
 
   /// 시트를 연 순간의 지난 기록. 저장한 뒤 닫히는 동안 목록 순서가 바뀌지 않게 붙잡아 둡니다.
   late final List<SprayLog> _pastLogs = ref.read(logsProvider);
@@ -215,7 +225,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
   final List<String> _layeredIds = [];
 
   /// 지금 시각에 맞춘 추천 시점. 처음부터 골라 둡니다.
-  late final Occasion _suggested = Occasion.suggestFor(_at);
+  late Occasion _suggested = Occasion.suggestFor(_at);
   late Occasion _occasion = _suggested;
   BodyView _view = BodyView.front;
 
@@ -240,6 +250,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
   final List<String> _tags = [];
   final TextEditingController _customTagController = TextEditingController();
   final TextEditingController _memoController = TextEditingController();
+  final TextEditingController _searchText = TextEditingController();
 
   /// 새로 붙인 사진과, 화면에 그릴 그림.
   String? _photoBase64;
@@ -303,6 +314,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
   void dispose() {
     _customTagController.dispose();
     _memoController.dispose();
+    _searchText.dispose();
     super.dispose();
   }
 
@@ -677,15 +689,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     if (_total >= SprayLog.maxTotalSprays) {
       HapticFeedback.selectionClick();
       if (_selected != part) setState(() => _selected = part);
-      showAppToast(
-        context,
-        tr(
-          '한 번에 최대 ${SprayLog.maxTotalSprays}회까지 기록할 수 있어요',
-          'Up to ${SprayLog.maxTotalSprays} sprays per log',
-          '1回の記録は最大${SprayLog.maxTotalSprays}回までです',
-        ),
-        icon: Icons.info_outline_rounded,
-      );
+      _showSprayLimit();
       return;
     }
     HapticFeedback.lightImpact();
@@ -696,6 +700,31 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       _selected = part;
     });
   }
+
+  /// 많이 뿌리는 곳을 한 번에 더합니다. 되돌리기 한 번이면 누르기 전으로 돌아갑니다.
+  void _addPreset(SprayPreset preset) {
+    if (_total + preset.total > SprayLog.maxTotalSprays) return _showSprayLimit();
+    HapticFeedback.lightImpact();
+    setState(() {
+      _snapshot();
+      final counts = _countsBy.putIfAbsent(_activeKey, () => {});
+      for (final MapEntry(key: part, value: n) in preset.points.entries) {
+        counts[part] = (counts[part] ?? 0) + n;
+      }
+      _selected = null;
+      _view = _viewShowing(preset.points) ?? _view;
+    });
+  }
+
+  void _showSprayLimit() => showAppToast(
+    context,
+    tr(
+      '한 번에 최대 ${SprayLog.maxTotalSprays}회까지 기록할 수 있어요',
+      'Up to ${SprayLog.maxTotalSprays} sprays per log',
+      '1回の記録は最大${SprayLog.maxTotalSprays}回までです',
+    ),
+    icon: Icons.info_outline_rounded,
+  );
 
   /// 지금 뿌리는 향수의 그 부위 횟수를 1 줄입니다.
   void _decrement(BodyPart part) {
@@ -957,6 +986,27 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     setState(() => _setSprays(picked));
   }
 
+  /// 새로 남길 때 제목의 시각을 누르면: 이미 지난 때로 바꿉니다.
+  Future<void> _pickTime() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    HapticFeedback.selectionClick();
+    final picked = await showWhenSheet(
+      context,
+      value: (at: _at, occasion: _occasion),
+      original: _openedAt,
+      hasWeather: true,
+      isNew: true,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _at = picked.at;
+      // 시점을 손으로 바꾸지 않았으면 새 시각에 맞는 것으로 다시 골라 둡니다.
+      final untouched = _occasion == _suggested;
+      _suggested = Occasion.suggestFor(_at);
+      if (untouched) _occasion = _suggested;
+    });
+  }
+
   /// 고치기 시트의 '언제' 줄.
   Future<void> _editWhen() async {
     final log = widget.log!;
@@ -1044,14 +1094,16 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       _saving = false;
       return;
     }
-    final currentWeather = weatherForRecording(
-      snapshot: WeatherController.latest,
-      selectedCity: ref.read(weatherCityProvider),
-    );
+    final currentWeather = _tooOldForWeather
+        ? null
+        : weatherForRecording(
+            snapshot: WeatherController.latest,
+            selectedCity: ref.read(weatherCityProvider),
+          );
     final log = SprayLog(
       id: 'log-${DateTime.now().microsecondsSinceEpoch}',
       perfumeId: ids.first,
-      sprayedAt: DateTime.now(),
+      sprayedAt: _timePicked ? _at : DateTime.now(),
       occasion: _occasion,
       points: _counts,
       layeredPerfumeIds: ids.sublist(1),
@@ -1307,6 +1359,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
             : tr('뿌리기 기록', 'Log a spray'),
         at: _at,
         scroll: _scrollController,
+        onChangeTime: _spotsOnly ? null : _pickTime,
       ),
       saveBar: saveBar,
       content: (mapHeight) => Column(
@@ -1329,7 +1382,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
             const SizedBox(height: 10),
             _moodStep(number: 5, hint: tr('선택', 'optional', '任意')),
             const SizedBox(height: 14),
-            const RecordWeatherRow(),
+            RecordWeatherRow(tooOld: _tooOldForWeather),
           ],
         ],
       ),
@@ -1337,6 +1390,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
   }
 
   /// 맨 위의 '지난번과 똑같이'. 향수를 고르거나 채우고 나면 접혀, 몸 그림이 더 많이 보입니다.
+  /// 고른 향수가 지난번 향수면 몸 그림 위의 빠른 단추([_PresetRow])로 옮겨 갑니다.
   Widget _repeatStep(Map<String, Perfume> byId) {
     final lastTime = _lastTime;
     return AnimatedSize(
@@ -1389,6 +1443,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
                 onTap: () => setState(() {
                   _searching = !_searching;
                   _query = '';
+                  _searchText.clear();
                 }),
               ),
               _CompactTextButton(
@@ -1404,8 +1459,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
             padding: const EdgeInsets.only(bottom: 8),
             child: TextField(
               autofocus: true,
+              controller: _searchText,
               onChanged: (v) => setState(() => _query = v),
-              decoration: _searchBox(context, tr('브랜드·향수 이름·노트', 'Brand · perfume name · note')),
+              decoration: _searchBox(
+                context,
+                tr('브랜드·향수 이름·노트', 'Brand · perfume name · note'),
+                clear: searchClearButton(_searchText, (v) => setState(() => _query = v)),
+              ),
             ),
           ),
         if (pickList.isEmpty)
@@ -1503,25 +1563,13 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
         _StepLabel(number: 2, text: tr('언제?', 'When?')),
         SizedBox(
           height: math.max(38, MediaQuery.textScalerOf(context).scale(14) / 14 * 20 + 4),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            children: [
-              // 지금 시각에 맞춘 추천 시점을 맨 앞에 둡니다.
-              for (final o in occasionOrder)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OccasionChip(
-                    occasion: o,
-                    selected: o == _occasion,
-                    suggested: o == _suggested,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _occasion = o);
-                    },
-                  ),
-                ),
-            ],
+          child: OccasionRow(
+            value: _occasion,
+            suggested: _suggested,
+            onChanged: (o) {
+              HapticFeedback.selectionClick();
+              setState(() => _occasion = o);
+            },
           ),
         ),
       ],
@@ -1586,6 +1634,16 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
           ),
           const SizedBox(height: 8),
         ],
+        // 몸 그림의 손목은 흔한 폰에서 저장 줄 아래로 내려가, 많이 뿌리는 곳은 여기서 한 번에 더합니다.
+        _PresetRow(
+          onRepeat: switch (_lastTime) {
+            final last? when !_spotsOnly && _layeredIds.isEmpty && last.ids.first == _perfumeId =>
+              () => _load(last),
+            _ => null,
+          },
+          onTap: _addPreset,
+        ),
+        const SizedBox(height: 8),
         SizedBox(
           height: mapHeight,
           child: Stack(

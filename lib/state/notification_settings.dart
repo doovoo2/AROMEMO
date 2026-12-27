@@ -74,16 +74,20 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   NotificationSettings build() {
     final prefs = ref.watch(sharedPreferencesProvider);
     final minute = prefs.getInt(minuteKey) ?? defaultReminderMinute;
+    // 소식을 켜기 전에도 지켜봐야, 켠 뒤에 바뀐 나이 답으로 소식을 끕니다.
+    final under14 = ref.watch(under14Provider);
     final settings = NotificationSettings(
       reminder: prefs.getBool(reminderKey) ?? false,
       minuteOfDay: minute >= 0 && minute < 24 * 60 ? minute : defaultReminderMinute,
       reask: prefs.getBool(reaskKey) ?? false,
-      news: (prefs.getBool(newsKey) ?? false) && !ref.watch(under14Provider),
+      news: (prefs.getBool(newsKey) ?? false) && !under14,
     );
-    if (settings.any) {
-      final listener = AppLifecycleListener(onResume: refreshPermission);
-      ref.onDispose(listener.dispose);
-    }
+    final listener = AppLifecycleListener(
+      onResume: () {
+        if (state.any) unawaited(refreshPermission());
+      },
+    );
+    ref.onDispose(listener.dispose);
     unawaited(Future.microtask(refreshPermission));
     return settings;
   }
@@ -116,14 +120,6 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   Future<NotificationToggle> setReminder(bool on) =>
       _set(reminderKey, on, () => state.copyWith(reminder: on));
 
-  /// 살까 말까 알림을 켜거나 끈 적이 있는지. 없으면 시간을 정할 때 켠 상태로 권합니다.
-  bool get reaskDecided => ref.read(sharedPreferencesProvider).containsKey(reaskKey);
-
-  /// 시간만 정하고 알림은 받지 않기로 했을 때. 다음에는 꺼진 상태로 보여 줍니다.
-  Future<void> declineReask() async {
-    if (!reaskDecided) await _save(ref.read(sharedPreferencesProvider).setBool(reaskKey, false));
-  }
-
   Future<NotificationToggle> setReask(bool on) =>
       _set(reaskKey, on, () => state.copyWith(reask: on));
 
@@ -146,7 +142,9 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
 
   /// 켜기 전에 화면에서 광고성 정보 수신에 동의를 받아야 합니다.
   Future<NotificationToggle> setNews(bool on) async {
-    if (on && (ref.read(under14Provider) || !await _allowed())) return NotificationToggle.blocked;
+    if (on && (ref.read(under14Provider) || !await _allowed() || ref.read(under14Provider))) {
+      return NotificationToggle.blocked;
+    }
     final prefs = ref.read(sharedPreferencesProvider);
     final saved = await _save(() async {
       if (on) {
@@ -216,10 +214,11 @@ class _ScheduleQueue {
 
   final Future<bool> Function(Map<String, Object?> plan) _send;
   String? _sent;
-  ({String signature, Map<String, Object?> plan, void Function(bool ok) done})? _next;
+  ({String signature, Map<String, Object?> plan, void Function() done})? _next;
   bool _busy = false;
 
-  Future<void> add(String signature, Map<String, Object?> plan, void Function(bool ok) done) async {
+  /// [done]은 보냈고 뒤에 기다리는 것이 없을 때만 부릅니다.
+  Future<void> add(String signature, Map<String, Object?> plan, void Function() done) async {
     _next = (signature: signature, plan: plan, done: done);
     if (_busy) return;
     _busy = true;
@@ -230,7 +229,7 @@ class _ScheduleQueue {
         final ok = await _send(next.plan);
         // 실패하면 다음에 앱으로 돌아왔을 때 다시 보냅니다.
         _sent = ok ? next.signature : null;
-        next.done(ok);
+        if (ok && _next == null) next.done();
       }
     } finally {
       _busy = false;
@@ -254,6 +253,8 @@ final notificationSchedulerProvider = Provider<void>((ref) {
   // 한 번도 켜지 않은 사람에게는 아무 일도 하지 않습니다.
   const usedKey = 'notifications_scheduled_v1';
   if (!on && prefs.getBool(usedKey) != true) return;
+  // 보내기 전에 적어 둬야, 첫 예약이 끝나기 전에 끄더라도 지우는 요청이 나갑니다.
+  if (on) unawaited(prefs.setBool(usedKey, true).catchError((_) => false));
 
   final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
   ref.onDispose(listener.dispose);
@@ -307,8 +308,8 @@ final notificationSchedulerProvider = Provider<void>((ref) {
   final asking = reaskOn ? ref.watch(pendingWearCheckProvider)?.id : null;
   final signature = '$loggedToday $asking ${jsonEncode(plan)}';
   unawaited(
-    ref.read(_scheduleQueueProvider).add(signature, plan, (ok) {
-      if (ok) unawaited(prefs.setBool(usedKey, on).catchError((_) => false));
+    ref.read(_scheduleQueueProvider).add(signature, plan, () {
+      if (!on) unawaited(prefs.setBool(usedKey, false).catchError((_) => false));
     }),
   );
 });

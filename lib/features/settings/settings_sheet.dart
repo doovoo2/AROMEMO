@@ -72,6 +72,7 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   final account = ref.read(authProvider).account;
   if (account == null) return;
   final label = account.provider.label;
+  final store = subscriptionStoreName(ref.read(proProvider));
   final disconnectLine = account.provider == SocialProvider.line
       ? tr(
           '· LINE 계정과 Aromemo의 연결(권한)도 함께 해제해요.\n',
@@ -97,19 +98,19 @@ Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
                 '$disconnectLine'
                 '· 이 기기의 기록·사진·컬렉션은 그대로 남아요.\n'
                 '· 구독 중이라면 계정을 삭제해도 결제는 멈추지 않아요. '
-                'Google Play·App Store의 구독 관리에서 따로 해지해 주세요.\n\n'
+                '$store의 구독 관리에서 따로 해지해 주세요.\n\n'
                 '삭제한 계정은 되돌릴 수 없어요.',
             'Sign in again with the same account to delete your Aromemo account.\n\n'
                 '$disconnectLine'
                 '· Your logs, photos and collection will stay on this device.\n'
                 '· An active subscription keeps billing after the account is deleted. '
-                'Cancel it in Google Play or App Store subscriptions.\n\n'
+                'Cancel it in your $store subscriptions.\n\n'
                 'A deleted account cannot be restored.',
             'Aromemoアカウントを削除するには、同じアカウントでもう一度ログインしてください。\n\n'
                 '$disconnectLine'
                 '· この端末の記録・写真・コレクションは残ります。\n'
                 '· 定期購入中の場合、アカウントを削除しても請求は止まりません。'
-                'Google Play・App Storeの定期購入の管理から別途解約してください。\n\n'
+                '$storeの定期購入の管理から別途解約してください。\n\n'
                 '削除したアカウントは元に戻せません。',
           ),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),

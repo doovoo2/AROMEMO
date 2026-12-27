@@ -71,3 +71,78 @@ class OccasionChip extends StatelessWidget {
     );
   }
 }
+
+/// 가로로 넘기는 시점 줄. 순서는 늘 같게 두고, 고른 시점이 화면 밖에 숨지 않게 그 자리로 넘겨 둡니다.
+class OccasionRow extends StatefulWidget {
+  const OccasionRow({
+    super.key,
+    required this.value,
+    required this.suggested,
+    required this.onChanged,
+  });
+
+  final Occasion value;
+  final Occasion suggested;
+  final ValueChanged<Occasion> onChanged;
+
+  @override
+  State<OccasionRow> createState() => _OccasionRowState();
+}
+
+class _OccasionRowState extends State<OccasionRow> {
+  final _scroll = ScrollController();
+  final _chips = {for (final o in occasionOrder) o: GlobalKey()};
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(OccasionRow old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _reveal(const Duration(milliseconds: 240));
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// 이 줄만 넘깁니다(시트까지 위아래로 움직이지 않게 [Scrollable.ensureVisible]은 쓰지 않음).
+  void _reveal(Duration duration) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final chip = _chips[widget.value]?.currentContext?.findRenderObject();
+    if (!mounted || chip == null || !_scroll.hasClients) return;
+    _scroll.position.ensureVisible(
+      chip,
+      alignment: 0.5,
+      duration: duration,
+      curve: Curves.easeOutCubic,
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    controller: _scroll,
+    scrollDirection: Axis.horizontal,
+    physics: const BouncingScrollPhysics(),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final o in occasionOrder)
+          Padding(
+            key: _chips[o],
+            padding: const EdgeInsets.only(right: 8),
+            child: OccasionChip(
+              occasion: o,
+              selected: o == widget.value,
+              suggested: o == widget.suggested,
+              onTap: () => widget.onChanged(o),
+            ),
+          ),
+      ],
+    ),
+  );
+}

@@ -93,6 +93,25 @@ void main() {
     expect(messages.join(), isNot(contains('private_diary_id')));
   });
 
+  test('SQL 변수 한도보다 많은 기록이 있어도 복원으로 바꿀 수 있다', () async {
+    final store = await open();
+    addTearDown(store.close);
+    Future<void> restore(List<SprayLog> logs) => store.replaceAllFromBackup(
+      logs: logs,
+      collection: const {},
+      bottleSettings: const {},
+      customPerfumes: const [],
+      archivedPerfumes: const [],
+      perfumePhotos: const {},
+      layeringCombos: const [],
+      photosIncluded: true,
+    );
+    await restore([for (var i = 0; i < 33000; i++) _log('old-$i', 1)]);
+    expect(store.readLogs(), hasLength(33000));
+    await restore([_log('new', 1)]);
+    expect(store.readLogs().single.id, 'new');
+  });
+
   test('복원 직전 대기 중이던 쓰기가 복원 뒤의 변경을 먼저 소비하지 않는다', () async {
     final store = await open();
     store.writeCollection({'before'});

@@ -121,7 +121,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final byId = ref.watch(catalogByIdProvider);
     final openedVerdicts = ref.watch(openedVerdictsProvider);
     final now = ref.watch(diaryClockProvider)();
-    final storeName = defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play';
+    final storeName = deviceStoreName();
     final planNotice = _planLegalNotice(selected, offer, storeName);
     final effectiveTrigger = widget.trigger == PaywallFeature.removeAds && !adsOn
         ? PaywallFeature.general
@@ -281,6 +281,19 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           height: 1.35,
         ),
       ),
+      // App Store 결제는 환불을 Apple이 처리하므로, 어디에서 신청하는지 iPhone에서만 덧붙인다.
+      if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+        const SizedBox(height: 6),
+        Text(
+          _appleRefundNotice(),
+          key: const ValueKey('paywall-legal-apple-refund'),
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 12,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
+            height: 1.35,
+          ),
+        ),
+      ],
     ];
 
     Widget buildPurchaseButton({required bool compact}) => FilledButton(
@@ -684,6 +697,12 @@ String _exceptionsNotice() => tr(
   'PRO가 안내와 다르거나 제공되지 않은 경우, 결제 오류·중복 결제가 있으면 환불해 드려요. 미성년자가 법정대리인의 동의 없이 결제한 경우 본인 또는 법정대리인이 취소할 수 있어요. 자세한 내용은 이용약관 제4조를 확인하세요.',
   "We refund purchases if PRO differs from what was described or is not provided, or if there was a billing error or duplicate charge. If a minor paid without a parent or guardian's consent, the minor or the guardian may cancel. See Section 4 of the Terms of Use.",
   'PROが説明と異なる場合や提供されない場合、決済エラー・二重請求があった場合は返金します。未成年者が法定代理人の同意なく支払った場合、本人または法定代理人が取り消すことができます。詳しくは利用規約第4条をご確認ください。',
+);
+
+String _appleRefundNotice() => tr(
+  'App Store 결제의 환불은 Apple이 처리해요. reportaproblem.apple.com에서 신청해 주세요.',
+  'Apple handles refunds for App Store purchases. Request one at reportaproblem.apple.com.',
+  'App Storeでの購入の返金はAppleが対応します。reportaproblem.apple.comから申請してください。',
 );
 
 String _billingMessage(BillingResult result) => switch (result) {

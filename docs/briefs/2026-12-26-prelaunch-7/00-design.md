@@ -34,7 +34,7 @@ enum WearAgain { yes, maybe, no }       // 네 / 글쎄요 / 아니요
 class WearCheck { final ScentStay stay; final WearAgain again; final DateTime answeredAt; }
 // SprayLog.check (WearCheck?), withCheck(WearCheck?) ; json 'check': {'stay','again','at'}
 ```
-- `_with`·`edited`에도 넣음. 고치기에서 향수·뿌린 시각이 바뀌거나 레이어링이 되면 답을 비움.
+- `_with`·`edited`에도 넣음. 고치기에서 향수가 바뀌거나 레이어링이 되면 답을 비움. 뿌린 시각만 바뀌면 답을 남기고, 고친 시각으로는 답할 수 없던 때의 답이면 비움(12-28에 바꿈).
 
 `lib/data/sample_verdict.dart`(새 파일, 순수 함수)
 ```dart

@@ -419,7 +419,7 @@ void main() {
       expect(wearCheckPartsSummary(const {BodyPart.wristL: 1, BodyPart.wristR: 1}), '手首 2回');
     });
 
-    testWidgets('답한 뒤 다시 고르기로 비우고 다시 답해도 sampleRechecked는 1번만 세고, 물은 때부터 하루가 지나면 단추가 숨는다', (
+    testWidgets('다시 고르는 동안 원래 답이 남고, 다시 답해도 sampleRechecked는 1번만 세고, 물은 때부터 하루가 지나면 단추가 숨는다', (
       tester,
     ) async {
       var now = DateTime(2026, 12, 26, 14, 0);
@@ -478,11 +478,26 @@ void main() {
       await c.read(usageProvider.notifier).settled();
       expect(sent.where((e) => e['milestone'] == 'sampleRechecked'), hasLength(1));
 
-      // A11: 다시 고르기 -> check가 null로 비워지고 질문 카드가 다시 열림
+      // A11: 다시 고르기 -> 질문 카드가 다시 열리지만, 하나만 고르고 닫으면 원래 답이 그대로 남음
+      final first = c.read(logsProvider).single.check!;
       await tester.tap(find.byKey(const Key('wear_check_repick_button')));
       await settle(tester, 3);
-      expect(c.read(logsProvider).single.check, isNull);
-      expect(find.byKey(const Key('wear_check_stay_strong')), findsOneWidget);
+      expect(c.read(logsProvider).single.check, first);
+      await tester.tap(find.byKey(const Key('wear_check_stay_strong')));
+      await settle(tester, 1);
+      await tester.tap(find.byKey(const Key('wear_check_close')));
+      await settle(tester, 3);
+      expect(c.read(logsProvider).single.check, first);
+      expect(find.byKey(const Key('wear_check_stay_strong')), findsNothing);
+
+      // 닫아도 다시 고르기는 남아 있고, 앞에서 고르다 만 것은 이어지지 않음
+      await tester.tap(find.byKey(const Key('wear_check_repick_button')));
+      await settle(tester, 3);
+      await tester.tap(find.byKey(const Key('wear_check_again_yes')));
+      await settle(tester, 1);
+      expect(c.read(logsProvider).single.check, first);
+      await tester.tap(find.byKey(const Key('wear_check_again_yes')));
+      await settle(tester, 1);
 
       // 다시 답해도 sampleRechecked는 추가 전송되지 않음
       await tester.tap(find.byKey(const Key('wear_check_stay_strong')));

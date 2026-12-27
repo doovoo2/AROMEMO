@@ -109,6 +109,10 @@ void main() {
     );
     await tester.tap(bookmarks.first);
     await settle(tester, 4);
+    // 샘플 자리가 남아 있으면 먼저 샘플로 담을지 묻고, 거기서 PRO로 갈 수 있습니다(12-28).
+    expect(paywall, findsNothing);
+    await tester.tap(find.text('PRO 알아보기'));
+    await settle(tester, 4);
     expect(paywall, findsOneWidget);
     expect(container.read(collectionProvider), five);
     Navigator.of(tester.element(paywall)).pop(false);

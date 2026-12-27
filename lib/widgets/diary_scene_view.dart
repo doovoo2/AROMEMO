@@ -4,6 +4,7 @@ import '../core/i18n.dart';
 import '../data/avatar.dart';
 import '../data/diary_place.dart';
 import '../data/models.dart';
+import 'avatar_painter.dart';
 import 'paper_doll_avatar.dart';
 
 /// 기록 하나를 장면 설정으로: 장소 해시태그(없으면 뿌린 시점) · 뿌린 시각.
@@ -127,6 +128,14 @@ class DiarySceneView extends StatelessWidget {
                 children: [
                   _SceneImage(spec.place, width: w),
                   if (phaseVeil != null) DecoratedBox(decoration: BoxDecoration(color: phaseVeil)),
+                  // 발이 바닥에 닿아 보이게 합니다. 없으면 배경 위에 떠 있는 것처럼 보입니다.
+                  Positioned(
+                    left: (w - charW) / 2,
+                    top: h * 0.96 - charH,
+                    width: charW,
+                    height: charH,
+                    child: const GroundShadow(opacity: 0.34),
+                  ),
                   Positioned(
                     left: (w - charW) / 2,
                     top: h * 0.96 - charH,

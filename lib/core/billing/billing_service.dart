@@ -27,9 +27,12 @@ bool canConfigureBilling({
   required bool debug,
 }) =>
     !web &&
-    platform == TargetPlatform.android &&
-    RegExp(r'^(goog|test)_[a-zA-Z0-9_-]+$').hasMatch(key) &&
-    (debug || key.startsWith('goog_'));
+    switch (platform) {
+          TargetPlatform.android => RegExp(debug ? r'^(goog|test)_[\w-]+$' : r'^goog_[\w-]+$'),
+          TargetPlatform.iOS => RegExp(debug ? r'^(appl|test)_[\w-]+$' : r'^appl_[\w-]+$'),
+          _ => null,
+        }?.hasMatch(key) ==
+        true;
 
 enum BillingResult {
   purchased,
@@ -69,6 +72,9 @@ BillingStore billingStoreOf(rc.Store store) => switch (store) {
   _ => BillingStore.other,
 };
 
+/// 이보다 오래된 응답은 지금 무료라는 근거로 쓰지 않는다. SDK도 이때부터 만료일을 지금 시각과 비교한다.
+const _staleAfter = Duration(days: 3);
+
 ProState proFromCustomer(rc.CustomerInfo info) {
   final entitlement = info.entitlements.all['pro'];
   // 검증 실패는 권한이 없는 응답까지 포함해 판단을 보류한다.
@@ -81,6 +87,14 @@ ProState proFromCustomer(rc.CustomerInfo info) {
   final expiry = raw == null ? null : DateTime.tryParse(raw);
   if (raw != null && expiry == null) return const ProState();
   if (entitlement == null || !entitlement.isActive) {
+    // SDK는 저장해 둔 옛 응답을 먼저 준다. 받을 때 살아 있던 구독은 그사이 갱신됐을 수 있어
+    // 새 응답이 올 때까지 무료로 확정하지 않는다.
+    final asOf = DateTime.tryParse(info.requestDate);
+    if (asOf != null &&
+        ((expiry != null && expiry.isAfter(asOf)) ||
+            DateTime.now().difference(asOf) > _staleAfter)) {
+      return const ProState();
+    }
     return const ProState(source: ProSource.store);
   }
   // 활성 응답의 만료일만 지났다면 갱신 결과를 다시 확인할 때까지 기다린다.

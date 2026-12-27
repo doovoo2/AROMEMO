@@ -15,7 +15,8 @@ Google Play 개발자 계정을 만든 뒤 "앱 콘텐츠" 메뉴에 그대로 �
 | --- | --- |
 | 계정 유형·결제 프로필 | **개인**(조직 아님. 이유: `docs/IRREVERSIBLE_DECISIONS.md`) |
 | 개발자 이름 | 상호나 브랜드 이름 가능. 실명은 따로 표시됨 |
-| 판매자(Trader) 신고 | **판매자**. 유럽에도 배포하고 결제 수익이 있음 |
+| 출시 국가 | **한국·일본·미국**(12-28 확인. 전에 적은 "유럽에도 배포"는 틀림) |
+| 판매자(Trader) 신고 | **판매자**. 결제 수익이 있음 |
 | 공개되는 정보 | 실명, 전체 주소, 이메일, 전화번호 |
 | 비공개 테스트 | 12명 이상, 14일 연속 |
 
@@ -97,17 +98,7 @@ Google은 유료 기능이 있으면 심사자가 **제한 없이 열어 볼 수
   Google 계정이 낯선 기기에서 본인 확인을 요구할 수 있어 그 대비도 필요합니다.
 - 계정 비밀번호는 Play 콘솔에만 적고 Git·채팅에는 넣지 않습니다.
 
-콘솔에 넣을 안내문 초안:
-
-```text
-No sign-in is required. All free features work without an account.
-On first launch, choose any perfumes you like (or tap "Skip for now") to reach the home screen.
-
-To review PRO features (every buy-or-skip verdict, unlimited collection, layering, all-time stats):
-1. Open Settings and tap Sign in, then choose Google.
-2. Confirm that you are 14 or older when asked.
-3. Use the account provided above. PRO is already active on it.
-```
+콘솔에 넣을 안내문은 `docs/STORE_SUBMISSION_2026-12-28.md` 5장에 있습니다(12-28에 향기 캐릭터·알림·로그인 단추 안내를 더해 옮김).
 
 ## 5. 근거
 
