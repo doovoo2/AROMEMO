@@ -394,7 +394,8 @@ void main() {
       _expectChoice(tester, '블랑쉬', selected: true);
 
       performSemantics(tester, semanticsNamed(tester, '샤워 후').first, SemanticsAction.tap);
-      await settle(tester, 3);
+      // 밤에는 줄이 '취침 전' 쪽에 가 있어, 고른 칩까지 넘어오는 동안은 누를 수 없습니다.
+      await settle(tester, 6);
       _expectChoice(tester, '샤워 후', selected: true);
       _expectChoice(tester, '출근 전', selected: false);
 
