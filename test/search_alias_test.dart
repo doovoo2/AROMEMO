@@ -62,6 +62,33 @@ void main() {
     expect(ids('lv imagination').first, 'lv_imagination');
   });
 
+  test('브랜드 약칭은 이름 가운데에 우연히 든 글자로는 걸리지 않는다', () {
+    // 'tf'가 Brit For Her에, 'mm'이 Summer에, 'lv'가 Silver에 걸리던 것(12-28 Mac 점검).
+    for (final (code, brand) in const [
+      ('tf', 'Tom Ford'),
+      ('lv', 'Louis Vuitton'),
+      ('jm', 'Jo Malone London'),
+      ('mm', 'Maison Margiela'),
+      ('fm', 'Frédéric Malle'),
+      ('sl', 'Serge Lutens'),
+      ('adp', 'Acqua di Parma'),
+    ]) {
+      final found = find(code);
+      expect(found.where((p) => p.brand == brand), hasLength(greaterThan(5)), reason: code);
+      for (final p in found.where((p) => p.brand != brand)) {
+        final words = '${p.brand} ${p.name}'.toLowerCase().split(RegExp(r'[^a-z0-9]+'));
+        expect(
+          words.any((w) => w.startsWith(code)),
+          isTrue,
+          reason: '$code → ${p.brand} ${p.name}',
+        );
+      }
+    }
+    // 약칭으로 시작하는 낱말을 치는 중이면 그 향수도 그대로 나온다.
+    expect(ids('silver'), isNotEmpty);
+    expect(ids('summer'), isNotEmpty);
+  });
+
   test("끝에 붙인 '향'·'향수'는 떼고도 찾는다", () {
     for (final (q, bare) in const [
       ('장미향', '장미'),

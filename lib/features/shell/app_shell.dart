@@ -394,6 +394,8 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
 
     return GlassScaffold(
       background: AppBackground(tint: tint),
+      // 켜 두면 검색할 때 탭 막대까지 키보드 위로 올라와 결과를 가립니다. 내용만 [_AboveKeyboard]로 줄입니다.
+      resizeToAvoidBottomInset: false,
       bodyOverlays: [
         // iPhone Duo에서는 탭 바가 오른쪽 칸으로 옮겨 가면서 옆 단추를 빼므로, 뿌리기를 그 위에 따로 둡니다.
         if (strip != null)
@@ -414,7 +416,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
             ),
           ),
       ],
-      body: SideSafe(
+      body: _AboveKeyboard(
         child: Stack(
           children: [
             Positioned.fill(
@@ -538,6 +540,24 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       ),
     );
   }
+}
+
+/// 좌우로는 [SideSafe], 아래로는 키보드 위까지만 [child]를 둡니다.
+/// 키보드가 움직이는 동안 탭 화면을 다시 만들지 않게 [child]는 바깥에서 받습니다.
+class _AboveKeyboard extends StatelessWidget {
+  const _AboveKeyboard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: SideSafe(child: child),
+    ),
+  );
 }
 
 /// 화면 위쪽에 떠 있는 안내. 사용자가 버튼을 누를 때까지 남습니다.

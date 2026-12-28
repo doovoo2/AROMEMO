@@ -204,7 +204,7 @@ const _brandAliases = <String, List<String>>{
   'Santa Maria Novella': ['SMN', '산마노'],
 };
 
-/// 두세 글자 브랜드 약칭. 낱말 전체가 같을 때만 봅니다('lv'가 Silver에, 'mm'이 Summer에 걸리지 않게).
+/// 두세 글자 브랜드 약칭. 친 낱말 전체가 같을 때만 그 브랜드로 봅니다([_Key.isInName]).
 const _brandCodes = <String, String>{
   'tf': 'Tom Ford',
   'lv': 'Louis Vuitton',
@@ -333,10 +333,15 @@ class _Key {
   /// 가나나 한자가 있으면 가타카나 이름까지 봅니다.
   final bool kana;
 
-  bool isInName(Perfume p) =>
-      p.brand == _brand || p._nameHay.contains(name) || (kana && p._jaHay.contains(name));
+  bool isInName(Perfume p) {
+    // 약칭은 두세 글자라 'Brit For'의 'tF', 'Silver'의 'lv'에도 들어 있습니다. 낱말 첫머리만 봅니다.
+    if (_brand != null) {
+      return p.brand == _brand || p._wordHay.contains('\n$name') || p._wordHay.contains(' $name');
+    }
+    return p._nameHay.contains(name) || (kana && p._jaHay.contains(name));
+  }
 
-  bool isIn(Perfume p) => isInName(p) || p._searchHay.contains(_note);
+  bool isIn(Perfume p) => isInName(p) || (_brand == null && p._searchHay.contains(_note));
 }
 
 /// 제품 사진 대신 그리는 병 실루엣의 모양.
