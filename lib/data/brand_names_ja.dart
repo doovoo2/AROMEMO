@@ -115,6 +115,7 @@ const kBrandNamesJa = <String, List<String>>{
   'Rabanne': ['ラバンヌ', 'ラバン', 'パコ・ラバンヌ', 'パコ・ラバン'],
   'Ralph Lauren': ['ラルフ ローレン'],
   'Rasasi': ['ラサシ'],
+  'Rayhaan': ['ライハーン', 'レイハーン', 'ライハン'],
   'Roja Parfums': ['ロジャ パルファム', 'ロジャ', 'ロジャ ダヴ'],
   'SHIRO': ['シロ'],
   'SW19': ['エスダブリューナインティーン', 'エスダブリュー19'],

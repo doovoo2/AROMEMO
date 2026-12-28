@@ -111,6 +111,7 @@ const _officialBrandHosts = <String, String>{
   'prada': 'https://www.prada.com',
   'rabanne': 'https://www.rabanne.com',
   'rasasi': 'https://www.rasasi.com',
+  'rayhaan': 'https://rayhaanperfumes.me',
   'roja parfums': 'https://www.rojaparfums.com',
   'santa maria novella': 'https://www.smnovella.com',
   'serge lutens': 'https://www.sergelutens.com',

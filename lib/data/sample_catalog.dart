@@ -15,6 +15,7 @@ import 'catalog_expand_top.dart';
 import 'catalog_me_asia.dart';
 import 'catalog_niche_a.dart';
 import 'catalog_niche_b.dart';
+import 'catalog_rayhaan.dart';
 import 'models.dart';
 
 export 'catalog_designer.dart';
@@ -34,6 +35,7 @@ export 'catalog_expand_top.dart';
 export 'catalog_me_asia.dart';
 export 'catalog_niche_a.dart';
 export 'catalog_niche_b.dart';
+export 'catalog_rayhaan.dart';
 
 /// 국내외 인기 브랜드 향수 카탈로그(개수는 `test/widget_test.dart`가 확인).
 /// 모든 향수병 이미지는 저작권 안전을 위해 자체 제작 일러스트로 탑재했습니다.
@@ -55,6 +57,7 @@ const sampleCatalog = <Perfume>[
   ...catalogExpand1500,
   ...catalogExpand2000A,
   ...catalogExpand2000B,
+  ...catalogRayhaan,
 ];
 
 final Map<String, Perfume> _sampleById = {for (final p in sampleCatalog) p.id: p};

@@ -297,12 +297,12 @@ void main() {
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
       }
       expect(WcStyleCategory.femaleCategories.length, 6);
-      expect(sampleCatalog.length, 2000);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 2000);
-      expect(sampleCatalog.map((p) => p.brand).toSet().length, 131);
+      expect(sampleCatalog.length, 2010);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 2010);
+      expect(sampleCatalog.map((p) => p.brand).toSet().length, 132);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 906);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 829);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 265);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 275);
       for (final cat in WcStyleCategory.femaleCategories) {
         // 보이쉬는 v2에서 화이트 티 데님 2룩이 늘었습니다.
         expect(

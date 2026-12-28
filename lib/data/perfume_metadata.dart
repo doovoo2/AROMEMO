@@ -234,6 +234,16 @@ final _genderById = <String, PerfumeGender>{
     'lattafa_asad_zanzibar_edp',
     'rasasi_hawas_black_edp',
     'rasasi_hawas_tropical_edp',
+    // 라이한(12-29)
+    'rayhaan_aquatica_edp',
+    'rayhaan_terra_edp',
+    'rayhaan_obsidian_edp',
+    'rayhaan_elixir_edp',
+    'rayhaan_pacific_edp',
+    'rayhaan_pacific_aura_edp',
+    'rayhaan_lion_edp',
+    'rayhaan_tiger_edp',
+    'rayhaan_corium_edp',
   ])
     id: PerfumeGender.man,
   for (final id in [
@@ -583,6 +593,8 @@ final _genderById = <String, PerfumeGender>{
     'lattafa_yara_moi_edp',
     'rasasi_hawas_for_her_edp',
     'rasasi_la_yuqawam_pour_femme_edp',
+    // 라이한(12-29)
+    'rayhaan_kiss_edp',
   ])
     id: PerfumeGender.women,
   for (final id in [

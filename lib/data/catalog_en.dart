@@ -6,6 +6,7 @@ import 'catalog_en_1266.dart';
 import 'catalog_en_1500.dart';
 import 'catalog_en_2000.dart';
 import 'catalog_en_750.dart';
+import 'catalog_en_rayhaan.dart';
 
 /// 카탈로그 향수 소개 글의 영어 번역(향수 id → 영어). 없는 향수는 계열·대표 노트로
 /// 짧게 소개합니다(`Perfume.descriptionLocal`).
@@ -653,4 +654,5 @@ const Map<String, String> kDescriptionEn = {
   ...kDescriptionEn1266,
   ...kDescriptionEn1500,
   ...kDescriptionEn2000,
+  ...kDescriptionEnRayhaan,
 };

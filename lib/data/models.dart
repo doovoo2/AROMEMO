@@ -202,6 +202,7 @@ const _brandAliases = <String, List<String>>{
   'Estée Lauder': ['에스떼로더'],
   'Viktor & Rolf': ['빅터롤프'],
   'Santa Maria Novella': ['SMN', '산마노'],
+  'Rayhaan': ['레이한', '라이하안', 'Rayhan', 'Raihan'],
 };
 
 /// 두세 글자 브랜드 약칭. 친 낱말 전체가 같을 때만 그 브랜드로 봅니다([_Key.isInName]).
