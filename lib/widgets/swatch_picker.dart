@@ -10,11 +10,15 @@ class SwatchPicker extends StatelessWidget {
     required this.colors,
     required this.index,
     required this.onChanged,
+    this.spots,
   });
 
   final List<Color> colors;
   final int index;
   final ValueChanged<int> onChanged;
+
+  /// 두 색이 섞인 무늬(호피)면 견본에 함께 보일 색. 한 가지 색이면 null입니다.
+  final List<Color?>? spots;
 
   static const double _size = 36;
 
@@ -58,10 +62,15 @@ class SwatchPicker extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        center: const Alignment(-0.35, -0.4),
-                        colors: [Color.lerp(colors[i], Colors.white, 0.25)!, colors[i]],
-                      ),
+                      gradient: switch (spots?[i]) {
+                        final spot? => SweepGradient(
+                          colors: [colors[i], spot, colors[i], spot, spot, colors[i]],
+                        ),
+                        null => RadialGradient(
+                          center: const Alignment(-0.35, -0.4),
+                          colors: [Color.lerp(colors[i], Colors.white, 0.25)!, colors[i]],
+                        ),
+                      },
                     ),
                     child: i == index
                         ? Icon(

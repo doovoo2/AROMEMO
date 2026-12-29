@@ -128,13 +128,19 @@ class AvatarSpec {
       hair: dye(drawn.hairLab, avatarHairColors, hairColor, hair: true),
       top: dye(outfit.topLab, avatarOutfitColors, topColor),
       bottom: dye(outfit.bottomLab, avatarOutfitColors, bottomColor),
-      glasses: glasses == null
-          ? null
-          : Glasses(
-              drawn.eyes,
-              round: glasses == 'round_metal',
-              color: avatarFrameColors[glasses]![frameColor!].toARGB32() & 0xFFFFFF,
-            ),
+      glasses: glasses == null ? null : _glassesOf(drawn.eyes, glasses!, frameColor!),
+    );
+  }
+
+  static Glasses _glassesOf(List<double> eyes, String id, int color) {
+    final frame = avatarFrameColors[id]![color];
+    int rgb(Color c) => c.toARGB32() & 0xFFFFFF;
+    return Glasses(
+      eyes,
+      shape: glassesShapes[id]!,
+      color: rgb(frame.color),
+      spots: frame.spots == null ? null : rgb(frame.spots!),
+      clear: frame.clear,
     );
   }
 

@@ -629,8 +629,15 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             child: _cardRow('doll-glasses-${_category.isMale}', 1 + avatarGlasses.length, (i) {
               final id = i == 0 ? null : avatarGlasses[i - 1];
               final selected = _draft.glassesId == id;
-              // 안경마다 색이 달라서, 다른 안경으로 바꾸면 그 안경의 처음 색으로 시작합니다.
-              final worn = selected ? _draft : _draft.copyWith(glassesId: id, glassesColor: 0);
+              // 뿔테와 금속테는 색이 달라서, 서로 바꾸면 그 안경의 처음 색으로 시작합니다.
+              final sameColors = identical(
+                avatarFrameColors[id],
+                avatarFrameColors[_draft.glassesId],
+              );
+              final worn = _draft.copyWith(
+                glassesId: id,
+                glassesColor: sameColors ? _draft.glassesColor : 0,
+              );
               return _FaceCard(
                 preview: worn,
                 label: _glassesLabel(id),
@@ -645,7 +652,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             const SizedBox(height: 8),
             SwatchPicker(
               key: const ValueKey('frame-colors'),
-              colors: frames,
+              colors: [for (final f in frames) f.color],
+              spots: [for (final f in frames) f.spots],
               index: _draft.glassesColor,
               onChanged: (i) => _update(_draft.copyWith(glassesColor: i)),
             ),
@@ -1430,8 +1438,10 @@ String _beardLabel(String? id) => switch (id) {
 /// 안경 이름(null = 안경 없음).
 String _glassesLabel(String? id) => switch (id) {
   null => tr('없음', 'None', 'なし'),
-  'round_metal' => tr('동그란 금속테', 'Round metal', '丸メタル'),
-  'square_acetate' => tr('뿔테', 'Square frames', 'セルフレーム'),
+  'square_acetate' => tr('클래식 뿔테', 'Classic acetate', 'クラシックセル'),
+  'oval_acetate' => tr('오벌 뿔테', 'Oval acetate', 'オーバルセル'),
+  'round_metal' => tr('보스턴 금속테', 'Round metal', 'ボストンメタル'),
+  'square_metal' => tr('사각 금속테', 'Square metal', 'スクエアメタル'),
   _ => id,
 };
 

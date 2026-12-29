@@ -182,11 +182,16 @@ void main() {
     expect(stage(tester).faceId, FaceStyle.men[1].id);
     expect(stage(tester).beardId, 'moustache');
 
-    for (final (label, id) in [('뿔테', 'square_acetate'), ('동그란 금속테', 'round_metal')]) {
+    // 뿔테끼리·금속테끼리는 고른 색이 이어지고, 서로 바꾸면 처음 색으로 시작합니다.
+    for (final (label, id, color) in [
+      ('클래식 뿔테', 'square_acetate', 0),
+      ('오벌 뿔테', 'oval_acetate', 3),
+      ('보스턴 금속테', 'round_metal', 0),
+      ('사각 금속테', 'square_metal', 3),
+    ]) {
       await tap(find.text(label));
       expect(stage(tester).glassesId, id);
-      // 다른 안경의 색 번호가 따라오지 않고 처음 색으로 시작합니다.
-      expect(stage(tester).glassesColor, 0);
+      expect(stage(tester).glassesColor, color);
       await tap(find.descendant(of: frames, matching: find.byType(PressableButton)).at(3));
       expect(stage(tester).glassesColor, 3);
     }

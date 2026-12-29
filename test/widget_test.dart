@@ -24,6 +24,7 @@ import 'package:fragrance_diary/features/record/body_map.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/record/spray_effect.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/avatar_compose.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
 import 'package:fragrance_diary/widgets/perfume_image.dart';
 import 'package:fragrance_diary/widgets/diary_scene_view.dart';
@@ -374,6 +375,7 @@ void main() {
 
       // 안경마다 고를 색이 있습니다.
       expect(avatarFrameColors.keys, avatarGlasses);
+      expect(glassesShapes.keys, avatarGlasses);
       for (final colors in avatarFrameColors.values) {
         expect(colors.toSet(), hasLength(6));
       }

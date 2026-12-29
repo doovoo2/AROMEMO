@@ -36,16 +36,107 @@ class DyeShift {
   final bool hair;
 }
 
+/// 안경 모양. 길이는 모두 mm이고, 그릴 때 두 눈 사이에 맞춰 키웁니다.
+///
+/// 렌즈는 귀퉁이마다 둥근 정도가 다른 타원입니다. 값을 고칠 때는 아바타 작업 폴더의
+/// `app/glasses.py`에서 먼저 그려 보고 여기에 옮깁니다.
+class GlassesShape {
+  const GlassesShape({
+    required this.halfWidth,
+    required this.halfHeight,
+    required this.corners,
+    required this.taper,
+    required this.lift,
+    required this.rim,
+    required this.bridge,
+    required this.drop,
+    this.metal = false,
+  });
+
+  final double halfWidth;
+  final double halfHeight;
+
+  /// 귀퉁이의 네모난 정도(위 바깥, 위 안쪽, 아래 바깥, 아래 안쪽). 2면 타원입니다.
+  final List<double> corners;
+
+  /// 아래로 갈수록 좁아지는 정도.
+  final double taper;
+
+  /// 위 바깥 귀퉁이를 올리는 길이.
+  final double lift;
+
+  /// 테 두께(위, 바깥, 아래, 안쪽).
+  final List<double> rim;
+
+  /// 두 렌즈 사이.
+  final double bridge;
+
+  /// 렌즈 가운데가 눈보다 내려온 길이.
+  final double drop;
+  final bool metal;
+}
+
+const glassesShapes = <String, GlassesShape>{
+  // 위는 평평하고 아래는 둥근 보스턴·웰링턴 뿔테
+  'square_acetate': GlassesShape(
+    halfWidth: 23.5,
+    halfHeight: 19,
+    corners: [3.4, 2.7, 2.3, 2.3],
+    taper: 0.07,
+    lift: 0.8,
+    rim: [4.6, 3.9, 3.1, 2.8],
+    bridge: 20,
+    drop: 2.2,
+  ),
+  // 가로로 긴 오벌 뿔테
+  'oval_acetate': GlassesShape(
+    halfWidth: 25,
+    halfHeight: 14,
+    corners: [2.3, 2.2, 2.2, 2.2],
+    taper: 0.02,
+    lift: 0.8,
+    rim: [3.6, 3.6, 2.9, 2.6],
+    bridge: 18.5,
+    drop: 1.4,
+  ),
+  // 가는 보스턴 금속테
+  'round_metal': GlassesShape(
+    halfWidth: 23.5,
+    halfHeight: 20.5,
+    corners: [2.5, 2.4, 2.1, 2.1],
+    taper: 0.09,
+    lift: 0.3,
+    rim: [2, 1.8, 1.7, 1.7],
+    bridge: 20,
+    drop: 2.8,
+    metal: true,
+  ),
+  // 귀퉁이가 둥근 사각 금속테
+  'square_metal': GlassesShape(
+    halfWidth: 24.5,
+    halfHeight: 18.5,
+    corners: [3.3, 3, 2.9, 2.7],
+    taper: 0.04,
+    lift: 0.3,
+    rim: [2, 1.8, 1.7, 1.7],
+    bridge: 18.5,
+    drop: 2.4,
+    metal: true,
+  ),
+};
+
 /// 안경. [eyes]는 머리 그림 위 두 눈의 가운데(왼쪽 x, y, 오른쪽 x, y).
 class Glasses {
-  const Glasses(this.eyes, {required this.round, required this.color});
+  const Glasses(this.eyes, {required this.shape, required this.color, this.spots, this.clear = 0});
   final List<double> eyes;
+  final GlassesShape shape;
 
-  /// 얇은 금속 동그라미테면 true, 도톰한 뿔테면 false.
-  final bool round;
-
-  /// 테의 색(0xRRGGBB).
+  /// 테의 색(0xRRGGBB). [spots]가 있으면 두 색이 섞인 호피입니다.
   final int color;
+  final int? spots;
+
+  /// 테가 비치는 정도(0이면 비치지 않음).
+  final double clear;
 }
 
 /// 한 장을 만드는 데 필요한 모든 것(다른 isolate로 보낼 수 있는 값만).
@@ -192,60 +283,161 @@ void _putBeard(Uint8List beard, Uint8List beardMask, Uint8List head, Uint8List m
 /// 두 눈에 맞춰 안경을 그립니다. 얼굴 위, 앞머리 아래에 놓입니다.
 void _putGlasses(Glasses g, Uint8List head, Uint8List mask, int width, double scale) {
   final [lx, ly, rx, ry] = g.eyes;
-  final cx = (lx + rx) / 2, cy = (ly + ry) / 2 + (g.round ? 1.5 : 2), gap = (rx - lx) / 2;
-  final tilt = (ry - ly) / (rx - lx);
-  final half = gap * (g.round ? 0.76 : 0.82), tall = gap * (g.round ? 0.74 : 0.62);
-  final corner = g.round ? tall : tall * 0.5;
-  final line = g.round ? 0.95 : 1.5; // 테 두께의 절반
-  final red = (g.color >> 16) & 255, green = (g.color >> 8) & 255, blue = g.color & 255;
-  final outer = gap + half;
+  final cx = (lx + rx) / 2, cy = (ly + ry) / 2, tilt = (ry - ly) / (rx - lx);
+  final mm = (rx - lx) / 2 * 0.0345; // 1mm가 그림에서 차지하는 길이
+  final shape = g.shape, metal = shape.metal, dot = mm * scale;
+  final at = _FrameField(shape), below = _FrameField(shape);
+  final spots = g.spots ?? g.color;
+  double channel(int rgb, int c) => ((rgb >> (16 - c * 8)) & 255).toDouble();
+  final dark = channel(g.color, 0) + channel(g.color, 1) + channel(g.color, 2) < 384;
+  double cover(double distance) => (distance * dot + 0.5).clamp(0.0, 1.0);
 
-  // 테까지의 거리(테 안쪽 유리는 음수). 가운데에서 좌우 대칭이라 한쪽만 셈합니다.
-  double rim(double x, double y) {
-    final qx = (x.abs() - gap).abs() - (half - corner), qy = y.abs() - (tall - corner);
-    final ax = math.max(qx, 0.0), ay = math.max(qy, 0.0);
-    return math.sqrt(ax * ax + ay * ay) + math.min(math.max(qx, qy), 0.0) - corner;
-  }
-
-  double frame(double x, double y) {
-    var d = rim(x, y).abs();
-    final side = x.abs(), inner = gap - half;
-    // 콧등을 잇는 다리와 귀로 가는 다리.
-    if (side < inner) {
-      final u = side / inner;
-      d = math.min(d, (y + tall * 0.34 + (1 - u * u) * 1.6).abs());
-    } else if (side > outer && side < outer + 9) {
-      d = math.min(d, (y + tall * 0.42).abs() + 0.2);
-    }
-    return line - d;
-  }
-
-  final x0 = cx - outer - 11, x1 = cx + outer + 11, y0 = cy - tall - 5, y1 = cy + tall + 6;
-  for (var py = (y0 * scale).floor(); py <= (y1 * scale).ceil(); py++) {
-    for (var px = (x0 * scale).floor(); px <= (x1 * scale).ceil(); px++) {
-      if (px < 0 || px >= width) continue;
+  final wide = (shape.bridge / 2 + shape.halfWidth * 2 + 12) * mm;
+  final up = (shape.halfHeight + 7) * mm, down = up + (shape.drop + 3) * mm;
+  for (var py = ((cy - up) * scale).floor(); py <= ((cy + down) * scale).ceil(); py++) {
+    for (var px = ((cx - wide) * scale).floor(); px <= ((cx + wide) * scale).ceil(); px++) {
+      if (px < 0 || px >= width || py < 0) continue;
       final i = (py * width + px) * 4;
-      if (i < 0 || i + 3 >= head.length || head[i + 3] == 0) continue;
-      final x = (px + 0.5) / scale - cx, y = (py + 0.5) / scale - cy - x * tilt;
+      if (i + 3 >= head.length || head[i + 3] == 0) continue;
       final free = 1 - mask[i + 1] / 255;
       if (free <= 0) continue;
-      // 테 아래 살짝 드리운 그늘 → 유리의 옅은 빛 → 테 순서로 칠합니다.
-      final shade = (frame(x, y - 1.8) + 0.8).clamp(0.0, 1.0) * 0.16 * free;
-      final glass = rim(x, y) < 0 ? 0.05 + (_near(x.abs() - gap + y * 0.7 + 5, 2.6) * 0.13) : 0.0;
-      final k = ((frame(x, y) * scale) + 0.5).clamp(0.0, 1.0) * free;
-      // 테의 위쪽은 빛을 받아 조금 밝습니다.
-      final light = y < -tall * 0.55 ? (g.round ? 46 : 26) : 0;
-      void mix(int c, int to) {
+      final dx = (px + 0.5) / scale - cx, dy = (py + 0.5) / scale - cy - dx * tilt;
+      final x = dx / mm, y = dy / mm - shape.drop, side = x.abs();
+      at.read(side, y);
+      below.read(side, y - 2.2);
+
+      // 테 아래 드리운 그늘 → 유리의 옅은 빛 → 귀로 가는 다리 → 테 순서로 칠합니다.
+      final shade = (below.frame * dot * 0.7 + 0.6).clamp(0.0, 1.0) * (metal ? 0.10 : 0.17) * free;
+      final u = side - shape.bridge / 2 - shape.halfWidth + y * 0.75;
+      final glass = cover(at.lens) * (0.035 + _near(u + 7, 4.5) * 0.13 + _near(u - 1, 1.8) * 0.07);
+      final top = math.max(-at.normalY, 0.0), under = math.max(at.normalY, 0.0);
+      // 플라스틱은 가장자리가 조금 짙고, 위쪽 테에 가는 빛이 돕니다.
+      final edge = metal || at.frame <= 0 ? 0.0 : (1 - at.frame * 1.1).clamp(0.0, 1.0);
+      final shine = metal
+          ? top * top * 0.30
+          : _near(at.depth - 0.62, 0.22) *
+                top *
+                top *
+                _near(side - shape.bridge / 2 - shape.halfWidth * 1.15, shape.halfWidth * 0.75) *
+                (dark ? 0.42 : 0.55);
+      final spot = g.spots == null ? 0.0 : _tortoise(x, y);
+      final arm = cover(at.arm) * free * (metal ? 0.9 : 1);
+      final pad = at.pad * 0.38 * free;
+      final k = cover(at.frame) * free * (1 - g.clear * (1 - 0.75 * edge));
+      for (var c = 0; c < 3; c++) {
+        final base = channel(g.color, c) * (1 - spot) + channel(spots, c) * spot;
         var v = head[i + c] * (1 - shade);
         v += (255 - v) * glass * free;
-        head[i + c] = (v + (to + light - v) * k + 0.5).toInt();
+        v += (base * (metal ? 0.8 : 0.72) - v) * arm;
+        v += (const [237.0, 230.0, 219.0][c] - v) * pad;
+        var rim = base * (1 - 0.22 * edge);
+        rim += (255 - rim) * shine;
+        if (metal) rim *= 1 - 0.18 * under;
+        head[i + c] = (v + (rim - v) * k + 0.5).toInt().clamp(0, 255);
       }
-
-      mix(0, red);
-      mix(1, green);
-      mix(2, blue);
     }
   }
+}
+
+/// 안경 위 한 점이 테·렌즈·다리에서 얼마나 떨어졌는지(안쪽이면 양수, mm). 좌우가 같아 바깥쪽 절반만 셈합니다.
+class _FrameField {
+  _FrameField(this.shape) {
+    final [topOut, topIn, lowOut, lowIn] = shape.corners;
+    for (var i = 0; i < _points; i++) {
+      final turn = i / _points * 2 * math.pi, c = math.cos(turn), s = math.sin(turn);
+      final n = s < 0 ? (c > 0 ? topOut : topIn) : (c > 0 ? lowOut : lowIn);
+      final x = shape.halfWidth * c.sign * math.pow(c.abs(), 2 / n);
+      final v = s.sign * math.pow(s.abs(), 2 / n).toDouble();
+      _x[i] = x * (1 - shape.taper * v);
+      _y[i] =
+          shape.halfHeight * v -
+          shape.lift * math.max(_x[i] / shape.halfWidth, 0) * math.max(-v, 0);
+    }
+  }
+
+  static const _points = 72;
+  final GlassesShape shape;
+  final _x = Float64List(_points), _y = Float64List(_points);
+
+  double frame = 0, lens = 0, arm = 0, pad = 0;
+
+  /// 가장 가까운 렌즈 윤곽이 바라보는 쪽(위면 음수)과, 테 두께 안에서의 깊이(0 안쪽 ~ 1 바깥쪽).
+  double normalY = 0, depth = 0;
+
+  void read(double side, double y) {
+    final half = shape.bridge / 2, cx = half + shape.halfWidth, x = side - cx, b = shape.halfHeight;
+    var best = double.infinity, nx = 0.0, ny = 0.0, inside = false;
+    for (var i = 0; i < _points; i++) {
+      final j = i + 1 == _points ? 0 : i + 1;
+      final ex = _x[j] - _x[i], ey = _y[j] - _y[i], length = ex * ex + ey * ey;
+      if (length < 1e-9) continue;
+      final px = x - _x[i], py = y - _y[i];
+      final u = (px * ex + py * ey) / length, t = u < 0 ? 0.0 : (u > 1 ? 1.0 : u);
+      final qx = px - t * ex, qy = py - t * ey, d = qx * qx + qy * qy;
+      if (d < best) {
+        best = d;
+        final l = math.sqrt(length);
+        nx = ey / l;
+        ny = -ex / l;
+      }
+      if ((_y[i] <= y) != (_y[j] <= y) && px < py * ex / ey) inside = !inside;
+    }
+    final out = inside ? -math.sqrt(best) : math.sqrt(best);
+    final [thickTop, thickOut, thickLow, thickIn] = shape.rim;
+    final flank = nx > 0 ? thickOut : thickIn;
+    final up = math.max(-ny, 0.0), down = math.max(ny, 0.0);
+    final thick = flank + (thickTop - flank) * up * up + (thickLow - flank) * down * down;
+    lens = -out;
+    normalY = ny;
+    depth = out / thick;
+    frame = math.min(out, thick - out);
+
+    final hinge = shape.metal ? y + 0.42 * b : y + 0.66 * b; // 다리가 달린 높이
+    if (shape.metal) {
+      // 가는 콧등 다리, 코받침, 테 끝.
+      final w = half + 1, q = side / w;
+      if (q < 1) frame = math.max(frame, 0.75 - (y + 0.42 * b + 2.2 * (1 - q * q)).abs());
+      final ax = (side - half + 2.6) / 1.5, ay = (y - 0.16 * b) / 3;
+      pad = ((1 - math.sqrt(ax * ax + ay * ay)) * 2.5).clamp(0.0, 1.0);
+      final end = cx + shape.halfWidth + 0.6;
+      frame = math.max(
+        frame,
+        math.min(math.min(side - end + 0.8, end + 3.2 - side), 1.05 - hinge.abs()),
+      );
+    } else {
+      // 위쪽 테에서 이어지는 콧등 다리와 도톰한 테 끝.
+      final q = side / (half + 1.2), line = -0.70 * b;
+      if (q < 1) {
+        final top = line - 1.3 + 1.8 * (1 - q * q), low = line + 5 + 1.2 * q * q;
+        frame = _join(frame, math.min(y - top, low - y), 2.6);
+      }
+      final end = cx + shape.halfWidth + thickOut;
+      frame = _join(
+        frame,
+        math.min(math.min(side - end + 4, end + 1.9 - side), 2.5 - hinge.abs()),
+        1.4,
+      );
+    }
+    final along = side - cx - shape.halfWidth - (shape.metal ? 3 : thickOut);
+    arm = along > 0 && along < (shape.metal ? 5 : 6.5)
+        ? (shape.metal ? 0.75 : 1.5) - (hinge - 0.10 * along).abs()
+        : -9;
+  }
+
+  /// 두 모양을 이음매 없이 합칩니다.
+  static double _join(double a, double b, double soft) {
+    final h = (0.5 + 0.5 * (a - b) / soft).clamp(0.0, 1.0);
+    return b + (a - b) * h + soft * h * (1 - h);
+  }
+}
+
+/// 호피 무늬: 짙은 얼룩이 섞인 정도.
+double _tortoise(double x, double y) {
+  final v =
+      math.sin(x * 0.27 + 1.5 * math.sin(y * 0.24 + 0.7)) +
+      math.sin(y * 0.36 - x * 0.19 + 1.3 * math.sin(x * 0.21)) +
+      0.5 * math.sin(x * 0.55 + y * 0.41 + 2);
+  return 0.25 + 0.75 * (0.62 + v * 0.42).clamp(0.0, 1.0);
 }
 
 /// 0에 가까울수록 1, [width]만큼 떨어지면 0.

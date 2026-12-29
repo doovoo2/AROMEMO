@@ -140,12 +140,12 @@ void main() {
 
   test('안경테는 고른 색으로 그려진다', () {
     const eyes = [140.0, 114.0, 186.0, 114.0];
-    double red(int color, {required bool round}) {
+    double red(int color, GlassesShape shape) {
       final px = composeAvatar(
         job(
           head: [...bytes(skin), 255],
           headMask: const [255, 0, 255, 255],
-          glasses: Glasses(eyes, round: round, color: color),
+          glasses: Glasses(eyes, shape: shape, color: color),
         ),
       );
       var sum = 0.0;
@@ -155,8 +155,8 @@ void main() {
       return sum;
     }
 
-    for (final round in [true, false]) {
-      expect(red(0x2B282B, round: round), lessThan(red(0xCDB79E, round: round)));
+    for (final shape in glassesShapes.values) {
+      expect(red(0x2B282B, shape), lessThan(red(0xCDB79E, shape)));
     }
   });
 
@@ -166,7 +166,9 @@ void main() {
       ComposeJob of(Glasses? g) =>
           job(head: [...bytes(skin), 255], headMask: [255, ...mask, 255], glasses: g);
       final plain = composeAvatar(of(null));
-      final worn = composeAvatar(of(const Glasses(eyes, round: true, color: 0x9A7745)));
+      final worn = composeAvatar(
+        of(Glasses(eyes, shape: glassesShapes['round_metal']!, color: 0x9A7745)),
+      );
       var n = 0;
       for (var i = 0; i < plain.length; i += 4) {
         if ((plain[i] - worn[i]).abs() > 20) n++;
