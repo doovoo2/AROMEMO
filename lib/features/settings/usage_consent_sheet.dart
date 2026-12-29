@@ -36,6 +36,14 @@ class UsageConsentSheet extends ConsumerStatefulWidget {
 }
 
 class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   bool _chooseSeparately = false;
   bool _usageOn = false;
   late bool _crashOn;
@@ -106,6 +114,8 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
     final equalFg = dark ? const Color(0xFFFFC1D4) : const Color(0xFF942D56);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
 
+    final compact = _compactConsent(context);
+    final heading = tr('앱을 고치는 데\n도움을 주실래요?', 'Help us improve\nAromemo?', 'アプリの改善に\nご協力いただけますか？');
     final equalButtonStyle = FilledButton.styleFrom(
       backgroundColor: equalBg,
       foregroundColor: equalFg,
@@ -136,10 +146,19 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
       ),
     );
 
+    Widget scrollable({required Widget child}) => Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: EdgeInsets.fromLTRB(18, 0, 18, compact ? 6 : 20),
+        child: child,
+      ),
+    );
+
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+      child: scrollable(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -150,7 +169,7 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
                 Semantics(
                   header: true,
                   child: Text(
-                    tr('앱을 고치는 데\n도움을 주실래요?', 'Help us improve\nAromemo?', 'アプリの改善に\nご協力いただけますか？'),
+                    compact ? heading.replaceAll('\n', lang == AppLang.ja ? '' : ' ') : heading,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -167,11 +186,13 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 6 : 12),
 
                 // 보내는 것 카드: usageSummary() + 자세히(usageDetails()) + crashReportingDetails()
                 Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  padding: compact
+                      ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                      : const EdgeInsets.fromLTRB(14, 12, 14, 10),
                   decoration: BoxDecoration(
                     color: cardBg,
                     borderRadius: BorderRadius.circular(18),
@@ -220,11 +241,13 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 9),
+                SizedBox(height: compact ? 6 : 9),
 
                 // 절대 보내지 않는 것 카드
                 Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  padding: compact
+                      ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                      : const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
                     color: cardBg,
                     borderRadius: BorderRadius.circular(18),
@@ -259,7 +282,7 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: compact ? 8 : 14),
 
                 if (_chooseSeparately) ...[
                   Material(
@@ -337,7 +360,7 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
                     ],
                   ),
 
-                const SizedBox(height: 6),
+                if (!compact) const SizedBox(height: 6),
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -390,6 +413,9 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
   }
 }
 
+// 접은 화면에서는 두 선택 단추의 크기를 유지하고 글 주위의 여백만 줄입니다.
+bool _compactConsent(BuildContext context) => MediaQuery.sizeOf(context).height <= 740;
+
 class _ConsentBullet extends StatelessWidget {
   const _ConsentBullet({
     required this.icon,
@@ -423,7 +449,12 @@ class _ConsentBullet extends StatelessWidget {
                 style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 2),
-              Text(body, style: theme.textTheme.bodySmall?.copyWith(height: 1.45)),
+              Text(
+                body,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: _compactConsent(context) ? 1.3 : 1.45,
+                ),
+              ),
             ],
           ),
         ),

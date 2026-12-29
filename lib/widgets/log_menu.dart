@@ -63,20 +63,23 @@ class LogMenu extends StatelessWidget {
       VoidCallback action,
     ) => PopupMenuItem(
       value: action,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
+      // 접으면서 원래 단추가 사라져도 메뉴 쪽의 context는 살아 있습니다.
+      child: _CloseOnResize(
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     return SizedBox(
@@ -106,4 +109,36 @@ class LogMenu extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CloseOnResize extends StatefulWidget {
+  const _CloseOnResize({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_CloseOnResize> createState() => _CloseOnResizeState();
+}
+
+class _CloseOnResizeState extends State<_CloseOnResize> {
+  Size? _openedAt;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 옆에 시스템 영역이 있으면 단추가 있는 페이지와 메뉴의 폭이 다릅니다.
+    // 메뉴가 처음 열린 크기와 같은 자리에서 비교합니다.
+    final size = MediaQuery.sizeOf(context);
+    _openedAt ??= size;
+    if (size != _openedAt) {
+      final menu = ModalRoute.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // 두 항목이 함께 다시 그려져도 이 메뉴만 한 번 닫습니다.
+        if (menu != null && menu.isCurrent) menu.navigator?.pop();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

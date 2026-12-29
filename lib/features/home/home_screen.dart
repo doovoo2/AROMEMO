@@ -370,13 +370,16 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
         ? DiaryPlace.fromTags(lastLog.tags, occasion: lastLog.occasion)
         : DiaryPlace.park;
     final sceneSpec = (place: place, phase: DayPhase.of(widget.now));
+    // 분할 화면에서는 그림 아래에 요약을 두고 글자 수만큼 카드가 자라게 합니다.
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    Widget expandWide({required Widget child}) => narrow ? child : Expanded(child: child);
 
     return SurfaceCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadii.card),
         child: SizedBox(
-          height: 234,
+          height: narrow ? null : 234,
           child: Stack(
             children: [
               // 마지막 기록의 장소 배경
@@ -396,8 +399,8 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
+                        begin: narrow ? Alignment.topCenter : Alignment.centerLeft,
+                        end: narrow ? Alignment.bottomCenter : Alignment.centerRight,
                         colors: [
                           theme.colorScheme.surface.withValues(alpha: dark ? 0.22 : 0.14),
                           theme.colorScheme.surface.withValues(alpha: dark ? 0.72 : 0.78),
@@ -410,7 +413,8 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                 ),
               ),
               // 전경 컨텐츠: 왼쪽 전신 아바타 + 오른쪽 오늘 요약 & 바로 뿌리기
-              Row(
+              Flex(
+                direction: narrow ? Axis.vertical : Axis.horizontal,
                 children: [
                   // 왼쪽: 전신 아바타 (탭하면 바로 아바타 스튜디오로 이동)
                   GestureDetector(
@@ -418,6 +422,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                     behavior: HitTestBehavior.opaque,
                     child: SizedBox(
                       width: 146,
+                      height: narrow ? 148 : null,
                       child: Stack(
                         children: [
                           Positioned.fill(
@@ -514,9 +519,11 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                     ),
                   ),
                   // 오른쪽: 인사 · 오늘 분사 링 · 최근 향수 · 지금 뿌리기 버튼
-                  Expanded(
+                  expandWide(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 20, 16, 16),
+                      padding: narrow
+                          ? const EdgeInsets.fromLTRB(12, 0, 12, 12)
+                          : const EdgeInsets.fromLTRB(4, 20, 16, 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -526,14 +533,14 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                               '${enOwner(avatar.nickname)} fragrant day',
                               '${trData(avatar.nickname)}の香る今日',
                             ),
-                            maxLines: 1,
+                            maxLines: narrow ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.3,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          SizedBox(height: narrow ? 8 : 14),
                           Row(
                             children: [
                               _CountRing(value: widget.total, color: accent),
@@ -550,6 +557,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                               '${enCount(widget.sessions, 'log')} · ${enCount(widget.total, 'spray')}',
                                               '${widget.sessions}回記録 · 合計${widget.total}回',
                                             ),
+                                      wrap: narrow,
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
@@ -564,27 +572,39 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                                                     '오늘의 첫 향을 뿌려 보세요.',
                                                     "Spray today's first scent.",
                                                   )
+                                          : narrow
+                                          ? p.nameLocal
                                           : '${p.nameLocal} · '
                                                 // 오전·오후와 시각이 두 줄로 나뉘지 않게 붙입니다.
                                                 '${formatTime(lastLog.sprayedAt).replaceAll(' ', '\u00A0')}',
                                       // 글자를 크게 쓰면 카드 높이가 모자라 두 줄, 가장 크게(1.8배 초과) 쓰면 한 줄만 둡니다.
-                                      maxLines: switch (MediaQuery.textScalerOf(context).scale(1)) {
-                                        > 1.8 => 1,
-                                        > 1.2 => 2,
-                                        _ => 3,
-                                      },
-                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: narrow
+                                          ? (p == null ? null : 2)
+                                          : switch (MediaQuery.textScalerOf(context).scale(1)) {
+                                              > 1.8 => 1,
+                                              > 1.2 => 2,
+                                              _ => 3,
+                                            },
+                                      overflow: narrow && p == null
+                                          ? TextOverflow.clip
+                                          : TextOverflow.ellipsis,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: muted,
                                         height: 1.25,
                                       ),
                                     ),
+                                    if (narrow && lastLog != null)
+                                      Text(
+                                        formatTime(lastLog.sprayedAt).replaceAll(' ', '\u00A0'),
+                                        maxLines: 1,
+                                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                                      ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                          const Expanded(child: _StickerLine()),
+                          expandWide(child: const _StickerLine()),
                           SizedBox(
                             width: double.infinity,
                             height: 38,
@@ -686,7 +706,9 @@ class _StickerLine extends ConsumerWidget {
 /// 첫 화면 카드의 굵은 한 줄(오늘 기록 줄, 날씨 카드 제목). 폭이 좁은 폰에서도 말줄임 없이 칸에 맞춥니다.
 /// 글자를 크게 쓰는 사람에게는 줄이지 않고 뒤를 말줄임합니다.
 class _FitLine extends StatelessWidget {
-  const _FitLine(this.text);
+  const _FitLine(this.text, {this.wrap = false});
+
+  final bool wrap;
 
   final String text;
 
@@ -694,11 +716,11 @@ class _FitLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = Text(
       text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: wrap ? null : 1,
+      overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
     );
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.2) return line;
+    if (wrap || MediaQuery.textScalerOf(context).scale(1) > 1.2) return line;
     return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line);
   }
 }

@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/avatar_art_types.dart';
 import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/layering_combo.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/notes.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
+import 'package:fragrance_diary/data/record_tags.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
@@ -17,7 +19,7 @@ import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
 
 import 'support/character_logs.dart';
 
-/// 스티커 75장의 조건과 타이틀 25개. 모두 기기 안의 기록으로만 셉니다.
+/// 스티커 100장의 조건과 타이틀 25개. 모두 기기 안의 기록으로만 셉니다.
 void main() {
   tearDown(() => L.current = AppLang.ko);
 
@@ -36,14 +38,15 @@ void main() {
     ProState state = free,
     DateTime? at,
     bool male = false,
+    Map<String, Perfume>? perfumes,
   }) => stickerProgress(
     logs: logs,
-    byId: catalogMap,
+    byId: perfumes ?? catalogMap,
     collection: collection,
     bottles: bottles,
     combos: combos,
     verdicts: verdicts,
-    characters: characterTimeline(logs, catalogMap, at ?? now),
+    characters: characterTimeline(logs, perfumes ?? catalogMap, at ?? now),
     pro: state,
     now: at ?? now,
     male: male,
@@ -86,11 +89,61 @@ void main() {
   Avatar look(LookCategory category) =>
       const Avatar().copyWith(lookId: AvatarLook.forCategory(category).first.id);
 
-  test('스티커 75장·타이틀 25개, PRO는 23장이고 문구와 그림이 모두 있다', () {
-    expect(Sticker.values, hasLength(75));
+  // 마지막 기록 하나로 목표 바로 아래에서 달성으로 바뀌어야 합니다.
+  void boundary(
+    Sticker sticker,
+    List<SprayLog> logs, {
+    Map<String, BottleSetting> bottles = const {},
+    Map<String, Perfume>? perfumes,
+  }) {
+    StickerProgress check(List<SprayLog> entries) => count(
+      entries,
+      state: sticker.group.pro ? lifetime : free,
+      bottles: bottles,
+      perfumes: perfumes,
+    )[sticker]!;
+    expect(check(logs.sublist(0, logs.length - 1)).have, sticker.goal - 1, reason: sticker.name);
+    expect(check(logs).have, sticker.goal, reason: sticker.name);
+    if (sticker.group.pro) {
+      expect(count(logs, perfumes: perfumes)[sticker]!.have, 0, reason: sticker.name);
+    }
+  }
+
+  DateTime day(int i) => DateTime(2026, 6, i + 1, 9);
+
+  test('스티커 100장·타이틀 25개, PRO는 27장이고 문구와 그림이 모두 있다', () {
+    expect(Sticker.values, hasLength(100));
     expect(StickerTitle.values, hasLength(25));
-    expect(kFreeStickerCount, 52);
-    expect(StickerGroup.values.map((g) => g.stickers.length), [10, 8, 9, 11, 7, 10, 13, 7]);
+    expect(StickerTitle.values.map((t) => t.need), [
+      10,
+      30,
+      60,
+      90,
+      4,
+      8,
+      13,
+      3,
+      6,
+      10,
+      4,
+      8,
+      11,
+      5,
+      10,
+      15,
+      3,
+      6,
+      10,
+      3,
+      7,
+      12,
+      1,
+      6,
+      12,
+    ]);
+    expect(Sticker.values.where((s) => s.group.pro), hasLength(27));
+    expect(kFreeStickerCount, 73);
+    expect(StickerGroup.values.map((g) => g.stickers.length), [14, 11, 12, 16, 11, 13, 14, 9]);
     expect(kStickerTexts.keys.toSet(), Sticker.values.toSet());
     expect(kStickerTitleTexts.keys.toSet(), StickerTitle.values.toSet());
     for (final title in StickerTitle.values) {
@@ -161,11 +214,31 @@ void main() {
 
   test('일기장: 첫 기록·사진·메모·기분·취침 전', () {
     expect(earned(count([entry(noon)])), {Sticker.firstPage});
-    expect(one(entry(noon, photo: 'assets/diary/cafe_latte.jpg')), {Sticker.photoProof});
-    expect(one(entry(noon, memo: '비누 냄새')), {Sticker.oneLiner});
-    expect(one(entry(noon, memo: '  ')), isEmpty);
-    expect(one(entry(noon, occasion: Occasion.bedtime)), {Sticker.dreamCode});
-    expect(one(entry(noon, tags: ['차분함', '설레임', '외로움'])), {Sticker.moodCollector});
+    final complete = [
+      for (var i = 0; i < 50; i++)
+        entry(noon, photo: 'assets/diary/cafe_latte.jpg', memo: '비누 냄새', tags: ['집']),
+    ];
+    boundary(Sticker.photoProof, complete.take(5).toList());
+    boundary(Sticker.photoStudio, complete);
+    boundary(Sticker.oneLiner, complete.take(10).toList());
+    boundary(Sticker.scentEssay, complete);
+    boundary(Sticker.fullPage, [
+      entry(noon, photo: 'a', memo: '  ', tags: ['집']),
+      entry(noon, photo: 'a', memo: '향기'),
+      entry(noon, memo: '향기', tags: ['집']),
+      ...complete.take(20),
+    ]);
+    expect(count([entry(noon, memo: '  ')])[Sticker.oneLiner]!.have, 0);
+    boundary(Sticker.dreamCode, [
+      for (var i = 0; i < 7; i++) entry(day(i), occasion: Occasion.bedtime),
+    ]);
+    boundary(Sticker.moodCollector, [
+      for (final tag in RecordTagCategory.mood.presets.take(7)) entry(noon, tags: [tag]),
+    ]);
+    boundary(Sticker.morningRitual, [
+      entry(day(0), occasion: Occasion.beforeWork),
+      for (var i = 0; i < 30; i++) entry(day(i), occasion: Occasion.beforeWork),
+    ]);
     final seven = [for (var i = 0; i < 7; i++) entry(DateTime(2026, 6, 1 + i, 9))];
     expect(earned(count(seven)), containsAll([Sticker.firstPage, Sticker.sevenPages]));
     // 내일 날짜로 적은 기록은 아직 세지 않습니다.
@@ -213,16 +286,17 @@ void main() {
     List<SprayLog> days(int from, int count) => [
       for (var i = 0; i < count; i++) entry(DateTime(2026, 6, from + i, 9)),
     ];
+    boundary(Sticker.fullMonth, [...days(31, 12), ...days(1, 25)]);
     expect(count(days(1, 15))[Sticker.halfMonth]!.have, 15);
     expect(count(days(20, 15))[Sticker.halfMonth]!.have, 11, reason: '6월 11일 + 7월 4일');
     expect(count([...days(1, 8), ...days(1, 8)])[Sticker.halfMonth]!.have, 8, reason: '같은 날');
   });
 
-  test('날씨: 하늘 네 가지, 소나기는 비로 센다', () {
-    expect(one(entry(noon, sky: 'clear')), {Sticker.spoonOfSun});
-    expect(one(entry(noon, sky: 'rain')), {Sticker.underUmbrella});
-    expect(one(entry(noon, sky: 'storm')), {Sticker.underUmbrella});
-    expect(one(entry(noon, sky: 'cloudy')), {Sticker.overClouds});
+  test('날씨: 하늘 다섯 가지, 소나기는 비로 센다', () {
+    final clear = [for (var i = 0; i < 30; i++) entry(day(i), sky: 'clear')];
+    boundary(Sticker.spoonOfSun, clear.take(7).toList());
+    boundary(Sticker.sunBank, clear);
+    boundary(Sticker.overClouds, [for (var i = 0; i < 5; i++) entry(day(i), sky: 'cloudy')]);
     expect(one(entry(noon, sky: 'snow')), {Sticker.firstSnow});
     expect(one(entry(noon)), isEmpty, reason: '날씨가 없는 기록');
     // 같은 날 두 번 적어도 비 오는 날은 하루입니다.
@@ -231,8 +305,18 @@ void main() {
       entry(DateTime(2026, 6, 4, 20), sky: 'storm'),
     ];
     expect(count(rain)[Sticker.rainRegular]!.have, 4);
+    boundary(Sticker.underUmbrella, rain.take(3).toList());
+    boundary(Sticker.rainSeat, [
+      ...rain,
+      entry(day(4), id: warmId, sky: 'rain'),
+      entry(day(5), sky: 'storm'),
+    ]);
+    boundary(Sticker.rainRegular, [
+      ...rain,
+      for (var i = 4; i < 10; i++) entry(day(i), sky: 'rain'),
+    ]);
     final kinds = [
-      for (final (i, k) in ['clear', 'cloudy', 'rain', 'snow'].indexed)
+      for (final (i, k) in ['clear', 'cloudy', 'rain', 'snow', 'fog'].indexed)
         entry(DateTime(2026, 6, 1 + i, 9), sky: k),
     ];
     expect(earned(count(kinds)), containsAll([Sticker.weatherFairy, Sticker.anyWeather]));
@@ -241,15 +325,24 @@ void main() {
   test('날씨: 10도 아래의 포근한 향, 28도 넘는 날의 산뜻한 향', () {
     expect(isWarmScent(catalogMap[warmId]!), isTrue);
     expect(isWarmScent(catalogMap[freshId]!), isFalse);
-    expect(one(entry(noon, id: warmId, temp: 9.9)), {Sticker.scentCoat});
-    expect(one(entry(noon, id: warmId, temp: 10)), isEmpty);
-    expect(one(entry(noon, id: freshId, temp: 9)), isEmpty);
-    expect(one(entry(noon, id: freshId, temp: 28.1)), {Sticker.humanAircon});
-    expect(one(entry(noon, id: freshId, temp: 28)), isEmpty);
-    expect(one(entry(noon, id: warmId, temp: 30)), isEmpty);
+    boundary(Sticker.scentCoat, [
+      entry(noon, id: warmId, temp: 10),
+      entry(noon, temp: 9),
+      for (var i = 0; i < 5; i++) entry(day(i), id: warmId, temp: 9.9),
+    ]);
+    boundary(Sticker.humanAircon, [
+      entry(noon, temp: 28),
+      entry(noon, id: warmId, temp: 30),
+      for (var i = 0; i < 5; i++) entry(day(i), temp: 28.1),
+    ]);
+    boundary(Sticker.degreeTraveler, [
+      entry(noon, temp: -3.5),
+      entry(noon, temp: 21.4),
+      entry(noon, temp: 21.5),
+    ]);
   });
 
-  test('장소: 태그마다 한 장, 집 안은 모두 집, 여덟 곳이면 지도', () {
+  test('장소: 같은 날은 한 번, 단골 자리는 집 밖의 한 장소만 센다', () {
     final expected = {
       '카페': Sticker.windowSeat,
       '집': Sticker.noAudience,
@@ -260,7 +353,31 @@ void main() {
       '여행': Sticker.insteadOfPassport,
     };
     for (final MapEntry(key: tag, value: sticker) in expected.entries) {
-      expect(one(entry(noon, tags: [tag])), {sticker}, reason: tag);
+      boundary(sticker, [
+        entry(day(0), tags: [tag]),
+        for (var i = 0; i < sticker.goal; i++) entry(day(i), tags: [tag]),
+      ]);
+    }
+    boundary(Sticker.cityNight, [
+      entry(day(0), tags: ['호텔', '야경']),
+      for (var i = 0; i < 5; i++) entry(day(i), tags: [i.isEven ? '한강' : '호텔']),
+    ]);
+    boundary(Sticker.wholeMap, [
+      for (final tag in RecordTagCategory.place.presets) entry(noon, tags: [tag]),
+    ]);
+    boundary(Sticker.reservedSeat, [
+      for (var i = 0; i < 30; i++) entry(day(i), tags: ['집']),
+      entry(day(0), tags: ['카페']),
+      entry(day(29), tags: ['도서관']),
+      for (var i = 0; i < 30; i++) entry(day(i), tags: ['카페']),
+    ]);
+    for (final tag in ['전시회', '공연장']) {
+      expect(
+        count([
+          entry(noon, tags: [tag]),
+        ])[Sticker.besideArt]!.have,
+        1,
+      );
     }
   });
 
@@ -268,12 +385,20 @@ void main() {
     for (final (female, male, sticker) in const [
       (LookCategory.office, LookCategory.maleBizCasual, Sticker.commuteRunway),
       (LookCategory.guest, LookCategory.maleDandy, Sticker.bestGuest),
-      (LookCategory.boyish, LookCategory.maleSporty, Sticker.sneakers),
+      (LookCategory.street, LookCategory.maleStreet, Sticker.sneakers),
+      (LookCategory.athletic, LookCategory.maleAthletic, Sticker.gymBuddy),
       (LookCategory.date, LookCategory.maleCasual, Sticker.heartAlert),
     ]) {
-      expect(one(entry(noon, avatar: look(female))), contains(sticker));
-      expect(one(entry(noon, avatar: look(male))), contains(sticker));
-      expect(sticker.how(male: true), isNot(sticker.how()));
+      for (final category in [female, male]) {
+        boundary(sticker, [
+          entry(day(0), avatar: look(category)),
+          for (var i = 0; i < sticker.goal; i++) entry(day(i), avatar: look(category)),
+        ]);
+      }
+      expect(
+        sticker.how(male: true) == sticker.how(),
+        sticker == Sticker.gymBuddy || sticker == Sticker.sneakers,
+      );
     }
     // 아바타가 없는 예전 기록은 세지 않습니다.
     expect(count([entry(noon)])[Sticker.salonVip]!.have, 0);
@@ -289,7 +414,7 @@ void main() {
     expect(count(const [], male: true)[Sticker.wardrobe], (have: 0, goal: males));
     expect(count([women.first, men.first, men[1]])[Sticker.wardrobe], (
       have: 1,
-      goal: Sticker.wardrobe.goal,
+      goal: LookCategory.forGender(male: false).length,
     ));
     expect(count([women.first, women[1], men.first], male: true)[Sticker.wardrobe], (
       have: 1,
@@ -306,41 +431,175 @@ void main() {
           if (HairStyle.forFace(f).any((h) => h.id == id))
             Avatar(male: male, faceId: f.id, hairId: id),
     ].first;
-    expect(one(entry(noon, avatar: hair('two_block'))), contains(Sticker.snip));
-    expect(one(entry(noon, avatar: hair('hippie_perm'))), contains(Sticker.curlsAlive));
+    boundary(Sticker.snip, [for (var i = 0; i < 5; i++) entry(day(i), avatar: hair('two_block'))]);
+    boundary(Sticker.curlsAlive, [
+      for (var i = 0; i < 5; i++) entry(day(i), avatar: hair('hippie_perm')),
+    ]);
     final ids = {
       for (final h in [...HairStyle.women, ...HairStyle.men]) h.id,
     };
     expect(ids, containsAll({...kShortHairs, ...kPermHairs}));
-    final dyed = [
-      entry(noon, avatar: const Avatar().copyWith(hairColor: 0)),
-      entry(noon, avatar: const Avatar().copyWith(hairColor: 3)),
-    ];
-    expect(earned(count(dyed)), contains(Sticker.dyeFree));
-    expect(earned(count(dyed.take(1).toList())), isNot(contains(Sticker.dyeFree)));
+    boundary(Sticker.dyeFree, [
+      for (var i = 0; i < 5; i++) entry(noon, avatar: Avatar(hairColor: i)),
+    ]);
   });
 
-  test('탐험: 담은 향수·샘플·한 향수 20번·브랜드 7곳', () {
+  test('스타일: 옷·위아래 색·안경은 서로 다른 것만 세고 계절은 기록한 달을 따른다', () {
+    final outfits = [for (final c in LookCategory.values) ...AvatarLook.forCategory(c)];
+    boundary(Sticker.twentyLooks, [
+      for (final outfit in outfits.take(20)) entry(noon, avatar: Avatar(lookId: outfit.id)),
+    ]);
+    final dyeable = outfits.firstWhere((l) => l.art.topLab != null && l.art.bottomLab != null);
+    Avatar colors(int top, int bottom) =>
+        Avatar(lookId: dyeable.id, topColor: top, bottomColor: bottom);
+    expect(Sticker.colorChip.goal, avatarOutfitColors.length);
+    boundary(Sticker.colorChip, [
+      for (var i = 0; i < 9; i++) entry(noon, avatar: colors(i, 0)),
+      entry(noon, avatar: colors(0, 9)),
+    ]);
+    boundary(Sticker.cottonCandy, [
+      for (var i = 0; i < 5; i++) entry(day(i), avatar: colors(0, 1)),
+    ]);
+    expect(Sticker.glassesOn.goal, avatarGlasses.length);
+    boundary(Sticker.glassesOn, [
+      for (final id in ['unknown', null, avatarGlasses.first, ...avatarGlasses])
+        entry(noon, avatar: Avatar(glassesId: id)),
+    ]);
+    final summer = outfits.firstWhere(
+      (l) => l.fitsSeason(LookSeason.summer) && !l.fitsSeason(LookSeason.winter),
+    );
+    final avatar = Avatar(lookId: summer.id);
+    boundary(Sticker.inSeason, [
+      entry(DateTime(2026, 2, 28), avatar: avatar),
+      entry(day(0), avatar: avatar),
+      for (var i = 0; i < 50; i++) entry(day(i), avatar: avatar),
+    ]);
+  });
+
+  test('탐험: 담은 향수·샘플·한 향수 30번·브랜드 10곳', () {
     final ids = sampleCatalog.take(6).map((p) => p.id).toList();
     final sample = {ids[5]: const BottleSetting(kind: BottleKind.sample)};
     final got = count(const [], collection: ids.toSet(), bottles: sample);
     expect(earned(got), {Sticker.shelfOpen, Sticker.tasteFairy, Sticker.fiveFingers});
-    final many = [for (var i = 0; i < 20; i++) entry(DateTime(2026, 6, 1 + i, 9))];
+    final many = [for (var i = 0; i < 30; i++) entry(DateTime(2026, 6, 1 + i, 9))];
     expect(earned(count(many)), contains(Sticker.signature));
     final brands = <String, String>{for (final p in sampleCatalog) p.brand: p.id};
-    final seven = [for (final id in brands.values.take(7)) entry(noon, id: id)];
-    expect(earned(count(seven)), contains(Sticker.brandWalk));
+    final ten = [for (final id in brands.values.take(10)) entry(noon, id: id)];
+    boundary(Sticker.brandWalk, ten);
+  });
+
+  test('향수 다섯 개를 열 번씩, 한 향수는 백 번, 샘플은 마지막 한 방울까지', () {
+    final hundred = [for (var i = 0; i < 100; i++) entry(day(i))];
+    boundary(Sticker.soulScent, hundred);
+    boundary(Sticker.equalLove, [
+      for (final id in freshIds)
+        for (var i = 0; i < 10; i++) entry(day(i), id: id),
+    ]);
+    const sample = BottleSetting(ml: 1, kind: BottleKind.sample);
+    boundary(Sticker.lastDrop, hundred.take(10).toList(), bottles: {freshId: sample});
+    boundary(
+      Sticker.lastDrop,
+      hundred.take(50).toList(),
+      bottles: {freshId: const BottleSetting(ml: 5)},
+    );
+    expect(count(hundred)[Sticker.lastDrop]!.have, 0, reason: '병 정보 없음');
+    expect(
+      count(hundred, bottles: {freshId: sample.newBottle(day(91))})[Sticker.lastDrop]!.have,
+      0,
+      reason: '새 병을 연 뒤에 쓴 양만 셉니다',
+    );
+    expect(
+      count(
+        [...hundred.take(9), entry(DateTime(2027))],
+        bottles: {freshId: sample},
+      )[Sticker.lastDrop]!.have,
+      0,
+    );
+  });
+
+  test('노트 사전은 이름을, 팔레트는 레이어링한 노트 계열을 센다', () {
+    final names = noteDictionary.keys.take(30).toList();
+    final kinds = <NoteKind, String>{
+      for (final e in noteDictionary.entries)
+        if (e.value.kind != NoteKind.other) e.value.kind: e.key,
+    };
+    final notes = kinds.values.take(10).toList();
+    final perfumes = {
+      for (final name in {...names, ...notes})
+        name: Perfume.fromJson({
+          'id': name,
+          'signature': [name],
+        }),
+    };
+    boundary(Sticker.noteLibrary, [
+      entry(noon, id: names.first),
+      for (final name in names) entry(noon, id: name),
+    ], perfumes: perfumes);
+    boundary(Sticker.scentPalette, [
+      entry(noon, id: notes.last),
+      for (final note in notes.skip(1)) entry(noon, id: notes.first, layered: [note]),
+    ], perfumes: perfumes);
+  });
+
+  test('레이어링은 계절·기록 수·날짜 수를 나눠 센다', () {
+    boundary(Sticker.fourSeasonBlend, [
+      entry(DateTime(2026, 9)),
+      for (final m in [1, 2, 3, 6, 9]) entry(DateTime(2026, m, 1), layered: [warmId]),
+    ]);
+    final many = [
+      for (var i = 0; i < 50; i++) entry(noon, layered: [warmId], tags: ['집'], sky: 'rain'),
+    ];
+    boundary(Sticker.labJournal, many);
+    final progress = count(many, state: lifetime);
+    expect(progress[Sticker.roomPerfumer]!.have, 1);
+    expect(progress[Sticker.rainMix]!.have, 1);
+    expect(progress[Sticker.pushPull]!.have, 3);
+    expect(progress[Sticker.signatureBlend]!.have, 10);
+  });
+
+  test('스무 병의 서재는 PRO 본품만 센다', () {
+    final ids = sampleCatalog.take(21).map((p) => p.id).toList();
+    StickerProgress shelf(int n, ProState state) => count(
+      const [],
+      collection: ids.take(n).toSet(),
+      bottles: {ids.first: const BottleSetting(kind: BottleKind.sample)},
+      state: state,
+    )[Sticker.twentyBottles]!;
+    expect(shelf(20, lifetime), (have: 19, goal: 20));
+    expect(shelf(21, lifetime), (have: 20, goal: 20));
+    expect(shelf(21, free).have, 0);
+  });
+
+  test('11시 11분은 오전과 오후 모두, 작년 오늘은 연달아 같은 달 같은 날만', () {
+    for (final hour in [11, 23]) {
+      boundary(Sticker.elevenEleven, [
+        entry(DateTime(2026, 6, 1, hour, 10)),
+        entry(DateTime(2026, 6, 1, 12, 11)),
+        entry(DateTime(2026, 6, 1, hour, 11)),
+      ]);
+    }
+    boundary(Sticker.sameDayLastYear, [
+      entry(DateTime(2024, 2, 29)),
+      entry(DateTime(2025, 3, 1)),
+      entry(DateTime(2024, 5, 1)),
+      entry(DateTime(2026, 5, 1)),
+      entry(DateTime(2025, 5, 1), id: warmId),
+      entry(DateTime(2026, 3, 1), id: warmId, layered: [freshId]),
+    ]);
   });
 
   test('레이어링·PRO 클럽은 PRO일 때만 세고, 시작하면 지난 기록까지 센다', () {
-    final mix = entry(
-      noon,
-      id: warmId,
-      layered: [freshId],
-      tags: ['집'],
-      occasion: Occasion.beforeDate,
-      sky: 'rain',
-    );
+    final mixes = [
+      for (var i = 0; i < 5; i++)
+        entry(
+          day(i),
+          id: warmId,
+          layered: [freshId],
+          tags: ['집'],
+          occasion: Occasion.beforeDate,
+          sky: 'rain',
+        ),
+    ];
     const layering = {
       Sticker.onePlusOne,
       Sticker.pushPull,
@@ -348,23 +607,23 @@ void main() {
       Sticker.rainMix,
       Sticker.roomPerfumer,
     };
-    expect(earned(count([mix])).where((s) => s.group.pro), isEmpty);
-    expect(earned(count([mix], state: lifetime)), containsAll(layering));
+    expect(earned(count(mixes)).where((s) => s.group.pro), isEmpty);
+    expect(earned(count(mixes, state: lifetime)), containsAll(layering));
     expect(
       earned(
         count([
-          entry(noon, id: warmId, layered: [freshId, 'pdm_delina']),
+          for (var i = 0; i < 3; i++) entry(noon, id: warmId, layered: [freshId, 'pdm_delina']),
         ], state: lifetime),
       ),
       contains(Sticker.trio),
     );
-    expect(count(const [], verdicts: 10)[Sticker.walletKeeper]!.have, 0);
+    expect(count(const [], verdicts: 15)[Sticker.walletKeeper]!.have, 0);
     expect(
-      earned(count(const [], verdicts: 10, state: lifetime)),
+      earned(count(const [], verdicts: 15, state: lifetime)),
       containsAll([Sticker.wiseNose, Sticker.walletKeeper]),
     );
     final combos = [
-      for (var i = 0; i < 3; i++)
+      for (var i = 0; i < 5; i++)
         LayeringCombo(id: '$i', name: '', perfumeIds: const [warmId, freshId], createdAt: noon),
     ];
     expect(earned(count(const [], combos: combos, state: lifetime)), contains(Sticker.recipeNote));
@@ -419,7 +678,7 @@ void main() {
     expect(count(winter)[Sticker.fourSeasonsOfMe]!.have, 1);
   });
 
-  test('향기 캐릭터: 첫 만남, 잘 맞는 캐릭터와 상극 캐릭터처럼 하루(PRO)', () {
+  test('향기 캐릭터: 첫 만남, 잘 맞는 캐릭터와 상극 캐릭터처럼 사흘(PRO)', () {
     final logs = logsFor(ScentCharacter.values.first, from: DateTime(2026, 9, 1));
     final timeline = characterTimeline(logs, catalogMap, now);
     final first = timeline.results.single;
@@ -432,16 +691,19 @@ void main() {
     final opposite = first.character.opposite.noteArt.kind;
     expect(match, isNot(opposite));
     final after = first.end.add(const Duration(days: 1, hours: 9));
-    Set<Sticker> day(String id) =>
-        earned(count([...logs, entry(after, id: id)], state: lifetime))
-            .intersection({Sticker.likeMyMatch, Sticker.oppositeDay});
+    Set<Sticker> day(String id) => earned(
+      count([
+        ...logs,
+        for (var i = 0; i < 3; i++) entry(after.add(Duration(days: i)), id: id),
+      ], state: lifetime),
+    ).intersection({Sticker.likeMyMatch, Sticker.oppositeDay});
     expect(day(idWith(match, opposite)), {Sticker.likeMyMatch});
     expect(day(idWith(opposite, match)), {Sticker.oppositeDay});
     // 캐릭터를 만나기 전의 기록은 세지 않습니다.
     expect(earned(count(logs, state: lifetime)), isNot(contains(Sticker.likeMyMatch)));
   });
 
-  test('30일이 지나 15번째 기록으로 캐릭터를 만난 날에도, 그다음 기록이면 단짝처럼 하루가 붙는다', () {
+  test('30일이 지나 15번째 기록으로 캐릭터를 만난 날에도, 그다음 기록이면 단짝처럼 보낸 하루로 센다', () {
     final start = DateTime(2026, 11, 1, 9);
     final fifteen = DateTime(2026, 12, 20, 9);
     final logs = [for (var i = 0; i < 14; i++) entry(start.add(Duration(days: i))), entry(fifteen)];
@@ -451,20 +713,29 @@ void main() {
     final id = sampleCatalog
         .firstWhere((p) => p.signatureNotes.any((n) => noteInfo(n).kind == match))
         .id;
-    Set<Sticker> earnedWith(DateTime at) =>
-        earned(count([...logs, entry(at, id: id)], state: lifetime));
-    expect(earnedWith(fifteen.add(const Duration(hours: 2))), contains(Sticker.likeMyMatch));
+    final after = fifteen.add(const Duration(hours: 2));
+    final entries = [
+      ...logs,
+      entry(after, id: id),
+      entry(after.add(const Duration(hours: 1)), id: id),
+    ];
+    expect(count(entries, state: lifetime)[Sticker.likeMyMatch]!.have, 1);
+    boundary(Sticker.likeMyMatch, [
+      ...entries,
+      entry(DateTime(2026, 12, 21), id: id),
+      entry(DateTime(2026, 12, 22), id: id),
+    ]);
     // 캐릭터를 정한 15번째 기록까지는 세지 않습니다.
     expect(earned(count(logs, state: lifetime)), isNot(contains(Sticker.likeMyMatch)));
   });
 
   test('타이틀: 받은 날과 가장 최근 타이틀', () {
     final diary = StickerGroup.diary.stickers;
-    final earned = {diary[0]: 20260601, diary[1]: 20260603, diary[2]: 20260602};
+    final earned = {diary[0]: 20260601, diary[1]: 20260603, diary[2]: 20260602, diary[3]: 20260601};
     expect(StickerTitle.diaryRookie.reachedOn(earned), 20260603);
     expect(StickerTitle.diaryKeeper.reachedOn(earned), isNull);
     expect(StickerTitle.latest(earned), StickerTitle.diaryRookie);
-    final more = {...earned, for (final s in StickerGroup.places.stickers.take(3)) s: 20260701};
+    final more = {...earned, for (final s in StickerGroup.places.stickers.take(4)) s: 20260701};
     expect(StickerTitle.latest(more), StickerTitle.stroller);
     expect(StickerTitle.earnedBy(more), [StickerTitle.diaryRookie, StickerTitle.stroller]);
     expect(StickerTitle.latest(const {}), isNull);
@@ -472,20 +743,20 @@ void main() {
 
   test('새 스티커 알림: 타이틀이 있으면 창, 없으면 한 줄, 한꺼번에 많으면 한 번만', () {
     final weather = StickerGroup.weather.stickers;
-    final four = {for (final s in weather.take(4)) s: 20260601};
-    Map<Sticker, int> plus(Iterable<Sticker> more) => {...four, for (final s in more) s: 20260602};
-    expect(StickerNews.of(four, four), isNull);
-    final single = StickerNews.of(four, plus([Sticker.oneLiner]))!;
+    final five = {for (final s in weather.take(5)) s: 20260601};
+    Map<Sticker, int> plus(Iterable<Sticker> more) => {...five, for (final s in more) s: 20260602};
+    expect(StickerNews.of(five, five), isNull);
+    final single = StickerNews.of(five, plus([Sticker.oneLiner]))!;
     expect(single.title, isNull);
     expect(single.message, contains(Sticker.oneLiner.label));
-    final titled = StickerNews.of(four, plus([Sticker.oneLiner, weather[4]]))!;
+    final titled = StickerNews.of(five, plus([Sticker.oneLiner, weather[5]]))!;
     expect(titled.title, StickerTitle.weatherNose);
-    expect(titled.stickers, [weather[4], Sticker.oneLiner]);
-    final many = StickerNews.of(four, plus(StickerGroup.places.stickers))!;
+    expect(titled.stickers, [weather[5], Sticker.oneLiner]);
+    final many = StickerNews.of(five, plus(StickerGroup.places.stickers))!;
     expect(many.title, isNull);
-    expect(many.message, contains('9장'));
+    expect(many.message, contains('12장'));
     // PRO를 시작한 순간은 몇 장이 붙어도 입장 스티커로 맞이합니다.
-    final joined = StickerNews.of(four, plus(StickerGroup.club.stickers))!;
+    final joined = StickerNews.of(five, plus(StickerGroup.club.stickers))!;
     expect(joined.stickers.first, Sticker.clubEntry);
     expect(joined.title, StickerTitle.clubMember);
   });
@@ -522,9 +793,10 @@ void main() {
           sky: 'clear',
         ),
     ];
-    count(logs, state: lifetime);
+    final bottles = {for (final id in ids) id: const BottleSetting()};
+    count(logs, state: lifetime, bottles: bottles);
     final watch = Stopwatch()..start();
-    count(logs, state: lifetime);
+    count(logs, state: lifetime, bottles: bottles);
     // ignore: avoid_print
     print('5,000개 기록 스티커 계산 ${watch.elapsedMilliseconds}ms');
     expect(watch.elapsedMilliseconds, lessThan(1500));

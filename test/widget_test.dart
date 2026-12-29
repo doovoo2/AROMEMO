@@ -245,12 +245,10 @@ void main() {
       expect(find.text('체형'), findsNothing);
       expect(find.text('액세서리'), findsNothing);
 
-      // 5대 스타일 카테고리 & 4개 하단 독 탭(스타일·헤어·의상 컬러·얼굴·피부) 확인
-      expect(find.text('페미닌'), findsOneWidget);
-      expect(find.text('출근룩'), findsOneWidget);
-      expect(find.text('애슬레저'), findsOneWidget);
-      expect(find.text('보이쉬'), findsOneWidget);
-      expect(find.text('하객룩'), findsOneWidget);
+      // 여자 옷 갈래 8개와 하단 탭 4개(스타일·헤어·의상 컬러·얼굴·피부) 확인
+      for (final c in ['데일리', '미니멀', '출근룩', '데이트룩', '스트릿', '애슬레틱', '하객룩', '휴식·여행']) {
+        expect(find.text(c), findsOneWidget, reason: c);
+      }
       expect(find.text('스타일'), findsOneWidget);
       expect(find.text('헤어'), findsOneWidget);
       expect(find.text('의상 컬러'), findsOneWidget);
@@ -287,8 +285,13 @@ void main() {
     });
 
     test('아바타 옷·머리·얼굴·추천 룩은 목록과 그림이 서로 맞는다', () {
-      expect(AvatarLook.planned, hasLength(45));
-      expect({for (final l in AvatarLook.planned) l.id}, hasLength(45));
+      expect(AvatarLook.planned.where((l) => !l.male), hasLength(100));
+      expect(AvatarLook.planned.where((l) => l.male), hasLength(40));
+      expect({for (final l in AvatarLook.planned) l.id}, hasLength(140));
+      expect(avatarOutfitArt, hasLength(140));
+      for (final c in LookCategory.values) {
+        expect(AvatarLook.forCategory(c).length, greaterThanOrEqualTo(7), reason: c.name);
+      }
       expect(HairStyle.women, hasLength(20));
       expect(HairStyle.men, hasLength(14));
       expect(FaceStyle.women, hasLength(8));
@@ -309,8 +312,8 @@ void main() {
         expect(art.seasons, isNotEmpty, reason: id);
         expect(art.topLab, isNotNull, reason: '$id 상의 색을 바꿀 수 있어야 합니다');
       }
-      expect(LookCategory.forGender(male: false), hasLength(6));
-      expect(LookCategory.forGender(male: true), hasLength(4));
+      expect(LookCategory.forGender(male: false), hasLength(8));
+      expect(LookCategory.forGender(male: true), hasLength(5));
 
       // 머리: 얼굴마다 하나 이상 있고, 그 얼굴의 첫 머리가 있으며, 그림 파일이 있습니다.
       final heads = <String>{};

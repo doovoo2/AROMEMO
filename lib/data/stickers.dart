@@ -1,5 +1,6 @@
 import '../core/i18n.dart';
 import 'avatar.dart';
+import 'avatar_art_types.dart';
 import 'avatar_looks.dart';
 import 'bottle_supply.dart';
 import 'diary_place.dart';
@@ -13,7 +14,7 @@ import 'scent_character_text.dart' show trOf;
 import 'sticker_text.dart';
 import 'weather_recommender.dart';
 
-/// 스티커북: 기록을 남기다 보면 붙는 스티커 75장과 타이틀 25개.
+/// 스티커북: 기록을 남기다 보면 붙는 스티커 100장과 타이틀 25개.
 ///
 /// 모두 기기 안의 기록으로만 계산하고 서버로 보내지 않습니다. 한 번 받은 스티커는 기록을 지우거나
 /// PRO가 끝나도 그대로 남습니다(받은 날은 StickerBookController가 기억).
@@ -50,79 +51,102 @@ enum StickerGroup {
 /// [art]는 그림 종류와 이름입니다(lib/widgets/sticker_view.dart가 읽음).
 enum Sticker {
   firstPage(StickerGroup.diary, 1, 'app'),
-  photoProof(StickerGroup.diary, 1, 'photo:cafe_latte'),
-  oneLiner(StickerGroup.diary, 1, 'icon:pen'),
+  photoProof(StickerGroup.diary, 5, 'photo:cafe_latte'),
+  oneLiner(StickerGroup.diary, 10, 'icon:pen'),
   sevenPages(StickerGroup.diary, 7, 'note:peony'),
-  moodCollector(StickerGroup.diary, 3, 'icon:heart'),
-  dreamCode(StickerGroup.diary, 1, 'scene:bedroom'),
+  moodCollector(StickerGroup.diary, 7, 'icon:heart'),
+  dreamCode(StickerGroup.diary, 7, 'scene:bedroom'),
   weekPilgrim(StickerGroup.diary, 7, 'note:bergamot'),
   halfMonth(StickerGroup.diary, 15, 'text:15'),
   hundredth(StickerGroup.diary, 100, 'text:100'),
-  photoStudio(StickerGroup.diary, 30, 'photo:sea_sunset'),
+  photoStudio(StickerGroup.diary, 50, 'photo:sea_sunset'),
+  scentEssay(StickerGroup.diary, 50, 'icon:feather'),
+  morningRitual(StickerGroup.diary, 30, 'scene:entrance'),
+  fullPage(StickerGroup.diary, 20, 'icon:page'),
+  fullMonth(StickerGroup.diary, 25, 'text:25'),
 
-  spoonOfSun(StickerGroup.weather, 1, 'icon:sun'),
-  underUmbrella(StickerGroup.weather, 1, 'icon:umb'),
-  overClouds(StickerGroup.weather, 1, 'icon:cloud'),
-  scentCoat(StickerGroup.weather, 1, 'look:office'),
-  humanAircon(StickerGroup.weather, 1, 'note:mint'),
-  weatherFairy(StickerGroup.weather, 4, 'icon:rainbow'),
-  rainRegular(StickerGroup.weather, 5, 'icon:umb5'),
-  anyWeather(StickerGroup.weather, 3, 'icon:bottle'),
+  spoonOfSun(StickerGroup.weather, 7, 'icon:sun'),
+  underUmbrella(StickerGroup.weather, 3, 'icon:umb'),
+  overClouds(StickerGroup.weather, 5, 'icon:cloud'),
+  scentCoat(StickerGroup.weather, 5, 'look:office'),
+  humanAircon(StickerGroup.weather, 5, 'note:mint'),
+  weatherFairy(StickerGroup.weather, 5, 'icon:rainbow'),
+  rainRegular(StickerGroup.weather, 10, 'icon:umb10'),
+  anyWeather(StickerGroup.weather, 4, 'icon:bottle'),
+  sunBank(StickerGroup.weather, 30, 'icon:jar'),
+  rainSeat(StickerGroup.weather, 5, 'icon:rainbottle'),
+  degreeTraveler(StickerGroup.weather, 25, 'icon:thermo'),
 
-  windowSeat(StickerGroup.places, 1, 'scene:cafe'),
-  noAudience(StickerGroup.places, 1, 'scene:bedroom_cozy'),
-  mondayShield(StickerGroup.places, 1, 'scene:office'),
-  walkingScent(StickerGroup.places, 1, 'scene:park'),
-  beforeDessert(StickerGroup.places, 1, 'scene:restaurant'),
-  withWaves(StickerGroup.places, 1, 'scene:sea'),
-  besideArt(StickerGroup.places, 1, 'scene:gallery'),
-  insteadOfPassport(StickerGroup.places, 1, 'scene:travel'),
-  everyStep(StickerGroup.places, 8, 'scene:hanriver'),
+  windowSeat(StickerGroup.places, 5, 'scene:cafe'),
+  noAudience(StickerGroup.places, 10, 'scene:bedroom_cozy'),
+  mondayShield(StickerGroup.places, 10, 'scene:office'),
+  walkingScent(StickerGroup.places, 5, 'scene:park'),
+  beforeDessert(StickerGroup.places, 5, 'scene:restaurant'),
+  withWaves(StickerGroup.places, 3, 'scene:sea'),
+  besideArt(StickerGroup.places, 3, 'scene:gallery'),
+  insteadOfPassport(StickerGroup.places, 5, 'scene:travel'),
+  everyStep(StickerGroup.places, 10, 'scene:hanriver'),
+  cityNight(StickerGroup.places, 5, 'scene:hotel'),
+  wholeMap(StickerGroup.places, 15, 'icon:map'),
+  reservedSeat(StickerGroup.places, 30, 'scene:bookstore'),
 
-  commuteRunway(StickerGroup.style, 1, 'look:office'),
-  bestGuest(StickerGroup.style, 1, 'look:guest'),
-  sneakers(StickerGroup.style, 1, 'look:boyish'),
-  heartAlert(StickerGroup.style, 1, 'look:date'),
-  cottonCandy(StickerGroup.style, 1, 'look:pastel'),
-  snip(StickerGroup.style, 1, 'look:short'),
-  curlsAlive(StickerGroup.style, 1, 'look:perm'),
-  dyeFree(StickerGroup.style, 2, 'look:dye'),
-  wardrobe(StickerGroup.style, 6, 'look:closet'),
+  commuteRunway(StickerGroup.style, 5, 'look:office'),
+  bestGuest(StickerGroup.style, 3, 'look:guest'),
+  sneakers(StickerGroup.style, 5, 'look:boyish'),
+  heartAlert(StickerGroup.style, 5, 'look:date'),
+  cottonCandy(StickerGroup.style, 5, 'look:pastel'),
+  snip(StickerGroup.style, 5, 'look:short'),
+  curlsAlive(StickerGroup.style, 5, 'look:perm'),
+  dyeFree(StickerGroup.style, 5, 'look:dye'),
+  wardrobe(StickerGroup.style, 8, 'look:closet'),
   salonVip(StickerGroup.style, 10, 'look:salon'),
-  toneOnTone(StickerGroup.style, 5, 'look:match'),
+  toneOnTone(StickerGroup.style, 15, 'look:match'),
+  gymBuddy(StickerGroup.style, 5, 'look:athletic'),
+  twentyLooks(StickerGroup.style, 20, 'icon:hanger'),
+  colorChip(StickerGroup.style, 10, 'icon:palette'),
+  glassesOn(StickerGroup.style, 4, 'icon:glasses'),
+  inSeason(StickerGroup.style, 50, 'notes:cherry_blossom,watermelon,fig,mandarin'),
 
   shelfOpen(StickerGroup.explore, 3, 'icon:bottle'),
   tasteFairy(StickerGroup.explore, 1, 'note:vanilla_pod'),
   fiveFingers(StickerGroup.explore, 5, 'icon:bottles5'),
-  noseTour(StickerGroup.explore, 8, 'note:fig'),
-  signature(StickerGroup.explore, 20, 'note:rose'),
-  brandWalk(StickerGroup.explore, 7, 'note:iris'),
+  noseTour(StickerGroup.explore, 10, 'note:fig'),
+  signature(StickerGroup.explore, 30, 'note:rose'),
+  brandWalk(StickerGroup.explore, 10, 'note:iris'),
   niceToMeetMe(StickerGroup.explore, 1, 'note:cocoa'),
+  noteLibrary(StickerGroup.explore, 30, 'icon:book'),
+  equalLove(StickerGroup.explore, 5, 'icon:hearts'),
+  soulScent(StickerGroup.explore, 100, 'icon:crown'),
+  lastDrop(StickerGroup.explore, 1, 'icon:empty'),
 
   onePlusOne(StickerGroup.layering, 1, 'notes:rose,sandalwood'),
-  pushPull(StickerGroup.layering, 1, 'notes:vanilla_pod,lemon'),
-  trio(StickerGroup.layering, 1, 'icon:swirl'),
-  flowerAndWood(StickerGroup.layering, 1, 'notes:peony,cedarwood'),
-  secretRecipe(StickerGroup.layering, 1, 'icon:letter'),
-  rainMix(StickerGroup.layering, 1, 'icon:umbmix'),
-  roomPerfumer(StickerGroup.layering, 1, 'icon:flask'),
-  recipeNote(StickerGroup.layering, 3, 'icon:notebook'),
-  keepTesting(StickerGroup.layering, 5, 'notes:fig,jasmine'),
-  signatureBlend(StickerGroup.layering, 5, 'icon:blend'),
+  pushPull(StickerGroup.layering, 3, 'notes:vanilla_pod,lemon'),
+  trio(StickerGroup.layering, 3, 'icon:swirl'),
+  flowerAndWood(StickerGroup.layering, 3, 'notes:peony,cedarwood'),
+  secretRecipe(StickerGroup.layering, 3, 'icon:letter'),
+  rainMix(StickerGroup.layering, 3, 'icon:umbmix'),
+  roomPerfumer(StickerGroup.layering, 5, 'icon:flask'),
+  recipeNote(StickerGroup.layering, 5, 'icon:notebook'),
+  keepTesting(StickerGroup.layering, 10, 'notes:fig,jasmine'),
+  signatureBlend(StickerGroup.layering, 10, 'icon:blend'),
+  fourSeasonBlend(StickerGroup.layering, 4, 'icon:flask4'),
+  scentPalette(StickerGroup.layering, 10, 'notes:grapefruit,jasmine,patchouli,mint'),
+  labJournal(StickerGroup.layering, 50, 'icon:journal'),
 
   clubEntry(StickerGroup.club, 1, 'icon:ticket'),
   threeMonths(StickerGroup.club, 3, 'icon:moon'),
   fourSeasonsTogether(StickerGroup.club, 12, 'notes:cherry_blossom,lemon,fig,cinnamon'),
   tenBottles(StickerGroup.club, 10, 'icon:bottles10'),
   sampleRich(StickerGroup.club, 15, 'note:amber_resin'),
-  shelfTooSmall(StickerGroup.club, 30, 'icon:bottles30'),
-  wiseNose(StickerGroup.club, 3, 'icon:check'),
-  walletKeeper(StickerGroup.club, 10, 'icon:wallet'),
+  shelfTooSmall(StickerGroup.club, 50, 'icon:bottles50'),
+  wiseNose(StickerGroup.club, 5, 'icon:check'),
+  walletKeeper(StickerGroup.club, 15, 'icon:wallet'),
   seasonReview(StickerGroup.club, 1, 'icon:chart'),
   threeFaces(StickerGroup.club, 3, 'look:dye'),
-  likeMyMatch(StickerGroup.club, 1, 'note:honey'),
-  oppositeDay(StickerGroup.club, 1, 'note:grapefruit'),
-  brandWorldTour(StickerGroup.club, 15, 'note:oud'),
+  likeMyMatch(StickerGroup.club, 3, 'note:honey'),
+  oppositeDay(StickerGroup.club, 3, 'note:grapefruit'),
+  brandWorldTour(StickerGroup.club, 25, 'note:oud'),
+  twentyBottles(StickerGroup.club, 20, 'icon:bottles20'),
 
   firstSnow(StickerGroup.hidden, 1, 'icon:snow'),
   moonKnows(StickerGroup.hidden, 1, 'icon:moon'),
@@ -130,7 +154,9 @@ enum Sticker {
   longTimeNoSee(StickerGroup.hidden, 1, 'icon:hourglass'),
   fourSeasonsOfMe(StickerGroup.hidden, 4, 'icon:seasons'),
   eightFaces(StickerGroup.hidden, 8, 'icon:faces'),
-  yearOfScent(StickerGroup.hidden, 365, 'text:365');
+  yearOfScent(StickerGroup.hidden, 365, 'text:365'),
+  elevenEleven(StickerGroup.hidden, 1, 'text:11:11'),
+  sameDayLastYear(StickerGroup.hidden, 1, 'icon:calendar');
 
   const Sticker(this.group, this.goal, this.art);
 
@@ -156,30 +182,30 @@ final int kFreeStickerCount = Sticker.values.where((s) => !s.group.pro).length;
 /// 스티커를 모으면 받는 타이틀. [group]이 null이면 모든 스티커를 합쳐 셉니다. 이름(enum 이름)으로 저장합니다.
 enum StickerTitle {
   lover(null, 10),
-  collector(null, 25),
-  maestro(null, 50),
-  legend(null, 70),
-  diaryRookie(StickerGroup.diary, 3),
-  diaryKeeper(StickerGroup.diary, 6),
-  diaryAuthor(StickerGroup.diary, 9),
+  collector(null, 30),
+  maestro(null, 60),
+  legend(null, 90),
+  diaryRookie(StickerGroup.diary, 4),
+  diaryKeeper(StickerGroup.diary, 8),
+  diaryAuthor(StickerGroup.diary, 13),
   umbrellaNose(StickerGroup.weather, 3),
-  weatherNose(StickerGroup.weather, 5),
-  cloudFriend(StickerGroup.weather, 7),
-  stroller(StickerGroup.places, 3),
-  traveler(StickerGroup.places, 6),
-  mapmaker(StickerGroup.places, 8),
-  mirrorMinutes(StickerGroup.style, 4),
-  closetCurator(StickerGroup.style, 7),
-  runwayStar(StickerGroup.style, 10),
-  curiousNose(StickerGroup.explore, 2),
-  explorer(StickerGroup.explore, 4),
-  noteDoctor(StickerGroup.explore, 6),
+  weatherNose(StickerGroup.weather, 6),
+  cloudFriend(StickerGroup.weather, 10),
+  stroller(StickerGroup.places, 4),
+  traveler(StickerGroup.places, 8),
+  mapmaker(StickerGroup.places, 11),
+  mirrorMinutes(StickerGroup.style, 5),
+  closetCurator(StickerGroup.style, 10),
+  runwayStar(StickerGroup.style, 15),
+  curiousNose(StickerGroup.explore, 3),
+  explorer(StickerGroup.explore, 6),
+  noteDoctor(StickerGroup.explore, 10),
   apprentice(StickerGroup.layering, 3),
-  backstreet(StickerGroup.layering, 6),
-  master(StickerGroup.layering, 9),
+  backstreet(StickerGroup.layering, 7),
+  master(StickerGroup.layering, 12),
   clubMember(StickerGroup.club, 1),
-  clubRegular(StickerGroup.club, 5),
-  clubHonorary(StickerGroup.club, 11);
+  clubRegular(StickerGroup.club, 6),
+  clubHonorary(StickerGroup.club, 12);
 
   const StickerTitle(this.group, this.need);
 
@@ -266,8 +292,10 @@ const _lookStickers = <LookCategory, Sticker>{
   LookCategory.maleBizCasual: Sticker.commuteRunway,
   LookCategory.guest: Sticker.bestGuest,
   LookCategory.maleDandy: Sticker.bestGuest,
-  LookCategory.boyish: Sticker.sneakers,
-  LookCategory.maleSporty: Sticker.sneakers,
+  LookCategory.street: Sticker.sneakers,
+  LookCategory.maleStreet: Sticker.sneakers,
+  LookCategory.athletic: Sticker.gymBuddy,
+  LookCategory.maleAthletic: Sticker.gymBuddy,
   LookCategory.date: Sticker.heartAlert,
   LookCategory.maleCasual: Sticker.heartAlert,
 };
@@ -290,6 +318,8 @@ const _placeStickers = <DiaryPlace, Sticker>{
   DiaryPlace.gallery: Sticker.besideArt,
   DiaryPlace.theater: Sticker.besideArt,
   DiaryPlace.travel: Sticker.insteadOfPassport,
+  DiaryPlace.hanRiver: Sticker.cityNight,
+  DiaryPlace.hotel: Sticker.cityNight,
 };
 const _dateTags = {'데이트', '친구들 모임', '가족 모임', '동아리', '소개팅', '기념일'};
 
@@ -356,7 +386,25 @@ Map<Sticker, StickerProgress> stickerProgress({
   final perfumesByDay = <int, Set<String>>{};
   final daysByMonth = <int, Set<int>>{};
   final skies = <WeatherKind>{};
-  final rainyDays = <int>{};
+  final rainByPerfume = <String, Set<int>>{};
+  double? coldest, hottest;
+  final daysAway = <DiaryPlace, Set<int>>{};
+  final outfits = <String>{};
+  final outfitColors = <int>{};
+  final glasses = <String>{};
+  final mainNotes = <String>{};
+  final bottleLogs = <String, List<SprayLog>>{};
+  final blendSeasons = <LookSeason>{};
+  final blendKinds = <NoteKind>{};
+  final wornDates = <(String, int)>{};
+  // 시간순이므로 마지막으로 센 날짜만 기억하면 같은 날에 두 번 붙지 않습니다.
+  final countedOn = <Sticker, int>{};
+  void countDay(Sticker s, int day) {
+    if (countedOn[s] == day) return;
+    countedOn[s] = day;
+    add(s);
+  }
+
   final skiesByPerfume = <String, Set<WeatherKind>>{};
   final places = <DiaryPlace>{};
   final looksFemale = <LookCategory>{}, looksMale = <LookCategory>{};
@@ -367,12 +415,20 @@ Map<Sticker, StickerProgress> stickerProgress({
   final brands = <String>{};
   final mixes = <String, int>{};
   final lastWorn = <String, int>{};
-  final seasons = <int>{};
+  final seasons = <LookSeason>{};
+  var nextCharacter = 0;
 
   for (final l in past) {
-    final perfumes = [for (final id in l.allPerfumeIds) ?byId[id]];
+    final ids = l.allPerfumeIds;
+    final perfumes = [for (final id in ids) ?byId[id]];
     final at = l.sprayedAt;
     final day = _dayNumber(at);
+    final season = switch (at.month) {
+      3 || 4 || 5 => LookSeason.spring,
+      6 || 7 || 8 => LookSeason.summer,
+      9 || 10 || 11 => LookSeason.fall,
+      _ => LookSeason.winter,
+    };
     final infos = [for (final t in l.tags) infoOf(t)];
     final tags = {for (final t in infos) t.name};
     final sky = _skyOf(l);
@@ -380,62 +436,88 @@ Map<Sticker, StickerProgress> stickerProgress({
     final here = {for (final t in infos) ?t.place};
 
     // 일기장
-    if (l.photoFile != null || l.photoBase64 != null || l.photoAsset != null) {
-      add(Sticker.photoStudio);
-    }
-    mark(Sticker.oneLiner, l.memo?.trim().isNotEmpty ?? false);
+    final photo = l.photoFile != null || l.photoBase64 != null || l.photoAsset != null;
+    final memo = l.memo?.trim().isNotEmpty ?? false;
+    if (photo) add(Sticker.photoStudio);
+    if (memo) add(Sticker.oneLiner);
+    if (photo && memo && tags.any((t) => t.isNotEmpty)) add(Sticker.fullPage);
     moods.addAll([
       for (final t in infos)
         if (t.mood) t.name,
     ]);
-    mark(Sticker.dreamCode, l.occasion == Occasion.bedtime);
-    (perfumesByDay[day] ??= {}).addAll(l.allPerfumeIds);
+    if (l.occasion == Occasion.bedtime) countDay(Sticker.dreamCode, day);
+    if (l.occasion == Occasion.beforeWork) countDay(Sticker.morningRitual, day);
+    (perfumesByDay[day] ??= {}).addAll(ids);
     (daysByMonth[at.year * 12 + at.month] ??= {}).add(day);
 
     // 날씨
     if (sky != null) {
       skies.add(sky);
-      if (sky == WeatherKind.rain) rainyDays.add(day);
-      for (final id in l.allPerfumeIds) {
+      if (sky == WeatherKind.rain) countDay(Sticker.rainRegular, day);
+      for (final id in ids) {
         (skiesByPerfume[id] ??= {}).add(sky);
+        if (sky == WeatherKind.rain) (rainByPerfume[id] ??= {}).add(day);
       }
-      mark(Sticker.spoonOfSun, sky == WeatherKind.clear);
-      mark(Sticker.overClouds, sky == WeatherKind.cloudy);
+      if (sky == WeatherKind.clear) countDay(Sticker.spoonOfSun, day);
+      if (sky == WeatherKind.cloudy) countDay(Sticker.overClouds, day);
       mark(Sticker.firstSnow, sky == WeatherKind.snow);
     }
-    mark(Sticker.scentCoat, temp != null && temp < 10 && perfumes.any(warm));
-    mark(Sticker.humanAircon, temp != null && temp > 28 && perfumes.any((p) => !warm(p)));
+    if (temp != null && temp.isFinite) {
+      if (coldest == null || temp < coldest) coldest = temp;
+      if (hottest == null || temp > hottest) hottest = temp;
+      if (temp < 10 && perfumes.any(warm)) countDay(Sticker.scentCoat, day);
+      if (temp > 28 && perfumes.any((p) => !warm(p))) countDay(Sticker.humanAircon, day);
+    }
 
     // 장소
     places.addAll(here);
     for (final p in here) {
       final sticker = _placeStickers[p];
-      if (sticker != null) have[sticker] = 1;
+      if (sticker != null) countDay(sticker, day);
+      if (_homePlaces.contains(p)) {
+        countDay(Sticker.noAudience, day);
+      } else {
+        (daysAway[p] ??= {}).add(day);
+      }
     }
-    mark(Sticker.noAudience, here.any(_homePlaces.contains));
-    mark(Sticker.insteadOfPassport, tags.contains('여행'));
+    if (tags.contains('여행')) countDay(Sticker.insteadOfPassport, day);
 
     // 스타일
     if (l.avatar case final avatar?) {
-      final category = AvatarLook.of(avatar).category;
+      final outfit = AvatarLook.of(avatar);
+      outfits.add(outfit.id);
+      if (outfit.fitsSeason(season)) countDay(Sticker.inSeason, day);
+      final frame = avatar.glassesId;
+      // 아바타 화면처럼 지금 표시할 수 있는 안경만 셉니다.
+      if (frame != null && avatarGlasses.contains(frame)) glasses.add(frame);
+      final category = outfit.category;
       (category.isMale ? looksMale : looksFemale).add(category);
       final look = _lookStickers[category];
-      if (look != null) have[look] = 1;
+      if (look != null) countDay(look, day);
       final worn = wornColorsOf(avatar);
       final colors = {worn.top, worn.bottom};
-      mark(Sticker.cottonCandy, colors.any(_pastels.contains));
+      outfitColors.addAll(colors);
+      if (colors.any(_pastels.contains)) countDay(Sticker.cottonCandy, day);
       final hair = HairStyle.nearest(FaceStyle.of(avatar), avatar.hairId).id;
       hairs.add('${category.isMale}$hair');
       hairColors.add(avatar.hairColor);
-      mark(Sticker.snip, kShortHairs.contains(hair));
-      mark(Sticker.curlsAlive, kPermHairs.contains(hair));
+      if (kShortHairs.contains(hair)) countDay(Sticker.snip, day);
+      if (kPermHairs.contains(hair)) countDay(Sticker.curlsAlive, day);
       final suits = {for (final c in colors) ...?_outfitNotes[c]};
       if (perfumes.any((p) => kinds(p).any(suits.contains))) add(Sticker.toneOnTone);
     }
 
     // 탐험
+    if (bottles.isNotEmpty) {
+      for (final id in ids) {
+        if (bottles.containsKey(id)) (bottleLogs[id] ??= []).add(l);
+      }
+    }
     for (final p in perfumes) {
-      noteKinds.addAll(kinds(p).where((k) => k != NoteKind.other));
+      if (!wears.containsKey(p.id)) {
+        mainNotes.addAll(p.signatureNotes);
+        noteKinds.addAll(kinds(p).where((k) => k != NoteKind.other));
+      }
       wears.update(p.id, (n) => n + 1, ifAbsent: () => 1);
       if (p.brand.trim().isNotEmpty) brands.add(p.brand.trim().toLowerCase());
     }
@@ -443,44 +525,57 @@ Map<Sticker, StickerProgress> stickerProgress({
     // 레이어링
     if (l.isLayered && perfumes.length > 1) {
       have[Sticker.onePlusOne] = 1;
-      mark(Sticker.pushPull, perfumes.any(warm) && perfumes.any((p) => !warm(p)));
-      mark(Sticker.trio, perfumes.length >= 3);
-      mark(
-        Sticker.flowerAndWood,
-        perfumes.any(
-          (a) =>
-              kinds(a).contains(NoteKind.floral) &&
-              perfumes.any((b) => b.id != a.id && kinds(b).contains(NoteKind.woody)),
-        ),
-      );
-      mark(Sticker.secretRecipe, l.occasion == Occasion.beforeDate || tags.any(_dateTags.contains));
-      mark(Sticker.rainMix, sky == WeatherKind.rain);
-      mark(Sticker.roomPerfumer, here.any(_homePlaces.contains));
+      add(Sticker.labJournal);
+      blendSeasons.add(season);
+      for (final p in perfumes) {
+        blendKinds.addAll(kinds(p).where((k) => k != NoteKind.other));
+      }
+      if (perfumes.any(warm) && perfumes.any((p) => !warm(p))) add(Sticker.pushPull);
+      if (perfumes.length >= 3) add(Sticker.trio);
+      if (perfumes.any(
+        (a) =>
+            kinds(a).contains(NoteKind.floral) &&
+            perfumes.any((b) => b.id != a.id && kinds(b).contains(NoteKind.woody)),
+      )) {
+        add(Sticker.flowerAndWood);
+      }
+      if (l.occasion == Occasion.beforeDate || tags.any(_dateTags.contains)) {
+        add(Sticker.secretRecipe);
+      }
+      if (sky == WeatherKind.rain) countDay(Sticker.rainMix, day);
+      if (here.any(_homePlaces.contains)) countDay(Sticker.roomPerfumer, day);
       final mix = ([for (final p in perfumes) p.id]..sort()).join('+');
       mixes.update(mix, (n) => n + 1, ifAbsent: () => 1);
     }
 
-    // 잘 맞는·상극 캐릭터처럼 하루: 그때 만난 캐릭터를 기준으로, 상대 캐릭터의 노트와 같은 계열을 뿌린 날.
+    // 잘 맞는·상극 캐릭터처럼 3일: 그때 만난 캐릭터를 기준으로, 상대 캐릭터의 노트와 같은 계열을 뿌린 날.
     // 15번째 기록으로 캐릭터를 만난 날도, 만난 다음의 기록이면 셉니다.
-    final then = characters.results
-        .where((r) => at.isAfter(r.logs.last.sprayedAt))
-        .lastOrNull
-        ?.character;
-    if (then != null) {
+    // 캐릭터도 오래된 순서라 기록마다 처음부터 다시 찾을 필요가 없습니다.
+    while (nextCharacter < characters.results.length &&
+        at.isAfter(characters.results[nextCharacter].logs.last.sprayedAt)) {
+      nextCharacter++;
+    }
+    if (nextCharacter > 0) {
+      final then = characters.results[nextCharacter - 1].character;
       bool like(ScentCharacter c) => perfumes.any((p) => kinds(p).contains(c.noteArt.kind));
-      mark(Sticker.likeMyMatch, like(then.match));
-      mark(Sticker.oppositeDay, like(then.opposite));
+      if (like(then.match)) countDay(Sticker.likeMyMatch, day);
+      if (like(then.opposite)) countDay(Sticker.oppositeDay, day);
     }
 
     // 숨은 스티커
     mark(Sticker.moonKnows, at.hour < 4);
     mark(Sticker.newYear, at.month == 1 && at.day == 1);
-    for (final id in l.allPerfumeIds) {
+    mark(Sticker.elevenEleven, at.hour % 12 == 11 && at.minute == 11);
+    final date = at.year * 10000 + at.month * 100 + at.day;
+    for (final id in ids) {
+      // 달과 날을 그대로 비교해 2월 29일이 3월 1일로 넘어가지 않게 합니다.
+      mark(Sticker.sameDayLastYear, wornDates.contains((id, date - 10000)));
+      wornDates.add((id, date));
       final before = lastWorn[id];
       mark(Sticker.longTimeNoSee, before != null && day - before >= 90);
       lastWorn[id] = day;
     }
-    seasons.add(at.month % 12 ~/ 3);
+    seasons.add(season);
   }
 
   int most(Iterable<int> counts) => counts.fold(0, (a, b) => b > a ? b : a);
@@ -493,13 +588,24 @@ Map<Sticker, StickerProgress> stickerProgress({
   have[Sticker.moodCollector] = moods.length;
   have[Sticker.weekPilgrim] = _longestVariedRun(perfumesByDay);
   have[Sticker.halfMonth] = most(daysByMonth.values.map((d) => d.length));
+  have[Sticker.fullMonth] = have[Sticker.halfMonth]!;
+  have[Sticker.scentEssay] = have[Sticker.oneLiner] ?? 0;
 
   have[Sticker.weatherFairy] = skies.length;
-  have[Sticker.underUmbrella] = rainyDays.length;
-  have[Sticker.rainRegular] = rainyDays.length;
+  have[Sticker.underUmbrella] = have[Sticker.rainRegular] ?? 0;
+  have[Sticker.sunBank] = have[Sticker.spoonOfSun] ?? 0;
+  have[Sticker.rainSeat] = most(rainByPerfume.values.map((d) => d.length));
+  if (coldest != null && hottest != null) {
+    have[Sticker.degreeTraveler] = (hottest - coldest).floor();
+  }
   have[Sticker.anyWeather] = most(skiesByPerfume.values.map((s) => s.length));
 
   have[Sticker.everyStep] = places.length;
+  have[Sticker.wholeMap] = places.length;
+  have[Sticker.reservedSeat] = most(daysAway.values.map((d) => d.length));
+  have[Sticker.twentyLooks] = outfits.length;
+  have[Sticker.colorChip] = outfitColors.length;
+  have[Sticker.glassesOn] = glasses.length;
   have[Sticker.dyeFree] = hairColors.length;
   have[Sticker.salonVip] = hairs.length;
 
@@ -518,7 +624,20 @@ Map<Sticker, StickerProgress> stickerProgress({
   have[Sticker.signature] = most(wears.values);
   have[Sticker.brandWalk] = brands.length;
   have[Sticker.niceToMeetMe] = characters.results.length;
+  have[Sticker.noteLibrary] = mainNotes.length;
+  have[Sticker.equalLove] = wears.values.where((n) => n >= 10).length;
+  have[Sticker.soulScent] = have[Sticker.signature]!;
+  // 병 정보를 적은 향수마다 그 향수를 쓴 기록만 한 번씩 확인합니다.
+  for (final MapEntry(key: id, value: entries) in bottleLogs.entries) {
+    final supply = bottleSupplyFor(id, entries, bottles[id]!, now);
+    if (supply.empty && supply.used > 0) {
+      have[Sticker.lastDrop] = 1;
+      break;
+    }
+  }
 
+  have[Sticker.fourSeasonBlend] = blendSeasons.length;
+  have[Sticker.scentPalette] = blendKinds.length;
   have[Sticker.recipeNote] = combos.length;
   have[Sticker.keepTesting] = mixes.length;
   have[Sticker.signatureBlend] = most(mixes.values);
@@ -530,6 +649,7 @@ Map<Sticker, StickerProgress> stickerProgress({
   // 1년치를 미리 낸 연간 구독은 시작하자마자 붙습니다.
   have[Sticker.fourSeasonsTogether] = pro.plan == ProPlan.annual ? 12 : months;
   have[Sticker.tenBottles] = full;
+  have[Sticker.twentyBottles] = full;
   have[Sticker.sampleRich] = samples;
   have[Sticker.shelfTooSmall] = collection.length;
   have[Sticker.wiseNose] = verdicts;
@@ -543,7 +663,7 @@ Map<Sticker, StickerProgress> stickerProgress({
   return {
     for (final s in Sticker.values)
       s: () {
-        final goal = s == Sticker.wardrobe && asMale ? males : s.goal;
+        final goal = s == Sticker.wardrobe ? (asMale ? males : females) : s.goal;
         final n = s.group.pro && !pro.isPro ? 0 : have[s] ?? 0;
         return (have: n > goal ? goal : n, goal: goal);
       }(),

@@ -163,6 +163,37 @@ void main() {
     }
   }
 
+  // 12-30: 360폭에서 "의상 …", "얼굴·피…"처럼 잘려 무엇을 고르는 칸인지 알 수 없었음.
+  for (final lang in AppLang.values) {
+    for (final size in const [Size(340, 640), Size(360, 780), Size(375, 667)]) {
+      testWidgets('${lang.name} $size: 아래 네 탭의 이름이 잘리지 않는다', (tester) async {
+        await open(tester, lang, size);
+        for (final name in [
+          tr('스타일', 'Style'),
+          tr('헤어', 'Hair'),
+          tr('의상 컬러', 'Colors'),
+          tr('얼굴·피부', 'Face'),
+        ]) {
+          final box = tester.renderObject<RenderParagraph>(painted(name).last);
+          expect(
+            box.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(box.size.width + .5),
+            reason: name,
+          );
+          expect(shownSize(tester, painted(name).last, 11), greaterThanOrEqualTo(8), reason: name);
+        }
+        await closeScreen(tester);
+      });
+    }
+  }
+
+  test('영어 옷 갈래 이름은 대문자로 시작한다', () {
+    L.current = AppLang.en;
+    for (final c in LookCategory.values) {
+      expect(c.label, matches(RegExp('^[A-Z]')), reason: c.name);
+    }
+  });
+
   // 12-29 Mac 점검: iPhone SE에서 "비즈니스 캐주얼"이 한 줄에 맞추느라 아주 작아짐.
   for (final lang in AppLang.values) {
     for (final size in const [Size(340, 640), Size(360, 780), Size(375, 667)]) {

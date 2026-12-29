@@ -392,7 +392,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     final sprayIcon = const Icon(Icons.water_drop_rounded);
     final sprayLabel = tr('뿌리기', 'Spray');
 
-    return GlassScaffold(
+    final scaffold = GlassScaffold(
       background: AppBackground(tint: tint),
       // 켜 두면 검색할 때 탭 막대까지 키보드 위로 올라와 결과를 가립니다. 내용만 [_AboveKeyboard]로 줄입니다.
       resizeToAvoidBottomInset: false,
@@ -539,6 +539,25 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
         quality: quality,
       ),
     );
+    if (defaultTargetPlatform != TargetPlatform.android) return scaffold;
+    return _FixedBarInsets(child: scaffold);
+  }
+}
+
+/// Android는 실제 키보드만 붙여도 시스템 막대 높이가 padding에서 viewInsets로
+/// 옮겨갑니다. 고정 탭의 SafeArea에는 키보드와 무관한 원래 높이를 줍니다.
+class _FixedBarInsets extends StatelessWidget {
+  const _FixedBarInsets({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(padding: media.padding.copyWith(bottom: media.viewPadding.bottom)),
+      child: child,
+    );
   }
 }
 
@@ -550,14 +569,20 @@ class _AboveKeyboard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: MediaQuery.removeViewInsets(
-      context: context,
-      removeBottom: true,
-      child: SideSafe(child: child),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final body = media.removeViewInsets(removeBottom: true);
+    // 본문이 이미 피한 키보드와 겹치는 시스템 여백은 두 번 빼지 않습니다.
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: MediaQuery(
+        data: defaultTargetPlatform == TargetPlatform.android
+            ? body.copyWith(padding: body.padding.copyWith(bottom: body.viewPadding.bottom))
+            : body,
+        child: SideSafe(child: child),
+      ),
+    );
+  }
 }
 
 /// 화면 위쪽에 떠 있는 안내. 사용자가 버튼을 누를 때까지 남습니다.

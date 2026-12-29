@@ -280,6 +280,10 @@ void main() {
         testWidgets('안내가 넘치지 않는다 (${lang.name} ${size.width.toInt()} ×$text)', (tester) async {
           await open(tester, const HomeScreen(), lang: lang, size: size, text: text);
           final use = find.byKey(const Key('weather_use_location'));
+          // 좁은 화면에서 글자를 크게 쓰면 첫 카드가 길어져, 날씨 안내는 조금 내려야 보인다.
+          if (use.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(use, 120, scrollable: find.byType(Scrollable).first);
+          }
           expect(use, findsOneWidget);
           await tester.ensureVisible(use);
           await settle(tester, 2);

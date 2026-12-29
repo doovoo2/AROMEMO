@@ -807,7 +807,7 @@ class _LiveStudioStage extends StatelessWidget {
                                 selected: !selectedCategory.isMale,
                                 onTap: () {
                                   if (selectedCategory.isMale) {
-                                    onSelectCategory(LookCategory.feminine);
+                                    onSelectCategory(LookCategory.daily);
                                   }
                                 },
                               ),
@@ -1173,15 +1173,18 @@ class _DockTabButton extends StatelessWidget {
               color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.62),
             ),
             const SizedBox(width: 3),
+            // 360폭 폰에서 "의상 …"처럼 잘리지 않게, 모자라면 살짝 줄입니다.
             Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                  ),
                 ),
               ),
             ),

@@ -677,7 +677,11 @@ class _Grid extends ConsumerWidget {
 }
 
 /// 좁은 칸의 일본어 문구는 말 덩어리 사이에서만 줄을 바꿉니다.
-String _inTile(String text) => L.isJa ? keepJapanesePhrases(text) : text;
+String _inTile(String text) => L.isJa ? japaneseStickerTile(text) : text;
+
+/// 좁은 칸에서만 긴 문구에 줄바꿈 자리를 더합니다. 상세와 읽어 주는 글은 그대로 둡니다.
+String japaneseStickerTile(String text) =>
+    keepJapanesePhrases(text.replaceAll('10色をぜんぶ', '10色を\u200Bぜんぶ'));
 
 class _Cell extends StatelessWidget {
   const _Cell({

@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/format.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
+import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart'
+    show japaneseStickerTile;
 import 'package:fragrance_diary/widgets/app_text.dart' as app;
 import 'package:material_ui/material_ui.dart';
 
@@ -73,20 +75,21 @@ void main() {
     ];
     expect(texts.length, greaterThan(150));
     for (final text in texts) {
-      final phrases = keepJapanesePhrases(text).split(RegExp('[\u200B\n]')).map(plain).toList();
-      expect(plain(keepJapanesePhrases(text)), plain(text));
+      final wrapped = japaneseStickerTile(text);
+      final phrases = wrapped.split(RegExp('[\u200B\n]')).map(plain).toList();
+      expect(plain(wrapped), plain(text));
       // 앞에서 나눌 곳이 있으면 마지막 줄에 두 글자만 남기지 않는다.
-      for (final line in keepJapanesePhrases(text).split('\n')) {
+      for (final line in wrapped.split('\n')) {
         final parts = line.split('\u200B').map(plain).toList();
         if (parts.length > 2) expect(parts.last.length, greaterThan(2), reason: '$parts');
       }
       // 두 덩어리뿐인 문구는 10자가 들어가는 칸에서 한 줄이거나, 마지막 줄이 세 글자 이상이다.
-      final tile = linesOf(safeWrap(keepJapanesePhrases(text)), 100);
+      final tile = linesOf(safeWrap(wrapped), 100);
       if (tile.length > 1) expect(tile.last.length, greaterThan(2), reason: '$tile');
       final longest = phrases.map((p) => p.length).reduce(max);
       // 칸 하나에는 10자 안팎이 들어갑니다. 덩어리가 그보다 길면 어쩔 수 없이 가운데서 나뉩니다.
       for (var width = max(longest, 9) * 10.0; width <= 140; width += 10) {
-        final lines = linesOf(safeWrap(keepJapanesePhrases(text)), width);
+        final lines = linesOf(safeWrap(wrapped), width);
         var at = 0;
         final ends = {for (final p in phrases) at += p.length};
         var end = 0;

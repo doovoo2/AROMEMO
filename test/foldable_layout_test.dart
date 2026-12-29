@@ -221,7 +221,8 @@ void main() {
         showStickerEarnedSheet(
           tester.element(find.byType(AppShell)),
           StickerNews.of(const {}, {
-            for (final s in StickerGroup.diary.stickers.take(3)) s: 20261227,
+            for (final s in StickerGroup.diary.stickers.take(StickerTitle.diaryRookie.need))
+              s: 20261227,
           })!,
         ),
       );

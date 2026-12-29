@@ -7,6 +7,7 @@ import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/pro_membership.dart';
@@ -139,6 +140,40 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('옛 목표로 받은 스티커는 남고 아직 모자란 타이틀은 다시 채우면 보인다', (tester) async {
+    final container = await open(tester, const SizedBox(), logs: month.take(1).toList());
+    final prefs = container.read(sharedPreferencesProvider);
+    await prefs.setString(
+      StickerBookController.storageKey,
+      '{"firstPage":20261120,"photoProof":20261120,"dreamCode":20261120}',
+    );
+    await prefs.setString(StickerTitleController.storageKey, 'diaryRookie');
+    container.invalidate(stickerBookProvider);
+    container.invalidate(chosenStickerTitleProvider);
+    expect(container.read(stickerProgressProvider)[Sticker.dreamCode], (have: 1, goal: 7));
+    expect(container.read(stickerBookProvider)[Sticker.dreamCode], 20261120);
+    expect(container.read(stickerBookProvider)[Sticker.photoProof], 20261120);
+    expect(container.read(stickerTitleProvider), isNull);
+    (container.read(logsProvider.notifier) as _Logs).put(month.take(7).toList());
+    expect(container.read(stickerTitleProvider), StickerTitle.diaryRookie);
+    await closeScreen(tester);
+  });
+
+  testWidgets('11시 11분은 작은 동그라미에도 콜론까지 한 줄로 들어간다', (tester) async {
+    for (final size in [32.0, 56.0, 112.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(child: StickerView(Sticker.elevenEleven, size: size, earned: true)),
+        ),
+      );
+      final time = find.text('11:11', findRichText: true);
+      expect(time, findsOneWidget);
+      final rect = tester.getRect(time);
+      expect(rect.height, lessThan(size * .4));
+      expect(rect.width, lessThanOrEqualTo(size * .85));
+    }
+  });
+
   testWidgets('저장된 값이 깨져도 기록에서 다시 센다', (tester) async {
     final container = await open(tester, const SizedBox());
     final got = container.read(stickerBookProvider).keys.toSet();
@@ -176,9 +211,9 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('첫 화면: 무료는 PRO 23장을 따로 묶고, 숨은 스티커 이름은 어디에도 없다', (tester) async {
+  testWidgets('첫 화면: 무료는 PRO 27장을 따로 묶고, 숨은 스티커 이름은 어디에도 없다', (tester) async {
     await open(tester, const StickerBookScreen());
-    expect(shownText('스티커 23장 더'), findsOneWidget);
+    expect(shownText('스티커 27장 더'), findsOneWidget);
     for (final g in StickerGroup.values) {
       expect(find.byKey(Key('sticker_group_${g.name}')), findsOneWidget);
     }
@@ -216,7 +251,14 @@ void main() {
   });
 
   testWidgets('타이틀을 고르면 홈·공유 카드에 붙고, 안 쓰기로 하면 사라진다', (tester) async {
-    final container = await open(tester, const StickerTitleScreen());
+    final container = await open(
+      tester,
+      const StickerTitleScreen(),
+      logs: [
+        ...month,
+        ...everyDay(from: DateTime(2026, 10, 1), count: 10, tags: const ['집', '회사', '공원']),
+      ],
+    );
     final titles = StickerTitle.earnedBy(container.read(stickerBookProvider));
     expect(titles.length, greaterThan(1));
     final pick = titles.firstWhere((t) => t != container.read(stickerTitleProvider));
@@ -375,11 +417,12 @@ void main() {
     }
 
     testWidgets('앱을 켤 때 지난 기록으로 붙은 것은 조용히, 그 뒤 스티커만 붙으면 한 줄로 알린다', (tester) async {
-      final (container, logs) = await shell(tester, month.take(3).toList());
+      final start = everyDay(from: DateTime(2026, 12, 1), count: 4, tags: const ['공원']);
+      final (container, logs) = await shell(tester, start);
       expect(container.read(stickerBookProvider), isNotEmpty);
       expect(shownText('새 스티커'), findsNothing);
       logs.put([
-        ...month.take(3),
+        ...start,
         SprayLog(
           id: 'park',
           perfumeId: warmId,
@@ -420,14 +463,14 @@ void main() {
     testWidgets('백업에 들어 있던 스티커는 복원한 뒤 다시 알리지 않고, 자동 타이틀도 그대로다', (tester) async {
       final (container, _) = await shell(tester, const []);
       final earned = {
-        for (final s in StickerGroup.diary.stickers.take(3)) s.name: 20261201,
+        for (final s in StickerGroup.diary.stickers.take(4)) s.name: 20261201,
         for (final s in StickerGroup.places.stickers.take(2)) s.name: 20261202,
       };
       final prefs = container.read(sharedPreferencesProvider);
       await prefs.setString(StickerBookController.storageKey, jsonEncode(earned));
       invalidateBackupProviders(container);
       await settle(tester, 3);
-      expect(container.read(stickerBookProvider).length, greaterThanOrEqualTo(5));
+      expect(container.read(stickerBookProvider).length, greaterThanOrEqualTo(6));
       expect(find.byKey(const Key('sticker_use_title')), findsNothing);
       expect(shownText('새 스티커'), findsNothing);
       expect(container.read(chosenStickerTitleProvider), isNull);
@@ -437,13 +480,13 @@ void main() {
 
     for (final use in [true, false]) {
       testWidgets('새 타이틀이면 창이 한 번 뜨고, ${use ? '쓰기' : '나중에'}를 따른다', (tester) async {
-        final start = month.take(3).toList(); // 첫 장·취침 전 → 타이틀 없음
+        final start = month.take(14).toList(); // 첫 장·취침 전·일곱 페이지
         final (container, logs) = await shell(tester, start);
         final before = container.read(stickerTitleProvider);
-        logs.put(month.take(7).toList()); // 일곱 페이지 → '향기 새내기'
+        logs.put(month.take(26).toList()); // 12월의 보름째
         await settle(tester);
         expect(find.byKey(const Key('sticker_use_title')), findsOneWidget);
-        expect(shownText(Sticker.sevenPages.label), findsOneWidget);
+        expect(shownText(Sticker.halfMonth.label), findsOneWidget);
         expect(container.read(stickerTitleProvider), before, reason: '고르기 전에는 그대로');
         await tester.tap(find.byKey(Key(use ? 'sticker_use_title' : 'sticker_title_later')));
         await settle(tester);
@@ -692,7 +735,12 @@ void main() {
 
   test('남성 아바타를 알아본다', () {
     expect(isMaleAvatar(const Avatar()), isFalse);
-    expect(isMaleAvatar(const Avatar(lookId: 'male_cas_cargo')), isTrue);
+    expect(
+      isMaleAvatar(
+        Avatar(lookId: AvatarLook.forCategory(LookCategory.forGender(male: true).first).first.id),
+      ),
+      isTrue,
+    );
   });
 }
 

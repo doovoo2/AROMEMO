@@ -188,15 +188,22 @@ class _StickerArt extends StatelessWidget {
         );
       }(),
       _ => Center(
-        child: Text(
-          name,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            fontSize: size * 0.31,
-            height: 1.1,
-            letterSpacing: -size * 0.01,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFFA83F66),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: size * .055),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              name,
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: size * 0.31,
+                height: 1.1,
+                letterSpacing: -size * 0.01,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFA83F66),
+              ),
+            ),
           ),
         ),
       ),

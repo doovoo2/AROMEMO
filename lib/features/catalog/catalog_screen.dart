@@ -280,6 +280,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final narrow = MediaQuery.sizeOf(context).width < 330;
+    final sortButton = _SortButton(sort: _sort, ascending: _ascending, onTap: _pickSort);
     final segmentFont = theme.textTheme.labelLarge?.fontFamily;
     final collection = ref.watch(collectionProvider);
     final settings = ref.watch(bottleSettingsProvider);
@@ -357,10 +359,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   },
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Flex(
+                  direction: narrow ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: narrow ? CrossAxisAlignment.end : CrossAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: 216,
+                      width: narrow ? double.infinity : 216,
                       child: GlassSegmentedControl(
                         segments: [
                           GlassSegment(label: tr('전체', 'All')),
@@ -376,17 +380,18 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         quality: quality,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    // 좁은 폰·영어 화면에서도 넘치지 않게, 모자라면 살짝 줄입니다.
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: _SortButton(sort: _sort, ascending: _ascending, onTap: _pickSort),
+                    if (narrow) ...[
+                      const SizedBox(height: 6),
+                      sortButton,
+                    ] else ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: sortButton),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 if (_filter == 1) ...[

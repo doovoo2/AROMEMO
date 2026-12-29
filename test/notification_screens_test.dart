@@ -75,7 +75,7 @@ Future<void> _rollWheel(WidgetTester tester, String name, int steps) async {
 }
 
 /// 처음 아바타가 보는 카테고리와 얼굴의 맨 끝 옷·머리.
-final _newLook = AvatarLook.forCategory(LookCategory.feminine).last;
+final _newLook = AvatarLook.forCategory(LookCategory.daily).last;
 final _newHair = HairStyle.forFace(FaceStyle.women.first).last;
 
 AvatarRelease _release({
@@ -359,7 +359,7 @@ void main() {
   group('새 옷 공개·NEW·홈 점', () {
     testWidgets('공개 전에는 목록과 랜덤에서 빠지되, 지금 입고 있는 것은 그대로 보이고 카테고리가 비지 않는다', (tester) async {
       final (hiddenLook, hiddenHair) = (_newLook, _newHair);
-      final looks = AvatarLook.forCategory(LookCategory.feminine).length;
+      final looks = AvatarLook.forCategory(LookCategory.daily).length;
       final hairs = HairStyle.forFace(FaceStyle.women.first).length;
       final news = AvatarNews([
         _release(opens: DateTime(2027, 1, 10), looks: {hiddenLook.id}, hairs: {hiddenHair.id}),
