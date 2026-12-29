@@ -81,6 +81,25 @@ void main() {
     }
   });
 
+  test('검정 옷을 밝은 색으로 바꾸면 그늘은 옅고 윤곽선만 짙다', () {
+    double shade(int from, DyeShift dye) {
+      final px = at(
+        composeAvatar(job(body: [...bytes(from), 255], bodyMask: const [0, 255, 0, 255], top: dye)),
+        150,
+        500,
+      );
+      return labOf((px[0] << 16) | (px[1] << 8) | px[2])[0];
+    }
+
+    for (final c in avatarOutfitColors) {
+      final want = labOf(c.toARGB32() & 0xFFFFFF);
+      if (want[0] < 60) continue;
+      final dye = DyeShift(labOf(0x262626), want);
+      expect(shade(0x131313, dye), inInclusiveRange(want[0] * 0.65, want[0] * 0.9), reason: '$c');
+      expect(shade(0x050505, dye), lessThan(want[0] * 0.45), reason: '$c');
+    }
+  });
+
   test('피부 단계를 고르면 살색이 그 단계의 색이 된다', () {
     for (var t = 0; t < avatarToneArt.length; t++) {
       final px = at(

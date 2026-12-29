@@ -525,18 +525,25 @@ class _DyeTable {
     // 짙은 머리를 밝게 물들일 때는 검은 결까지 함께 밝히고, 그늘은 풀색이 아니라 갈색으로 둡니다.
     final light = shift.hair ? (up / 60).clamp(0.0, 1.0) : 0.0;
     final brown = shift.hair ? _smooth(toB, 6, 26) : 0.0;
+    // 검정·남색 옷은 그늘과 바탕의 차이가 작아서, 밝게 물들일 때 비율대로 옮기면 그늘이 새까맣게 남습니다.
+    // 이때는 그늘을 옅게 하고 윤곽선만 짙게 둡니다.
+    final deep = shift.hair ? 0.0 : (1 - _smooth(from, 30, 56)) * _smooth(up, 12, 45);
     for (var i = 0; i < _tableSize; i++) {
       final v = i / _steps;
       if (v < from) {
         // 옅은 그늘은 부드럽게, 짙은 선은 선으로 남깁니다.
         final r = v / from;
-        l[i] =
+        final plain =
             to * math.pow(r, 1 + (gamma - 1) * _smooth(r, 0.3 - 0.18 * light, 0.65 - 0.2 * light));
+        final shade = to * (1 - 0.36 * math.pow(1 - r, 1.05));
+        final soft = shade + (to * 0.3 - shade) * (1 - _smooth(r, 0.1, 0.36));
+        l[i] = plain + (soft - plain) * deep;
       } else {
         l[i] = math.min(to + (v - from) * lift, 97);
       }
       final f = l[i] / math.max(to, 1);
-      strength[i] = to < 60 ? f.clamp(0.2, 1.2) : f.clamp(0.35, 1.1);
+      final s = to < 60 ? f.clamp(0.2, 1.2) : f.clamp(0.35, 1.1);
+      strength[i] = s < 1 ? math.pow(s, 1 - 0.6 * deep).toDouble() : s;
       warm[i] = (1 - f).clamp(0.0, 0.7) * brown;
     }
   }
