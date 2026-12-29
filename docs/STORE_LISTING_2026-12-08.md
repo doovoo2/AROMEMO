@@ -250,15 +250,17 @@ Apple標準の使用許諾契約（EULA）: https://www.apple.com/legal/internet
 | --- | --- |
 | Play 그래픽 이미지(1024×500) | `docs/store_assets/promo/<언어>/play_feature_1024x500_<언어>.png` |
 | Play 휴대전화 스크린샷 | `docs/store_assets/promo/<언어>/play_<1~8>_*_<언어>.png` 8장 |
+| Play 폴더블 스크린샷 | `docs/store_assets/promo/<언어>/play_fold_1x1_diary_<언어>.png`(2106×2106), `play_fold_4x3_diary_<언어>.png`(2688×2016), `play_fold_10x16_character_<언어>.png`(1230×1968) |
 | App Store 6.9형 스크린샷(1290×2796) | `docs/store_assets/promo/<언어>/appstore_<1~8>_*_<언어>.png` 8장 |
 | App Store 13형 아이패드 스크린샷(2064×2752) | `docs/store_assets/promo/<언어>/appstore_ipad_*_<언어>.png` 6장(5·8번 없음) |
 | App Store iPhone Duo 스크린샷 | 접은 화면(1398×2034) `docs/store_assets/promo/<언어>/appstore_duo_<번호>_*_<언어>.png` 7장(7번 없음), 펼친 화면(2007×2853) `appstore_duo_open_*_<언어>.png` 8장 |
 | 앱 아이콘 512 | `docs/store_assets/app_icon_512.png` |
 
-**스크린샷 확인(12-27 다시 정함)**
+**스크린샷 확인(12-27 다시 정함, 12-29 새 아바타로 다시 만듦)**
 
 - 순서(12-27 사용자 확정): 1 다이어리 · 2 날씨 맞춤 추천 · 3 이달의 향기 캐릭터 · 4 스티커북 · 5 컬렉션 · 6 살까 말까 결과 · 7 다시 묻기 · 8 한 번 쓸 때 값.
-  앱의 중심이 일기라서 일기가 맨 앞이고, 샘플을 쓰는 화면은 뒤쪽입니다. 인체 맵과 아바타 그림은 뺐습니다. Play와 App Store가 같은 8장이고, 3개 언어 69장(Play 8, 아이폰 8, 아이패드 6, Play 그래픽 1씩)에 iPhone Duo 45장(접은 화면 7, 펼친 화면 8씩)입니다.
+  앱의 중심이 일기라서 일기가 맨 앞이고, 샘플을 쓰는 화면은 뒤쪽입니다. 인체 맵과 아바타 그림은 뺐습니다. Play와 App Store가 같은 8장이고, 3개 언어 69장(Play 8, 아이폰 8, 아이패드 6, Play 그래픽 1씩)에 iPhone Duo 45장(접은 화면 7, 펼친 화면 8씩), Play 폴더블 9장(3씩)입니다.
+- 홈 화면의 아바타(12-29)는 4도의 겨울 아침에 맞춘 옷이고, 언어마다 사람이 다릅니다. 바꾸려면 `test/promo_art_test.dart`의 `_promoAvatar`를 고칩니다.
 - 샘플은 6번과 7번에서만 보이고, 실제 병이 아니라 가상의 샘플병으로 나옵니다.
 - 6번 문구는 "세 번 **답하면**"입니다. 앱은 뿌린 횟수가 아니라 답한 횟수를 셉니다.
 - 3번과 4번은 아바타 대신 **사진 예시**를 씁니다(12-27 사용자 결정). 사진은 AI로 만든 가상 인물이고 언어마다 다릅니다.
@@ -269,7 +271,10 @@ Apple標準の使用許諾契約（EULA）: https://www.apple.com/legal/internet
 - 2번과 7번에는 날씨 카드가 있어 OpenWeather 출처 표시가 함께 보여야 합니다(출처가 가려지면 만드는 테스트가 실패합니다). 도시는 언어마다 다릅니다(서울 / New York / 東京).
 - iPhone Duo(12-27 추가): 애플이 2027년 4월부터 iPhone Duo 스크린샷을 요구한다고 안내해서 미리 만들었습니다. 접은 화면과 펼친 화면을 둘 다 내야 하는지는
   안내에 없어 두 벌을 다 만들었고, 올리기 직전에 App Store Connect에서 확인합니다. 접은 화면은 짧아서 7번 카드와 날씨 출처가 한 화면에 들지 않아 7번이 없습니다.
-- 언어마다 따로, 기기도 따로 만듭니다: `PROMO_DIR=docs/store_assets/promo PROMO_LANG=ko PROMO_DEVICE=phone|ipad|duo|duo_open flutter test test/promo_art_test.dart`
+- Play 폴더블(12-29 추가): 구글이 2027년 4월부터 새 앱과 업데이트에 세 장(펼친 정사각 1:1, 펼친 가로 4:3, 접은 세로 10:16)을 꼭 요구합니다. 한 변 960~3840px, 한 장 8MB까지이고 8장까지 올릴 수 있습니다.
+  "실제 앱 화면"과 "화면을 꽉 채운 모습"을 요구하므로 문구·배경·기기 테두리 없이 앱 화면 그대로 넣었습니다. 1:1과 4:3은 서로 다른 기기에서 보이므로 둘 다 일기 화면이고, 10:16은 향기 캐릭터입니다(가상 인물 사진이 들어 있어 AI 그림 신고 대상).
+- 언어마다 따로, 기기도 따로 만듭니다: `PROMO_DIR=docs/store_assets/promo PROMO_LANG=ko PROMO_DEVICE=phone|ipad|duo|duo_open|fold_square|fold_wide|fold_cover flutter test test/promo_art_test.dart`
+- 일요일에 만들어야 달력 한 줄이 다 차 보입니다. 다른 요일이면 시계 대신 시간대를 바꿉니다: `TZ=AAA48`은 세계 표준시보다 48시간 이른 날짜로 찍힙니다(12-29 화요일 밤에 12-27 일요일 낮으로 만듦).
 - 다시 만들 때는 컴퓨터 시계가 오전 10시 10분~저녁 전이어야 합니다. 밤에는 화면 속 장면이 어둡게 나옵니다. 저녁에 만들려면 앞에 `TZ=UTC0`을 붙입니다(한국 19시 10분~자정에 낮으로 찍힘).
 - 다시 만든 뒤에는 `tool\flatten_store_png.ps1`을 실행해 투명 채널을 없앱니다. Play는 투명 채널이 있는 PNG를 받지 않습니다.
 - 레이어링은 스크린샷에 없습니다. 넣는다면 "PRO"를 함께 적습니다.

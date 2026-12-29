@@ -43,6 +43,28 @@ enum PromoTarget {
   double get u => size.width / 100 * unit;
 }
 
+/// Google Play 폴더블 그림: 펼친 정사각 화면, 펼친 가로 화면, 접은 바깥 화면(한 변 960~3840px).
+///
+/// 2027년 4월부터 세 가지를 한 장씩 꼭 내야 합니다(12-29 공식 안내 확인). 구글이 "실제 화면"과 "화면을 꽉 채운 모습"을
+/// 요구해서 문구·배경·기기 테두리를 넣지 않습니다. 펼친 두 화면은 서로 다른 기기에서 보이므로 둘 다 일기입니다.
+enum PromoFold {
+  square('fold_1x1', 'diary', Size(780, 780), 2.7), // 2106×2106
+  wide('fold_4x3', 'diary', Size(960, 720), 2.8), // 2688×2016
+  cover('fold_10x16', 'character', Size(410, 656), 3); // 1230×1968
+
+  const PromoFold(this.file, this.screen, this.phone, this.ratio);
+
+  /// 파일 이름 앞부분.
+  final String file;
+
+  /// 찍을 앱 화면.
+  final String screen;
+
+  /// 앱 화면의 논리 크기와 배율.
+  final Size phone;
+  final double ratio;
+}
+
 class PromoDesign {
   const PromoDesign({
     required this.id,

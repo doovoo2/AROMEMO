@@ -39,8 +39,10 @@ import 'support/fake_billing.dart';
 /// 언어마다 따로 실행합니다(`PROMO_LANG=ko|en|ja`, 기본 ko). 한 번에 여러 언어를 그리면
 /// 같은 글꼴 이름에 한글·일본어 글꼴이 겹쳐 올라가 글자가 빠집니다.
 /// `PROMO_DEVICE=ipad`를 주면 13형 아이패드, `duo`는 iPhone Duo의 접은 화면, `duo_open`은 펼친 화면 그림만
-/// 만듭니다(기본은 휴대폰 그림).
+/// 만듭니다(기본은 휴대폰 그림). `fold_square`·`fold_wide`·`fold_cover`는 Google Play 폴더블 그림 한 장씩입니다.
 /// 컴퓨터 시계가 밤이면 방이 어둡게 찍힙니다. 저녁에는 `TZ=UTC0`을 붙입니다.
+/// 달력 한 줄이 다 차 보이게 일요일로 찍습니다: `TZ=AAA48`은 세계 표준시보다 48시간 이른 때로 찍습니다.
+/// 숫자를 바꿔 "일요일 낮 11시~저녁 전"에 맞춥니다.
 /// 다 만든 뒤에는 `tool\flatten_store_png.ps1`로 투명 채널을 없앱니다.
 ///
 /// 1단계: 실제 앱 화면을 폰 390×844(3배)·아이패드 1032×1376(2배)으로 그림(몇 장은 다른 크기, `PromoDesign.appSize`). 폰 화면은 `screens/`에 저장.
@@ -55,12 +57,16 @@ final _phone = _device == 'phone';
 final _ipad = _device == 'ipad';
 final _duo = _device.startsWith('duo');
 
+/// Google Play 폴더블 그림(12-29). 문구나 테두리 없이 앱 화면 그대로입니다.
+final _fold = _device.startsWith('fold_') ? PromoFold.values.byName(_device.substring(5)) : null;
+
 /// 이번에 만들 그림들. 앱 화면은 첫 크기로 한 번만 찍습니다.
 final _targets = switch (_device) {
   'phone' => const [PromoTarget.appstore, PromoTarget.play],
   'ipad' => const [PromoTarget.ipad],
   'duo' => const [PromoTarget.duoOuter],
   'duo_open' => const [PromoTarget.duoInner],
+  _ when _fold != null => const <PromoTarget>[],
   _ => throw ArgumentError('PROMO_DEVICE: $_device'),
 };
 
@@ -69,6 +75,7 @@ final _edges = switch (_device) {
   'phone' => const EdgeInsets.only(top: 47, bottom: 20),
   'ipad' => const EdgeInsets.only(top: 24, bottom: 20),
   'duo' => const EdgeInsets.only(right: 84, bottom: 34),
+  _ when _fold != null => const EdgeInsets.only(top: 28, bottom: 20),
   _ => const EdgeInsets.only(top: 82, bottom: 34),
 };
 
@@ -195,9 +202,33 @@ String _t(AppLang lang, String ko, String en, String ja) => switch (lang) {
 /// (2026-12-19, `docs/briefs/2026-12-19-bottle-trademark-check.md`).
 const _promoIds = ['mfk_br540_edp', 'pdm_delina', 'jm_pear_freesia', 'diptyque_fleur_de_peau'];
 
-/// 홍보 화면의 아바타(v2). 언어마다 닉네임만 다릅니다.
-Avatar _promoAvatar(AppLang lang) =>
-    Avatar(nickname: _t(lang, '로즈', 'Rose', 'ローズ'), faceId: 'cute');
+/// 홍보 화면의 아바타. 4도의 겨울 아침에 맞춰 입고, 언어마다 사람이 다릅니다.
+Avatar _promoAvatar(AppLang lang) => switch (lang) {
+  AppLang.ko => const Avatar(
+    nickname: '로즈',
+    lookId: 'w_cable_skirt',
+    faceId: 'classic',
+    hairId: 'long_scurl',
+    skinTone: 1,
+    hairColor: 1,
+  ),
+  AppLang.en => const Avatar(
+    nickname: 'Rose',
+    lookId: 'w_camel_scarf',
+    faceId: 'cute',
+    hairId: 'hippie_perm',
+    skinTone: 3,
+    hairColor: 1,
+  ),
+  AppLang.ja => const Avatar(
+    nickname: 'ローズ',
+    lookId: 'w_beige_satin',
+    faceId: 'monolid',
+    hairId: 'ccurl_bob',
+    skinTone: 0,
+    hairColor: 0,
+  ),
+};
 
 /// 샘플로 써 본 날의 답. 딥티크는 세 번 답해 결과가 나와 있고, 조 말론은 두 번 답했습니다.
 /// 실제 향수를 나쁘게 말하지 않도록 좋은 쪽 답만 씁니다.
@@ -222,7 +253,7 @@ List<SprayLog> _logs(AppLang lang, DateTime now) {
       id: 'promo-1',
       perfumeId: _promoIds[1],
       sprayedAt: at(0, 8, 10),
-      occasion: Occasion.beforeWork,
+      occasion: Occasion.beforeDate,
       points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
       tags: const ['설레임', '데이트', '카페'],
       memo: _t(lang, '라떼처럼 몽글몽글한 하루', 'Soft as a warm latte', 'ラテみたいにふんわり'),
@@ -400,8 +431,8 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       L.current = lang;
 
-      final app = _targets.first.phone;
-      final ratio = _ipad ? 2.0 : 3.0;
+      final app = _fold?.phone ?? _targets.first.phone;
+      final ratio = _fold?.ratio ?? (_ipad ? 2.0 : 3.0);
       tester.view.physicalSize = app * ratio;
       tester.view.devicePixelRatio = ratio;
       tester.view.padding = FakeViewPadding(
@@ -467,6 +498,9 @@ void main() {
           bytes = data!.buffer.asUint8List();
         });
         if (_phone) File('${screensDir.path}/$name.png').writeAsBytesSync(bytes);
+        if (_fold case final fold?) {
+          File('${out.path}/play_${fold.file}_${name}_${lang.name}.png').writeAsBytesSync(bytes);
+        }
         return bytes;
       }
 
@@ -486,112 +520,124 @@ void main() {
 
       final screens = <String, Uint8List>{};
 
-      // 0) 샘플을 다시 묻는 카드: 카드가 화면 위쪽에 오도록 내려서 찍고, 닫은 뒤 처음으로 돌아갑니다.
-      //    이 화면과 '오늘'은 날씨 출처가 아래 메뉴에 가리지 않게 긴 휴대폰으로 찍습니다.
-      if (_phone) tester.view.physicalSize = promoLongPhone * ratio;
-      await settle();
-      final checkCard = find.byKey(const Key('wear_check_card'));
-      final attribution = find.byType(OpenWeatherAttribution);
-      final homeScroll = Scrollable.of(tester.element(checkCard)).position;
-      // 접은 듀오는 짧아서 이 카드와 날씨 카드의 출처가 한 화면에 들지 않습니다. 그래서 이 그림이 없습니다.
-      // 출처 표시가 끝나야 하는 곳: 아래 탭 바(접은 듀오는 화면 끝) 바로 위.
-      final attributionEnd = switch (_device) {
-        'phone' => 772.0,
-        'duo' => 640.0,
-        _ => 840.0,
-      };
-      homeScroll.jumpTo(
-        homeScroll.pixels + tester.getRect(checkCard).top - _edges.top - (_ipad ? 54 : 71),
-      );
-      await tester.pump();
-      if (!_ipad && _device != 'duo') {
-        // 이름이 두 줄인 언어는 출처까지 들어가게 조금 더 내립니다(위쪽 제목 칸 바로 아래까지만).
-        final over = tester.getRect(attribution).bottom - attributionEnd;
-        if (over > 0) homeScroll.jumpTo(homeScroll.pixels + over);
-      }
-      await settle();
-      expect(tester.getRect(checkCard).top, greaterThan(_edges.top + (_ipad ? 46 : 55)));
-      if (!_ipad && _device != 'duo') {
-        expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 4));
-      }
-      screens['check'] = await shot('check');
-      await tester.tap(find.byKey(const Key('wear_check_close')));
-      homeScroll.jumpTo(0);
-      await settle();
-
-      // 여기부터는 본품으로만 보여 줍니다(샘플은 병 그림 대신 샘플병으로 보임).
-      setSample(false);
-
-      // 1) 오늘. 접은 듀오는 짧아서, 날씨 카드의 출처까지 보이게 조금 내려 찍습니다.
-      if (_device == 'duo') {
-        homeScroll.jumpTo(tester.getRect(attribution).bottom - attributionEnd);
+      if (_fold == null) {
+        // 0) 샘플을 다시 묻는 카드: 카드가 화면 위쪽에 오도록 내려서 찍고, 닫은 뒤 처음으로 돌아갑니다.
+        //    이 화면과 '오늘'은 날씨 출처가 아래 메뉴에 가리지 않게 긴 휴대폰으로 찍습니다.
+        if (_phone) tester.view.physicalSize = promoLongPhone * ratio;
         await settle();
-      }
-      if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 13));
-      screens['home'] = await shot('home');
-      tester.view.physicalSize = app * ratio;
-      await settle();
-
-      // 살까 말까 결과. 아이패드는 내용이 화면을 채우게 작은 아이패드로 찍습니다.
-      if (_ipad) tester.view.physicalSize = promoSmallIpad * ratio;
-      setSample(true);
-      tester
-          .state<NavigatorState>(find.byType(Navigator).first)
-          .push(SampleVerdictScreen.route(sampleCatalog.firstWhere((p) => p.id == _promoIds.last)));
-      screens['verdict'] = await shot('verdict');
-      await back();
-      setSample(false);
-      tester.view.physicalSize = app * ratio;
-      await settle();
-
-      // 4) 기록(다이어리)
-      await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-      screens['diary'] = await shot('diary');
-
-      // 6) 향수(내 컬렉션)
-      await tester.tap(find.byIcon(Icons.local_florist_outlined).last);
-      await settle();
-      await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
-      await settle();
-      // 기본순은 카탈로그 순서라 고를 수 없으므로, 이름순으로 바카라 루쥬·델리나가 첫 줄에 오게 합니다.
-      await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SortButton'));
-      await settle();
-      await tester.tap(
-        find.descendant(of: find.byType(BottomSheet), matching: find.text(CatalogSort.name.label)),
-      );
-      await settle();
-      screens['collection'] = await shot('collection');
-
-      // 7) 내 병: 남은 양과 한 번 쓸 때 값. 산 값을 적고 여러 번 쓴 병으로 보여 줍니다.
-      if (!_ipad) {
-        final id = _promoIds[1];
-        container.read(bottleSettingsProvider.notifier).set(id, _promoBottle(lang, now));
-        final logs = container.read(logsProvider.notifier);
-        for (var i = 0; i < 44; i++) {
-          logs.add(
-            SprayLog(
-              id: 'promo-old-$i',
-              perfumeId: id,
-              sprayedAt: DateTime(now.year, now.month, now.day - 17 - i * 3, 8, 20),
-              occasion: Occasion.beforeWork,
-              points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
-            ),
-          );
+        final checkCard = find.byKey(const Key('wear_check_card'));
+        final attribution = find.byType(OpenWeatherAttribution);
+        final homeScroll = Scrollable.of(tester.element(checkCard)).position;
+        // 접은 듀오는 짧아서 이 카드와 날씨 카드의 출처가 한 화면에 들지 않습니다. 그래서 이 그림이 없습니다.
+        // 출처 표시가 끝나야 하는 곳: 아래 탭 바(접은 듀오는 화면 끝) 바로 위.
+        final attributionEnd = switch (_device) {
+          'phone' => 772.0,
+          'duo' => 640.0,
+          _ => 840.0,
+        };
+        homeScroll.jumpTo(
+          homeScroll.pixels + tester.getRect(checkCard).top - _edges.top - (_ipad ? 54 : 71),
+        );
+        await tester.pump();
+        if (!_ipad && _device != 'duo') {
+          // 이름이 두 줄인 언어는 출처까지 들어가게 조금 더 내립니다(위쪽 제목 칸 바로 아래까지만).
+          final over = tester.getRect(attribution).bottom - attributionEnd;
+          if (over > 0) homeScroll.jumpTo(homeScroll.pixels + over);
         }
-        final perfume = sampleCatalog.firstWhere((p) => p.id == id);
-        tester
-            .state<NavigatorState>(find.byType(Navigator).first)
-            .push(perfumeDetailRoute(perfume));
         await settle();
-        final card = find.byKey(const Key('my_bottle_card'));
-        await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).last);
-        final position = Scrollable.of(tester.element(card)).position;
-        for (var i = 0; i < 2; i++) {
-          position.jumpTo(position.pixels + tester.getRect(card).top - _edges.top - 71);
+        expect(tester.getRect(checkCard).top, greaterThan(_edges.top + (_ipad ? 46 : 55)));
+        if (!_ipad && _device != 'duo') {
+          expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 4));
+        }
+        screens['check'] = await shot('check');
+        await tester.tap(find.byKey(const Key('wear_check_close')));
+        homeScroll.jumpTo(0);
+        await settle();
+
+        // 여기부터는 본품으로만 보여 줍니다(샘플은 병 그림 대신 샘플병으로 보임).
+        setSample(false);
+
+        // 1) 오늘. 접은 듀오는 짧아서, 날씨 카드의 출처까지 보이게 조금 내려 찍습니다.
+        if (_device == 'duo') {
+          homeScroll.jumpTo(tester.getRect(attribution).bottom - attributionEnd);
           await settle();
         }
-        screens['bottle'] = await shot('bottle');
+        if (!_ipad) expect(tester.getRect(attribution).bottom, lessThan(attributionEnd + 13));
+        screens['home'] = await shot('home');
+        tester.view.physicalSize = app * ratio;
+        await settle();
+
+        // 살까 말까 결과. 아이패드는 내용이 화면을 채우게 작은 아이패드로 찍습니다.
+        if (_ipad) tester.view.physicalSize = promoSmallIpad * ratio;
+        setSample(true);
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(
+              SampleVerdictScreen.route(sampleCatalog.firstWhere((p) => p.id == _promoIds.last)),
+            );
+        screens['verdict'] = await shot('verdict');
         await back();
+        setSample(false);
+        tester.view.physicalSize = app * ratio;
+        await settle();
+      }
+
+      // 4) 기록(다이어리)
+      if (_fold == null || _fold!.screen == 'diary') {
+        await settle();
+        await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+        screens['diary'] = await shot('diary');
+      }
+
+      if (_fold == null) {
+        // 6) 향수(내 컬렉션)
+        await tester.tap(find.byIcon(Icons.local_florist_outlined).last);
+        await settle();
+        await tester.tap(find.text(tr('내 컬렉션', 'My collection')).first);
+        await settle();
+        // 기본순은 카탈로그 순서라 고를 수 없으므로, 이름순으로 바카라 루쥬·델리나가 첫 줄에 오게 합니다.
+        await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SortButton'));
+        await settle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(CatalogSort.name.label),
+          ),
+        );
+        await settle();
+        screens['collection'] = await shot('collection');
+
+        // 7) 내 병: 남은 양과 한 번 쓸 때 값. 산 값을 적고 여러 번 쓴 병으로 보여 줍니다.
+        if (!_ipad) {
+          final id = _promoIds[1];
+          container.read(bottleSettingsProvider.notifier).set(id, _promoBottle(lang, now));
+          final logs = container.read(logsProvider.notifier);
+          for (var i = 0; i < 44; i++) {
+            logs.add(
+              SprayLog(
+                id: 'promo-old-$i',
+                perfumeId: id,
+                sprayedAt: DateTime(now.year, now.month, now.day - 17 - i * 3, 8, 20),
+                occasion: Occasion.beforeWork,
+                points: const {BodyPart.neckL: 1, BodyPart.wristL: 1, BodyPart.wristR: 1},
+              ),
+            );
+          }
+          final perfume = sampleCatalog.firstWhere((p) => p.id == id);
+          tester
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .push(perfumeDetailRoute(perfume));
+          await settle();
+          final card = find.byKey(const Key('my_bottle_card'));
+          await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).last);
+          final position = Scrollable.of(tester.element(card)).position;
+          for (var i = 0; i < 2; i++) {
+            position.jumpTo(position.pixels + tester.getRect(card).top - _edges.top - 71);
+            await settle();
+          }
+          screens['bottle'] = await shot('bottle');
+          await back();
+        }
       }
 
       await tester.pumpWidget(const SizedBox());
@@ -634,6 +680,7 @@ void main() {
         ('character', ScentCharacterScreen.route()),
         ('stickers', StickerBookScreen.route()),
       ]) {
+        if (_fold != null && _fold!.screen != name) continue;
         tester.state<NavigatorState>(find.byType(Navigator).first).push(route);
         screens[name] = await shot(name);
         await back();
