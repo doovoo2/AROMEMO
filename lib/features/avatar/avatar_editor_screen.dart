@@ -999,19 +999,15 @@ class _CategoryRailButton extends StatelessWidget {
             Text(category.emoji, style: const TextStyle(fontSize: 11)),
             const SizedBox(width: 4),
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  category.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 10.5,
-                    height: 1.15,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
-                  ),
+              child: LookName(
+                category.label,
+                maxLines: 2,
+                textAlign: TextAlign.start,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
+                  height: 1.15,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? accent : theme.colorScheme.onSurface.withValues(alpha: 0.78),
                 ),
               ),
             ),

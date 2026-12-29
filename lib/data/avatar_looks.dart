@@ -14,8 +14,8 @@ enum LookCategory {
   boyish('보이쉬', '🧢'),
   guest('하객룩', '💐'),
   date('데이트룩', '💕'),
-  maleBizCasual('비즈니스 캐쥬얼', '👔', isMale: true),
-  maleCasual('캐쥬얼', '👕', isMale: true),
+  maleBizCasual('비즈니스 캐주얼', '👔', isMale: true),
+  maleCasual('캐주얼', '👕', isMale: true),
   maleSporty('스포티', '🏃', isMale: true),
   maleDandy('댄디', '🧥', isMale: true);
 
@@ -194,7 +194,7 @@ class AvatarLook {
       'Cardigan, wide pants',
       'カーディガン×ワイドパンツ',
     ),
-    // 비즈니스 캐쥬얼
+    // 비즈니스 캐주얼
     AvatarLook._('m_sky_shirt', LookCategory.maleBizCasual, '셔츠·치노', 'Shirt, chinos', 'シャツ×チノ'),
     AvatarLook._(
       'm_grey_blazer',
@@ -217,7 +217,7 @@ class AvatarLook {
       'Mac coat, shirt',
       'マックコート×シャツ',
     ),
-    // 캐쥬얼
+    // 캐주얼
     AvatarLook._(
       'm_white_tee',
       LookCategory.maleCasual,

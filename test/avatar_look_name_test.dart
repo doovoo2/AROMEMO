@@ -163,6 +163,26 @@ void main() {
     }
   }
 
+  // 12-29 Mac 점검: iPhone SE에서 "비즈니스 캐주얼"이 한 줄에 맞추느라 아주 작아짐.
+  for (final lang in AppLang.values) {
+    for (final size in const [Size(340, 640), Size(360, 780), Size(375, 667)]) {
+      testWidgets('${lang.name} $size: 옷 갈래 이름이 8pt보다 작아지지 않는다', (tester) async {
+        await open(tester, lang, size);
+        for (final male in const [false, true]) {
+          await tester.tap(find.text(male ? tr('남성', 'Men') : tr('여성', 'Women')));
+          await settle(tester);
+          for (final c in LookCategory.forGender(male: male)) {
+            final name = painted(c.label);
+            expect(name, findsOneWidget, reason: c.label);
+            expect(shownSize(tester, name, 10.5), greaterThanOrEqualTo(8), reason: c.label);
+          }
+        }
+        expect(tester.takeException(), isNull);
+        await closeScreen(tester);
+      });
+    }
+  }
+
   test('옷 이름은 언어마다 겹치지 않고, 영어·일본어에 한글이 섞이지 않는다', () {
     for (final lang in AppLang.values) {
       L.current = lang;
