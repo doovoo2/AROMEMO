@@ -87,7 +87,7 @@ class Avatar {
   /// 안경 id. null이면 안경 없음. 앞모습에만 보입니다.
   final String? glassesId;
 
-  /// 금속 안경테의 색(`avatarFrameColors`의 번호).
+  /// 안경테의 색(`avatarFrameColors`에서 그 안경의 몇 번째 색인지).
   final int glassesColor;
 
   Avatar copyWith({

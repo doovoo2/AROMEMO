@@ -451,15 +451,27 @@ const avatarBeards = ['stubble', 'moustache', 'goatee', 'full'];
 /// 안경 두 가지.
 const avatarGlasses = ['round_metal', 'square_acetate'];
 
-/// 금속 안경테의 색: 골드 · 실버 · 로즈골드 · 건메탈 · 블랙 · 와인. 번호로 저장하므로 뒤에만 더합니다.
-const avatarFrameColors = <Color>[
-  Color(0xFF9A7745),
-  Color(0xFF93969C),
-  Color(0xFFB8776C),
-  Color(0xFF5A5D63),
-  Color(0xFF2B282B),
-  Color(0xFF7E3440),
-];
+/// 안경마다 고를 수 있는 테의 색(맨 앞이 처음 색). 번호로 저장하므로 뒤에만 더합니다.
+const avatarFrameColors = <String, List<Color>>{
+  // 골드 · 실버 · 로즈골드 · 건메탈 · 블랙 · 와인
+  'round_metal': [
+    Color(0xFF9A7745),
+    Color(0xFF93969C),
+    Color(0xFFB8776C),
+    Color(0xFF5A5D63),
+    Color(0xFF2B282B),
+    Color(0xFF7E3440),
+  ],
+  // 다크 브라운 · 블랙 · 카라멜 · 베이지 · 네이비 · 버건디
+  'square_acetate': [
+    Color(0xFF563526),
+    Color(0xFF1C1A1E),
+    Color(0xFF9C5E32),
+    Color(0xFFCDB79E),
+    Color(0xFF283658),
+    Color(0xFF6C1F2E),
+  ],
+};
 
 /// 처음 시작할 때 고르는 완성 룩. 옷·머리·얼굴·피부·머리색을 한 번에 입힙니다.
 /// 여러 피부색·머리 질감·나이·머리 가리개가 고루 보이도록 골랐습니다.

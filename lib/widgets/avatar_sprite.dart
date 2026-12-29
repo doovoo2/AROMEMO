@@ -59,9 +59,9 @@ class AvatarSpec {
           ? '${face.id}__${a.beardId}'
           : null,
       glasses: glasses,
-      frameColor: glasses == 'round_metal'
-          ? a.glassesColor.clamp(0, avatarFrameColors.length - 1)
-          : null,
+      frameColor: glasses == null
+          ? null
+          : a.glassesColor.clamp(0, avatarFrameColors[glasses]!.length - 1),
     );
   }
 
@@ -76,7 +76,7 @@ class AvatarSpec {
   final String? beard;
   final String? glasses;
 
-  /// 금속 안경테의 색 번호.
+  /// 안경테의 색 번호.
   final int? frameColor;
 
   String get _key =>
@@ -128,15 +128,13 @@ class AvatarSpec {
       hair: dye(drawn.hairLab, avatarHairColors, hairColor, hair: true),
       top: dye(outfit.topLab, avatarOutfitColors, topColor),
       bottom: dye(outfit.bottomLab, avatarOutfitColors, bottomColor),
-      glasses: switch (glasses) {
-        null => null,
-        'round_metal' => Glasses(
-          drawn.eyes,
-          round: true,
-          color: avatarFrameColors[frameColor!].toARGB32() & 0xFFFFFF,
-        ),
-        _ => Glasses(drawn.eyes, round: false),
-      },
+      glasses: glasses == null
+          ? null
+          : Glasses(
+              drawn.eyes,
+              round: glasses == 'round_metal',
+              color: avatarFrameColors[glasses]![frameColor!].toARGB32() & 0xFFFFFF,
+            ),
     );
   }
 

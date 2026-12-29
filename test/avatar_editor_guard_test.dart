@@ -154,7 +154,7 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('수염은 남성에게만, 안경테 색은 금속테를 쓸 때만 고를 수 있다', (tester) async {
+  testWidgets('수염은 남성에게만, 안경테 색은 안경을 쓸 때만 고를 수 있다', (tester) async {
     await open(tester);
     Future<void> tap(Finder f) async {
       await tester.ensureVisible(f);
@@ -182,12 +182,14 @@ void main() {
     expect(stage(tester).faceId, FaceStyle.men[1].id);
     expect(stage(tester).beardId, 'moustache');
 
-    await tap(find.text('뿔테'));
-    expect(frames, findsNothing);
-    await tap(find.text('동그란 금속테'));
-    expect(frames, findsOneWidget);
-    await tap(find.descendant(of: frames, matching: find.byType(PressableButton)).at(1));
-    expect(stage(tester).glassesColor, 1);
+    for (final (label, id) in [('뿔테', 'square_acetate'), ('동그란 금속테', 'round_metal')]) {
+      await tap(find.text(label));
+      expect(stage(tester).glassesId, id);
+      // 다른 안경의 색 번호가 따라오지 않고 처음 색으로 시작합니다.
+      expect(stage(tester).glassesColor, 0);
+      await tap(find.descendant(of: frames, matching: find.byType(PressableButton)).at(3));
+      expect(stage(tester).glassesColor, 3);
+    }
 
     await tester.tap(find.text('여성'));
     await settle(tester, 4);

@@ -372,6 +372,12 @@ void main() {
         }
       }
 
+      // 안경마다 고를 색이 있습니다.
+      expect(avatarFrameColors.keys, avatarGlasses);
+      for (final colors in avatarFrameColors.values) {
+        expect(colors.toSet(), hasLength(6));
+      }
+
       for (final s in StarterLook.planned) {
         final look = looks[s.lookId]!;
         final face = FaceStyle.forGender(male: look.male).firstWhere((f) => f.id == s.faceId);

@@ -95,7 +95,7 @@ void main() {
       expect(Avatar.fromJson(old).glassesColor, 0);
     });
 
-    test('수염은 남성 얼굴의 앞모습에만, 테 색은 금속테에만 붙는다', () {
+    test('수염은 남성 얼굴의 앞모습에만, 테 색은 안경을 썼을 때만 붙는다', () {
       const man = Avatar(
         male: true,
         lookId: 'm_navy_suit',
@@ -108,7 +108,8 @@ void main() {
       expect(AvatarSpec.of(man).frameColor, 2);
       expect(AvatarSpec.of(man, BodyView.back).beard, isNull);
       expect(AvatarSpec.of(man, BodyView.back).frameColor, isNull);
-      expect(AvatarSpec.of(man.copyWith(glassesId: 'square_acetate')).frameColor, isNull);
+      expect(AvatarSpec.of(man.copyWith(glassesId: 'square_acetate')).frameColor, 2);
+      expect(AvatarSpec.of(man.copyWith(glassesId: null)).frameColor, isNull);
       expect(AvatarSpec.of(man.copyWith(male: false, lookId: 'w_trench')).beard, isNull);
       // 다른 수염·다른 테 색은 다른 그림입니다.
       expect(AvatarSpec.of(man.copyWith(beardId: null)), isNot(AvatarSpec.of(man)));

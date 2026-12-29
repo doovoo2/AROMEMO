@@ -264,7 +264,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         hairColor: r.nextInt(avatarHairColors.length),
         beardId: beardPick,
         glassesId: glassesPick,
-        glassesColor: glassesPick == 'round_metal' ? r.nextInt(avatarFrameColors.length) : 0,
+        glassesColor: glassesPick == null ? 0 : r.nextInt(avatarFrameColors[glassesPick]!.length),
       ),
     );
   }
@@ -628,21 +628,24 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             height: 106,
             child: _cardRow('doll-glasses-${_category.isMale}', 1 + avatarGlasses.length, (i) {
               final id = i == 0 ? null : avatarGlasses[i - 1];
+              final selected = _draft.glassesId == id;
+              // 안경마다 색이 달라서, 다른 안경으로 바꾸면 그 안경의 처음 색으로 시작합니다.
+              final worn = selected ? _draft : _draft.copyWith(glassesId: id, glassesColor: 0);
               return _FaceCard(
-                preview: _draft.copyWith(glassesId: id),
+                preview: worn,
                 label: _glassesLabel(id),
-                selected: _draft.glassesId == id,
-                onTap: () => _update(_draft.copyWith(glassesId: id)),
+                selected: selected,
+                onTap: () => _update(worn),
               );
             }),
           ),
-          if (_draft.glassesId == 'round_metal') ...[
+          if (avatarFrameColors[_draft.glassesId] case final frames?) ...[
             const SizedBox(height: 14),
             _SectionLabel(tr('안경테 컬러', 'Frame color', 'フレームの色')),
             const SizedBox(height: 8),
             SwatchPicker(
               key: const ValueKey('frame-colors'),
-              colors: avatarFrameColors,
+              colors: frames,
               index: _draft.glassesColor,
               onChanged: (i) => _update(_draft.copyWith(glassesColor: i)),
             ),

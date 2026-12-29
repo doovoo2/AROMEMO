@@ -38,7 +38,7 @@ class DyeShift {
 
 /// 안경. [eyes]는 머리 그림 위 두 눈의 가운데(왼쪽 x, y, 오른쪽 x, y).
 class Glasses {
-  const Glasses(this.eyes, {required this.round, this.color = 0x3B2A24});
+  const Glasses(this.eyes, {required this.round, required this.color});
   final List<double> eyes;
 
   /// 얇은 금속 동그라미테면 true, 도톰한 뿔테면 false.
