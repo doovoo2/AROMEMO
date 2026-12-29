@@ -38,11 +38,14 @@ class DyeShift {
 
 /// 안경. [eyes]는 머리 그림 위 두 눈의 가운데(왼쪽 x, y, 오른쪽 x, y).
 class Glasses {
-  const Glasses(this.eyes, {required this.round});
+  const Glasses(this.eyes, {required this.round, this.color = 0x3B2A24});
   final List<double> eyes;
 
   /// 얇은 금속 동그라미테면 true, 도톰한 뿔테면 false.
   final bool round;
+
+  /// 테의 색(0xRRGGBB).
+  final int color;
 }
 
 /// 한 장을 만드는 데 필요한 모든 것(다른 isolate로 보낼 수 있는 값만).
@@ -53,6 +56,8 @@ class ComposeJob {
     this.over,
     required this.head,
     required this.headMask,
+    this.beard,
+    this.beardMask,
     required this.bodyTone,
     this.handShift,
     this.neckShift,
@@ -74,6 +79,10 @@ class ComposeJob {
 
   /// R 옷 위에 보이는 곳, G 머리카락, B 얼굴 살.
   final RawArt headMask;
+
+  /// 머리 그림과 같은 틀의 수염(alpha가 세기)과, 그 자리에서 R이 살인 정도.
+  final RawArt? beard;
+  final RawArt? beardMask;
 
   final ToneShift bodyTone;
 
@@ -114,7 +123,12 @@ Uint8List composeAvatar(ComposeJob job) {
     }
   }
 
-  final head = Uint8List.fromList(job.head.rgba), headMask = job.headMask.rgba;
+  final head = Uint8List.fromList(job.head.rgba);
+  var headMask = job.headMask.rgba;
+  if (job.beard case final beard? when job.beardMask != null) {
+    headMask = Uint8List.fromList(headMask);
+    _putBeard(beard.rgba, job.beardMask!.rgba, head, headMask);
+  }
   final tone = job.headTone == null ? null : _ToneTable(job.headTone!);
   final hair = job.hair == null ? null : _DyeTable(job.hair!);
   if (tone != null || hair != null) {
@@ -163,6 +177,18 @@ Uint8List composeAvatar(ComposeJob job) {
   return out;
 }
 
+/// 턱에 수염을 얹습니다. 머리카락이 덮은 곳은 그대로 두고, 피부색이 수염까지 물들이지 않게 살 표시도 바꿉니다.
+void _putBeard(Uint8List beard, Uint8List beardMask, Uint8List head, Uint8List mask) {
+  for (var i = 0; i < head.length; i += 4) {
+    if (beard[i + 3] == 0) continue;
+    final k = beard[i + 3] / 255 * (1 - mask[i + 1] / 255);
+    for (var c = 0; c < 3; c++) {
+      head[i + c] = (head[i + c] + (beard[i + c] - head[i + c]) * k + 0.5).toInt();
+    }
+    mask[i + 2] = (mask[i + 2] + (beardMask[i] - mask[i + 2]) * k + 0.5).toInt();
+  }
+}
+
 /// 두 눈에 맞춰 안경을 그립니다. 얼굴 위, 앞머리 아래에 놓입니다.
 void _putGlasses(Glasses g, Uint8List head, Uint8List mask, int width, double scale) {
   final [lx, ly, rx, ry] = g.eyes;
@@ -171,7 +197,7 @@ void _putGlasses(Glasses g, Uint8List head, Uint8List mask, int width, double sc
   final half = gap * (g.round ? 0.76 : 0.82), tall = gap * (g.round ? 0.74 : 0.62);
   final corner = g.round ? tall : tall * 0.5;
   final line = g.round ? 0.95 : 1.5; // 테 두께의 절반
-  final (red, green, blue) = g.round ? (0x9A, 0x77, 0x45) : (0x3B, 0x2A, 0x24);
+  final red = (g.color >> 16) & 255, green = (g.color >> 8) & 255, blue = g.color & 255;
   final outer = gap + half;
 
   // 테까지의 거리(테 안쪽 유리는 음수). 가운데에서 좌우 대칭이라 한쪽만 셈합니다.

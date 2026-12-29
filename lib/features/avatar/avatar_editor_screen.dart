@@ -165,11 +165,12 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     _update(_withFace(worn, FaceStyle.forGender(male: stylePreset.male).first));
   }
 
-  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로.
+  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로. 수염은 남성끼리만 이어집니다.
   static Avatar _withFace(Avatar a, FaceStyle face) => a.copyWith(
     faceId: face.id,
     skinTone: face.skin,
     hairId: HairStyle.nearest(face, a.hairId).id,
+    beardId: face.male ? a.beardId : null,
   );
 
   /// 카테고리 룩 목록. 공개 전 옷은 빼고(지금 입고 있는 것은 유지), 새 옷과 지금 계절에 어울리는 옷을 앞으로.
@@ -247,6 +248,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final hairPick = hairs[r.nextInt(hairs.length)];
     // 넷 중 하나는 안경
     final glassesPick = r.nextInt(4) == 0 ? avatarGlasses[r.nextInt(avatarGlasses.length)] : null;
+    // 남성 셋 중 하나는 수염
+    final beardPick = pick.male && r.nextInt(3) == 0
+        ? avatarBeards[r.nextInt(avatarBeards.length)]
+        : null;
     _update(
       _draft.copyWith(
         lookId: pick.id,
@@ -257,7 +262,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         skinTone: facePick.skin,
         hairId: hairPick.id,
         hairColor: r.nextInt(avatarHairColors.length),
+        beardId: beardPick,
         glassesId: glassesPick,
+        glassesColor: glassesPick == 'round_metal' ? r.nextInt(avatarFrameColors.length) : 0,
       ),
     );
   }
@@ -460,6 +467,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                         _draft.lookId == look.lookId &&
                         _draft.hairId == look.hairId &&
                         _draft.faceId == look.faceId &&
+                        _draft.beardId == look.beardId &&
                         _draft.glassesId == look.glassesId,
                     onTap: () => _applyStarter(look),
                   );
@@ -595,6 +603,24 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               );
             }),
           ),
+          if (_category.isMale) ...[
+            const SizedBox(height: 14),
+            _SectionLabel(tr('수염', 'Facial hair', 'ひげ')),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 106,
+              child: _cardRow('doll-beards', 1 + avatarBeards.length, (i) {
+                final id = i == 0 ? null : avatarBeards[i - 1];
+                return _FaceCard(
+                  preview: _draft.copyWith(beardId: id),
+                  viewport: _FaceCard.jaw,
+                  label: _beardLabel(id),
+                  selected: _draft.beardId == id,
+                  onTap: () => _update(_draft.copyWith(beardId: id)),
+                );
+              }),
+            ),
+          ],
           const SizedBox(height: 14),
           _SectionLabel(tr('안경', 'Glasses', 'メガネ')),
           const SizedBox(height: 8),
@@ -610,10 +636,22 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               );
             }),
           ),
+          if (_draft.glassesId == 'round_metal') ...[
+            const SizedBox(height: 14),
+            _SectionLabel(tr('안경테 컬러', 'Frame color', 'フレームの色')),
+            const SizedBox(height: 8),
+            SwatchPicker(
+              key: const ValueKey('frame-colors'),
+              colors: avatarFrameColors,
+              index: _draft.glassesColor,
+              onChanged: (i) => _update(_draft.copyWith(glassesColor: i)),
+            ),
+          ],
           const SizedBox(height: 14),
           _SectionLabel(tr('피부톤', 'Skin tone', '肌の色')),
           const SizedBox(height: 8),
           SwatchPicker(
+            key: const ValueKey('skin-tones'),
             colors: avatarSkinTones,
             index: _draft.skinTone,
             onChanged: (i) => _update(_draft.copyWith(skinTone: i)),
@@ -1376,6 +1414,16 @@ class _NicknameDialogState extends State<_NicknameDialog> {
   }
 }
 
+/// 수염 이름(null = 수염 없음).
+String _beardLabel(String? id) => switch (id) {
+  null => tr('없음', 'None', 'なし'),
+  'stubble' => tr('옅은 수염', 'Stubble', '無精ひげ'),
+  'moustache' => tr('콧수염', 'Mustache', '口ひげ'),
+  'goatee' => tr('턱수염', 'Goatee', 'あごひげ'),
+  'full' => tr('전체 수염', 'Full beard', 'フルひげ'),
+  _ => id,
+};
+
 /// 안경 이름(null = 안경 없음).
 String _glassesLabel(String? id) => switch (id) {
   null => tr('없음', 'None', 'なし'),
@@ -1384,19 +1432,27 @@ String _glassesLabel(String? id) => switch (id) {
   _ => id,
 };
 
-/// 얼굴·안경 고르기 카드: [preview] 아바타의 머리 부분만 크게 보여 줍니다.
+/// 얼굴·수염·안경 고르기 카드: [preview] 아바타의 머리 부분만 크게 보여 줍니다.
 class _FaceCard extends StatelessWidget {
   const _FaceCard({
     required this.preview,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.viewport = face,
   });
+
+  /// 정수리 ~ 턱: 얼굴이 카드에서 크게 보이게
+  static const face = Rect.fromLTWH(33.5, 3, 33, 28.4);
+
+  /// 눈 ~ 턱: 수염이 잘 보이게 더 가까이
+  static const jaw = Rect.fromLTWH(38.4, 13.2, 23.2, 20);
 
   final Avatar preview;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final Rect viewport;
 
   @override
   Widget build(BuildContext context) => _PickCard(
@@ -1415,11 +1471,7 @@ class _FaceCard extends StatelessWidget {
     ),
     picture: ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: AvatarView(
-        avatar: preview,
-        // 정수리 ~ 턱: 얼굴이 카드에서 크게 보이게
-        viewport: const Rect.fromLTWH(33.5, 3, 33, 28.4),
-      ),
+      child: AvatarView(avatar: preview, viewport: viewport),
     ),
   );
 }

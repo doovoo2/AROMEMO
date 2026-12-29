@@ -62,7 +62,9 @@ void main() {
         hairId: 'two_block',
         skinTone: 4,
         hairColor: 7,
-        glassesId: 'square_acetate',
+        beardId: 'goatee',
+        glassesId: 'round_metal',
+        glassesColor: 3,
       );
       expect(Avatar.fromJson(a.toJson()), a);
       final odd = Avatar.fromJson({
@@ -73,13 +75,44 @@ void main() {
         'skin_tone': 99,
         'hair_color': -3,
         'top_color': 99,
+        'beard': 'nope',
         'doll_glasses': 'nope',
+        'glasses_color': 99,
       });
       final spec = AvatarSpec.of(odd);
       expect(AvatarLook.of(odd).male, isTrue);
       expect(avatarHeadArt, contains(spec.head));
       expect(spec.skin, avatarSkinTones.length - 1);
+      expect(spec.beard, isNull);
       expect(spec.glasses, isNull);
+      expect(AvatarSpec.of(odd.copyWith(glassesId: 'round_metal')).frameColor, 5);
+
+      // 수염·안경테 색이 없던 때의 저장본은 수염 없음, 처음 테 색으로 읽힙니다.
+      final old = a.toJson()
+        ..remove('beard')
+        ..remove('glasses_color');
+      expect(Avatar.fromJson(old).beardId, isNull);
+      expect(Avatar.fromJson(old).glassesColor, 0);
+    });
+
+    test('수염은 남성 얼굴의 앞모습에만, 테 색은 금속테에만 붙는다', () {
+      const man = Avatar(
+        male: true,
+        lookId: 'm_navy_suit',
+        faceId: 'sharp',
+        beardId: 'full',
+        glassesId: 'round_metal',
+        glassesColor: 2,
+      );
+      expect(AvatarSpec.of(man).beard, 'sharp__full');
+      expect(AvatarSpec.of(man).frameColor, 2);
+      expect(AvatarSpec.of(man, BodyView.back).beard, isNull);
+      expect(AvatarSpec.of(man, BodyView.back).frameColor, isNull);
+      expect(AvatarSpec.of(man.copyWith(glassesId: 'square_acetate')).frameColor, isNull);
+      expect(AvatarSpec.of(man.copyWith(male: false, lookId: 'w_trench')).beard, isNull);
+      // 다른 수염·다른 테 색은 다른 그림입니다.
+      expect(AvatarSpec.of(man.copyWith(beardId: null)), isNot(AvatarSpec.of(man)));
+      expect(AvatarSpec.of(man.copyWith(glassesColor: 1)), isNot(AvatarSpec.of(man)));
     });
 
     test('예전 그림체(도트·시그니처·종이인형)로 저장된 아바타도 성별과 색을 지켜 나온다', () {

@@ -53,7 +53,9 @@ class Avatar {
     this.hairId,
     this.skinTone = 1,
     this.hairColor = 1,
+    this.beardId,
     this.glassesId,
+    this.glassesColor = 0,
   });
 
   /// 옷 색 번호 대신 쓰는 값: 그린 그대로의 색.
@@ -79,8 +81,14 @@ class Avatar {
   final int skinTone;
   final int hairColor;
 
+  /// 수염 id. null이면 수염 없음. 남성 얼굴의 앞모습에만 보입니다.
+  final String? beardId;
+
   /// 안경 id. null이면 안경 없음. 앞모습에만 보입니다.
   final String? glassesId;
+
+  /// 금속 안경테의 색(`avatarFrameColors`의 번호).
+  final int glassesColor;
 
   Avatar copyWith({
     String? nickname,
@@ -92,7 +100,9 @@ class Avatar {
     Object? hairId = _sentinel,
     int? skinTone,
     int? hairColor,
+    Object? beardId = _sentinel,
     Object? glassesId = _sentinel,
+    int? glassesColor,
   }) => Avatar(
     nickname: nickname ?? this.nickname,
     male: male ?? this.male,
@@ -103,7 +113,9 @@ class Avatar {
     hairId: identical(hairId, _sentinel) ? this.hairId : hairId as String?,
     skinTone: skinTone ?? this.skinTone,
     hairColor: hairColor ?? this.hairColor,
+    beardId: identical(beardId, _sentinel) ? this.beardId : beardId as String?,
     glassesId: identical(glassesId, _sentinel) ? this.glassesId : glassesId as String?,
+    glassesColor: glassesColor ?? this.glassesColor,
   );
 
   /// 열쇠 이름은 예전 저장본·백업과 같습니다(옛 아바타도 그대로 읽습니다).
@@ -117,7 +129,9 @@ class Avatar {
     'wc_hair_id': ?hairId,
     'skin_tone': skinTone,
     'hair_color': hairColor,
+    'beard': ?beardId,
     'doll_glasses': ?glassesId,
+    'glasses_color': glassesColor,
   };
 
   factory Avatar.fromJson(Map<String, dynamic> json) {
@@ -132,7 +146,9 @@ class Avatar {
       hairId: json['wc_hair_id'] as String?,
       skinTone: number('skin_tone', 1),
       hairColor: number('hair_color', 1),
+      beardId: json['beard'] as String?,
       glassesId: json['doll_glasses'] as String?,
+      glassesColor: number('glasses_color', 0),
     );
   }
 
@@ -148,7 +164,9 @@ class Avatar {
       other.hairId == hairId &&
       other.skinTone == skinTone &&
       other.hairColor == hairColor &&
-      other.glassesId == glassesId;
+      other.beardId == beardId &&
+      other.glassesId == glassesId &&
+      other.glassesColor == glassesColor;
 
   @override
   int get hashCode => Object.hash(
@@ -161,7 +179,9 @@ class Avatar {
     hairId,
     skinTone,
     hairColor,
+    beardId,
     glassesId,
+    glassesColor,
   );
 }
 

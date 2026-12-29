@@ -339,8 +339,19 @@ void main() {
         expect(back.outfit.bottomLab, isNotNull, reason: id);
       }
 
+      // 수염: 남성 얼굴마다 네 가지가 모두 있습니다.
+      final beards = {
+        for (final f in FaceStyle.men)
+          for (final b in avatarBeards) 'beards/${f.id}__$b',
+      };
+      expect(beards, hasLength(20));
+      for (final b in beards) {
+        expect(has(b) && has('${b}_m'), isTrue, reason: b);
+      }
+
       // 쓰지 않는 그림 파일이 앱에 들어가지 않습니다.
       final used = {
+        for (final b in beards) ...[b, '${b}_m'],
         for (final id in avatarOutfitArt.keys) ...[
           'outfits/$id',
           'outfits/${id}_m',
@@ -354,7 +365,7 @@ void main() {
           'heads/${id}_m',
         ],
       };
-      for (final d in ['outfits', 'heads']) {
+      for (final d in ['outfits', 'heads', 'beards']) {
         for (final f in Directory('$dir/$d').listSync()) {
           final name = f.uri.pathSegments.last.replaceAll('.webp', '');
           expect(used, contains('$d/$name'));
@@ -368,11 +379,14 @@ void main() {
         expect(s.skinTone, inInclusiveRange(0, avatarSkinTones.length - 1));
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
         expect(s.glassesId, anyOf(isNull, isIn(avatarGlasses)));
+        expect(s.beardId, look.male ? anyOf(isNull, isIn(avatarBeards)) : isNull);
       }
-      // 얼굴·안경은 저장했다 불러와도 그대로이고, 안경을 벗기면(null) 저장에서도 빠집니다.
+      // 얼굴·수염·안경은 저장했다 불러와도 그대로이고, 벗기면(null) 저장에서도 빠집니다.
       final dressed = StarterLook.all.last.applyTo(const Avatar());
       expect(Avatar.fromJson(dressed.toJson()), dressed);
       expect(dressed.glassesId, 'square_acetate');
+      expect(dressed.beardId, 'stubble');
+      expect(dressed.copyWith(beardId: null).toJson().containsKey('beard'), isFalse);
       expect(dressed.copyWith(glassesId: null).toJson().containsKey('doll_glasses'), isFalse);
     });
 

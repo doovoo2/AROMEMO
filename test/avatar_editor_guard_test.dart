@@ -7,7 +7,6 @@ import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
 import 'package:fragrance_diary/widgets/surface_card.dart';
-import 'package:fragrance_diary/widgets/swatch_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
@@ -135,7 +134,7 @@ void main() {
     await tester.tap(find.text('얼굴·피부'));
     await settle(tester, 3);
     final tones = find.descendant(
-      of: find.byType(SwatchPicker).first,
+      of: find.byKey(const ValueKey('skin-tones')),
       matching: find.byType(PressableButton),
     );
     await tester.ensureVisible(tones.first);
@@ -152,6 +151,47 @@ void main() {
       expect(stage(tester), look);
     }
     expect(undo, findsNothing);
+    await closeScreen(tester);
+  });
+
+  testWidgets('수염은 남성에게만, 안경테 색은 금속테를 쓸 때만 고를 수 있다', (tester) async {
+    await open(tester);
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await settle(tester, 2);
+      await tester.tap(f);
+      await settle(tester, 4);
+    }
+
+    final frames = find.byKey(const ValueKey('frame-colors'));
+    await tester.tap(find.text('얼굴·피부'));
+    await settle(tester, 3);
+    expect(find.text('수염'), findsNothing);
+    expect(frames, findsNothing);
+
+    await tester.tap(find.text('남성'));
+    await settle(tester, 4);
+    await tester.tap(find.text('얼굴·피부'));
+    await settle(tester, 3);
+    expect(find.text('수염'), findsOneWidget);
+    expect(stage(tester).beardId, isNull);
+    await tap(find.text('콧수염'));
+    expect(stage(tester).beardId, 'moustache');
+    // 얼굴을 바꿔도 수염은 이어집니다.
+    await tap(find.text(FaceStyle.men[1].label));
+    expect(stage(tester).faceId, FaceStyle.men[1].id);
+    expect(stage(tester).beardId, 'moustache');
+
+    await tap(find.text('뿔테'));
+    expect(frames, findsNothing);
+    await tap(find.text('동그란 금속테'));
+    expect(frames, findsOneWidget);
+    await tap(find.descendant(of: frames, matching: find.byType(PressableButton)).at(1));
+    expect(stage(tester).glassesColor, 1);
+
+    await tester.tap(find.text('여성'));
+    await settle(tester, 4);
+    expect(stage(tester).beardId, isNull);
     await closeScreen(tester);
   });
 

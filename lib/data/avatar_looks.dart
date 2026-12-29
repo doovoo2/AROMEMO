@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show Color;
+
 import '../core/i18n.dart';
 import 'avatar.dart';
 import 'avatar_art.dart';
@@ -443,8 +445,21 @@ class FaceStyle {
   }
 }
 
+/// 수염 네 가지(수염 없음은 null). 남성 얼굴마다 따로 그려 두었고, 머리 모양과는 상관없이 얹힙니다.
+const avatarBeards = ['stubble', 'moustache', 'goatee', 'full'];
+
 /// 안경 두 가지.
 const avatarGlasses = ['round_metal', 'square_acetate'];
+
+/// 금속 안경테의 색: 골드 · 실버 · 로즈골드 · 건메탈 · 블랙 · 와인. 번호로 저장하므로 뒤에만 더합니다.
+const avatarFrameColors = <Color>[
+  Color(0xFF9A7745),
+  Color(0xFF93969C),
+  Color(0xFFB8776C),
+  Color(0xFF5A5D63),
+  Color(0xFF2B282B),
+  Color(0xFF7E3440),
+];
 
 /// 처음 시작할 때 고르는 완성 룩. 옷·머리·얼굴·피부·머리색을 한 번에 입힙니다.
 /// 여러 피부색·머리 질감·나이·머리 가리개가 고루 보이도록 골랐습니다.
@@ -455,6 +470,7 @@ class StarterLook {
     this.hairId,
     this.skinTone,
     this.hairColor, {
+    this.beardId,
     this.glassesId,
   });
 
@@ -463,6 +479,7 @@ class StarterLook {
   final String hairId;
   final int skinTone;
   final int hairColor;
+  final String? beardId;
   final String? glassesId;
 
   AvatarLook get look => AvatarLook.byId(lookId)!;
@@ -477,7 +494,9 @@ class StarterLook {
     hairId: hairId,
     skinTone: skinTone,
     hairColor: hairColor,
+    beardId: beardId,
     glassesId: glassesId,
+    glassesColor: 0,
   );
 
   static const planned = [
@@ -492,7 +511,15 @@ class StarterLook {
     StarterLook._('m_sky_shirt', 'clean', 'soft_perm', 1, 0),
     StarterLook._('m_grey_hoodie', 'bold', 'taper_coils', 5, 0),
     StarterLook._('m_navy_suit', 'soft', 'two_block', 2, 2),
-    StarterLook._('m_charcoal_coat', 'forties', 'buzz', 2, 0, glassesId: 'square_acetate'),
+    StarterLook._(
+      'm_charcoal_coat',
+      'forties',
+      'buzz',
+      2,
+      0,
+      beardId: 'stubble',
+      glassesId: 'square_acetate',
+    ),
   ];
 
   static final List<StarterLook> all = [

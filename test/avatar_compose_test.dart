@@ -32,12 +32,16 @@ void main() {
     DyeShift? hair,
     ToneShift? headTone,
     int skinTo = 1,
+    List<int>? beard,
+    List<int> beardMask = const [0, 0, 0, 255],
     Glasses? glasses,
   }) => ComposeJob(
     body: flat(304, 608, body),
     bodyMask: flat(304, 608, bodyMask),
     head: flat(168, 208, head),
     headMask: flat(168, 208, headMask),
+    beard: beard == null ? null : flat(168, 208, beard),
+    beardMask: beard == null ? null : flat(168, 208, beardMask),
     bodyTone: ToneShift(ramp, avatarToneArt[skinTo].ramp),
     headTone: headTone,
     hair: hair,
@@ -104,6 +108,54 @@ void main() {
     expect(at(front, 150, 100), red);
     // 머리 그림 바깥은 옷 그대로.
     expect(at(front, 20, 100), [120, 130, 140, 255]);
+  });
+
+  test('수염은 턱에 얹히고, 머리카락 아래로 숨고, 피부색을 바꿔도 물들지 않는다', () {
+    const dark = [40, 30, 28];
+    final tone = ToneShift(ramp, avatarToneArt[5].ramp);
+    List<int> chin(List<int> mask, {int alpha = 255}) => at(
+      composeAvatar(
+        job(
+          head: [...bytes(skin), 255],
+          headMask: [255, ...mask, 255],
+          headTone: tone,
+          beard: [...dark, alpha],
+        ),
+      ),
+      150,
+      100,
+    );
+    expect(chin(const [0, 255]), [...dark, 255]);
+    // 세기가 0인 곳과 머리카락이 덮은 곳은 수염이 없을 때와 같습니다.
+    final bare = at(
+      composeAvatar(
+        job(head: [...bytes(skin), 255], headMask: const [255, 0, 255, 255], headTone: tone),
+      ),
+      150,
+      100,
+    );
+    expect(chin(const [0, 255], alpha: 0), bare);
+    expect(chin(const [255, 0]), [...bytes(skin), 255]);
+  });
+
+  test('금속테는 고른 색으로 그려진다', () {
+    const eyes = [140.0, 114.0, 186.0, 114.0];
+    double red(int color) {
+      final px = composeAvatar(
+        job(
+          head: [...bytes(skin), 255],
+          headMask: const [255, 0, 255, 255],
+          glasses: Glasses(eyes, round: true, color: color),
+        ),
+      );
+      var sum = 0.0;
+      for (var i = 0; i < px.length; i += 4) {
+        sum += px[i];
+      }
+      return sum;
+    }
+
+    expect(red(0x2B282B), lessThan(red(0x9A7745)));
   });
 
   test('안경은 얼굴 위에 그려지고 머리카락 아래로 숨는다', () {
