@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/avatar_art.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/widgets/avatar_compose.dart';
 import 'package:fragrance_diary/widgets/avatar_sprite.dart';
 import 'package:material_ui/material_ui.dart';
@@ -234,6 +235,64 @@ void main() {
         }
         expect(alphaAt(4, 60), 0);
       });
+    }
+  });
+
+  testWidgets('옷 색을 바꾸면 그 옷만 빠짐없이 물들고 안에 입은 옷은 그대로다', (tester) async {
+    // 그림 점(608×1216)에서 물들어야 하는 곳과 그대로여야 하는 곳.
+    const cases = [
+      // 코트: 깃 안쪽까지 물들고, 터틀넥 끝과 가운데는 그대로.
+      ('m_charcoal_coat', 1, [(334, 262), (250, 235)], [(266, 184), (300, 300)]),
+      // 가디건: 몸판은 물들고, 흰 티셔츠의 허리 끝과 앞섶 옆은 그대로.
+      ('w_cardigan_jeans', 9, [(200, 330), (400, 330)], [(245, 407), (261, 229)]),
+      // 야구점퍼: 목깃 줄무늬 끝까지 물들고, 소매는 그대로.
+      ('m_varsity', 1, [(350, 194)], [(130, 400)]),
+    ];
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.binding.setSurfaceSize(const Size(608, 1216));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final (look, color, dyed, kept) in cases) {
+      final base = StarterLook.all
+          .firstWhere((s) => s.lookId[0] == look[0])
+          .applyTo(const Avatar());
+      final shots = <ByteData>[];
+      for (final top in [null, color]) {
+        final avatar = base.copyWith(lookId: look, topColor: top);
+        final key = GlobalKey();
+        await tester.runAsync(() async {
+          await AvatarSprite.precache(avatar, width: 608, dpr: 1);
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: RepaintBoundary(
+                key: key,
+                child: AvatarSprite(avatar: avatar),
+              ),
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+              .toImage();
+          expect((image.width, image.height), (608, 1216));
+          shots.add((await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!);
+        });
+      }
+      double change((int, int) p) {
+        final i = (p.$2 * 608 + p.$1) * 4;
+        List<double> lab(ByteData d) =>
+            labOf((d.getUint8(i) << 16) | (d.getUint8(i + 1) << 8) | d.getUint8(i + 2));
+        return far(lab(shots[0]), lab(shots[1]));
+      }
+
+      for (final p in dyed) {
+        expect(change(p), greaterThan(20), reason: '$look $p는 물들어야 합니다');
+      }
+      for (final p in kept) {
+        expect(change(p), lessThan(3), reason: '$look $p는 그대로여야 합니다');
+      }
     }
   });
 }
