@@ -86,14 +86,8 @@ flutter:
   assets:
     - assets/app_icon.webp
     - assets/notes/
-    - assets/avatars/doll/bases/
-    - assets/avatars/doll/garments/
-    - assets/avatars/doll/hairs/female/
-    - assets/avatars/doll/hairs/male/
-    - assets/avatars/doll/faces/female/
-    - assets/avatars/doll/faces/male/
-    - assets/avatars/doll/glasses/female/
-    - assets/avatars/doll/glasses/male/
+    - assets/avatars/outfits/
+    - assets/avatars/heads/
     - assets/bottles/
     - assets/scenes/
     - assets/stickers/

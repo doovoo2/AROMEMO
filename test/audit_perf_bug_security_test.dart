@@ -11,6 +11,7 @@ import 'package:fragrance_diary/core/local_file_image.dart';
 import 'package:fragrance_diary/core/open_link.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/layering_combo.dart';
@@ -20,7 +21,6 @@ import 'package:fragrance_diary/data/store/diary_database.dart';
 import 'package:fragrance_diary/data/store/drift_diary_store.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
 import 'package:fragrance_diary/state/providers.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,14 +201,11 @@ void main() {
     });
 
     test('아바타 O(1) 조회 인덱스가 전체 목록과 일치한다', () {
-      for (final s in SignatureWatercolorLayerSet.all) {
-        expect(SignatureWatercolorLayerSet.byId(s.id), same(s));
+      for (final p in AvatarLook.all) {
+        expect(AvatarLook.byId(p.id), same(p));
       }
-      for (final p in WcStylePreset.all) {
-        expect(WcStylePreset.byId(p.id), same(p));
-      }
-      for (final h in [...WcHairstyle.all, ...WcHairstyle.forMale]) {
-        expect(WcHairstyle.byId(h.id), isNotNull);
+      for (final h in [...HairStyle.women, ...HairStyle.men]) {
+        expect(HairStyle.byId(h.id), isNotNull);
       }
     });
   });

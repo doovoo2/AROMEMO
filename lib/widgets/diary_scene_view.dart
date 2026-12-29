@@ -5,7 +5,7 @@ import '../data/avatar.dart';
 import '../data/diary_place.dart';
 import '../data/models.dart';
 import 'avatar_painter.dart';
-import 'paper_doll_avatar.dart';
+import 'avatar_sprite.dart';
 
 /// 기록 하나를 장면 설정으로: 장소 해시태그(없으면 뿌린 시점) · 뿌린 시각.
 DiarySceneSpec diarySceneSpecFor(SprayLog log) => (
@@ -31,9 +31,11 @@ String watercolorSceneAssetFor(DiaryPlace place) => switch (place) {
   DiaryPlace.bathroom => 'assets/scenes/scene_bathroom.jpg',
   DiaryPlace.entrance => 'assets/scenes/scene_entrance.jpg',
   DiaryPlace.restaurant => 'assets/scenes/scene_restaurant.jpg',
-  DiaryPlace.gallery || DiaryPlace.office || DiaryPlace.mall => 'assets/scenes/scene_gallery.jpg',
+  DiaryPlace.gallery => 'assets/scenes/scene_gallery.jpg',
+  DiaryPlace.office => 'assets/scenes/scene_office.jpg',
+  DiaryPlace.mall => 'assets/scenes/scene_mall.jpg',
   DiaryPlace.gym => 'assets/scenes/scene_pilates.jpg',
-  DiaryPlace.stadium => 'assets/scenes/scene_city.jpg',
+  DiaryPlace.stadium => 'assets/scenes/scene_stadium.jpg',
 };
 
 /// 시간대별 수채화 배경 조명 베일(아침·낮·노을·밤 분위기를 원화 배경 위에 자연스럽게 입힘).
@@ -93,16 +95,16 @@ class DiarySceneView extends StatelessWidget {
     final spec = place ?? diarySceneSpecFor(log!);
     final phaseVeil = _phaseBackdropOverlay(spec.phase);
     final tint = _avatarTint(spec.phase);
-    final Widget doll = PaperDollSprite(avatar: avatar, view: BodyView.front);
+    final Widget person = AvatarSprite(avatar: avatar, view: BodyView.front);
     final sprite = silhouette
         ? Opacity(
             opacity: 0.34,
             child: ColorFiltered(
               colorFilter: const ColorFilter.mode(Color(0xFF2B3350), BlendMode.srcIn),
-              child: doll,
+              child: person,
             ),
           )
-        : doll;
+        : person;
     final boxed = Semantics(
       image: true,
       label: silhouette

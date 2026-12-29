@@ -25,6 +25,7 @@ import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
+import '../../widgets/avatar_sprite.dart';
 import '../../widgets/diary_scene_view.dart';
 import '../../widgets/large_title_header.dart';
 import '../../widgets/log_tile.dart';
@@ -359,7 +360,7 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
     final avatar = widget.avatar;
     final lastLog = widget.last;
     final p = widget.lastPerfume;
-    final rawAccent = p?.color ?? avatar.top;
+    final rawAccent = p?.color ?? wornTopColor(avatar);
     final accent = (!dark && rawAccent.computeLuminance() > 0.68)
         ? theme.colorScheme.primary
         : rawAccent;

@@ -4,17 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/avatar.dart';
 import '../data/models.dart';
-import 'paper_doll_avatar.dart';
+import 'avatar_sprite.dart';
 
 /// 아바타를 보여 줄 가상 좌표 영역(100×200 기준).
 abstract final class AvatarViewport {
-  static const full = Rect.fromLTWH(0, 0, 100, 200);
+  /// 전신. 그림의 빈 양옆은 빼서 좁은 칸에서도 크게 보입니다.
+  static const full = Rect.fromLTWH(17, 2, 68, 197);
 
-  /// 앞모습 상반신.
-  static const upper = Rect.fromLTWH(0, 4, 100, 118);
+  /// 앞모습 상반신. 위쪽 단추가 귀를 가리지 않게 머리 위를 조금 비웁니다.
+  static const upper = Rect.fromLTWH(12, -4, 76, 114);
 
   /// 프로필 동그라미용 얼굴.
-  static const head = Rect.fromLTWH(20, 4, 60, 56);
+  static const head = Rect.fromLTWH(29, 2.5, 42, 39);
 }
 
 /// 가상 좌표를 캔버스에 맞추는 배율과 원점(비율 유지, 가운데 정렬).
@@ -114,7 +115,7 @@ class AvatarView extends StatelessWidget {
               top: fit.origin.dy,
               width: imgW,
               height: imgH,
-              child: PaperDollSprite(avatar: avatar, view: view),
+              child: AvatarSprite(avatar: avatar, view: view),
             ),
           ],
         );

@@ -16,11 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _girl = Avatar(nickname: '여자');
-const _boy = Avatar(
-  nickname: '남자',
-  silhouette: AvatarSilhouette.masculine,
-  wcStyleId: 'male_cas_cargo',
-);
+const _boy = Avatar(nickname: '남자', male: true, lookId: 'male_cas_cargo');
 
 SprayLog _log(String id, int day) => SprayLog(
   id: id,

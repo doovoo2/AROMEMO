@@ -207,7 +207,7 @@ void main() {
   });
 
   group('몸 그림 위 단추', () {
-    const avatars = {'기본': Avatar(), '남성형': Avatar(silhouette: AvatarSilhouette.masculine)};
+    const avatars = {'기본': Avatar(), '남성형': Avatar(male: true)};
     for (final (size, text) in const [
       (Size(280, 653), 1.0),
       (Size(320, 568), 1.0),

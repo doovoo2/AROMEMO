@@ -1,7 +1,6 @@
 import '../core/i18n.dart';
-import '../widgets/paper_doll_avatar.dart';
-import '../widgets/signature_watercolor_avatar.dart';
 import 'avatar.dart';
+import 'avatar_looks.dart';
 import 'bottle_supply.dart';
 import 'diary_place.dart';
 import 'layering_combo.dart';
@@ -72,7 +71,7 @@ enum Sticker {
 
   windowSeat(StickerGroup.places, 1, 'scene:cafe'),
   noAudience(StickerGroup.places, 1, 'scene:bedroom_cozy'),
-  mondayShield(StickerGroup.places, 1, 'scene:city'),
+  mondayShield(StickerGroup.places, 1, 'scene:office'),
   walkingScent(StickerGroup.places, 1, 'scene:park'),
   beforeDessert(StickerGroup.places, 1, 'scene:restaurant'),
   withWaves(StickerGroup.places, 1, 'scene:sea'),
@@ -262,15 +261,15 @@ const kPermHairs = {
 };
 
 /// 같은 스티커로 세는 룩(여성·남성 짝).
-const _lookStickers = <WcStyleCategory, Sticker>{
-  WcStyleCategory.office: Sticker.commuteRunway,
-  WcStyleCategory.maleBizCasual: Sticker.commuteRunway,
-  WcStyleCategory.guest: Sticker.bestGuest,
-  WcStyleCategory.maleDandy: Sticker.bestGuest,
-  WcStyleCategory.boyish: Sticker.sneakers,
-  WcStyleCategory.maleSporty: Sticker.sneakers,
-  WcStyleCategory.date: Sticker.heartAlert,
-  WcStyleCategory.maleCasual: Sticker.heartAlert,
+const _lookStickers = <LookCategory, Sticker>{
+  LookCategory.office: Sticker.commuteRunway,
+  LookCategory.maleBizCasual: Sticker.commuteRunway,
+  LookCategory.guest: Sticker.bestGuest,
+  LookCategory.maleDandy: Sticker.bestGuest,
+  LookCategory.boyish: Sticker.sneakers,
+  LookCategory.maleSporty: Sticker.sneakers,
+  LookCategory.date: Sticker.heartAlert,
+  LookCategory.maleCasual: Sticker.heartAlert,
 };
 
 /// '집'으로 세는 장소.
@@ -360,7 +359,7 @@ Map<Sticker, StickerProgress> stickerProgress({
   final rainyDays = <int>{};
   final skiesByPerfume = <String, Set<WeatherKind>>{};
   final places = <DiaryPlace>{};
-  final looksFemale = <WcStyleCategory>{}, looksMale = <WcStyleCategory>{};
+  final looksFemale = <LookCategory>{}, looksMale = <LookCategory>{};
   final hairs = <String>{};
   final hairColors = <int>{};
   final noteKinds = <NoteKind>{};
@@ -418,13 +417,14 @@ Map<Sticker, StickerProgress> stickerProgress({
 
     // 스타일
     if (l.avatar case final avatar?) {
-      final category = SignatureWatercolorLayerSet.of(avatar).category;
+      final category = AvatarLook.of(avatar).category;
       (category.isMale ? looksMale : looksFemale).add(category);
       final look = _lookStickers[category];
       if (look != null) have[look] = 1;
-      final colors = {avatar.topColor, avatar.bottomColor};
+      final worn = wornColorsOf(avatar);
+      final colors = {worn.top, worn.bottom};
       mark(Sticker.cottonCandy, colors.any(_pastels.contains));
-      final hair = PaperDollSpec.of(avatar, BodyView.front).hair;
+      final hair = HairStyle.nearest(FaceStyle.of(avatar), avatar.hairId).id;
       hairs.add('${category.isMale}$hair');
       hairColors.add(avatar.hairColor);
       mark(Sticker.snip, kShortHairs.contains(hair));
@@ -503,8 +503,8 @@ Map<Sticker, StickerProgress> stickerProgress({
   have[Sticker.dyeFree] = hairColors.length;
   have[Sticker.salonVip] = hairs.length;
 
-  final males = WcStyleCategory.maleCategories.length;
-  final females = WcStyleCategory.femaleCategories.length;
+  final males = LookCategory.forGender(male: true).length;
+  final females = LookCategory.forGender(male: false).length;
   // 지금 아바타의 룩으로 셉니다. 다른 쪽을 이미 다 모았으면 그것으로도 붙습니다.
   final asMale = male ? looksFemale.length < females : looksMale.length == males;
   have[Sticker.wardrobe] = asMale ? looksMale.length : looksFemale.length;
@@ -582,7 +582,7 @@ int _longestVariedRun(Map<int, Set<String>> byDay) {
 /// 스티커를 눌렀을 때 보이는 도움말. 없으면 null.
 String? stickerHint(Sticker s, {ScentCharacter? character, bool male = false}) {
   String hairNames(Set<String> ids) => [
-    for (final h in male ? WcHairstyle.forMale : WcHairstyle.all)
+    for (final h in HairStyle.forGender(male: male))
       if (ids.contains(h.id)) h.label,
   ].join(' · ');
   switch (s) {
@@ -591,9 +591,7 @@ String? stickerHint(Sticker s, {ScentCharacter? character, bool male = false}) {
     case Sticker.curlsAlive:
       return hairNames(kPermHairs);
     case Sticker.wardrobe:
-      return (male ? WcStyleCategory.maleCategories : WcStyleCategory.femaleCategories)
-          .map((c) => c.label)
-          .join(' · ');
+      return LookCategory.forGender(male: male).map((c) => c.label).join(' · ');
     case Sticker.likeMyMatch || Sticker.oppositeDay:
       if (character == null) return trOf(kHintMeetFirst);
       final other = s == Sticker.likeMyMatch ? character.match : character.opposite;
@@ -611,4 +609,4 @@ String? stickerHint(Sticker s, {ScentCharacter? character, bool male = false}) {
   }
 }
 
-bool isMaleAvatar(Avatar avatar) => SignatureWatercolorLayerSet.of(avatar).category.isMale;
+bool isMaleAvatar(Avatar avatar) => AvatarLook.of(avatar).male;

@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/avatar_art.dart';
+import 'package:fragrance_diary/data/avatar_legacy.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
-import 'package:fragrance_diary/data/paper_doll_manifest.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
-import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
+import 'package:fragrance_diary/widgets/avatar_sprite.dart';
 
 void main() {
   group('장소 해시태그', () {
@@ -50,83 +52,101 @@ void main() {
   });
 
   group('아바타 저장', () {
-    test('저장본이 그대로 읽히고, 예전 의상 이름은 실루엣에 맞는 새 의상으로 바뀐다', () {
+    test('저장본이 그대로 읽히고, 모르는 값이 있어도 그릴 수 있는 모습이 나온다', () {
       const a = Avatar(
         nickname: '향기',
-        silhouette: AvatarSilhouette.masculine,
-        outfit: AvatarOutfit.gorpcore,
+        male: true,
+        lookId: 'm_navy_suit',
+        topColor: 3,
+        faceId: 'soft',
+        hairId: 'two_block',
+        skinTone: 4,
+        hairColor: 7,
+        glassesId: 'square_acetate',
       );
       expect(Avatar.fromJson(a.toJson()), a);
-      // 예전(업데이트 3) 저장본: 그림체 값이 있고 의상은 3종 중 하나.
-      final legacy = Map<String, dynamic>.of(a.toJson())
-        ..['style'] = 'illustration'
-        ..['silhouette'] = 'feminine'
-        ..['outfit'] = 'onePiece';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.puffDress);
-      legacy['silhouette'] = 'masculine';
-      legacy['outfit'] = 'knitPants';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.cableKnit);
-      // 업데이트 4의 판타지 의상은 실루엣 안 같은 순번의 새 의상으로.
-      legacy['outfit'] = 'mageCoat';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.denimJacket);
-      legacy['outfit'] = 'petalRobe';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.shirtSlacks);
-      legacy['silhouette'] = 'neutral';
-      legacy['outfit'] = 'seer';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.longPadding);
-      legacy['outfit'] = 'nope';
-      expect(Avatar.fromJson(legacy).outfit, AvatarOutfit.hoodieWide);
+      final odd = Avatar.fromJson({
+        ...a.toJson(),
+        'wc_style_id': 'nope',
+        'doll_face': 'nope',
+        'wc_hair_id': 'nope',
+        'skin_tone': 99,
+        'hair_color': -3,
+        'top_color': 99,
+        'doll_glasses': 'nope',
+      });
+      final spec = AvatarSpec.of(odd);
+      expect(AvatarLook.of(odd).male, isTrue);
+      expect(avatarHeadArt, contains(spec.head));
+      expect(spec.skin, avatarSkinTones.length - 1);
+      expect(spec.glasses, isNull);
     });
 
-    test('도트·시그니처 그림체로 저장된 예전 아바타도 종이인형으로 나온다', () {
+    test('예전 그림체(도트·시그니처·종이인형)로 저장된 아바타도 성별과 색을 지켜 나온다', () {
       for (final style in ['pixel', 'preset', 'watercolor', null]) {
-        for (final outfit in AvatarOutfit.values) {
+        for (final (who, look) in [
+          ('masculine', null),
+          ('feminine', null),
+          ('neutral', null),
+          ('masculine', 'male_cas_cargo'),
+          ('feminine', 'gst_tweed_lav'),
+        ]) {
           final old = Avatar.fromJson({
             'nickname': '예전',
             'avatar_style': ?style,
             'preset': style == 'pixel' ? 'custom' : 'honeyBob',
-            'silhouette': outfit.silhouette.name,
+            'silhouette': who,
             'build': 'sturdy',
             'skin_tone': 4,
             'hair': 'buzz',
             'hair_color': 3,
-            'outfit': outfit.name,
+            'outfit': 'gorpcore',
+            'wc_style_id': ?look,
             'top_color': 5,
             'bottom_color': 6,
             'accessories': ['beret', 'scarf'],
           });
           expect(old.nickname, '예전');
-          expect(old.outfit, outfit);
-          final spec = PaperDollSpec.of(old, BodyView.front);
-          expect(dollGarments, contains(spec.garment), reason: outfit.name);
-          expect(
-            spec.male,
-            outfit.silhouette == AvatarSilhouette.masculine,
-            reason: '${outfit.name} → ${spec.garment}',
-          );
-          expect(spec.skin, avatarSkinTones[4]);
-          expect(spec.hairColor, avatarHairColors[3]);
-          // 다시 저장하면 예전 버전 앱도 종이인형으로 읽습니다.
-          expect(old.toJson()['avatar_style'], 'watercolor');
+          final spec = AvatarSpec.of(old);
+          expect(avatarOutfitArt, contains(spec.look), reason: '$who $look');
+          expect(AvatarLook.of(old).male, who == 'masculine', reason: '$who $look → ${spec.look}');
+          expect(spec.skin, 4);
+          expect(spec.hairColor, anyOf(3, isNull));
           expect(Avatar.fromJson(old.toJson()), old);
         }
       }
     });
 
-    test('뿌림 점은 좌우 대칭이고 서로 겹치지 않는다', () {
-      for (final s in AvatarSilhouette.values) {
-        final g = AvatarGeometry.of(Avatar(silhouette: s));
+    test('종이인형 아바타의 옷 이름은 모두 성별이 같은 지금 옷으로 이어진다', () {
+      for (final MapEntry(key: look, value: names) in legacyLooks.entries) {
+        final now = AvatarLook.planned.where((l) => l.id == look);
+        expect(now, hasLength(1), reason: look);
+        for (final old in names.split(' ')) {
+          expect(lookIdFromLegacy(old), look);
+          expect(AvatarLook.of(Avatar(lookId: old)).category.isMale, now.single.male, reason: old);
+        }
+      }
+    });
+
+    test('뿌림 점은 그림 안에 있고 서로 겹치지 않는다', () {
+      for (final male in [false, true]) {
+        final g = AvatarGeometry.of(Avatar(male: male));
         final front = [
           for (final p in BodyPart.values)
             if (p.view == BodyView.front) g.anchorOf(p),
         ];
         for (var i = 0; i < front.length; i++) {
           expect(AvatarViewport.full.contains(front[i]), isTrue);
+          expect(AvatarViewport.upper.contains(front[i]), isTrue);
           for (var j = i + 1; j < front.length; j++) {
-            expect((front[i] - front[j]).distance, greaterThanOrEqualTo(9), reason: '$s $i-$j');
+            // 상반신 그림이 전보다 커서(폭 100 → 76), 화면에서의 거리는 전의 9와 같습니다.
+            expect(
+              (front[i] - front[j]).distance,
+              greaterThanOrEqualTo(7.2),
+              reason: '$male $i-$j',
+            );
           }
         }
-        expect(g.anchorOf(BodyPart.wristL).dx + g.anchorOf(BodyPart.wristR).dx, closeTo(100, 0.01));
       }
     });
   });

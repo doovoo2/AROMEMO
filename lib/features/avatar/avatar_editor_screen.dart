@@ -8,26 +8,27 @@ import 'package:material_ui/material_ui.dart' hide Text;
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
+import '../../data/avatar_art.dart';
+import '../../data/avatar_art_types.dart';
+import '../../data/avatar_looks.dart';
 import '../../data/avatar_news.dart';
 import '../../data/models.dart';
 import '../../state/notification_settings.dart';
 import '../../state/providers.dart';
-import '../../data/paper_doll_manifest.dart';
 import '../../widgets/gentle_loop.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/look_name.dart';
 import '../../widgets/min_size_scroll.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
+import '../../widgets/avatar_sprite.dart';
 import '../../widgets/discard_guard.dart';
-import '../../widgets/paper_doll_avatar.dart';
-import '../../widgets/signature_watercolor_avatar.dart';
 import '../../widgets/sub_page.dart';
 import '../../widgets/surface_card.dart';
 import '../../widgets/swatch_picker.dart';
 
 /// 나만의 아바타 꾸미기:
-/// - 위: 라이브 프리뷰(왼쪽 이름·스타일 카테고리 / 오른쪽 앞·뒤, 랜덤, 되돌리기, 지금 조합)
+/// - 위: 라이브 프리뷰(왼쪽 이름·스타일 카테고리 / 오른쪽 랜덤, 되돌리기, 지금 조합)
 /// - 아래: 스타일 · 헤어 · 의상 컬러 · 얼굴·피부 고르기
 class AvatarEditorScreen extends ConsumerStatefulWidget {
   const AvatarEditorScreen({super.key});
@@ -74,23 +75,23 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   final List<Avatar> _undoable = [];
   static const _undoLimit = 30;
 
-  WcStyleCategory get _category => WcStylePreset.of(_draft).category;
-  BodyView _view = BodyView.front;
+  LookCategory get _category => AvatarLook.of(_draft).category;
   _WcTab _wcTab = _WcTab.outfits;
 
   /// 스타일 탭에 완성 룩 12개(추천)를 보여 주는지. 아직 아바타를 저장한 적 없으면 추천부터 보여 줍니다.
   late bool _showStarters = ref.read(avatarProvider) == null;
-  final DollSeason _season = dollSeasonNow();
+  final LookSeason _season = lookSeasonNow();
 
   final GentleLoop _idle = GentleLoop(halfCycle: const Duration(milliseconds: 2600));
 
-  /// 입은 룩에 체형·의상 갈래를 맞춥니다.
+  /// 실제로 그려지는 옷·얼굴·머리의 id를 채웁니다(옛 아바타와 그 얼굴에 없는 머리도 여기서 정해집니다).
   static Avatar _dressed(Avatar a) {
-    final look = WcStylePreset.of(a);
+    final look = AvatarLook.of(a), face = FaceStyle.of(a);
     return a.copyWith(
-      silhouette: look.layerSet.silhouette,
-      outfit: look.layerSet.outfitKey,
-      wcStyleId: a.wcStyleId ?? look.id,
+      male: look.male,
+      lookId: look.id,
+      faceId: face.id,
+      hairId: HairStyle.nearest(face, a.hairId).id,
     );
   }
 
@@ -138,7 +139,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     });
   }
 
-  void _selectCategory(WcStyleCategory cat) {
+  void _selectCategory(LookCategory cat) {
     HapticFeedback.selectionClick();
     if (_category == cat) {
       if (_wcTab != _WcTab.outfits) setState(() => _wcTab = _WcTab.outfits);
@@ -153,26 +154,29 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     _selectStylePreset(_orderedLooks(cat, news, now).first);
   }
 
-  void _selectStylePreset(WcStylePreset stylePreset) {
-    final genderChanged = stylePreset.category.isMale != WcStylePreset.of(_draft).category.isMale;
-    _update(
-      _draft.copyWith(
-        topColor: stylePreset.topColor,
-        bottomColor: stylePreset.bottomColor,
-        hairColor: (genderChanged || _draft.wcHairId == null)
-            ? stylePreset.hairColor
-            : _draft.hairColor,
-        wcStyleId: stylePreset.id,
-        wcHairId: genderChanged ? null : _draft.wcHairId,
-      ),
+  void _selectStylePreset(AvatarLook stylePreset) {
+    final worn = _draft.copyWith(
+      lookId: stylePreset.id,
+      topColor: Avatar.asDrawn,
+      bottomColor: Avatar.asDrawn,
     );
+    if (stylePreset.male == AvatarLook.of(_draft).male) return _update(worn);
+    // 여성 ↔ 남성: 그쪽의 첫 얼굴과 머리로 시작합니다.
+    _update(_withFace(worn, FaceStyle.forGender(male: stylePreset.male).first));
   }
 
+  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로.
+  static Avatar _withFace(Avatar a, FaceStyle face) => a.copyWith(
+    faceId: face.id,
+    skinTone: face.skin,
+    hairId: HairStyle.nearest(face, a.hairId).id,
+  );
+
   /// 카테고리 룩 목록. 공개 전 옷은 빼고(지금 입고 있는 것은 유지), 새 옷과 지금 계절에 어울리는 옷을 앞으로.
-  List<WcStylePreset> _orderedLooks(WcStyleCategory cat, AvatarNews news, DateTime now) {
-    final all = WcStylePreset.forCategory(cat);
+  List<AvatarLook> _orderedLooks(LookCategory cat, AvatarNews news, DateTime now) {
+    final all = AvatarLook.forCategory(cat);
     final hidden = news.hiddenLooks(now);
-    final wornId = WcStylePreset.of(_draft).id;
+    final wornId = AvatarLook.of(_draft).id;
     final filtered = [
       for (final p in all)
         if (!hidden.contains(p.id) || p.id == wornId) p,
@@ -180,31 +184,31 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final visible = filtered.isEmpty ? all : filtered;
     final fresh = news.freshLooks(now);
     return [
-      ...visible.where((p) => fresh.contains(p.id) && lookFitsSeason(p, _season)),
-      ...visible.where((p) => fresh.contains(p.id) && !lookFitsSeason(p, _season)),
-      ...visible.where((p) => !fresh.contains(p.id) && lookFitsSeason(p, _season)),
-      ...visible.where((p) => !fresh.contains(p.id) && !lookFitsSeason(p, _season)),
+      ...visible.where((p) => fresh.contains(p.id) && p.fitsSeason(_season)),
+      ...visible.where((p) => fresh.contains(p.id) && !p.fitsSeason(_season)),
+      ...visible.where((p) => !fresh.contains(p.id) && p.fitsSeason(_season)),
+      ...visible.where((p) => !fresh.contains(p.id) && !p.fitsSeason(_season)),
     ];
   }
 
   List<StarterLook> _visibleStarters(AvatarNews news, DateTime now) {
     final hiddenLooks = news.hiddenLooks(now);
     final hiddenHairs = news.hiddenHairs(now);
-    final wornLookId = WcStylePreset.of(_draft).id;
-    final wornHairId = _draft.wcHairId;
+    final wornLookId = AvatarLook.of(_draft).id;
+    final wornHairId = _draft.hairId;
     final filtered = [
       for (final look in StarterLook.all)
-        if ((!hiddenLooks.contains(look.presetId) || look.presetId == wornLookId) &&
+        if ((!hiddenLooks.contains(look.lookId) || look.lookId == wornLookId) &&
             (!hiddenHairs.contains(look.hairId) || look.hairId == wornHairId))
           look,
     ];
     return filtered.isEmpty ? StarterLook.all : filtered;
   }
 
-  List<WcHairstyle> _orderedHairs(bool male, AvatarNews news, DateTime now) {
-    final all = WcHairstyle.forGender(male: male);
+  List<HairStyle> _orderedHairs(AvatarNews news, DateTime now) {
+    final all = HairStyle.forFace(FaceStyle.of(_draft));
     final hidden = news.hiddenHairs(now);
-    final wornHairId = _draft.wcHairId;
+    final wornHairId = _draft.hairId;
     final filtered = [
       for (final h in all)
         if (!hidden.contains(h.id) || h.id == wornHairId) h,
@@ -219,43 +223,40 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 
   void _applyStarter(StarterLook look) => _update(look.applyTo(_draft));
 
-  void _selectHairstyle(String? hairId) {
-    _update(
-      _draft.copyWith(
-        wcHairId: hairId,
-        hairColor: hairId == null ? WcStylePreset.of(_draft).hairColor : _draft.hairColor,
-      ),
-    );
-  }
-
   void _randomize() {
     final r = math.Random();
     final news = ref.read(avatarNewsProvider).value ?? AvatarNews.none;
     final now = ref.read(diaryClockProvider)();
     final hiddenLooks = news.hiddenLooks(now);
     final hiddenHairs = news.hiddenHairs(now);
-    final genderLooks = WcStylePreset.all
-        .where((p) => p.category.isMale == _category.isMale)
-        .toList();
+    final genderLooks = AvatarLook.all.where((p) => p.category.isMale == _category.isMale).toList();
     final visibleLooks = genderLooks.where((p) => !hiddenLooks.contains(p.id)).toList();
     final pool = visibleLooks.isEmpty ? genderLooks : visibleLooks;
     final pick = pool[r.nextInt(pool.length)];
-    final genderHairs = WcHairstyle.forGender(male: pick.category.isMale);
-    final visibleHairs = genderHairs.where((h) => !hiddenHairs.contains(h.id)).toList();
-    final hairs = visibleHairs.isEmpty ? genderHairs : visibleHairs;
+    // 얼굴마다 그려 둔 머리 중 공개된 것에서 고릅니다.
+    final faces = FaceStyle.forGender(male: pick.male);
+    List<HairStyle> open(FaceStyle f) => [
+      for (final h in HairStyle.forFace(f))
+        if (!hiddenHairs.contains(h.id)) h,
+    ];
+    final ready = faces.where((f) => open(f).isNotEmpty).toList();
+    final facePick = (ready.isEmpty
+        ? faces
+        : ready)[r.nextInt((ready.isEmpty ? faces : ready).length)];
+    final hairs = ready.isEmpty ? HairStyle.forFace(facePick) : open(facePick);
     final hairPick = hairs[r.nextInt(hairs.length)];
-    final faces = DollFaceStyle.forGender(male: pick.category.isMale);
-    final facePick = faces[r.nextInt(faces.length)];
     // 넷 중 하나는 안경
-    final glassesPick = r.nextInt(4) == 0 ? dollGlasses[r.nextInt(dollGlasses.length)] : null;
+    final glassesPick = r.nextInt(4) == 0 ? avatarGlasses[r.nextInt(avatarGlasses.length)] : null;
     _update(
       _draft.copyWith(
-        topColor: pick.topColor,
-        bottomColor: pick.bottomColor,
-        hairColor: r.nextInt(avatarHairColors.length),
-        wcStyleId: pick.id,
-        wcHairId: hairPick.id,
+        lookId: pick.id,
+        // 셋 중 하나는 위쪽 옷 색도 바꿔 봅니다.
+        topColor: r.nextInt(3) == 0 ? r.nextInt(avatarOutfitColors.length) : Avatar.asDrawn,
+        bottomColor: Avatar.asDrawn,
         faceId: facePick.id,
+        skinTone: facePick.skin,
+        hairId: hairPick.id,
+        hairColor: r.nextInt(avatarHairColors.length),
         glassesId: glassesPick,
       ),
     );
@@ -303,7 +304,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final now = ref.watch(diaryClockProvider)();
     final page = SubPage(
       title: tr('나만의 아바타', 'My own avatar'),
-      tint: _draft.top,
+      tint: wornTopColor(_draft),
       trailing: TextButton.icon(
         onPressed: _randomize,
         icon: const Icon(Icons.casino_outlined, size: 18),
@@ -332,14 +333,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                 flex: 12,
                 child: _LiveStudioStage(
                   draft: _draft,
-                  view: _view,
                   idle: _idle,
                   onEditName: _editNickname,
                   onSelectCategory: _selectCategory,
-                  onToggleView: (v) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _view = v);
-                  },
                   onRandomize: _randomize,
                   onUndo: _undoable.isEmpty ? null : _undo,
                 ),
@@ -457,12 +453,12 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               ? _cardRow('wc-starters', starters.length, (i) {
                   final look = starters[i];
                   return _WcPresetCard(
-                    preset: look.preset,
+                    preset: look.look,
                     preview: look.applyTo(_draft),
-                    isNew: freshLooks.contains(look.presetId),
+                    isNew: freshLooks.contains(look.lookId),
                     selected:
-                        _draft.wcStyleId == look.presetId &&
-                        _draft.wcHairId == look.hairId &&
+                        _draft.lookId == look.lookId &&
+                        _draft.hairId == look.hairId &&
                         _draft.faceId == look.faceId &&
                         _draft.glassesId == look.glassesId,
                     onTap: () => _applyStarter(look),
@@ -472,12 +468,14 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                   final preset = looks[i];
                   return _WcPresetCard(
                     preset: preset,
-                    preview: preset
-                        .toPreviewAvatar(overrideHairId: _draft.wcHairId)
-                        .copyWith(skinTone: _draft.skinTone, faceId: _draft.faceId),
-                    season: lookFitsSeason(preset, _season) ? _season : null,
+                    preview: _draft.copyWith(
+                      lookId: preset.id,
+                      topColor: Avatar.asDrawn,
+                      bottomColor: Avatar.asDrawn,
+                    ),
+                    season: preset.fitsSeason(_season) ? _season : null,
                     isNew: freshLooks.contains(preset.id),
-                    selected: WcStylePreset.of(_draft).id == preset.id,
+                    selected: AvatarLook.of(_draft).id == preset.id,
                     onTap: () => _selectStylePreset(preset),
                   );
                 }),
@@ -487,7 +485,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   }
 
   Widget _hairstyleTab(ThemeData theme, AvatarNews news, DateTime now) {
-    final hairList = _orderedHairs(_category.isMale, news, now);
+    final hairList = _orderedHairs(news, now);
     final freshHairs = news.freshHairs(now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,7 +506,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             ),
             const SizedBox(width: 8),
             Text(
-              tr('전 의상 조합', 'Works with every outfit'),
+              tr('얼굴마다 달라요', 'Varies by face', '顔ごとに違います'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.54),
               ),
@@ -517,15 +515,16 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: _cardRow('wc-hairs-list-${_category.isMale}', hairList.length + 1, (i) {
-            final hair = i == 0 ? null : hairList[i - 1];
+          child: _cardRow('wc-hairs-list-${_category.isMale}-${_draft.faceId}', hairList.length, (
+            i,
+          ) {
+            final hair = hairList[i];
             return _WcHairCard(
               draft: _draft,
               hair: hair,
-              view: _view,
-              isNew: hair != null && freshHairs.contains(hair.id),
-              selected: _draft.wcHairId == hair?.id,
-              onTap: () => _selectHairstyle(hair?.id),
+              isNew: freshHairs.contains(hair.id),
+              selected: _draft.hairId == hair.id,
+              onTap: () => _update(_draft.copyWith(hairId: hair.id)),
             );
           }),
         ),
@@ -534,39 +533,28 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   }
 
   Widget _outfitColorTab() {
-    final original = WcStylePreset.originalOf(WcStylePreset.of(_draft).layerSet);
-    final doll = dollGarments[original.layerSet.id]!;
-    final onePiece = !doll.front.bottom && !doll.back.bottom;
+    final art = AvatarLook.of(_draft).art;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _SectionLabel(tr('상의 · 원피스 컬러', 'Top · dress color')),
-              const Spacer(),
-              _OriginalColorButton(
-                onTap: () => _update(
-                  _draft.copyWith(topColor: original.topColor, bottomColor: original.bottomColor),
-                ),
-              ),
-            ],
-          ),
+          _SectionLabel(tr('상의 · 원피스 컬러', 'Top · dress color')),
           const SizedBox(height: 8),
+          // 맨 앞은 그 옷을 그린 그대로의 색입니다.
           SwatchPicker(
-            colors: avatarOutfitColors,
-            index: _draft.topColor,
-            onChanged: (i) => _update(_draft.copyWith(topColor: i)),
+            colors: [drawnClothColor(art.topLab), ...avatarOutfitColors],
+            index: _draft.topColor + 1,
+            onChanged: (i) => _update(_draft.copyWith(topColor: i - 1)),
           ),
-          if (!onePiece) ...[
+          if (art.bottomLab != null) ...[
             const SizedBox(height: 14),
-            _SectionLabel(tr('하의 · 포인트 컬러', 'Bottom · accent color')),
+            _SectionLabel(tr('하의 컬러', 'Bottom color', 'ボトムの色')),
             const SizedBox(height: 8),
             SwatchPicker(
-              colors: avatarOutfitColors,
-              index: _draft.bottomColor,
-              onChanged: (i) => _update(_draft.copyWith(bottomColor: i)),
+              colors: [drawnClothColor(art.bottomLab), ...avatarOutfitColors],
+              index: _draft.bottomColor + 1,
+              onChanged: (i) => _update(_draft.copyWith(bottomColor: i - 1)),
             ),
           ] else ...[
             const SizedBox(height: 10),
@@ -584,9 +572,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   }
 
   Widget _hairColorTab() {
-    final look = WcStylePreset.of(_draft);
-    final wornFace = PaperDollSpec.of(_draft, BodyView.front).face;
-    final faceList = DollFaceStyle.forGender(male: _category.isMale);
+    final look = AvatarLook.of(_draft);
+    final wornFace = FaceStyle.of(_draft).id;
+    final hijab = _draft.hairId == 'hijab';
+    final faceList = FaceStyle.forGender(male: _category.isMale);
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
@@ -599,10 +588,10 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             child: _cardRow('doll-faces-${_category.isMale}', faceList.length, (i) {
               final face = faceList[i];
               return _FaceCard(
-                preview: _draft.copyWith(faceId: face.id),
+                preview: _withFace(_draft, face),
                 label: face.label,
                 selected: wornFace == face.id,
-                onTap: () => _update(_draft.copyWith(faceId: face.id)),
+                onTap: () => _update(_withFace(_draft, face)),
               );
             }),
           ),
@@ -611,8 +600,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
           const SizedBox(height: 8),
           SizedBox(
             height: 106,
-            child: _cardRow('doll-glasses-${_category.isMale}', 1 + dollGlasses.length, (i) {
-              final id = i == 0 ? null : dollGlasses[i - 1];
+            child: _cardRow('doll-glasses-${_category.isMale}', 1 + avatarGlasses.length, (i) {
+              final id = i == 0 ? null : avatarGlasses[i - 1];
               return _FaceCard(
                 preview: _draft.copyWith(glassesId: id),
                 label: _glassesLabel(id),
@@ -632,10 +621,12 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              _SectionLabel(tr('헤어 염색 컬러', 'Hair dye color')),
+              _SectionLabel(
+                hijab ? tr('히잡 컬러', 'Hijab color', 'ヒジャブの色') : tr('헤어 염색 컬러', 'Hair dye color'),
+              ),
               const Spacer(),
               _OriginalColorButton(
-                onTap: () => _update(_draft.copyWith(hairColor: look.hairColor)),
+                onTap: () => _update(_draft.copyWith(hairColor: _drawnHairColor(_draft))),
               ),
             ],
           ),
@@ -663,21 +654,17 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 class _LiveStudioStage extends StatelessWidget {
   const _LiveStudioStage({
     required this.draft,
-    required this.view,
     required this.idle,
     required this.onEditName,
     required this.onSelectCategory,
-    required this.onToggleView,
     required this.onRandomize,
     required this.onUndo,
   });
 
   final Avatar draft;
-  final BodyView view;
   final GentleLoop idle;
   final VoidCallback onEditName;
-  final ValueChanged<WcStyleCategory> onSelectCategory;
-  final ValueChanged<BodyView> onToggleView;
+  final ValueChanged<LookCategory> onSelectCategory;
   final VoidCallback onRandomize;
 
   /// 모습을 바꾼 뒤에만 있습니다(하나 전 모습으로).
@@ -688,7 +675,7 @@ class _LiveStudioStage extends StatelessWidget {
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final tint = theme.colorScheme.primary;
-    final activePreset = WcStylePreset.of(draft);
+    final activePreset = AvatarLook.of(draft);
     final selectedCategory = activePreset.category;
 
     return SurfaceCard(
@@ -705,7 +692,7 @@ class _LiveStudioStage extends StatelessWidget {
                     radius: 0.85,
                     colors: [
                       const Color(0xFFF6E7D4).withValues(alpha: 0.55),
-                      draft.top.withValues(alpha: 0.08),
+                      wornTopColor(draft).withValues(alpha: 0.08),
                       Colors.transparent,
                     ],
                   ),
@@ -771,7 +758,7 @@ class _LiveStudioStage extends StatelessWidget {
                                 selected: !selectedCategory.isMale,
                                 onTap: () {
                                   if (selectedCategory.isMale) {
-                                    onSelectCategory(WcStyleCategory.feminine);
+                                    onSelectCategory(LookCategory.feminine);
                                   }
                                 },
                               ),
@@ -784,7 +771,7 @@ class _LiveStudioStage extends StatelessWidget {
                                 selected: selectedCategory.isMale,
                                 onTap: () {
                                   if (!selectedCategory.isMale) {
-                                    onSelectCategory(WcStyleCategory.maleBizCasual);
+                                    onSelectCategory(LookCategory.maleBizCasual);
                                   }
                                 },
                               ),
@@ -804,8 +791,8 @@ class _LiveStudioStage extends StatelessWidget {
                                   children: [
                                     for (final cat
                                         in selectedCategory.isMale
-                                            ? WcStyleCategory.maleCategories
-                                            : WcStyleCategory.femaleCategories)
+                                            ? LookCategory.forGender(male: true)
+                                            : LookCategory.forGender(male: false))
                                       Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 1.5),
                                         child: _CategoryRailButton(
@@ -841,11 +828,8 @@ class _LiveStudioStage extends StatelessWidget {
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),
                             child: AvatarView(
-                              key: ValueKey(
-                                'wc-${activePreset.layerSet.id}-${draft.wcHairId}-${draft.faceId}-$view',
-                              ),
+                              key: ValueKey('${activePreset.id}-${draft.hairId}-${draft.faceId}'),
                               avatar: draft,
-                              view: view,
                               ground: true,
                             ),
                           ),
@@ -853,28 +837,16 @@ class _LiveStudioStage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // ── 오른쪽 레일: 앞/뒤 전환 + 랜덤 + 현재 의상 & 헤어 ──
+                  // ── 오른쪽 레일: 랜덤 + 되돌리기 + 현재 의상 & 헤어 ──
                   SizedBox(
                     width: rightRailW,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _ViewRailButton(
-                          label: tr('앞모습', 'Front'),
-                          selected: view == BodyView.front,
-                          tapPadding: const EdgeInsets.only(bottom: 4),
-                          onTap: () => onToggleView(BodyView.front),
-                        ),
-                        _ViewRailButton(
-                          label: tr('뒷모습', 'Back'),
-                          selected: view == BodyView.back,
-                          tapPadding: const EdgeInsets.only(top: 4, bottom: 5),
-                          onTap: () => onToggleView(BodyView.back),
-                        ),
                         _ActionRailButton(
                           icon: Icons.auto_awesome_rounded,
                           label: tr('랜덤', 'Random'),
-                          tapPadding: const EdgeInsets.only(top: 5, bottom: 6),
+                          tapPadding: const EdgeInsets.only(bottom: 10),
                           onTap: onRandomize,
                         ),
                         if (onUndo case final onUndo?)
@@ -949,7 +921,7 @@ class _LiveStudioStage extends StatelessWidget {
 class _CategoryRailButton extends StatelessWidget {
   const _CategoryRailButton({required this.category, required this.selected, required this.onTap});
 
-  final WcStyleCategory category;
+  final LookCategory category;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1275,22 +1247,22 @@ class _WcPresetCard extends StatelessWidget {
     this.isNew = false,
   });
 
-  final WcStylePreset preset;
+  final AvatarLook preset;
 
   /// 카드에 그릴 아바타(지금 피부톤·얼굴·헤어를 입힌 모습).
   final Avatar preview;
 
   /// 지금 계절에 어울리는 옷이면 그 계절(카드 모서리에 작은 표시).
-  final DollSeason? season;
+  final LookSeason? season;
   final bool isNew;
   final bool selected;
   final VoidCallback onTap;
 
-  static String _seasonMark(DollSeason s) => switch (s) {
-    DollSeason.spring => '🌸',
-    DollSeason.summer => '☀️',
-    DollSeason.fall => '🍂',
-    DollSeason.winter => '❄️',
+  static String _seasonMark(LookSeason s) => switch (s) {
+    LookSeason.spring => '🌸',
+    LookSeason.summer => '☀️',
+    LookSeason.fall => '🍂',
+    LookSeason.winter => '❄️',
   };
 
   @override
@@ -1305,7 +1277,7 @@ class _WcPresetCard extends StatelessWidget {
           child: Center(
             child: AspectRatio(
               aspectRatio: 0.5,
-              child: PaperDollSprite(avatar: preview, view: BodyView.front),
+              child: AvatarSprite(avatar: preview, view: BodyView.front),
             ),
           ),
         ),
@@ -1328,15 +1300,13 @@ class _WcHairCard extends StatelessWidget {
   const _WcHairCard({
     required this.draft,
     required this.hair,
-    required this.view,
     required this.selected,
     required this.onTap,
     this.isNew = false,
   });
 
   final Avatar draft;
-  final WcHairstyle? hair;
-  final BodyView view;
+  final HairStyle hair;
   final bool isNew;
   final bool selected;
   final VoidCallback onTap;
@@ -1346,16 +1316,15 @@ class _WcHairCard extends StatelessWidget {
     width: 110,
     selected: selected,
     onTap: onTap,
-    label: (style) => _lookLabel(hair?.label ?? _hairName(draft.copyWith(wcHairId: null)), style),
+    label: (style) => _lookLabel(hair.label, style),
     picture: Stack(
       children: [
         Positioned.fill(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: AvatarView(
-              avatar: draft.copyWith(wcHairId: hair?.id),
-              view: view,
-              viewport: const Rect.fromLTWH(14, 0, 72, 92),
+              avatar: draft.copyWith(hairId: hair.id),
+              viewport: const Rect.fromLTWH(26, 1, 48, 61),
             ),
           ),
         ),
@@ -1448,8 +1417,8 @@ class _FaceCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: AvatarView(
         avatar: preview,
-        // 이마 위 ~ 턱: 눈·눈썹·입 모양이 카드에서 크게 보이게
-        viewport: const Rect.fromLTWH(37.5, 15, 25, 21.5),
+        // 정수리 ~ 턱: 얼굴이 카드에서 크게 보이게
+        viewport: const Rect.fromLTWH(33.5, 3, 33, 28.4),
       ),
     ),
   );
@@ -1518,10 +1487,11 @@ class _ColorNote extends StatelessWidget {
   }
 }
 
-/// 지금 헤어 이름. 룩의 기본 헤어면 "기본 · 이름"(민머리 베이스라 기본 헤어도 실제 스타일 중 하나).
-String _hairName(Avatar a) {
-  final chosen = WcHairstyle.byId(a.wcHairId);
-  if (chosen != null) return chosen.label;
-  final d = WcHairstyle.byId(PaperDollSpec.of(a, BodyView.front).hair)?.label ?? '';
-  return tr('기본 · $d', 'Default · $d', 'デフォルト · $d');
+/// 지금 헤어 이름.
+String _hairName(Avatar a) => HairStyle.nearest(FaceStyle.of(a), a.hairId).label;
+
+/// 지금 머리를 그린 그대로의 색 번호.
+int _drawnHairColor(Avatar a) {
+  final face = FaceStyle.of(a);
+  return avatarHeadArt[headKey(face, HairStyle.nearest(face, a.hairId).id)]!.hair;
 }

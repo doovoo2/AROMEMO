@@ -3,12 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/data/avatar.dart';
-import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/app_text.dart' show textRuler;
 import 'package:fragrance_diary/widgets/look_name.dart';
-import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
@@ -64,13 +62,8 @@ void main() {
     }
   }
 
-  /// 헤어 이름과, 옷마다 정해진 기본 헤어의 이름('기본 · …').
   Set<String> hairNames() => {
-    for (final hair in [...WcHairstyle.all, ...WcHairstyle.forMale]) hair.label,
-    for (final preset in WcStylePreset.all)
-      tr('기본 · ', 'Default · ', 'デフォルト · ') +
-          WcHairstyle.byId(PaperDollSpec.of(Avatar(wcStyleId: preset.id), BodyView.front).hair)!
-              .label,
+    for (final hair in [...HairStyle.women, ...HairStyle.men]) hair.label,
   };
 
   for (final lang in AppLang.values) {
@@ -101,7 +94,7 @@ void main() {
         expect(shownSize(tester, text, font), greaterThanOrEqualTo(8), reason: shown);
       }
 
-      for (final preset in WcStylePreset.all) {
+      for (final preset in AvatarLook.planned) {
         await check(preset.label, cardWidth, 10.2, height: LookName.cardHeight);
         await check(preset.label, railWidth, 10.2, max: 3);
       }
@@ -120,10 +113,12 @@ void main() {
           tester,
         ) async {
           L.current = lang;
-          final longest = WcStylePreset.all
-              .where((p) => p.pairedHairId != null)
-              .reduce((a, b) => b.label.length > a.label.length ? b : a);
-          final hair = WcHairstyle.byId(longest.category.isMale ? 'buzz' : 'low_bun')!;
+          final longest = AvatarLook.all.reduce((a, b) => b.label.length > a.label.length ? b : a);
+          final (face, hair) = [
+            for (final f in FaceStyle.forGender(male: longest.male))
+              for (final h in HairStyle.forFace(f))
+                if (h.id != f.firstHair) (f, h),
+          ].reduce((a, b) => b.$2.label.length > a.$2.label.length ? b : a);
           final container = await bootScreen(
             tester,
             opener((c) => Navigator.of(c).push(AvatarEditorScreen.route())),
@@ -133,16 +128,20 @@ void main() {
           );
           container
               .read(avatarProvider.notifier)
-              .save(Avatar(wcStyleId: longest.id, wcHairId: hair.id));
+              .save(Avatar(male: longest.male, lookId: longest.id, faceId: face.id));
           await tester.tap(find.text('open'));
           await settle(tester);
           await tester.tap(find.text(tr('헤어', 'Hair')));
           await settle(tester);
-          // 맨 앞 카드 = 이 옷의 기본 헤어('기본 · …'로 이름이 가장 길어짐).
-          final original = painted(
-            tr('기본 · ', 'Default · ', 'デフォルト · ') + WcHairstyle.byId(longest.pairedHairId)!.label,
+          // 카드 줄은 보이는 만큼만 만들어지므로, 그 카드가 나올 때까지 옆으로 넘깁니다.
+          final cards = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
           );
-          await tester.tap(original.last);
+          final card = find.descendant(of: cards, matching: painted(hair.label));
+          await tester.scrollUntilVisible(card, 150, scrollable: cards.last, maxScrolls: 40);
+          await tester.ensureVisible(card.last);
+          await settle(tester, 2);
+          await tester.tap(card.last);
           await settle(tester);
           expect(tester.takeException(), isNull);
 
@@ -156,13 +155,36 @@ void main() {
           if (text == 1) {
             expect(shownSize(tester, outfit, 10.2), greaterThanOrEqualTo(8), reason: longest.label);
             expect(shownSize(tester, rail, 9.4), greaterThanOrEqualTo(8));
-            expect(shownSize(tester, original.last, 10.2), greaterThanOrEqualTo(8));
+            expect(shownSize(tester, card.last, 10.2), greaterThanOrEqualTo(8));
           }
           await closeScreen(tester);
         });
       }
     }
   }
+
+  test('옷 이름은 언어마다 겹치지 않고, 영어·일본어에 한글이 섞이지 않는다', () {
+    for (final lang in AppLang.values) {
+      L.current = lang;
+      for (final male in [false, true]) {
+        final names = [
+          for (final l in AvatarLook.planned)
+            if (l.male == male) l.label,
+        ];
+        expect(names.toSet(), hasLength(names.length), reason: lang.name);
+        if (lang != AppLang.ko) expect(names.join(), isNot(matches('[가-힣]')));
+      }
+      if (lang != AppLang.ko) {
+        for (final s in [
+          for (final c in LookCategory.values) c.label,
+          for (final f in [...FaceStyle.women, ...FaceStyle.men]) f.label,
+          ...hairNames(),
+        ]) {
+          expect(s, isNot(matches('[가-힣]')));
+        }
+      }
+    }
+  });
 
   testWidgets('이름의 폭은 그릴 때와 같은 언어·굵기로 잰다', (tester) async {
     late TextPainter painter;
@@ -212,7 +234,7 @@ void main() {
       expect(lines.length, lessThanOrEqualTo(maxLines));
     }
 
-    for (final preset in WcStylePreset.all) {
+    for (final preset in AvatarLook.planned) {
       check(preset.label, cardWidth, 10.2, 2);
       check(preset.label, railWidth, 10.2, 3);
     }

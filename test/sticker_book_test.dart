@@ -692,7 +692,7 @@ void main() {
 
   test('남성 아바타를 알아본다', () {
     expect(isMaleAvatar(const Avatar()), isFalse);
-    expect(isMaleAvatar(const Avatar(wcStyleId: 'male_cas_cargo')), isTrue);
+    expect(isMaleAvatar(const Avatar(lookId: 'male_cas_cargo')), isTrue);
   });
 }
 

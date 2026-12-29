@@ -53,8 +53,8 @@ void main() {
           .save(
             const Avatar(
               nickname: '테스터',
-              wcStyleId: 'male_cas_cargo',
-              wcHairId: 'high_ponytail',
+              lookId: 'male_cas_cargo',
+              hairId: 'high_ponytail',
               topColor: 5,
               bottomColor: 7,
             ),
@@ -101,7 +101,7 @@ void main() {
       expect(cB.read(customPerfumesProvider).map((p) => p.id), contains('custom_test_1'));
       expect(cB.read(perfumePhotosProvider)['custom_test_1'], 'ZmFrZV9ib3R0bGVfcGhvdG8=');
       expect(cB.read(avatarProvider)?.nickname, '테스터');
-      expect(cB.read(avatarProvider)?.wcStyleId, 'male_cas_cargo');
+      expect(cB.read(avatarProvider)?.lookId, 'male_cas_cargo');
       expect(cB.read(appPresetProvider), AppPreset.woody);
     });
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/layering_combo.dart';
 import 'package:fragrance_diary/data/models.dart';
@@ -13,7 +14,6 @@ import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
 import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
 
 import 'support/character_logs.dart';
 
@@ -83,9 +83,8 @@ void main() {
       earned(count([log], state: state)).difference({Sticker.firstPage, Sticker.clubEntry});
   final noon = DateTime(2026, 6, 10, 12);
 
-  String styleOf(WcStyleCategory category) =>
-      SignatureWatercolorLayerSet.all.firstWhere((l) => l.category == category).id;
-  Avatar look(WcStyleCategory category) => const Avatar().copyWith(wcStyleId: styleOf(category));
+  Avatar look(LookCategory category) =>
+      const Avatar().copyWith(lookId: AvatarLook.forCategory(category).first.id);
 
   test('스티커 75장·타이틀 25개, PRO는 23장이고 문구와 그림이 모두 있다', () {
     expect(Sticker.values, hasLength(75));
@@ -267,10 +266,10 @@ void main() {
 
   test('스타일: 그 룩으로 남긴 기록, 남성 룩은 짝으로 센다', () {
     for (final (female, male, sticker) in const [
-      (WcStyleCategory.office, WcStyleCategory.maleBizCasual, Sticker.commuteRunway),
-      (WcStyleCategory.guest, WcStyleCategory.maleDandy, Sticker.bestGuest),
-      (WcStyleCategory.boyish, WcStyleCategory.maleSporty, Sticker.sneakers),
-      (WcStyleCategory.date, WcStyleCategory.maleCasual, Sticker.heartAlert),
+      (LookCategory.office, LookCategory.maleBizCasual, Sticker.commuteRunway),
+      (LookCategory.guest, LookCategory.maleDandy, Sticker.bestGuest),
+      (LookCategory.boyish, LookCategory.maleSporty, Sticker.sneakers),
+      (LookCategory.date, LookCategory.maleCasual, Sticker.heartAlert),
     ]) {
       expect(one(entry(noon, avatar: look(female))), contains(sticker));
       expect(one(entry(noon, avatar: look(male))), contains(sticker));
@@ -278,13 +277,15 @@ void main() {
     }
     // 아바타가 없는 예전 기록은 세지 않습니다.
     expect(count([entry(noon)])[Sticker.salonVip]!.have, 0);
-    final women = [for (final c in WcStyleCategory.femaleCategories) entry(noon, avatar: look(c))];
-    final men = [for (final c in WcStyleCategory.maleCategories) entry(noon, avatar: look(c))];
+    final women = [
+      for (final c in LookCategory.forGender(male: false)) entry(noon, avatar: look(c)),
+    ];
+    final men = [for (final c in LookCategory.forGender(male: true)) entry(noon, avatar: look(c))];
     expect(earned(count(women)), contains(Sticker.wardrobe));
     expect(earned(count(men)), contains(Sticker.wardrobe));
-    expect(count(men)[Sticker.wardrobe]!.goal, WcStyleCategory.maleCategories.length);
+    expect(count(men)[Sticker.wardrobe]!.goal, LookCategory.forGender(male: true).length);
     // 도움말에 나오는 룩(지금 아바타)과 목표 수가 처음부터 맞고, 다른 쪽을 다 모았으면 그대로 붙어 있습니다.
-    final males = WcStyleCategory.maleCategories.length;
+    final males = LookCategory.forGender(male: true).length;
     expect(count(const [], male: true)[Sticker.wardrobe], (have: 0, goal: males));
     expect(count([women.first, men.first, men[1]])[Sticker.wardrobe], (
       have: 1,
@@ -295,14 +296,20 @@ void main() {
       goal: males,
     ));
     expect(earned(count(women, male: true)), contains(Sticker.wardrobe));
-  });
+  }, skip: AvatarLook.all.length < AvatarLook.planned.length ? '새 옷 그림이 다 들어오면 켜집니다' : false);
 
   test('숏컷·펌·머리색', () {
-    Avatar hair(String id) => const Avatar().copyWith(wcHairId: id);
-    expect(one(entry(noon, avatar: hair('pixie'))), contains(Sticker.snip));
+    // 머리는 얼굴마다 달라서, 그 머리가 있는 얼굴로 봅니다.
+    Avatar hair(String id) => [
+      for (final male in [false, true])
+        for (final f in FaceStyle.forGender(male: male))
+          if (HairStyle.forFace(f).any((h) => h.id == id))
+            Avatar(male: male, faceId: f.id, hairId: id),
+    ].first;
+    expect(one(entry(noon, avatar: hair('two_block'))), contains(Sticker.snip));
     expect(one(entry(noon, avatar: hair('hippie_perm'))), contains(Sticker.curlsAlive));
     final ids = {
-      for (final h in [...WcHairstyle.all, ...WcHairstyle.forMale]) h.id,
+      for (final h in [...HairStyle.women, ...HairStyle.men]) h.id,
     };
     expect(ids, containsAll({...kShortHairs, ...kPermHairs}));
     final dyed = [

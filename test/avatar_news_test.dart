@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/avatar_news.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 
 /// 새 옷을 낼 때 적는 `assets/news/avatar_news.json`의 형식을 지킵니다.
 void main() {
@@ -14,10 +14,10 @@ void main() {
     expect(news.releases, hasLength(raw.length), reason: '형식이 틀려 건너뛴 소식이 있습니다');
     expect([for (final r in news.releases) r.id], [for (var i = 1; i <= raw.length; i++) i]);
 
-    final looks = {for (final p in WcStylePreset.all) p.id};
+    final looks = {for (final p in AvatarLook.planned) p.id};
     final hairs = {
       for (final male in [false, true])
-        for (final h in WcHairstyle.forGender(male: male)) h.id,
+        for (final h in HairStyle.forGender(male: male)) h.id,
     };
     final korean = RegExp('[가-힣]');
     for (final r in news.releases) {

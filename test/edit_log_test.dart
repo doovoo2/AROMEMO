@@ -32,7 +32,7 @@ const _lazy = 'mm_lazy_sunday';
 const _blanche = 'byredo_blanche';
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const _me = Avatar(nickname: '로즈', wcStyleId: defaultWcStyleId, faceId: 'cute');
+const _me = Avatar(nickname: '로즈', faceId: 'cute');
 
 final _now = DateTime.now();
 

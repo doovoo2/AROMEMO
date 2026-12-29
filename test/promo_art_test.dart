@@ -197,7 +197,7 @@ const _promoIds = ['mfk_br540_edp', 'pdm_delina', 'jm_pear_freesia', 'diptyque_f
 
 /// 홍보 화면의 아바타(v2). 언어마다 닉네임만 다릅니다.
 Avatar _promoAvatar(AppLang lang) =>
-    Avatar(nickname: _t(lang, '로즈', 'Rose', 'ローズ'), wcStyleId: defaultWcStyleId, faceId: 'cute');
+    Avatar(nickname: _t(lang, '로즈', 'Rose', 'ローズ'), faceId: 'cute');
 
 /// 샘플로 써 본 날의 답. 딥티크는 세 번 답해 결과가 나와 있고, 조 말론은 두 번 답했습니다.
 /// 실제 향수를 나쁘게 말하지 않도록 좋은 쪽 답만 씁니다.

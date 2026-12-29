@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/notifications.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/avatar_news.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
@@ -13,7 +14,6 @@ import 'package:fragrance_diary/features/settings/settings_sheet.dart';
 import 'package:fragrance_diary/state/notification_settings.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_billing.dart';
@@ -74,16 +74,20 @@ Future<void> _rollWheel(WidgetTester tester, String name, int steps) async {
   }
 }
 
+/// 처음 아바타가 보는 카테고리와 얼굴의 맨 끝 옷·머리.
+final _newLook = AvatarLook.forCategory(LookCategory.feminine).last;
+final _newHair = HairStyle.forFace(FaceStyle.women.first).last;
+
 AvatarRelease _release({
   int id = 1,
   required DateTime opens,
-  Set<String> looks = const {'fem_ribbon_mini'},
-  Set<String> hairs = const {'hijab'},
+  Set<String>? looks,
+  Set<String>? hairs,
 }) => AvatarRelease(
   id: id,
   opens: opens,
-  looks: looks,
-  hairs: hairs,
+  looks: looks ?? {_newLook.id},
+  hairs: hairs ?? {_newHair.id},
   title: const {AppLang.ko: '새 옷 도착', AppLang.en: 'New outfits', AppLang.ja: '新しい服'},
   body: const {AppLang.ko: '입어 보세요', AppLang.en: 'Try them on', AppLang.ja: '着てみてください'},
 );
@@ -354,8 +358,9 @@ void main() {
 
   group('새 옷 공개·NEW·홈 점', () {
     testWidgets('공개 전에는 목록과 랜덤에서 빠지되, 지금 입고 있는 것은 그대로 보이고 카테고리가 비지 않는다', (tester) async {
-      final hiddenLook = WcStylePreset.byId('fem_ribbon_mini')!;
-      final hiddenHair = WcHairstyle.byId('hijab')!;
+      final (hiddenLook, hiddenHair) = (_newLook, _newHair);
+      final looks = AvatarLook.forCategory(LookCategory.feminine).length;
+      final hairs = HairStyle.forFace(FaceStyle.women.first).length;
       final news = AvatarNews([
         _release(opens: DateTime(2027, 1, 10), looks: {hiddenLook.id}, hairs: {hiddenHair.id}),
       ]);
@@ -375,13 +380,12 @@ void main() {
       // 카테고리별 보기로 전환.
       await tester.tap(find.byKey(const ValueKey('avatar-looks-toggle')));
       await settle(tester, 3);
-      final feminineCount = WcStylePreset.forCategory(WcStyleCategory.feminine).length - 1;
-      expect(shownContaining('$feminineCount종'), findsOneWidget);
+      // 하나뿐이면 비지 않게 그대로 둡니다.
+      expect(shownContaining('${looks > 1 ? looks - 1 : 1}종'), findsOneWidget);
 
       await tester.tap(shown('헤어'));
       await settle(tester, 3);
-      final hairCount = WcHairstyle.forGender(male: false).length - 1;
-      expect(shownContaining('$hairCount종'), findsOneWidget);
+      expect(shownContaining('${hairs > 1 ? hairs - 1 : 1}종'), findsOneWidget);
       await closeScreen(tester);
 
       // 지금 입고 있는 옷·머리는 공개 전이어도 목록에 그대로 보입니다.
@@ -405,26 +409,25 @@ void main() {
       );
       container
           .read(avatarProvider.notifier)
-          .save(Avatar(wcStyleId: hiddenLook.id, wcHairId: hiddenHair.id));
+          .save(Avatar(lookId: hiddenLook.id, hairId: hiddenHair.id));
       await tester.tap(find.text('open'));
       await settle(tester, 4);
-      expect(
-        shownContaining('${WcStylePreset.forCategory(WcStyleCategory.feminine).length}종'),
-        findsOneWidget,
-      );
+      expect(shownContaining('$looks종'), findsOneWidget);
       await tester.tap(shown('헤어'));
       await settle(tester, 3);
-      expect(shownContaining('${WcHairstyle.forGender(male: false).length}종'), findsOneWidget);
+      expect(shownContaining('$hairs종'), findsOneWidget);
       await closeScreen(tester);
 
       // 카테고리의 모든 옷이 공개 전이어도 비지 않고, 랜덤도 공개 전 옷·머리를 고르지 않습니다.
+      final openLook = AvatarLook.forCategory(LookCategory.office).first.id;
+      final openHair = FaceStyle.women.first.firstHair;
       final allOtherFemale = {
-        for (final p in WcStylePreset.all)
-          if (!p.category.isMale && p.id != 'off_blazer_orig') p.id,
+        for (final p in AvatarLook.all)
+          if (!p.male && p.id != openLook) p.id,
       };
       final allFemaleHairsExceptOne = {
-        for (final h in WcHairstyle.forGender(male: false))
-          if (h.id != 'long_straight') h.id,
+        for (final h in HairStyle.women)
+          if (h.id != openHair) h.id,
       };
       final mostlyHidden = AvatarNews([
         _release(
@@ -450,7 +453,7 @@ void main() {
         find.byWidgetPredicate((w) => w.runtimeType.toString() == '_WcPresetCard'),
         findsWidgets,
       );
-      expect(shownContaining('${WcStyleCategory.date.label} · '), findsOneWidget);
+      expect(shownContaining('${LookCategory.date.label} · '), findsOneWidget);
 
       // 랜덤을 여러 번 눌러도 공개된 옷·머리만 나옵니다.
       for (var i = 0; i < 4; i++) {
@@ -460,22 +463,15 @@ void main() {
             .widgetList<AvatarView>(find.byType(AvatarView))
             .firstWhere((v) => v.ground)
             .avatar;
-        expect(stage.wcStyleId, 'off_blazer_orig');
-        expect(stage.wcHairId, 'long_straight');
+        expect(stage.lookId, openLook);
+        expect(stage.hairId, openHair);
       }
       await closeScreen(tester);
     });
 
     testWidgets('공개 뒤에는 홈에 점이 보이고, 아바타 화면에 NEW가 맨 앞에 붙으며 연 뒤 점이 사라진다', (tester) async {
       final handle = tester.ensureSemantics();
-      final news = AvatarNews([
-        _release(
-          id: 1,
-          opens: DateTime(2026, 12, 20),
-          looks: const {'fem_ribbon_mini'},
-          hairs: const {'hijab'},
-        ),
-      ]);
+      final news = AvatarNews([_release(id: 1, opens: DateTime(2026, 12, 20))]);
       final now = DateTime(2026, 12, 27, 12);
 
       final c = await bootScreen(
@@ -534,14 +530,7 @@ void main() {
       'fold_inner': Size(714, 832),
       'flip_cover': Size(340, 330),
     };
-    final freshNews = AvatarNews([
-      _release(
-        id: 1,
-        opens: DateTime(2026, 12, 20),
-        looks: const {'fem_ribbon_mini'},
-        hairs: const {'hijab'},
-      ),
-    ]);
+    final freshNews = AvatarNews([_release(id: 1, opens: DateTime(2026, 12, 20))]);
     final now = DateTime(2026, 12, 27, 12);
 
     for (final lang in AppLang.values) {

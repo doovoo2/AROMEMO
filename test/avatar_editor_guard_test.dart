@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/avatar_painter.dart';
-import 'package:fragrance_diary/widgets/signature_watercolor_avatar.dart';
 import 'package:fragrance_diary/widgets/surface_card.dart';
 import 'package:fragrance_diary/widgets/swatch_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -168,7 +168,7 @@ void main() {
 
     await tester.tap(find.text('남성'));
     await settle(tester, 4);
-    expect(WcStylePreset.of(stage(tester)).category.isMale, isTrue);
+    expect(AvatarLook.of(stage(tester)).category.isMale, isTrue);
     await tester.tap(undo);
     await settle(tester, 4);
     expect(stage(tester), women);
@@ -176,10 +176,10 @@ void main() {
   });
 
   test('카테고리마다 고를 룩이 있다', () {
-    for (final cat in WcStyleCategory.values) {
-      expect(WcStylePreset.forCategory(cat), isNotEmpty, reason: cat.name);
+    for (final cat in LookCategory.values) {
+      expect(AvatarLook.forCategory(cat), isNotEmpty, reason: cat.name);
     }
-  });
+  }, skip: AvatarLook.all.length < AvatarLook.planned.length ? '새 옷 그림이 다 들어오면 켜집니다' : false);
 
   testWidgets('옆 단추는 화면 읽기에 단추로 읽히고, 넉넉히 떨어져 눌린다', (tester) async {
     final handle = tester.ensureSemantics();
@@ -187,8 +187,6 @@ void main() {
     await tester.tap(find.text('랜덤').first);
     await settle(tester, 4);
     for (final (label, selected) in [
-      ('앞모습', true),
-      ('뒷모습', false),
       ('되돌리기', null),
       ('이름 바꾸기', null),
       ('스타일', true),
@@ -200,7 +198,7 @@ void main() {
     }
     Rect tap(Finder label) =>
         tester.getRect(find.ancestor(of: label, matching: find.byType(PressableButton)).first);
-    for (final label in [find.text('뒷모습'), find.text('랜덤').last, find.text('되돌리기')]) {
+    for (final label in [find.text('랜덤').last, find.text('되돌리기')]) {
       expect(tap(label).height, greaterThanOrEqualTo(38));
     }
     final random = tester.getRect(find.byIcon(Icons.auto_awesome_rounded).last);

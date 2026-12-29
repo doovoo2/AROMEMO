@@ -5,7 +5,7 @@ import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/features/history/diary_book.dart';
 import 'package:fragrance_diary/widgets/diary_scene_view.dart';
-import 'package:fragrance_diary/widgets/paper_doll_avatar.dart';
+import 'package:fragrance_diary/widgets/avatar_sprite.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -22,13 +22,13 @@ void main() {
 
   Finder avatar(int index) => find.descendant(
     of: find.byKey(ValueKey(logs[index].id)),
-    matching: find.byType(PaperDollSprite),
+    matching: find.byType(AvatarSprite),
   );
 
   Future<ValueNotifier<int>> openBook(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.runAsync(() => PaperDollSprite.precache(const Avatar(), width: 144, dpr: 1));
+    await tester.runAsync(() => AvatarSprite.precache(const Avatar(), width: 144, dpr: 1));
     final index = ValueNotifier(1);
     addTearDown(index.dispose);
     await tester.pumpWidget(
