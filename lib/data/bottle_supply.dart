@@ -335,14 +335,16 @@ BottleSupply bottleSupplyFor(
   );
 }
 
-/// 기록상 다 쓴 샘플. [used]는 이 샘플에서 뿌린 횟수입니다.
+/// 기록상 다 쓴 샘플. [used]는 이 샘플에서 뿌린 횟수, [openedAt]은 새 병으로 다시 센 때(없으면 null)입니다.
 class EndedSample {
-  const EndedSample({required this.perfumeId, required this.used});
+  const EndedSample({required this.perfumeId, required this.used, this.openedAt});
 
   final String perfumeId;
   final int used;
+  final DateTime? openedAt;
 
-  String get key => '$perfumeId:$used';
+  /// 안내를 닫은 샘플을 알아보는 이름. 같은 향수의 새 샘플을 똑같은 횟수로 다 써도 다시 묻습니다.
+  String get key => [perfumeId, '$used', ?openedAt?.toIso8601String()].join(':');
 }
 
 /// [collection]에서 기록상 다 쓴 샘플들. 최근에 뿌린 것부터입니다.
@@ -362,7 +364,7 @@ List<EndedSample> endedSamples(
     for (final log in logs) {
       if (log.totalFor(id) > 0 && log.sprayedAt.isAfter(last)) last = log.sprayedAt;
     }
-    ended.add((last, EndedSample(perfumeId: id, used: supply.used)));
+    ended.add((last, EndedSample(perfumeId: id, used: supply.used, openedAt: supply.openedAt)));
   }
   ended.sort((a, b) => b.$1.compareTo(a.$1));
   return [for (final (_, sample) in ended) sample];

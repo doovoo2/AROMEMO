@@ -517,6 +517,34 @@ void main() {
     );
   });
 
+  test('병 정보를 적지 않은 본품도 기본 병(100ml)으로 다 쓴 것을 센다', () {
+    final total = const BottleSetting().totalSprays;
+    final logs = [for (var i = 0; i < total; i++) entry(day(i % 200))];
+    int have(List<SprayLog> entries, Set<String> collection) =>
+        count(entries, collection: collection)[Sticker.lastDrop]!.have;
+    expect(have(logs.sublist(1), {freshId}), 0);
+    expect(have(logs, {freshId}), 1);
+    expect(have(logs, const {}), 0, reason: '가진 향수가 아니면 세지 않습니다');
+  });
+
+  test('원피스는 옷 색을 하나만 세고, 히잡은 머리 모양과 염색에 넣지 않는다', () {
+    final onePiece = AvatarLook.all.where((l) => l.art.topLab != null && l.art.bottomLab == null);
+    expect(onePiece, isNotEmpty);
+    for (final outfit in onePiece) {
+      final worn = const Avatar().copyWith(lookId: outfit.id, topColor: 1);
+      final colors = count([entry(noon, avatar: worn)])[Sticker.colorChip]!.have;
+      expect(colors, 1, reason: outfit.id);
+    }
+    final plain = look(LookCategory.daily);
+    final hijab = plain.copyWith(headwearId: 'hijab', headwearColor: 5);
+    final covered = count([entry(noon, avatar: hijab)]);
+    expect(covered[Sticker.salonVip]!.have, 0);
+    expect(covered[Sticker.dyeFree]!.have, 0);
+    final both = count([entry(noon, avatar: hijab), entry(noon, avatar: plain)]);
+    expect(both[Sticker.salonVip]!.have, 1);
+    expect(both[Sticker.dyeFree]!.have, 1);
+  });
+
   test('노트 사전은 이름을, 팔레트는 레이어링한 노트 계열을 센다', () {
     final names = noteDictionary.keys.take(30).toList();
     final kinds = <NoteKind, String>{

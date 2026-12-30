@@ -512,12 +512,16 @@ Map<Sticker, StickerProgress> stickerProgress({
       final look = _lookStickers[category];
       if (look != null) countDay(look, day);
       final worn = wornColorsOf(avatar);
-      final colors = {worn.top, worn.bottom};
+      // 원피스처럼 하의가 따로 없는 옷은 상의 색 하나만 셉니다.
+      final colors = {worn.top, if (outfit.art.bottomLab != null) worn.bottom};
       outfitColors.addAll(colors);
       if (colors.any(_pastels.contains)) countDay(Sticker.cottonCandy, day);
       final (id: hair, color: hairColor) = shownHeadOf(avatar);
-      hairs.add('${category.isMale}$hair');
-      hairColors.add(hairColor);
+      // 히잡은 머리 모양이 아니라 쓰는 것이라, 머리 모양과 염색에는 넣지 않습니다.
+      if (hair != 'hijab') {
+        hairs.add('${category.isMale}$hair');
+        hairColors.add(hairColor);
+      }
       if (kShortHairs.contains(hair)) countDay(Sticker.snip, day);
       if (kPermHairs.contains(hair)) countDay(Sticker.curlsAlive, day);
       final suits = {for (final c in colors) ...?_outfitNotes[c]};
@@ -525,10 +529,8 @@ Map<Sticker, StickerProgress> stickerProgress({
     }
 
     // 탐험
-    if (bottles.isNotEmpty) {
-      for (final id in ids) {
-        if (bottles.containsKey(id)) (bottleLogs[id] ??= []).add(l);
-      }
+    for (final id in ids) {
+      if (bottles.containsKey(id) || collection.contains(id)) (bottleLogs[id] ??= []).add(l);
     }
     for (final p in perfumes) {
       if (!wears.containsKey(p.id)) {
@@ -644,9 +646,9 @@ Map<Sticker, StickerProgress> stickerProgress({
   have[Sticker.noteLibrary] = mainNotes.length;
   have[Sticker.equalLove] = wears.values.where((n) => n >= 10).length;
   have[Sticker.soulScent] = have[Sticker.signature]!;
-  // 병 정보를 적은 향수마다 그 향수를 쓴 기록만 한 번씩 확인합니다.
+  // 가진 향수마다 그 향수를 쓴 기록만 한 번씩 확인합니다. 병 정보를 적지 않았으면 향수 상세와 같은 기본 병으로 봅니다.
   for (final MapEntry(key: id, value: entries) in bottleLogs.entries) {
-    final supply = bottleSupplyFor(id, entries, bottles[id]!, now);
+    final supply = bottleSupplyFor(id, entries, bottles[id] ?? const BottleSetting(), now);
     if (supply.empty && supply.used > 0) {
       have[Sticker.lastDrop] = 1;
       break;

@@ -191,9 +191,9 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
             _SectionCard(
               title: tr('나의 향조 DNA', 'My Scent DNA', 'あなたの香調DNA'),
               children: [
-                Row(
-                  children: [
-                    SizedBox(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final donut = SizedBox(
                       width: 112,
                       height: 112,
                       child: CustomPaint(
@@ -202,10 +202,10 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           thickness: 0.16,
                           track: theme.colorScheme.onSurface.withValues(alpha: 0.08),
                         ),
-                        // 도넛 크기는 고정이라 글자를 크게 쓰면 안쪽에 맞춰 줄입니다.
+                        // 도넛 크기는 고정이라 글자가 크거나 이름이 길면 고리에 걸치지 않게 안쪽에 맞춰 줄입니다.
                         child: Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 72),
+                            constraints: const BoxConstraints(maxWidth: 60, maxHeight: 60),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: ConstrainedBox(
@@ -236,49 +236,58 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          for (final item in displayReport.familyDna)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 10,
-                                    height: 10,
-                                    decoration: BoxDecoration(
-                                      color: item.color,
-                                      shape: BoxShape.circle,
+                    );
+                    final legend = Column(
+                      children: [
+                        for (final item in displayReport.familyDna)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: item.color,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item.label,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      item.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                                ),
+                                Text(
+                                  '${(item.share * 100).round()}%',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: muted,
                                   ),
-                                  Text(
-                                    '${(item.share * 100).round()}%',
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                        ],
-                      ),
-                    ),
-                  ],
+                          ),
+                      ],
+                    );
+                    // 좁게 나눈 화면이나 큰 글자에서는 향조 이름이 잘리므로 도넛 아래에 적습니다.
+                    final scale = MediaQuery.textScalerOf(context).scale(1);
+                    if (constraints.maxWidth < (scale >= 1.5 ? 300 : 230)) {
+                      return Column(children: [donut, const SizedBox(height: 12), legend]);
+                    }
+                    return Row(
+                      children: [
+                        donut,
+                        const SizedBox(width: 16),
+                        Expanded(child: legend),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -452,24 +461,27 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
+                    // 좁은 화면이나 큰 글자에서 제목이 여러 줄로 눌리지 않게, 자리가 모자라면 단추를 아래로 내립니다.
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr('향기 통계 · 결산', 'Scent Stats & Recap', '香りレポート'),
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tr('향기 통계 · 결산', 'Scent Stats & Recap', '香りレポート'),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
                               ),
-                              Text(
-                                displayReport.periodTitle,
-                                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                              ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              displayReport.periodTitle,
+                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                            ),
+                          ],
                         ),
                         FilledButton.tonalIcon(
                           onPressed: isLocked || rawReport.totalLogs == 0
@@ -964,33 +976,41 @@ class _StatKpiTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-              fontWeight: FontWeight.w600,
+          // 큰 글자 설정을 따르되, 칸보다 길면 한 줄에 맞게 줄입니다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 3),
-          RichText(
-            text: TextSpan(
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: theme.colorScheme.primary,
-              ),
-              children: [
-                TextSpan(text: value),
-                if (unit.isNotEmpty)
-                  TextSpan(
-                    text: unit,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: RichText(
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+              text: TextSpan(
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: theme.colorScheme.primary,
+                ),
+                children: [
+                  TextSpan(text: value),
+                  if (unit.isNotEmpty)
+                    TextSpan(
+                      text: unit,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

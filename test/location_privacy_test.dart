@@ -109,6 +109,30 @@ void main() {
     }
   });
 
+  test('Android 위치 조회는 좌표를 기록하거나 보내지 않는다', () {
+    final kotlin = {
+      for (final file in Directory(
+        'android/app/src/main/kotlin',
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.kt')) file.path.replaceAll('\\', '/'): file.readAsStringSync(),
+    };
+    final forbidden = RegExp(
+      r'\b(Log|println|print|Timber|HttpURLConnection|HttpsURLConnection|URL|OkHttpClient|Socket|'
+      r'WebSocket|Firebase\w*|Crashlytics|Firestore|Analytics|recordException|'
+      r'ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)\b|https?://',
+    );
+    final readers = <String>[];
+    for (final entry in kotlin.entries) {
+      final code = entry.value
+          .split('\n')
+          .where((l) => !RegExp(r'^\s*(//|\*|/\*)').hasMatch(l))
+          .join('\n');
+      expect(forbidden.firstMatch(code)?.group(0), isNull, reason: entry.key);
+      if (RegExp(r'\b(latitude|longitude)\b').hasMatch(code)) readers.add(entry.key);
+    }
+    expect(readers, ['android/app/src/main/kotlin/com/aromemo/app/MainActivity.kt']);
+  });
+
   test('서버 함수는 위치 좌표 키를 쓰지 않는다', () {
     final files = Directory('functions/src').listSync(recursive: true).whereType<File>();
     expect(files, isNotEmpty);

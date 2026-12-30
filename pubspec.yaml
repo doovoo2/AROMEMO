@@ -82,7 +82,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # 노트 그림: Microsoft Fluent Emoji 3D (MIT). 고지는 assets/licenses에 둡니다.
   assets:
     - assets/app_icon.webp
     - assets/notes/

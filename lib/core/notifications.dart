@@ -66,6 +66,9 @@ abstract interface class NotificationBridge {
   bool get supported;
   Future<NotificationPermission> status();
   Future<NotificationPermission> request();
+
+  /// 앱 알림은 허용했지만 휴대폰 설정에서 종류별로 꺼 둔 것(Android만 있음).
+  Future<Set<NotificationKind>> blockedKinds();
   Future<bool> openSettings();
 
   /// 앞서 예약한 것을 모두 지우고 [plan]으로 바꿉니다.
@@ -110,6 +113,16 @@ class NativeNotificationBridge implements NotificationBridge {
   @override
   Future<NotificationPermission> request() async =>
       _permission(await _call<String>('requestNotifications'));
+
+  @override
+  Future<Set<NotificationKind>> blockedKinds() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return const {};
+    final names = await _call<List<Object?>>('blockedNotificationKinds') ?? const [];
+    return {
+      for (final kind in NotificationKind.values)
+        if (names.contains(kind.name)) kind,
+    };
+  }
 
   @override
   Future<bool> openSettings() async => await _call<bool>('openNotificationSettings') ?? false;

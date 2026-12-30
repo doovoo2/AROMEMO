@@ -157,6 +157,22 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('카드에 적히지 않은 가라앉은 기분은 빼는 스위치도 보이지 않는다', (tester) async {
+    // 많이 적은 순서: 설레임 · 행복함 · 차분함 · 외로움. 카드에는 앞의 셋만 적힙니다.
+    const moods = ['설레임', '행복함', '차분함', '외로움'];
+    await open(tester, [
+      for (final (i, l) in everyDay(from: DateTime(2026, 12, 1), count: 30).indexed)
+        log(l.sprayedAt, occasion: Occasion.bedtime, tags: moods.take(1 + i % 4).toList()),
+    ]);
+    await tester.tap(find.byKey(const Key('character_share')));
+    await settle(tester);
+    final poster = find.byKey(const Key('character_share_poster'));
+    expect(find.descendant(of: poster, matching: shownText('#차분함')), findsOneWidget);
+    expect(find.descendant(of: poster, matching: shownText('#외로움')), findsNothing);
+    expect(find.byKey(const Key('character_share_low_mood')), findsNothing);
+    await closeScreen(tester);
+  });
+
   testWidgets('적은 기분·장소가 없으면 빼는 스위치도 나오지 않는다', (tester) async {
     await open(tester, everyDay(from: DateTime(2026, 12, 1), count: 30));
     await tester.tap(find.byKey(const Key('character_share')));

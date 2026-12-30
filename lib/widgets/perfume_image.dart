@@ -1788,15 +1788,21 @@ class PerfumeImage extends ConsumerWidget {
             fit: BoxFit.cover,
             gaplessPlayback: true,
             semanticLabel: tr(
-              '${perfume.name} 내 병 사진',
-              'Photo of my ${perfume.name} bottle',
-              '${perfume.name} のマイボトル写真',
+              '${perfume.nameLocal} 내 병 사진',
+              'Photo of my ${perfume.nameLocal} bottle',
+              '${perfume.nameLocal} のマイボトル写真',
             ),
             errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
           ),
         ),
       );
     }
+
+    // 화면 낭독기가 읽을 이름(직접 등록한 향수는 브랜드나 영어 이름이 비어 있을 수 있음)
+    final spoken = [
+      perfume.brandLocal,
+      perfume.nameLocal,
+    ].where((part) => part.trim().isNotEmpty).join(' ');
 
     // 2) 공통 샘플병
     final isSample =
@@ -1809,11 +1815,7 @@ class PerfumeImage extends ConsumerWidget {
       return SampleVial(
         color: perfume.color,
         size: size,
-        semanticLabel: tr(
-          '${perfume.brandKo} ${perfume.nameKo} 샘플',
-          '${perfume.brand} ${perfume.name} sample',
-          '${perfume.brand} ${perfume.name} のサンプル',
-        ),
+        semanticLabel: tr('$spoken 샘플', '$spoken sample', '$spoken のサンプル'),
       );
     }
 
@@ -1852,11 +1854,7 @@ class PerfumeImage extends ConsumerWidget {
                 filterQuality: FilterQuality.medium,
                 gaplessPlayback: true,
                 cacheWidth: (width * dpr * 1.25).ceil().clamp(96, 512),
-                semanticLabel: tr(
-                  '${perfume.brandKo} ${perfume.nameKo} 향수병',
-                  '${perfume.brand} ${perfume.name} perfume bottle',
-                  '${perfume.brand} ${perfume.name} の香水ボトル',
-                ),
+                semanticLabel: tr('$spoken 향수병', '$spoken perfume bottle', '$spoken の香水ボトル'),
                 errorBuilder: (_, _, _) => BottleArt(perfume: perfume, size: size),
               ),
             ),

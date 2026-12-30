@@ -569,42 +569,63 @@ class _WearHistoryRow extends StatelessWidget {
       );
     }
 
+    final day = ConstrainedBox(
+      constraints: BoxConstraints(minWidth: compact ? 34 : 44),
+      child: Text(
+        date,
+        maxLines: 1,
+        style: theme.textTheme.labelMedium?.copyWith(
+          fontSize: compact ? 10.5 : 12.5,
+          fontWeight: FontWeight.w800,
+          color: palette.ink,
+        ),
+      ),
+    );
+    final about = Text(
+      detail,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontSize: compact ? 10.5 : 12.5,
+        color: palette.ink,
+      ),
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: verticalPadding),
-      child: Row(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(minWidth: compact ? 34 : 44),
-            child: Text(
-              date,
-              maxLines: 1,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: compact ? 10.5 : 12.5,
-                fontWeight: FontWeight.w800,
-                color: palette.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              detail,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: compact ? 10.5 : 12.5,
-                color: palette.ink,
-              ),
-            ),
-          ),
-          if (tag != null) ...[
-            const SizedBox(width: 6),
-            Flexible(
-              flex: 0,
-              child: FittedBox(fit: BoxFit.scaleDown, child: tag),
-            ),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 좁게 나눈 화면에서 큰 글자를 쓰면 날짜와 답만으로 한 줄이 차므로, 상황은 아랫줄에 적습니다.
+          if (tag != null && constraints.maxWidth < 110 * scale) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    day,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: tag,
+                      ),
+                    ),
+                  ],
+                ),
+                about,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              day,
+              const SizedBox(width: 8),
+              Expanded(child: about),
+              if (tag != null) ...[const SizedBox(width: 6), tag],
+            ],
+          );
+        },
       ),
     );
   }

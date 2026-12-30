@@ -28,14 +28,10 @@ Future<void> main() async {
     return CrashReporting.instance.initialize();
   });
   unawaited(crashReporting);
-  // 노트 그림(Fluent Emoji 3D, MIT)의 라이선스 고지를 '오픈소스 라이선스' 화면에 올립니다.
+  // 글꼴과 예시 사진의 고지를 '오픈소스 라이선스' 화면에 올립니다.
   LicenseRegistry.addLicense(() async* {
     // 로고 글씨(Montserrat · Allura)도 SIL OFL이라 고지를 함께 올립니다.
     for (final (title, file) in [
-      (
-        tr('Fluent Emoji (Microsoft) · 노트 그림', 'Fluent Emoji (Microsoft) · note pictures'),
-        'fluentui_emoji_LICENSE.txt',
-      ),
       (
         tr('Nanum Pen Script · 다이어리 손글씨', 'Nanum Pen Script · diary handwriting'),
         'NanumPenScript_OFL.txt',

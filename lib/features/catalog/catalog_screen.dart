@@ -631,22 +631,25 @@ class _ToTopButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return IgnorePointer(
       ignoring: !show,
-      child: ExcludeSemantics(
+      child: ExcludeFocus(
         excluding: !show,
-        child: AnimatedOpacity(
-          opacity: show ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          child: Material(
-            key: const ValueKey('catalog_to_top'),
-            color: colors.surface,
-            elevation: 3,
-            shape: CircleBorder(side: BorderSide(color: colors.primary.withValues(alpha: 0.28))),
-            clipBehavior: Clip.antiAlias,
-            child: IconButton(
-              onPressed: onTap,
-              tooltip: tr('맨 위로', 'Back to top', '一番上へ'),
-              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-              icon: Icon(Icons.keyboard_arrow_up_rounded, size: 28, color: colors.primary),
+        child: ExcludeSemantics(
+          excluding: !show,
+          child: AnimatedOpacity(
+            opacity: show ? 1 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: Material(
+              key: const ValueKey('catalog_to_top'),
+              color: colors.surface,
+              elevation: 3,
+              shape: CircleBorder(side: BorderSide(color: colors.primary.withValues(alpha: 0.28))),
+              clipBehavior: Clip.antiAlias,
+              child: IconButton(
+                onPressed: onTap,
+                tooltip: tr('맨 위로', 'Back to top', '一番上へ'),
+                constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                icon: Icon(Icons.keyboard_arrow_up_rounded, size: 28, color: colors.primary),
+              ),
             ),
           ),
         ),

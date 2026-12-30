@@ -37,6 +37,9 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  /// 담는 중이거나 고르고 닫히는 중. 엔터를 잇따라 누르면 아래 화면까지 닫혀 한 번만 받습니다.
+  bool _adding = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -54,14 +57,22 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
   }
 
   Future<void> _add(Perfume p) async {
-    HapticFeedback.lightImpact();
-    final kind = await chooseCollectionKind(context, p);
-    if (kind == null || !mounted) return;
-    if (!ref.read(collectionProvider.notifier).addAs(p.id, kind)) return;
-    if (widget.pickMode) {
-      Navigator.of(context).pop(p.id);
-    } else {
-      showAddedToast(context, p, kind);
+    if (_adding) return;
+    _adding = true;
+    var closing = false;
+    try {
+      HapticFeedback.lightImpact();
+      final kind = await chooseCollectionKind(context, p);
+      if (kind == null || !mounted) return;
+      if (!ref.read(collectionProvider.notifier).addAs(p.id, kind)) return;
+      if (widget.pickMode) {
+        closing = true;
+        Navigator.of(context).pop(p.id);
+      } else {
+        showAddedToast(context, p, kind);
+      }
+    } finally {
+      _adding = closing;
     }
   }
 
@@ -284,19 +295,21 @@ class _ResultRow extends StatelessWidget {
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                Row(
+                // 좁게 나눈 화면이나 큰 글자에서는 그림과 부향률이 다음 줄로 넘어갑니다.
+                Wrap(
+                  spacing: 2,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final n in notes)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 2),
-                        child: NoteImage(n, size: 17),
-                      ),
-                    const SizedBox(width: 4),
-                    Text(
-                      perfume.concentration.short,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: muted,
-                        fontWeight: FontWeight.w700,
+                    for (final n in notes) NoteImage(n, size: 17),
+                    Padding(
+                      padding: EdgeInsets.only(left: notes.isEmpty ? 0 : 4),
+                      child: Text(
+                        perfume.concentration.short,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

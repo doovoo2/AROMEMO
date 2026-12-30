@@ -128,6 +128,7 @@ class MainActivity : FlutterActivity() {
                     "takeInterruptedBackup" -> result.success(backupDocuments.takeInterrupted())
                     "copySensitiveText" -> copySensitiveText(call.argument<String>("text"), result)
                     "notificationStatus" -> result.success(notifications.status())
+                    "blockedNotificationKinds" -> result.success(notifications.blockedKinds())
                     "requestNotifications" -> requestNotifications(result)
                     "openNotificationSettings" -> result.success(DiaryNotifications.openSettings(this))
                     "takeNotificationTap" -> result.success(notificationTap.also { notificationTap = null })

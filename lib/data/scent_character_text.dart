@@ -485,7 +485,7 @@ const kCharacterPlaceClauses = <DiaryPlace, L3>{
   DiaryPlace.park: ('공원에 자주 간', 'keep going back to the park', '公園によく行く'),
   DiaryPlace.stadium: ('야구장에 자주 간', 'keep going to the ballpark', '野球場によく行く'),
   DiaryPlace.office: ('일터에서도 향을 챙긴', 'take it to work or school', '仕事や学校にも連れていく'),
-  DiaryPlace.gallery: ('전시회에 자주 간', 'love a good exhibition', '展示会によく行く'),
+  DiaryPlace.gallery: ('전시회에 자주 간', 'love a good exhibition', '展覧会によく行く'),
   DiaryPlace.restaurant: ('레스토랑에 자주 간', 'often eat out', 'レストランによく行く'),
   DiaryPlace.mall: ('쇼핑하러 자주 나선', 'often go shopping', '買い物によく出かける'),
   DiaryPlace.sea: ('바다에 자주 간', 'keep heading for the sea', '海によく行く'),

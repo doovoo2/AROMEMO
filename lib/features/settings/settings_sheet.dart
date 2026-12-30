@@ -533,7 +533,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           const _ProCard(),
           const SizedBox(height: 20),
           SettingsGroup(
-            title: tr('꾸미기', 'Personalize', '着せ替え'),
+            title: tr('꾸미기', 'Personalize', 'カスタマイズ'),
             children: [
               SettingsRow(
                 leading: SizedBox(

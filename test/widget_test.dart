@@ -122,7 +122,6 @@ void main() {
           if (!File('assets/notes/$a.webp').existsSync()) a,
       ];
       expect(missing, isEmpty);
-      expect(File('assets/licenses/fluentui_emoji_LICENSE.txt').existsSync(), isTrue);
     });
   });
 
@@ -416,9 +415,9 @@ void main() {
       expect(sampleCatalog.length, 2010);
       expect(sampleCatalog.map((p) => p.id).toSet().length, 2010);
       expect(sampleCatalog.map((p) => p.brand).toSet().length, 132);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 906);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 901);
       expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 829);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 275);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 280);
       for (final p in sampleCatalog) {
         final bottleAsset = bottleAssetPathFor(p);
         expect(bottleAsset, isNotNull, reason: p.id);

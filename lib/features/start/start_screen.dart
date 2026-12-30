@@ -209,7 +209,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final pad = MediaQuery.paddingOf(context);
     final scaler = MediaQuery.textScalerOf(context);
     final textScale = scaler.scale(1);
-    final cols = textScale >= 1.6 ? 2 : 3;
+    final screen = MediaQuery.sizeOf(context);
+    // 좁게 나눈 화면에서 세 칸이면 '본품·샘플' 글자가 잘립니다.
+    final cols = textScale >= 1.6 || screen.width < 300 ? 2 : 3;
+    // 작은 폰에서 검색 키보드가 열리면 찾은 향수가 보이게 아래 단추 줄을 잠시 숨깁니다. 키보드를 내리면 다시 보입니다.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final hideBar =
+        keyboard > 0 && screen.height - pad.top - keyboard < 240 + 110 * math.max(1.0, textScale);
     final tileHeight = _StarterTile.heightFor(scaler);
     final count = _selected.length;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
@@ -445,6 +451,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                 ),
               ),
               _StartBottomBar(
+                hidden: hideBar,
                 count: count,
                 limitMessage: _limitMessage,
                 bottomInset: pad.bottom,
@@ -462,6 +469,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
 
 class _StartBottomBar extends StatelessWidget {
   const _StartBottomBar({
+    required this.hidden,
     required this.count,
     required this.limitMessage,
     required this.bottomInset,
@@ -470,6 +478,8 @@ class _StartBottomBar extends StatelessWidget {
     required this.onRestore,
   });
 
+  /// 단추를 숨깁니다. 더 고를 수 없다는 안내는 숨겨도 보여 줍니다.
+  final bool hidden;
   final int count;
   final String? limitMessage;
   final double bottomInset;
@@ -483,7 +493,12 @@ class _StartBottomBar extends StatelessWidget {
     final palette = AppPalette.of(context);
     final dark = theme.brightness == Brightness.dark;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.65);
-    final compact = MediaQuery.sizeOf(context).height < 460;
+    final screen = MediaQuery.sizeOf(context);
+    final compact = screen.height < 460;
+    if (hidden && limitMessage == null) return const SizedBox.shrink();
+    // 두 글이 두 줄로 나뉘면 가운뎃점만 줄 끝에 남으므로, 한 줄에 들어갈 때만 찍습니다.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final showDot = scale < 1.5 && screen.width >= 300 * scale;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -522,63 +537,65 @@ class _StartBottomBar extends StatelessWidget {
                       ),
                     ),
                   ],
-                  FilledButton(
-                    key: const Key('start_submit_button'),
-                    onPressed: onSubmit,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    ),
-                    child: Text(
-                      count == 0
-                          ? tr('향수를 골라 주세요', 'Pick perfumes to start', '香水を選んでください')
-                          : tr('$count개 담고 시작하기', 'Add $count and start', '$count本追加してはじめる'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: onSubmit != null
-                            ? theme.colorScheme.onPrimary
-                            : theme.colorScheme.onSurface.withValues(alpha: 0.38),
-                        fontWeight: FontWeight.w700,
+                  if (!hidden) ...[
+                    FilledButton(
+                      key: const Key('start_submit_button'),
+                      onPressed: onSubmit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      ),
+                      child: Text(
+                        count == 0
+                            ? tr('향수를 골라 주세요', 'Pick perfumes to start', '香水を選んでください')
+                            : tr('$count개 담고 시작하기', 'Add $count and start', '$count本追加してはじめる'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: onSubmit != null
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: MediaQuery.textScalerOf(context).scale(1) >= 1.5 ? 12 : 4,
-                    children: [
-                      TextButton(
-                        key: const Key('start_skip_button'),
-                        onPressed: onSkip,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          foregroundColor: muted,
+                    const SizedBox(height: 2),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: showDot ? 4 : 12,
+                      children: [
+                        TextButton(
+                          key: const Key('start_skip_button'),
+                          onPressed: onSkip,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            foregroundColor: muted,
+                          ),
+                          child: Text(
+                            tr('지금은 건너뛰기', 'Skip for now', '今はスキップ'),
+                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                          ),
                         ),
-                        child: Text(
-                          tr('지금은 건너뛰기', 'Skip for now', '今はスキップ'),
-                          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                        if (showDot)
+                          Text('·', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                        TextButton(
+                          key: const Key('start_restore_button'),
+                          onPressed: onRestore,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            foregroundColor: muted,
+                          ),
+                          child: Text(
+                            tr('백업 불러오기', 'Restore backup', 'バックアップを復元'),
+                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                          ),
                         ),
-                      ),
-                      if (MediaQuery.textScalerOf(context).scale(1) < 1.5)
-                        Text('·', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                      TextButton(
-                        key: const Key('start_restore_button'),
-                        onPressed: onRestore,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          foregroundColor: muted,
-                        ),
-                        child: Text(
-                          tr('백업 불러오기', 'Restore backup', 'バックアップを復元'),
-                          style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -1476,6 +1476,7 @@ const catalogExpand1000A = <Perfume>[
     description: '인터루드 맨의 강렬한 스모키 인센스에 고급스러운 블랙 오리스 버터를 더해 한층 부드럽고 매혹적인 걸작.',
     color: Color(0xFF2D3A59),
     signature: ['오리스', '올리바넘', '가죽'],
+    brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b25_am_iris',
   ),
   Perfume(
@@ -1493,6 +1494,7 @@ const catalogExpand1000A = <Perfume>[
     description: '시원한 민트와 야생 아이비·갈바넘이 짙은 그린 숲과 해변 오두막의 청량함을 담아낸 명작.',
     color: Color(0xFF5D8A6B),
     signature: ['민트', '갈바넘', '베티버'],
+    brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b25_am_beach',
   ),
   Perfume(
@@ -1510,6 +1512,7 @@ const catalogExpand1000A = <Perfume>[
     description: '차가운 압생트·민트와 짙은 인센스·토바코·가죽이 어두운 서사시를 써 내려가는 걸작.',
     color: Color(0xFF3A3538),
     signature: ['인센스', '압생트', '토바코'],
+    brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b25_am_mem',
   ),
   Perfume(
@@ -1527,6 +1530,7 @@ const catalogExpand1000A = <Perfume>[
     description: '장클로드 엘레나가 조향한 우아하고 눈부신 알데하이드·피오니·화이트 머스크의 고전미.',
     color: Color(0xFFEADAB8),
     signature: ['알데하이드', '피오니', '화이트 머스크'],
+    brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b25_aw_dia',
   ),
   Perfume(
@@ -1544,6 +1548,7 @@ const catalogExpand1000A = <Perfume>[
     description: '실크로드의 대서사시를 핑크 페퍼·사프란·올리바넘·오드로 장대하게 그려낸 오리엔탈 우디.',
     color: Color(0xFF3E5948),
     signature: ['올리바넘', '오드', '핑크 페퍼'],
+    brandTier: BrandTier.middleEastAsia,
     bottleKey: 'b25_am_epic',
   ),
   // ── 제르조프 (Xerjoff) ──

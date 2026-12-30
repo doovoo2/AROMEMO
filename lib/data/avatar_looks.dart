@@ -79,7 +79,7 @@ class AvatarLook {
       'w_denim_maxi',
       LookCategory.daily,
       '크롭 스웨트·데님 맥시',
-      'Crop sweat, denim maxi',
+      'Crop sweatshirt, denim maxi',
       'クロップスウェット×デニムマキシ',
     ),
     AvatarLook._(

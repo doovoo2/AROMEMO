@@ -317,7 +317,7 @@ const kStickerTexts = <Sticker, StickerCopy>{
   ),
   Sticker.besideArt: (
     name: ('작품 옆의 작품', 'Art Next to Art', '作品の隣の作品'),
-    how: ('전시회나 공연장에서 3일 기록', 'Log at an exhibition or a show on 3 days', '展示会や劇場で3日記録'),
+    how: ('전시회나 공연장에서 3일 기록', 'Log at an exhibition or a show on 3 days', '展覧会や劇場で3日記録'),
     line: (
       '오늘의 특별 전시.\n향수 뿌린 사람.',
       'Special exhibit today:\nsomeone who smells lovely.',

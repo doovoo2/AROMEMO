@@ -28,11 +28,27 @@ Future<Uint8List?> readLocalFile(String path) async {
 /// 앨범의 원본은 건드리지 않습니다. [backups]는 앱을 열 때만 켭니다(만들다 앱이 꺼진 백업 임시 파일).
 Future<void> clearTempCopies({String? picked, bool backups = false}) async {
   if (!Platform.isAndroid && !Platform.isIOS) return;
-  try {
-    if (picked != null && _pickedName.hasMatch(_nameOf(picked))) await File(picked).delete();
-    await clearTempCopiesIn(await getTemporaryDirectory(), backups: backups);
-  } catch (_) {
-    // 지우지 못한 사본은 다음에 앱을 열 때 다시 지웁니다.
+  Future<void> quietly(Future<void> Function() clear) async {
+    try {
+      await clear();
+    } catch (_) {
+      // 지우지 못한 사본은 다음에 앱을 열 때 다시 지웁니다.
+    }
+  }
+
+  if (picked != null && _pickedName.hasMatch(_nameOf(picked))) {
+    await quietly(() => File(picked).delete());
+  }
+  await quietly(() async => clearTempCopiesIn(await getTemporaryDirectory(), backups: backups));
+  // iPhone의 사본은 캐시가 아니라 임시 폴더에 생깁니다. 고르다 앱이 꺼지면 남으므로 앱을 열 때 치웁니다.
+  if (Platform.isIOS && backups) await quietly(() => clearPickedCopiesIn(Directory.systemTemp));
+}
+
+/// 임시 폴더 [temp] 바로 아래에 image_picker가 남긴 사진만 지웁니다. 다른 임시 파일은 그대로 둡니다.
+@visibleForTesting
+Future<void> clearPickedCopiesIn(Directory temp) async {
+  await for (final entry in temp.list(followLinks: false)) {
+    if (entry is File && _nameOf(entry.path).startsWith('image_picker_')) await entry.delete();
   }
 }
 

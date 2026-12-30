@@ -75,13 +75,9 @@ final openWearChecksProvider = Provider<List<SprayLog>>((ref) {
 });
 
 /// 정한 때가 되어 지금 물을 기록들(이른 순).
-final dueWearChecksProvider = Provider<List<SprayLog>>((ref) {
-  final now = ref.watch(diaryClockProvider)();
-  return [
-    for (final log in ref.watch(openWearChecksProvider))
-      if (!log.askAt.isAfter(now)) log,
-  ];
-});
+final dueWearChecksProvider = Provider<List<SprayLog>>(
+  (ref) => dueWearChecks(ref.watch(openWearChecksProvider), ref.watch(diaryClockProvider)()),
+);
 
 /// 알림을 누른 기록. 물을 것이 여럿이면 이것부터 묻고, 답하거나 닫으면 나머지를 이른 순으로 묻습니다.
 class AskFirstController extends Notifier<String?> {

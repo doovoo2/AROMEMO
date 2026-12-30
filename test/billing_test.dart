@@ -657,11 +657,19 @@ void main() {
         expect(autoTriggers.hasMatch(block), isFalse, reason: '$rel:${i + 1}');
         expect(
           block,
-          matches(RegExp(r'Future<(void|bool)>\s+(_add|_save|toggleCollection|ensureCanRecord)\(')),
+          matches(
+            RegExp(
+              r'Future<(void|bool)>\s+(_add|_save|_register|toggleCollection|ensureCanRecord)\(',
+            ),
+          ),
           reason: '$rel:${i + 1}',
         );
       }
     }
+    // 직접 등록의 _register는 등록 단추(_save)에서만 부릅니다.
+    final custom = File('lib/features/catalog/custom_perfume_screen.dart').readAsStringSync();
+    expect('_register('.allMatches(custom), hasLength(2));
+    expect(custom, contains('closing = await _register();'));
     expect(roomCallers, {
       'lib/features/catalog/add_perfume_screen.dart': 1,
       'lib/features/catalog/custom_perfume_screen.dart': 1,

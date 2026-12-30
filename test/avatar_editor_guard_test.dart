@@ -69,14 +69,14 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('바꾼 뒤 뒤로 가면 묻고, 계속 쓰기·버리기가 그대로 된다', (tester) async {
+  testWidgets('바꾼 뒤 뒤로 가면 묻고, 계속 꾸미기·버리기가 그대로 된다', (tester) async {
     final c = await open(tester);
     await tester.tap(find.text('랜덤').first);
     await settle(tester, 3);
     final picked = stage(tester);
     await back(tester);
     expect(dialog, findsOneWidget);
-    await tester.tap(find.text('계속 쓰기'));
+    await tester.tap(find.text('계속 꾸미기'));
     await settle(tester);
     expect(stage(tester), picked);
 

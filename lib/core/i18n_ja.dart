@@ -289,7 +289,6 @@ const Map<String, String> kUiJa = {
   '다시 저장하면 이름·부위가 바뀌어요': 'もう一度保存すると名前・部位が更新されます',
   '길게 눌러 이름·삭제': '長押しで名前変更・削除',
   '조합 이름(비우면 향수 이름으로)': '組み合わせ名（空欄なら香水名）',
-  'Fluent Emoji (Microsoft) · 노트 그림': 'Fluent Emoji (Microsoft) · ノートの絵',
   'Nanum Pen Script · 다이어리 손글씨': 'Nanum Pen Script · ダイアリーの手書き文字',
   '예시 사진 (CC0 · Unsplash/Wikimedia Commons)': 'サンプル写真 (CC0 · Unsplash/Wikimedia Commons)',
   '카드를 준비하지 못했어요': 'カードを準備できませんでした',

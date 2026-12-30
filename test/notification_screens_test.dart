@@ -318,6 +318,34 @@ void main() {
       await closeScreen(tester);
     });
 
+    testWidgets('휴대폰 설정에서 한 종류만 꺼 두면 그 종류 이름으로 알려 준다', (tester) async {
+      for (final (lang, line) in const [
+        (AppLang.ko, '휴대폰 설정에서 "살까 말까 알림"만 꺼져 있어요'),
+        (AppLang.en, '“Buy-or-skip check-in” is off in phone settings'),
+        (AppLang.ja, '端末の設定で「買う？やめる？」のお知らせがオフです'),
+      ]) {
+        final bridge = FakeNotifications(permission: NotificationPermission.granted)
+          ..blocked = {NotificationKind.reask, NotificationKind.reminder};
+        final c = await bootScreen(
+          tester,
+          _opener,
+          pro: free,
+          lang: lang,
+          overrides: [notificationBridgeProvider.overrideWithValue(bridge)],
+        );
+        await c
+            .read(sharedPreferencesProvider)
+            .setBool(NotificationSettingsController.reaskKey, true);
+        c.invalidate(notificationSettingsProvider);
+        await _openSettings(tester);
+        await tester.pumpAndSettle();
+        expect(shown(line), findsOneWidget, reason: lang.name);
+        await _tapVisible(tester, shown(line));
+        expect(bridge.settingsOpened, 1);
+        await closeScreen(tester);
+      }
+    });
+
     testWidgets('스위치를 빠르게 두 번 눌러도 요청이 두 번 나가거나 동의 창이 겹치지 않는다', (tester) async {
       final bridge = _ControlledNotifications(
         permission: NotificationPermission.ask,

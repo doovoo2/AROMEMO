@@ -21,6 +21,7 @@ class NotificationSettings {
     this.reask = false,
     this.news = false,
     this.permission = NotificationPermission.ask,
+    this.blockedKinds = const {},
   });
 
   /// 기록 알림을 켰는지.
@@ -40,8 +41,25 @@ class NotificationSettings {
   /// 휴대폰의 허용 상태. 아직 확인하기 전이면 [NotificationPermission.ask]입니다.
   final NotificationPermission permission;
 
-  /// 켜 두었지만 휴대폰 설정에서 막혀 오지 않는 상태.
+  /// 휴대폰 설정에서 종류별로 꺼 둔 것(앱에서 켜지 않은 종류도 들어 있을 수 있음).
+  final Set<NotificationKind> blockedKinds;
+
+  bool isOn(NotificationKind kind) => switch (kind) {
+    NotificationKind.reminder => reminder,
+    NotificationKind.reask => reask,
+    NotificationKind.news => news,
+  };
+
+  /// 켜 두었지만 휴대폰 설정에서 알림 전체가 막혀 오지 않는 상태.
   bool get blocked => any && permission == NotificationPermission.denied;
+
+  /// 켜 두었지만 휴대폰 설정에서 그 종류만 막혀 오지 않는 것들.
+  List<NotificationKind> get blockedOn => blocked
+      ? const []
+      : [
+          for (final kind in NotificationKind.values)
+            if (isOn(kind) && blockedKinds.contains(kind)) kind,
+        ];
 
   NotificationSettings copyWith({
     bool? reminder,
@@ -49,12 +67,14 @@ class NotificationSettings {
     bool? reask,
     bool? news,
     NotificationPermission? permission,
+    Set<NotificationKind>? blockedKinds,
   }) => NotificationSettings(
     reminder: reminder ?? this.reminder,
     minuteOfDay: minuteOfDay ?? this.minuteOfDay,
     reask: reask ?? this.reask,
     news: news ?? this.news,
     permission: permission ?? this.permission,
+    blockedKinds: blockedKinds ?? this.blockedKinds,
   );
 }
 
@@ -95,9 +115,11 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   /// 휴대폰 설정에서 허용을 바꾸고 돌아왔을 때도 부릅니다.
   Future<void> refreshPermission() async {
     if (!ref.mounted) return;
-    final permission = await ref.read(notificationBridgeProvider).status();
-    if (ref.mounted && state.permission != permission) {
-      state = state.copyWith(permission: permission);
+    final bridge = ref.read(notificationBridgeProvider);
+    final (permission, kinds) = await (bridge.status(), bridge.blockedKinds()).wait;
+    if (!ref.mounted) return;
+    if (state.permission != permission || !setEquals(state.blockedKinds, kinds)) {
+      state = state.copyWith(permission: permission, blockedKinds: kinds);
     }
   }
 
@@ -111,9 +133,11 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
 
   /// 켤 때만 휴대폰의 허용 창을 띄웁니다. 허용하지 않으면 꺼진 채로 둡니다.
   Future<bool> _allowed() async {
-    final permission = await ref.read(notificationBridgeProvider).request();
+    final bridge = ref.read(notificationBridgeProvider);
+    final permission = await bridge.request();
+    final kinds = await bridge.blockedKinds();
     if (!ref.mounted) return false;
-    state = state.copyWith(permission: permission);
+    state = state.copyWith(permission: permission, blockedKinds: kinds);
     return permission == NotificationPermission.granted;
   }
 

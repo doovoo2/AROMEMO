@@ -67,10 +67,11 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottomOverhang());
     final view = View.of(context);
     final nextKeyboard = view.viewInsets.bottom / view.devicePixelRatio;
-    final wasOpen = _lastKeyboardHeight > 0.5;
+    final closedAt = _staticBlocked(context) + 1;
+    final wasOpen = _lastKeyboardHeight > closedAt;
     final isOpening = nextKeyboard > _lastKeyboardHeight + 1.0;
     final isClosing = nextKeyboard < _lastKeyboardHeight - 1.0;
-    final isClosedNow = wasOpen && nextKeyboard <= 0.5;
+    final isClosedNow = wasOpen && nextKeyboard <= closedAt;
     _lastKeyboardHeight = nextKeyboard;
 
     if (isClosing || isClosedNow) {
@@ -171,17 +172,23 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
     return MediaQuery.sizeOf(context).height < view.physicalSize.height / view.devicePixelRatio - 1;
   }
 
+  /// 늘 아래를 가리는 시스템 영역(내비게이션 바·홈 인디케이터)의 높이. 물리 키보드를 붙이면 화면 키보드 없이
+  /// 이만큼만 키보드 높이로 보고되기도 해서, 이보다 높을 때만 화면 키보드가 열린 것으로 봅니다(12-30).
+  double _staticBlocked(BuildContext context) {
+    final view = View.of(context);
+    return math.max(
+      _onUpperHalf(context) ? 0.0 : view.viewPadding.bottom / view.devicePixelRatio,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
+  }
+
   void _measureBottomOverhang() {
     if (!mounted) return;
     final box = _rootKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
-    final view = View.of(context);
     final screenH = MediaQuery.sizeOf(context).height;
-    // 정적인 하단 시스템 영역(내비게이션 바·홈 인디케이터)만 측정합니다. 키보드 높이는 build에서 실시간 반영합니다.
-    final staticBlocked = math.max(
-      _onUpperHalf(context) ? 0.0 : view.viewPadding.bottom / view.devicePixelRatio,
-      MediaQuery.viewPaddingOf(context).bottom,
-    );
+    // 정적인 하단 시스템 영역만 측정합니다. 키보드 높이는 build에서 실시간 반영합니다.
+    final staticBlocked = _staticBlocked(context);
     final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
     final sheetBelow = math.max(0.0, bottom - screenH);
     final overhang = math.max(0.0, bottom - (screenH - staticBlocked));
@@ -243,7 +250,7 @@ mixin _SheetKeyboard on ConsumerState<RecordSheet>, WidgetsBindingObserver {
     Widget content,
     Widget saveBar,
   ) {
-    final keyboardOpen = _keyboardHeight(context) > 0;
+    final keyboardOpen = _keyboardHeight(context) > _staticBlocked(context) + 1;
     final bottomInset = math.min(_bottomInset(context), height);
     final available = height - bottomInset;
     // 낮은 화면(접은 플립·화면 나누기)이나 키보드가 올라온 작은 폰에서는 제목도 함께 스크롤하고,

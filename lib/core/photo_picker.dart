@@ -88,8 +88,13 @@ Future<PhotoPickResult> pickSprayPhotoBase64(ImageSource source) async {
 }
 
 Future<PhotoPickResult> _readPicked(XFile file) async {
-  final bytes = await file.readAsBytes();
-  unawaited(clearTempCopies(picked: file.path));
+  final Uint8List bytes;
+  try {
+    bytes = await file.readAsBytes();
+  } finally {
+    // 읽지 못한 사본도 남기지 않습니다.
+    unawaited(clearTempCopies(picked: file.path));
+  }
   return processPickedPhotoBytes(bytes);
 }
 

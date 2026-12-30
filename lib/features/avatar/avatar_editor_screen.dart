@@ -394,6 +394,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
       dirty: _draft != _initial,
       title: tr('꾸미던 아바타를 버릴까요?', 'Discard your changes?', '変更を破棄しますか？'),
       message: tr('아직 저장하지 않은 모습이에요.', "This look hasn't been saved yet.", 'このコーデはまだ保存されていません。'),
+      keepLabel: tr('계속 꾸미기', 'Keep editing', '編集を続ける'),
       child: page,
     );
   }
@@ -686,13 +687,14 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               }),
             ),
           ],
-          const SizedBox(height: 14),
+          // '원본 색' 단추의 누르는 자리가 위아래로 넉넉해 따로 띄우지 않습니다.
           Row(
             children: [
-              _SectionLabel(
-                covered ? tr('히잡 컬러', 'Hijab color', 'ヒジャブの色') : tr('헤어 염색 컬러', 'Hair dye color'),
+              Expanded(
+                child: _SectionLabel(
+                  covered ? tr('히잡 컬러', 'Hijab color', 'ヒジャブの色') : tr('헤어 염색 컬러', 'Hair dye color'),
+                ),
               ),
-              const Spacer(),
               _OriginalColorButton(
                 onTap: () => _update(
                   covered
@@ -702,7 +704,6 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
           SwatchPicker(
             colors: avatarHairColors,
             index: covered ? _draft.headwearColor : _draft.hairColor,
@@ -1610,8 +1611,13 @@ class _OriginalColorButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       child: Text(
         tr('원본 색', 'Original'),
         style: theme.textTheme.labelSmall?.copyWith(

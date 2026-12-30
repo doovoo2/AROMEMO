@@ -1510,7 +1510,8 @@ class _ShareSwitches extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final result = this.result;
-    final low = [...?result?.moods.where(kLowMoods.contains).map(trData)];
+    // 카드에는 기분을 세 개까지만 적으므로, 그 안에 든 가라앉은 기분만 끄고 켤 수 있게 합니다.
+    final low = [...?result?.moods.take(3).where(kLowMoods.contains).map(trData)];
     final places = [...?result?.places.take(2).map(characterPlaceLabel)];
     final title = ref.watch(stickerTitleProvider);
     final hasPhoto = result != null && ref.watch(myPhotoProvider) != null;

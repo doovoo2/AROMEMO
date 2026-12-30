@@ -81,6 +81,14 @@ internal class DiaryNotifications(private val context: Context) {
         else -> "denied"
     }
 
+    /**
+     * 휴대폰 설정에서 따로 꺼 둔 알림 종류. 앱 전체가 허용이어도 그 종류는 오지 않습니다.
+     * 아직 예약한 적이 없어 만들지 않은 종류는 막힌 것이 아니므로 넣지 않습니다.
+     */
+    fun blockedKinds(): List<String> = if (Build.VERSION.SDK_INT < 26) emptyList() else KINDS.filter {
+        manager.getNotificationChannel(it)?.importance == NotificationManager.IMPORTANCE_NONE
+    }
+
     fun markAsked() = prefs.edit().putBoolean("asked", true).apply()
 
     private fun saved() = try {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/i18n_data_en.dart';
@@ -59,6 +61,33 @@ void main() {
       ])
         if (banned.hasMatch(v) || underwear.hasMatch(v)) v,
     ], isEmpty);
+    // 이달의 향기 캐릭터와 스티커북은 세 언어를 한 줄에 적으므로 파일째로 봅니다.
+    for (final path in ['lib/data/scent_character_text.dart', 'lib/data/sticker_text.dart']) {
+      expect(
+        [
+          for (final line in File(path).readAsLinesSync())
+            if (!line.trimLeft().startsWith('//') &&
+                (banned.hasMatch(line) || underwear.hasMatch(line)))
+              line.trim(),
+        ],
+        isEmpty,
+        reason: path,
+      );
+    }
+  });
+
+  test('줄인 말이나 다른 뜻의 말로 되돌아가지 않는다(12-30)', () {
+    L.current = AppLang.en;
+    expect(
+      [
+        for (final look in AvatarLook.all)
+          if (RegExp(r'\bsweat,', caseSensitive: false).hasMatch(look.label)) look.label,
+      ],
+      isEmpty,
+      reason: '윗옷을 sweat이라고만 쓰면 땀으로 읽힙니다(sweat set·sweat shorts는 쓰는 말)',
+    );
+    final settings = File('lib/features/settings/settings_sheet.dart').readAsStringSync();
+    expect(settings, isNot(contains('着せ替え')), reason: '설정의 꾸미기는 옷 갈아입히기만이 아닙니다');
   });
 
   test('통계의 이번 달은 달력의 달이므로 최근 한 달로 옮기지 않는다', () {

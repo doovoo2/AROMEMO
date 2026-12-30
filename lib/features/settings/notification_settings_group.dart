@@ -180,14 +180,23 @@ class _NotificationSettingsGroupState extends ConsumerState<NotificationSettings
             value: settings.news,
             onChanged: _toggleNews,
           ),
-        if (settings.blocked)
+        for (final name in [
+          if (settings.blocked) null,
+          for (final kind in settings.blockedOn) notificationKindName(kind, lang),
+        ])
           SettingsRow(
             icon: Icons.notifications_off_outlined,
-            title: tr(
-              '휴대폰 설정에서 알림이 꺼져 있어요',
-              'Notifications are off in phone settings',
-              '端末の設定でお知らせがオフです',
-            ),
+            title: name == null
+                ? tr(
+                    '휴대폰 설정에서 알림이 꺼져 있어요',
+                    'Notifications are off in phone settings',
+                    '端末の設定でお知らせがオフです',
+                  )
+                : tr(
+                    '휴대폰 설정에서 "$name"만 꺼져 있어요',
+                    '“$name” is off in phone settings',
+                    '端末の設定で$nameがオフです',
+                  ),
             subtitle: tr('휴대폰 설정 열기', 'Open phone settings', '端末の設定を開く'),
             color: theme.colorScheme.error,
             onTap: () => unawaited(bridge.openSettings()),

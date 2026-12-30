@@ -1053,11 +1053,29 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     return true;
   }
 
+  /// 부위 확인 중이거나 확인하고 닫히는 중. 엔터를 잇따라 누르면 고치기 시트까지 닫혀 한 번만 받습니다.
+  bool _confirming = false;
+
   /// 고르는 중인 향수·부위를 확인하고 고치기 시트로 돌아갑니다.
   Future<void> _confirmSpots() async {
+    if (_confirming) return;
+    _confirming = true;
+    var closing = false;
+    try {
+      closing = await _returnSpots();
+    } finally {
+      _confirming = closing;
+    }
+  }
+
+  /// 고른 것을 들고 시트를 닫았으면 true.
+  Future<bool> _returnSpots() async {
     final log = widget.log!;
-    if (_perfumeId == null || _total == 0) return;
-    if (_sameSpraysAs(log)) return Navigator.of(context).pop();
+    if (_perfumeId == null || _total == 0) return false;
+    if (_sameSpraysAs(log)) {
+      Navigator.of(context).pop();
+      return true;
+    }
     final sprayed = _sprayedIds;
     // 향수별 횟수를 따로 남기지 않던 때의 레이어링 기록은, 횟수가 없어도 함께 뿌린 향수를 지우지 않습니다.
     final oldLayering =
@@ -1067,8 +1085,11 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
         listEquals(sprayed, [_perfumeId]);
     final ids = oldLayering ? _sprayIds : sprayed;
     // 지난 기록에 이미 있던 향수는 컬렉션에서 뺐어도 그대로 둘 수 있습니다.
-    if (!await _canRecordAll(ids.where((id) => !widget.keepIds.contains(id))) || !mounted) return;
+    if (!await _canRecordAll(ids.where((id) => !widget.keepIds.contains(id))) || !mounted) {
+      return false;
+    }
     Navigator.of(context).pop<_Sprays>((ids: ids, points: _sprayedPoints));
+    return true;
   }
 
   /// 고치기 시트의 '향수와 뿌린 곳' 줄.

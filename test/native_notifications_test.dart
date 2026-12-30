@@ -25,6 +25,17 @@ void main() {
       expect(activity, contains('"$method" ->'));
       expect(delegate, contains('case "$method":'));
     }
+    // 종류별로 끄는 설정은 Android에만 있습니다.
+    expect(activity, contains('"blockedNotificationKinds" ->'));
+    final blocked = RegExp(r'fun blockedKinds\(\)[\s\S]*?\n    }')
+        .firstMatch(source('$kotlin/DiaryNotifications.kt'))![0]!;
+    expect(blocked, contains('SDK_INT < 26'));
+    expect(
+      blocked,
+      contains('getNotificationChannel(it)?.importance'),
+      reason: '안 만든 채널은 막힌 것이 아님',
+    );
+    expect(blocked, contains('IMPORTANCE_NONE'));
     expect(activity, contains('override fun onNewIntent'));
     expect(activity, contains('requestCode == REQ_NOTIFICATIONS'));
     expect(activity, contains('requestCode != REQ_COARSE_LOCATION'));

@@ -666,47 +666,65 @@ class _LayeringPickerSheetState extends State<_LayeringPickerSheet> {
                   ],
                 ),
               ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) {
-                    final p = filtered[i];
-                    final owned = widget.collection.contains(p.id);
-                    final badges = owned
-                        ? bottleStatusBadges(widget.settings[p.id], compact: true)
-                        : const <Widget>[];
-                    return ListTile(
-                      leading: PerfumeImage(perfume: p, size: 42),
-                      title: Text(
-                        p.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              if (filtered.isEmpty)
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                    child: Text(
+                      tr('찾는 향수가 없어요', 'No perfumes found', '見つかりませんでした'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '${p.familyLocal} · ${p.concentration.short}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall,
-                          ),
-                          if (badges.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Wrap(spacing: 4, runSpacing: 4, children: badges),
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) {
+                      final p = filtered[i];
+                      final owned = widget.collection.contains(p.id);
+                      final badges = owned
+                          ? bottleStatusBadges(widget.settings[p.id], compact: true)
+                          : const <Widget>[];
+                      return ListTile(
+                        leading: PerfumeImage(perfume: p, size: 42),
+                        title: Text(
+                          p.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${p.familyLocal} · ${p.concentration.short}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall,
+                            ),
+                            if (badges.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Wrap(spacing: 4, runSpacing: 4, children: badges),
+                            ],
                           ],
-                        ],
-                      ),
-                      trailing: owned
-                          ? Icon(Icons.bookmark_rounded, size: 16, color: theme.colorScheme.primary)
-                          : null,
-                      onTap: () => Navigator.of(context).pop(p),
-                    );
-                  },
+                        ),
+                        trailing: owned
+                            ? Icon(
+                                Icons.bookmark_rounded,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              )
+                            : null,
+                        onTap: () => Navigator.of(context).pop(p),
+                      );
+                    },
+                  ),
                 ),
-              ),
             ],
           ),
         ),

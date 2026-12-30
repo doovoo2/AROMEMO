@@ -417,104 +417,111 @@ class _AvatarHeroCardState extends State<_AvatarHeroCard> {
                 direction: narrow ? Axis.vertical : Axis.horizontal,
                 children: [
                   // 왼쪽: 전신 아바타 (탭하면 바로 아바타 스튜디오로 이동)
-                  GestureDetector(
-                    onTap: widget.onEditAvatar,
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(
-                      width: 146,
-                      height: narrow ? 148 : null,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(6, 10, 4, 8),
-                              // 숨쉬기 애니메이션이 매 프레임 '오늘' 화면 전체를 다시 그리지 않도록
-                              // 움직이는 아바타만 따로 경계를 둡니다(보이는 모습은 그대로).
-                              child: RepaintBoundary(
-                                child: AnimatedBuilder(
-                                  animation: _idle,
-                                  builder: (context, child) {
-                                    final v = reduceMotion
-                                        ? 0.0
-                                        : Curves.easeInOut.transform(_idle.value);
-                                    return Transform.translate(
-                                      offset: Offset(0, -2.5 * v),
-                                      child: child,
-                                    );
-                                  },
-                                  child: RepaintBoundary(
-                                    child: AvatarView(avatar: avatar, ground: true),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    child: GestureDetector(
+                      onTap: widget.onEditAvatar,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(
+                        width: 146,
+                        height: narrow ? 148 : null,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 10, 4, 8),
+                                // 숨쉬기 애니메이션이 매 프레임 '오늘' 화면 전체를 다시 그리지 않도록
+                                // 움직이는 아바타만 따로 경계를 둡니다(보이는 모습은 그대로).
+                                child: RepaintBoundary(
+                                  child: AnimatedBuilder(
+                                    animation: _idle,
+                                    builder: (context, child) {
+                                      final v = reduceMotion
+                                          ? 0.0
+                                          : Curves.easeInOut.transform(_idle.value);
+                                      return Transform.translate(
+                                        offset: Offset(0, -2.5 * v),
+                                        child: child,
+                                      );
+                                    },
+                                    child: RepaintBoundary(
+                                      child: AvatarView(avatar: avatar, ground: true),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            left: 10,
-                            bottom: 10,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                                  decoration: BoxDecoration(
-                                    color: dark
-                                        ? const Color(0xE8261E24)
-                                        : Colors.white.withValues(alpha: 0.94),
-                                    borderRadius: BorderRadius.circular(AppRadii.chip),
-                                    border: Border.all(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.62),
-                                      width: 1.3,
+                            Positioned(
+                              left: 10,
+                              bottom: 10,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4.5,
                                     ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x22000000),
-                                        blurRadius: 6,
-                                        offset: Offset(0, 2),
+                                    decoration: BoxDecoration(
+                                      color: dark
+                                          ? const Color(0xE8261E24)
+                                          : Colors.white.withValues(alpha: 0.94),
+                                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                                      border: Border.all(
+                                        color: theme.colorScheme.primary.withValues(alpha: 0.62),
+                                        width: 1.3,
                                       ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.auto_fix_high_rounded,
-                                        size: 12.5,
-                                        color: theme.colorScheme.primary,
-                                      ),
-                                      const SizedBox(width: 3.5),
-                                      Text(
-                                        tr('꾸미기', 'Customize'),
-                                        style: theme.textTheme.labelSmall?.copyWith(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x22000000),
+                                          blurRadius: 6,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.auto_fix_high_rounded,
+                                          size: 12.5,
                                           color: theme.colorScheme.primary,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 3.5),
+                                        Text(
+                                          tr('꾸미기', 'Customize'),
+                                          style: theme.textTheme.labelSmall?.copyWith(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                if (widget.hasNewAvatar)
-                                  Positioned(
-                                    top: -2,
-                                    right: -2,
-                                    child: Semantics(
-                                      key: const Key('home_avatar_news_dot'),
-                                      label: tr('새 옷이 있어요', 'New outfits available', '新しい服があります'),
-                                      child: Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme.primary,
-                                          shape: BoxShape.circle,
+                                  if (widget.hasNewAvatar)
+                                    Positioned(
+                                      top: -2,
+                                      right: -2,
+                                      child: Semantics(
+                                        key: const Key('home_avatar_news_dot'),
+                                        label: tr('새 옷이 있어요', 'New outfits available', '新しい服があります'),
+                                        child: Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: BoxDecoration(
+                                            color: theme.colorScheme.primary,
+                                            shape: BoxShape.circle,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1139,19 +1146,26 @@ class _WeatherPickTile extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: rankColor,
-                    borderRadius: BorderRadius.circular(AppRadii.chip),
-                  ),
-                  child: Text(
-                    tr('${pick.rank}위', '#${pick.rank}', '${pick.rank}位'),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      // 어두운 화면에선 배지가 밝으므로 글자를 어둡게 둡니다.
-                      color: theme.brightness == Brightness.dark ? palette.paper : Colors.white,
+                // 아주 좁은 칸에서 큰 글자를 쓰면 배지도 칸의 반까지만 쓰고 줄입니다.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: math.max(0, width - 16) * 0.5),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: rankColor,
+                        borderRadius: BorderRadius.circular(AppRadii.chip),
+                      ),
+                      child: Text(
+                        tr('${pick.rank}위', '#${pick.rank}', '${pick.rank}位'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          // 어두운 화면에선 배지가 밝으므로 글자를 어둡게 둡니다.
+                          color: theme.brightness == Brightness.dark ? palette.paper : Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),

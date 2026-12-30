@@ -157,9 +157,12 @@ DayPhrase? dayPhraseFor(List<SprayLog> logs, Perfume? Function(String id) perfum
     final (words, templates, plain) = L.isJa
         ? (_kindWordsJa, _moodTemplatesJa, '{adj}{n}の一日')
         : (_kindWordsEn, _moodTemplatesEn, 'A {adj} day, like {n}');
-    final text = (templates[mood] ?? plain)
-        .replaceAll('{n}', trData(note))
-        .replaceAll('{adj}', words[kind]![(seed ~/ 2) % 2]);
+    final template = templates[mood] ?? plain;
+    // 'A calm day, calm like…'처럼 같은 말이 겹치면 다른 꾸밈말을 씁니다.
+    final pair = words[kind]!;
+    final pick = (seed ~/ 2) % 2;
+    final word = template.contains(pair[pick]) ? pair[1 - pick] : pair[pick];
+    final text = template.replaceAll('{n}', trData(note)).replaceAll('{adj}', word);
     return DayPhrase(text: text, note: note, kind: kind);
   }
 

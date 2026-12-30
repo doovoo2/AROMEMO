@@ -88,13 +88,17 @@ List<SprayLog> openWearChecks(
   return asks;
 }
 
+/// [open]([openWearChecks]의 결과) 가운데 정한 때가 되어 지금 물을 기록들(이른 순).
+List<SprayLog> dueWearChecks(List<SprayLog> open, DateTime now) => [
+  for (final log in open)
+    if (!log.askAt.isAfter(now)) log,
+];
+
 /// 지금 물을 기록 하나(없으면 null).
 SprayLog? pendingWearCheck(
   List<SprayLog> logs,
   Map<String, BottleSetting> bottleSettings,
   DateTime now, {
   Set<String> dismissed = const {},
-}) {
-  final first = openWearChecks(logs, bottleSettings, now, dismissed: dismissed).firstOrNull;
-  return first == null || first.askAt.isAfter(now) ? null : first;
-}
+}) =>
+    dueWearChecks(openWearChecks(logs, bottleSettings, now, dismissed: dismissed), now).firstOrNull;

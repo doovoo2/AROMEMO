@@ -18,6 +18,9 @@ class FakeNotifications implements NotificationBridge {
   /// 허용 창에서 고를 답.
   NotificationPermission answer;
 
+  /// 휴대폰 설정에서 종류별로 꺼 둔 것.
+  Set<NotificationKind> blocked = const {};
+
   @override
   final bool supported;
 
@@ -56,6 +59,9 @@ class FakeNotifications implements NotificationBridge {
     if (permission == NotificationPermission.ask) permission = answer;
     return permission;
   }
+
+  @override
+  Future<Set<NotificationKind>> blockedKinds() async => blocked;
 
   @override
   Future<bool> openSettings() async {

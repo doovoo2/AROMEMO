@@ -218,28 +218,37 @@ class LogTile extends ConsumerWidget {
                 ),
                 if (photo != null) ...[
                   const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () =>
-                        showSprayPhotoDialog(context, photo, title: p?.displayName, memo: log.memo),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image(
-                        image: ResizeImage(
-                          photo,
-                          width: (58 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
-                            64,
-                            240,
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: tr('사진 크게 보기', 'View photo', '写真を大きく見る'),
+                    child: GestureDetector(
+                      onTap: () => showSprayPhotoDialog(
+                        context,
+                        photo,
+                        title: p?.displayName,
+                        memo: log.memo,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image(
+                          image: ResizeImage(
+                            photo,
+                            width: (58 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+                              64,
+                              240,
+                            ),
                           ),
-                        ),
-                        width: 58,
-                        height: 58,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, _, _) => Container(
                           width: 58,
                           height: 58,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                          child: Icon(Icons.broken_image_outlined, size: 22, color: muted),
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 58,
+                            height: 58,
+                            color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                            child: Icon(Icons.broken_image_outlined, size: 22, color: muted),
+                          ),
                         ),
                       ),
                     ),

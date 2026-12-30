@@ -13,12 +13,16 @@ class DiscardGuard extends StatelessWidget {
     required this.dirty,
     required this.title,
     required this.message,
+    this.keepLabel,
     required this.child,
   });
 
   final bool dirty;
   final String title;
   final String message;
+
+  /// 버리지 않고 남는 단추의 글(없으면 '계속 쓰기').
+  final String? keepLabel;
   final Widget child;
 
   @override
@@ -27,7 +31,12 @@ class DiscardGuard extends StatelessWidget {
     onPopInvokedWithResult: (didPop, _) async {
       if (didPop) return;
       final navigator = Navigator.of(context);
-      final leave = await confirmDiscard(context, title: title, message: message);
+      final leave = await confirmDiscard(
+        context,
+        title: title,
+        message: message,
+        keepLabel: keepLabel,
+      );
       if (leave && context.mounted) navigator.pop();
     },
     child: child,
@@ -39,6 +48,7 @@ Future<bool> confirmDiscard(
   BuildContext context, {
   required String title,
   required String message,
+  String? keepLabel,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -53,7 +63,7 @@ Future<bool> confirmDiscard(
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(tr('계속 쓰기', 'Keep editing', '続けて書く')),
+            child: Text(keepLabel ?? tr('계속 쓰기', 'Keep editing', '続けて書く')),
           ),
         ],
       ),

@@ -161,18 +161,37 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     return null;
   }
 
+  /// 등록하는 중이거나 등록하고 닫히는 중. 엔터를 잇따라 누르면 두 번 등록되고 아래 화면까지 닫혀 한 번만 받습니다.
+  bool _saving = false;
+
   Future<void> _save() async {
+    if (_saving) return;
+    _saving = true;
+    var closing = false;
+    try {
+      closing = await _register();
+    } finally {
+      _saving = closing;
+    }
+  }
+
+  /// 등록하고 화면을 닫았으면 true.
+  Future<bool> _register() async {
     final problem = _inputProblem();
     if (problem != null) {
       showAppToast(context, problem, icon: Icons.error_outline_rounded);
-      return;
+      return false;
     }
     _commitNotes();
     final perfume = _buildPerfume('custom-${DateTime.now().microsecondsSinceEpoch}');
     final kind = widget.addToCollection ? await chooseCollectionKind(context, perfume) : null;
-    if (!mounted || (widget.addToCollection && kind == null)) return;
+    if (!mounted || (widget.addToCollection && kind == null)) return false;
+    // 자리가 없으면 담지도 등록하지도 않습니다(담기지 않은 향수만 남지 않게).
+    if (kind != null && !ref.read(collectionProvider.notifier).canAdd(perfume.id, kind: kind)) {
+      return false;
+    }
     ref.read(customPerfumesProvider.notifier).add(perfume);
-    if (kind != null && !ref.read(collectionProvider.notifier).addAs(perfume.id, kind)) return;
+    if (kind != null) ref.read(collectionProvider.notifier).addAs(perfume.id, kind);
     HapticFeedback.mediumImpact();
     showAppToast(
       context,
@@ -183,6 +202,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       ),
     );
     Navigator.of(context).pop(perfume.id);
+    return true;
   }
 
   @override
@@ -315,26 +335,32 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
               children: [
                 for (final s in BottleShape.values)
                   Expanded(
-                    child: Pressable(
-                      onTap: () => setState(() => _shape = s),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadii.tile),
-                          color: _shape == s
-                              ? theme.colorScheme.primary.withValues(alpha: 0.14)
-                              : theme.colorScheme.onSurface.withValues(alpha: 0.04),
-                          border: Border.all(
-                            color: _shape == s ? theme.colorScheme.primary : Colors.transparent,
-                            width: 1.6,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      selected: _shape == s,
+                      label: _shapeName(s),
+                      child: Pressable(
+                        onTap: () => setState(() => _shape = s),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(AppRadii.tile),
+                            color: _shape == s
+                                ? theme.colorScheme.primary.withValues(alpha: 0.14)
+                                : theme.colorScheme.onSurface.withValues(alpha: 0.04),
+                            border: Border.all(
+                              color: _shape == s ? theme.colorScheme.primary : Colors.transparent,
+                              width: 1.6,
+                            ),
                           ),
-                        ),
-                        child: Center(
-                          child: BottleArt(
-                            perfume: _buildPerfume('shape-${s.name}', shape: s),
-                            size: 52,
+                          child: Center(
+                            child: BottleArt(
+                              perfume: _buildPerfume('shape-${s.name}', shape: s),
+                              size: 52,
+                            ),
                           ),
                         ),
                       ),
@@ -383,6 +409,14 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     );
   }
 }
+
+/// 화면 낭독기가 읽을 병 모양 이름.
+String _shapeName(BottleShape shape) => switch (shape) {
+  BottleShape.classic => tr('기본 병', 'Classic bottle', '定番のボトル'),
+  BottleShape.tall => tr('길쭉한 병', 'Tall bottle', '細長いボトル'),
+  BottleShape.round => tr('둥근 병', 'Round bottle', '丸いボトル'),
+  BottleShape.square => tr('네모난 병', 'Square bottle', '四角いボトル'),
+};
 
 InputDecoration _field(BuildContext context, String hint) => InputDecoration(
   hintText: hint,

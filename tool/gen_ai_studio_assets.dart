@@ -701,7 +701,8 @@ Future<bool> _callGeminiImage(
     final res = await req.close().timeout(const Duration(seconds: 95));
     final text = await res.transform(utf8.decoder).join();
     if (res.statusCode != 200) {
-      stderr.writeln('  [$model HTTP ${res.statusCode}] ${text.length > 180 ? text.substring(0, 180) : text}');
+      // 응답 본문에는 요청 정보가 섞일 수 있어 상태 번호만 남깁니다.
+      stderr.writeln('  [$model HTTP ${res.statusCode}]');
       return false;
     }
     final json = jsonDecode(text) as Map<String, dynamic>;
@@ -720,7 +721,8 @@ Future<bool> _callGeminiImage(
     }
     return false;
   } catch (e) {
-    stderr.writeln('  [$model] exception: $e');
+    // 예외 글에는 요청 주소(API 키 포함)가 들어갈 수 있어 종류만 남깁니다.
+    stderr.writeln('  [$model] ${e.runtimeType}');
     return false;
   } finally {
     client.close();
