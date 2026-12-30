@@ -569,6 +569,8 @@ class _DiaryPage extends StatelessWidget {
     TextStyle hand,
     bool cramped,
   ) {
+    // 좁은 분할 화면에서는 날짜가 잘리지 않게 노트 그림을 빼고 두 줄로 둡니다.
+    final tight = MediaQuery.sizeOf(context).width < 300;
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(0, 7, 2, 3),
       child: DecoratedBox(
@@ -592,7 +594,7 @@ class _DiaryPage extends StatelessWidget {
             maxScaleFactor: 1.5,
             child: Row(
               children: [
-                if (phrase != null) ...[
+                if (phrase != null && !tight) ...[
                   NoteBadge(phrase: phrase, size: 31),
                   const SizedBox(width: 7),
                 ],
@@ -602,7 +604,7 @@ class _DiaryPage extends StatelessWidget {
                     children: [
                       Text(
                         _dateLine,
-                        maxLines: 1,
+                        maxLines: tight ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall
                             ?.copyWith(color: palette.inkSoft, fontWeight: FontWeight.w600),
@@ -610,16 +612,22 @@ class _DiaryPage extends StatelessWidget {
                       if (phrase != null) ...[
                         const SizedBox(height: 1),
                         // 한 줄은 이 자리에만 나오므로, 길면 자르지 않고 글자를 줄여 끝까지 보입니다.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
+                        if (tight)
+                          Text(
                             phrase!.text,
-                            maxLines: 1,
-                            // 손글씨 글꼴에 일본어 글자가 없어 기기 글꼴(더 넓음)로 보이므로 조금 줄입니다.
-                            style: hand.copyWith(fontSize: L.isJa ? 15 : 21, color: accent),
+                            style: hand.copyWith(fontSize: L.isJa ? 12 : 17, color: accent),
+                          )
+                        else
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              phrase!.text,
+                              maxLines: 1,
+                              // 손글씨 글꼴에 일본어 글자가 없어 기기 글꼴(더 넓음)로 보이므로 조금 줄입니다.
+                              style: hand.copyWith(fontSize: L.isJa ? 15 : 21, color: accent),
+                            ),
                           ),
-                        ),
                       ],
                     ],
                   ),

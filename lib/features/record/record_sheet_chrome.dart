@@ -170,9 +170,14 @@ class _StepLabel extends StatelessWidget {
             ),
             if (trailing != null) ...[
               const SizedBox(width: 6),
-              // 글자를 크게 써도 제목 자리를 남깁니다.
+              // 글자를 크게 쓰거나 화면을 좁게 나눠도 제목 자리를 남깁니다.
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: math.max(0, constraints.maxWidth * 0.6)),
+                constraints: BoxConstraints(
+                  maxWidth: math.max(
+                    0,
+                    constraints.maxWidth * (constraints.maxWidth < 260 ? 0.48 : 0.6),
+                  ),
+                ),
                 child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
               ),
             ],

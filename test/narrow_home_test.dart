@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/format.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/sample_logs.dart';
+import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
+import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/sticker_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/foldable.dart';
@@ -74,6 +77,53 @@ void main() {
           await closeScreen(tester);
         });
       }
+      testWidgets('259dp 통계·스티커북·기록·뿌리기의 짧은 글이 잘리지 않는다 $lang × $scale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await bootApp(tester, _screen(259), lang: lang);
+        void whole(Finder texts) {
+          final found = tester.renderObjectList<RenderParagraph>(texts).toList();
+          expect(found, isNotEmpty);
+          for (final p in found) {
+            expect(p.didExceedMaxLines, isFalse, reason: p.text.toPlainText());
+          }
+        }
+
+        await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+        await settle(tester);
+        final date = formatDateLong(DateTime.now().subtract(const Duration(days: 1)));
+        whole(
+          find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText().replaceAll('\u2060', '').startsWith(date),
+          ),
+        );
+        final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+        showScentStatsSheet(nav.context);
+        await settle(tester);
+        expect(_type('_StatKpiTile'), findsNWidgets(4));
+        whole(_textIn(_type('_StatKpiTile')));
+        nav.pop();
+        await settle(tester);
+        nav.push(StickerBookScreen.route());
+        await settle(tester);
+        // 그림을 한 장만 두어, 글 자리가 화면의 절반 가까이 됩니다.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('sticker_group_diary')),
+            matching: find.byType(StickerView),
+          ),
+          findsOneWidget,
+        );
+        nav.pop();
+        await settle(tester);
+        await tester.tap(find.byIcon(Icons.water_drop_rounded).last);
+        await settle(tester);
+        await tester.tap(find.textContaining(RegExp('Miss Dior|미스|ミス')).last);
+        await settle(tester);
+        whole(_textIn(_type('_SelectedSummary')));
+        expect(tester.takeException(), isNull);
+        await closeScreen(tester);
+      });
       testWidgets('259dp 나머지 카드, 향수, 기록, 뿌리기 $lang × $scale', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

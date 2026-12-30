@@ -182,37 +182,41 @@ final int kFreeStickerCount = Sticker.values.where((s) => !s.group.pro).length;
 /// 스티커를 모으면 받는 타이틀. [group]이 null이면 모든 스티커를 합쳐 셉니다. 이름(enum 이름)으로 저장합니다.
 enum StickerTitle {
   lover(null, 10),
-  collector(null, 30),
-  maestro(null, 60),
-  legend(null, 90),
-  diaryRookie(StickerGroup.diary, 4),
-  diaryKeeper(StickerGroup.diary, 8),
-  diaryAuthor(StickerGroup.diary, 13),
+  collector(null, 30, 25),
+  maestro(null, 60, 50),
+  legend(null, 90, 70),
+  diaryRookie(StickerGroup.diary, 4, 3),
+  diaryKeeper(StickerGroup.diary, 8, 6),
+  diaryAuthor(StickerGroup.diary, 13, 9),
   umbrellaNose(StickerGroup.weather, 3),
-  weatherNose(StickerGroup.weather, 6),
-  cloudFriend(StickerGroup.weather, 10),
-  stroller(StickerGroup.places, 4),
-  traveler(StickerGroup.places, 8),
-  mapmaker(StickerGroup.places, 11),
-  mirrorMinutes(StickerGroup.style, 5),
-  closetCurator(StickerGroup.style, 10),
-  runwayStar(StickerGroup.style, 15),
-  curiousNose(StickerGroup.explore, 3),
-  explorer(StickerGroup.explore, 6),
-  noteDoctor(StickerGroup.explore, 10),
+  weatherNose(StickerGroup.weather, 6, 5),
+  cloudFriend(StickerGroup.weather, 10, 7),
+  stroller(StickerGroup.places, 4, 3),
+  traveler(StickerGroup.places, 8, 6),
+  mapmaker(StickerGroup.places, 11, 8),
+  mirrorMinutes(StickerGroup.style, 5, 4),
+  closetCurator(StickerGroup.style, 10, 7),
+  runwayStar(StickerGroup.style, 15, 10),
+  curiousNose(StickerGroup.explore, 3, 2),
+  explorer(StickerGroup.explore, 6, 4),
+  noteDoctor(StickerGroup.explore, 10, 6),
   apprentice(StickerGroup.layering, 3),
-  backstreet(StickerGroup.layering, 7),
-  master(StickerGroup.layering, 12),
+  backstreet(StickerGroup.layering, 7, 6),
+  master(StickerGroup.layering, 12, 9),
   clubMember(StickerGroup.club, 1),
-  clubRegular(StickerGroup.club, 6),
-  clubHonorary(StickerGroup.club, 12);
+  clubRegular(StickerGroup.club, 6, 5),
+  clubHonorary(StickerGroup.club, 12, 11);
 
-  const StickerTitle(this.group, this.need);
+  const StickerTitle(this.group, this.need, [this._needBefore]);
 
   final StickerGroup? group;
 
   /// 필요한 스티커 수.
   final int need;
+
+  /// 12-30에 기준을 올리기 전의 수. 그날까지 이만큼 모았으면 받은 타이틀로 남깁니다.
+  final int? _needBefore;
+  static const _raisedOn = 20261230;
 
   String get label => trOf(kStickerTitleTexts[this]!);
 
@@ -222,7 +226,20 @@ enum StickerTitle {
       for (final e in earned.entries)
         if (group == null || e.key.group == group) e.value,
     ]..sort();
+    if (_needBefore case final n? when days.length >= n && days[n - 1] <= _raisedOn) {
+      return days[n - 1];
+    }
     return days.length < need ? null : days[need - 1];
+  }
+
+  /// 이 타이틀에 적을 스티커 수. 옛 기준으로 받았으면 그때의 수입니다.
+  int needFor(Map<Sticker, int> earned) {
+    final day = reachedOn(earned);
+    if (day == null) return need;
+    final had = earned.entries.where(
+      (e) => (group == null || e.key.group == group) && e.value <= day,
+    );
+    return had.length < need ? _needBefore! : need;
   }
 
   static List<StickerTitle> earnedBy(Map<Sticker, int> earned) => [

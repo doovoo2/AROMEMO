@@ -234,6 +234,19 @@ class _SelectedSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final range = guide.rangeLabel;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 좁은 분할 화면에서는 단추를 아래로 내려 글을 다 보입니다.
+        if (trailing == null || constraints.maxWidth >= 260) return _line(theme, range, trailing);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [_line(theme, range, null, lines: 3), trailing!],
+        );
+      },
+    );
+  }
+
+  Widget _line(ThemeData theme, String range, Widget? trailing, {int lines = 2}) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
       child: Row(
@@ -244,7 +257,7 @@ class _SelectedSummary extends StatelessWidget {
           Expanded(
             child: Text(
               tr('이 향수는 $range가 알맞아요', 'Best with $range', 'この香水は$rangeが目安です'),
-              maxLines: 2,
+              maxLines: lines,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.65),

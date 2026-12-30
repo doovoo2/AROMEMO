@@ -731,20 +731,38 @@ void main() {
 
   test('타이틀: 받은 날과 가장 최근 타이틀', () {
     final diary = StickerGroup.diary.stickers;
-    final earned = {diary[0]: 20260601, diary[1]: 20260603, diary[2]: 20260602, diary[3]: 20260601};
-    expect(StickerTitle.diaryRookie.reachedOn(earned), 20260603);
+    final earned = {diary[0]: 20270601, diary[1]: 20270603, diary[2]: 20270602, diary[3]: 20270601};
+    expect(StickerTitle.diaryRookie.reachedOn(earned), 20270603);
     expect(StickerTitle.diaryKeeper.reachedOn(earned), isNull);
     expect(StickerTitle.latest(earned), StickerTitle.diaryRookie);
-    final more = {...earned, for (final s in StickerGroup.places.stickers.take(4)) s: 20260701};
+    final more = {...earned, for (final s in StickerGroup.places.stickers.take(4)) s: 20270701};
     expect(StickerTitle.latest(more), StickerTitle.stroller);
     expect(StickerTitle.earnedBy(more), [StickerTitle.diaryRookie, StickerTitle.stroller]);
     expect(StickerTitle.latest(const {}), isNull);
   });
 
+  test('기준을 올리기 전(12-30)에 받은 타이틀은 그대로 남고, 그 뒤에는 새 기준으로 센다', () {
+    final diary = StickerGroup.diary.stickers;
+    Map<Sticker, int> three(int day) => {diary[0]: 20261201, diary[1]: 20261202, diary[2]: day};
+    final before = three(20261230);
+    expect(StickerTitle.earnedBy(before), [StickerTitle.diaryRookie]);
+    expect(StickerTitle.latest(before), StickerTitle.diaryRookie);
+    expect(StickerTitle.diaryRookie.reachedOn(before), 20261230);
+    expect(StickerTitle.diaryRookie.needFor(before), 3);
+    // 나중에 네 번째가 붙어도 받은 날은 바뀌지 않고, 새로 받은 것으로 치지 않습니다.
+    final more = {...before, diary[3]: 20270105};
+    expect(StickerTitle.diaryRookie.reachedOn(more), 20261230);
+    expect(StickerNews.of(before, more)!.title, isNull);
+    final after = three(20261231);
+    expect(StickerTitle.earnedBy(after), isEmpty);
+    expect(StickerTitle.diaryRookie.needFor(after), 4);
+    expect(StickerTitle.diaryRookie.reachedOn({...after, diary[3]: 20270105}), 20270105);
+  });
+
   test('새 스티커 알림: 타이틀이 있으면 창, 없으면 한 줄, 한꺼번에 많으면 한 번만', () {
     final weather = StickerGroup.weather.stickers;
-    final five = {for (final s in weather.take(5)) s: 20260601};
-    Map<Sticker, int> plus(Iterable<Sticker> more) => {...five, for (final s in more) s: 20260602};
+    final five = {for (final s in weather.take(5)) s: 20270601};
+    Map<Sticker, int> plus(Iterable<Sticker> more) => {...five, for (final s in more) s: 20270602};
     expect(StickerNews.of(five, five), isNull);
     final single = StickerNews.of(five, plus([Sticker.oneLiner]))!;
     expect(single.title, isNull);

@@ -45,6 +45,31 @@ void main() {
     }
   });
 
+  testWidgets('옷 종류가 화면보다 많으면 아래로 더 있다고 알리고, 끝까지 내리면 사라진다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(401, 740));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const MaterialApp(home: AvatarEditorScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final more = find.byKey(const Key('category_more'));
+    expect(more, findsOneWidget);
+    await tester.dragFrom(tester.getCenter(more) - const Offset(0, 40), const Offset(0, -300));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(more, findsNothing);
+    await tester.binding.setSurfaceSize(const Size(401, 1100));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(more, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('아바타 이름을 바꾸고 확인을 눌러도 오류가 나지 않는다', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

@@ -51,6 +51,43 @@ void main() {
     await closeScreen(tester);
   });
 
+  // 제목 줄·탭 막대는 내용 위에 떠 있어, 스크롤 끝에 겨우 걸친 단추는 그 뒤에 숨습니다.
+  for (final (name, screen) in [
+    ('802×802', const FoldScreen(Size(802, 802), EdgeInsets.only(top: 40, bottom: 24))),
+    ('접은 화면', fold8Cover),
+    ('좁고 짧은 화면', const FoldScreen(Size(259, 520), EdgeInsets.only(top: 30, bottom: 24))),
+  ]) {
+    for (final back in [false, true]) {
+      testWidgets('홈에서 ${back ? 'Shift+' : ''}Tab으로 옮긴 단추가 막대 뒤에 숨지 않는다 ($name)', (tester) async {
+        await bootApp(tester, screen);
+        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        final hidden = <String>[];
+        var inPage = 0;
+        for (var i = 0; i < 45; i++) {
+          await tab(tester);
+          final target = FocusManager.instance.primaryFocus!.context!;
+          final box = target.findRenderObject()! as RenderBox;
+          final scrollable = Scrollable.maybeOf(target, axis: Axis.vertical);
+          if (scrollable == null) continue;
+          inPage++;
+          final rect = box.localToGlobal(Offset.zero) & box.size;
+          final view = Offset.zero & screen.size;
+          for (final y in [rect.top + 4, rect.center.dy, rect.bottom - 4]) {
+            final at = Offset(rect.intersect(view).center.dx, y);
+            if (rect.height > screen.size.height * .4) continue;
+            if (!tester.hitTestOnBinding(at).path.any((e) => e.target == box)) {
+              hidden.add('$i ${rect.top.round()}~${rect.bottom.round()} y=${y.round()}');
+            }
+          }
+        }
+        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        expect(inPage, greaterThan(8));
+        expect(hidden, isEmpty);
+        await closeScreen(tester);
+      });
+    }
+  }
+
   testWidgets('손가락으로만 누르면 표시가 없고 단추와 입력칸은 그대로 동작한다', (tester) async {
     var taps = 0;
     await open(tester, () => taps++);

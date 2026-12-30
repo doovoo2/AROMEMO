@@ -375,6 +375,7 @@ List<SprayLog> _playlistLogs(DateTime now) {
 }
 
 /// 스티커북에 미리 붙여 둘 스티커. 마지막에 받은 것일수록 묶음 앞에 보입니다.
+/// 그림 속 타이틀([StickerTitle.explorer])을 실제로 받을 수 있는 만큼 탐험 스티커를 넣습니다.
 const _promoStickers = [
   Sticker.firstPage,
   Sticker.photoProof,
@@ -394,6 +395,8 @@ const _promoStickers = [
   Sticker.heartAlert,
   Sticker.cottonCandy,
   Sticker.dyeFree,
+  Sticker.tasteFairy,
+  Sticker.fiveFingers,
   Sticker.shelfOpen,
   Sticker.noseTour,
   Sticker.signature,

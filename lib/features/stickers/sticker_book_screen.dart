@@ -205,7 +205,9 @@ class _Hero extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: _muted(context), height: 1.35);
     final current = ref.watch(stickerTitleProvider);
     final have = earned.length;
-    final next = StickerTitle.values.where((t) => t.group == null && t.need > have).firstOrNull;
+    final next = StickerTitle.values
+        .where((t) => t.group == null && t.reachedOn(earned) == null)
+        .firstOrNull;
     // 무료로 모을 수 있는 수를 넘는 타이틀에는 '몇 장 더'라고 약속하지 않습니다.
     final reachable = next != null && (pro || next.need <= kFreeStickerCount);
     final freeHave = earned.keys.where((s) => !s.group.pro).length;
@@ -315,13 +317,15 @@ class _GroupRow extends ConsumerWidget {
       for (final s in all)
         if (earned.containsKey(s)) s,
     ]..sort((a, b) => earned[a]!.compareTo(earned[b]!));
-    // 글자를 크게 쓰면 그림을 한 장만 두어 글 자리를 넓힙니다.
-    final shown = MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 1 : 3;
+    // 글자를 크게 쓰거나 화면을 좁게 나누면 그림을 한 장만 두어 글 자리를 넓힙니다.
+    final tight =
+        MediaQuery.textScalerOf(context).scale(1) > 1.35 || MediaQuery.sizeOf(context).width < 300;
+    final shown = tight ? 1 : 3;
     final minis = [
       ...got.skip(math.max(0, got.length - shown)),
       ...all.where((s) => !earned.containsKey(s)),
     ].take(shown);
-    final next = group.titles.where((t) => t.need > got.length).firstOrNull;
+    final next = group.titles.where((t) => t.reachedOn(earned) == null).firstOrNull;
     final sub = group == StickerGroup.hidden || locked
         ? group.subtitle
         : next == null
@@ -511,7 +515,10 @@ class _StickerGroupScreenState extends ConsumerState<StickerGroupScreen> {
         ),
         const SizedBox(height: 12),
         if (locked) ...[_ProPlans(group: group), const SizedBox(height: 12)],
-        if (titles.isNotEmpty) ...[_Ladder(titles: titles, have: have), const SizedBox(height: 18)],
+        if (titles.isNotEmpty) ...[
+          _Ladder(titles: titles, earned: earned),
+          const SizedBox(height: 18),
+        ],
         _Grid(stickers: stickers, earned: earned, fresh: _fresh, locked: locked),
       ],
     );
@@ -520,17 +527,17 @@ class _StickerGroupScreenState extends ConsumerState<StickerGroupScreen> {
 
 /// 타이틀 세 단계.
 class _Ladder extends StatelessWidget {
-  const _Ladder({required this.titles, required this.have});
+  const _Ladder({required this.titles, required this.earned});
 
   final List<StickerTitle> titles;
-  final int have;
+  final Map<Sticker, int> earned;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     Widget step(StickerTitle t) {
-      final on = have >= t.need;
+      final on = t.reachedOn(earned) != null;
       final ink = on ? palette.ink : _muted(context);
       return Semantics(
         container: true,
@@ -551,7 +558,7 @@ class _Ladder extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(stickerCount(t.need), style: TextStyle(fontSize: 10.5, color: ink)),
+                Text(stickerCount(t.needFor(earned)), style: TextStyle(fontSize: 10.5, color: ink)),
                 const SizedBox(height: 1),
                 Text(
                   t.label,
@@ -1023,7 +1030,7 @@ class StickerTitleScreen extends ConsumerWidget {
       final have = group == null
           ? earned.length
           : earned.keys.where((s) => s.group == group).length;
-      final next = titles.where((t) => t.need > have).firstOrNull;
+      final next = titles.where((t) => t.reachedOn(earned) == null).firstOrNull;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Column(
@@ -1041,7 +1048,7 @@ class StickerTitleScreen extends ConsumerWidget {
               runSpacing: 6,
               children: [
                 for (final t in titles)
-                  if (t.need <= have)
+                  if (t.reachedOn(earned) != null)
                     PressableButton(
                       key: Key('title_${t.name}'),
                       selected: t == current,

@@ -118,20 +118,28 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
           const SizedBox(height: 14),
         ],
         // 핵심 KPI 4종
-        Row(
-          children: [
-            for (final (i, (label, value, unit)) in [
-              (tr('기록', 'Logs', '記録'), displayReport.totalLogs, tr('건', '', '件')),
-              (tr('총 분사', 'Sprays', '総プッシュ'), displayReport.totalSprays, tr('회', '', '回')),
-              (tr('착향일', 'Days', 'つけた日'), displayReport.activeDays, tr('일', 'd', '日')),
-              (tr('레이어링', 'Layered', '重ね付け'), displayReport.layeredLogs, tr('회', '', '回')),
-            ].indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _StatKpiTile(label: label, value: '$value', unit: unit),
-              ),
-            ],
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 나란히 넷을 두면 이름이 잘리는 좁은 분할 화면에서는 두 줄로 둡니다.
+            final columns = constraints.maxWidth < 260 ? 2 : 4;
+            final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, value, unit) in [
+                  (tr('기록', 'Logs', '記録'), displayReport.totalLogs, tr('건', '', '件')),
+                  (tr('총 분사', 'Sprays', '総プッシュ'), displayReport.totalSprays, tr('회', '', '回')),
+                  (tr('착향일', 'Days', 'つけた日'), displayReport.activeDays, tr('일', 'd', '日')),
+                  (tr('레이어링', 'Layered', '重ね付け'), displayReport.layeredLogs, tr('회', '', '回')),
+                ])
+                  SizedBox(
+                    width: width,
+                    child: _StatKpiTile(label: label, value: '$value', unit: unit),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 16),
         if (displayReport.totalLogs == 0)

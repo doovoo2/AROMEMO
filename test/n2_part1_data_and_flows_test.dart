@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
@@ -708,6 +709,59 @@ void main() {
   });
 
   group('5. 향수 상세 내 병 & 산 값·공유 카드 비노출', () {
+    for (final lang in [AppLang.ko, AppLang.en]) {
+      testWidgets('다 쓰는 때의 "약 N개월 후"가 두 줄로 갈라지지 않는다 (${lang.name})', (tester) async {
+        final now = DateTime(2026, 12, 27, 12);
+        final delina = perfumeById('pdm_delina')!;
+        final c = await bootScreen(
+          tester,
+          PerfumeDetailScreen(perfume: delina),
+          lang: lang,
+          size: const Size(340, 2400),
+          collection: {delina.id},
+          overrides: [diaryClockProvider.overrideWithValue(() => now)],
+        );
+        for (var i = 0; i < 6; i++) {
+          c
+              .read(logsProvider.notifier)
+              .add(
+                SprayLog(
+                  id: 'run-$i',
+                  perfumeId: delina.id,
+                  sprayedAt: now.subtract(Duration(days: i * 7)),
+                  occasion: Occasion.beforeWork,
+                  points: const {BodyPart.neckL: 7},
+                ),
+              );
+        }
+        await settle(tester, 3);
+        final head = lang == AppLang.ko ? '약' : 'in';
+        final line = find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text
+                  .toPlainText()
+                  .replaceAll('\u2060', '')
+                  .contains(lang == AppLang.ko ? '속도면' : 'At this pace'),
+        );
+        expect(line, findsOneWidget);
+        for (var width = 340.0; width <= 440; width += 4) {
+          tester.view.physicalSize = Size(width, 2400);
+          await settle(tester, 1);
+          final paragraph = tester.renderObject<RenderParagraph>(line);
+          final text = paragraph.text.toPlainText();
+          final from = text.indexOf(head, text.lastIndexOf('·'));
+          final tops = {
+            for (final box in paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: from, extentOffset: text.length),
+            ))
+              box.top.round(),
+          };
+          expect(tops, hasLength(1), reason: '$width $text');
+        }
+      });
+    }
+
     testWidgets('컬렉션에 담은 본품: 산 값 입력·1회당 값·지난달 대비 손글씨·재구매·잘못된 값 거부', (tester) async {
       final delina = perfumeById('pdm_delina')!;
       final now = DateTime(2026, 12, 26, 14);

@@ -140,7 +140,7 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('옛 목표로 받은 스티커는 남고 아직 모자란 타이틀은 다시 채우면 보인다', (tester) async {
+  testWidgets('옛 목표로 받은 스티커와 타이틀은 기준이 올라도 남는다', (tester) async {
     final container = await open(tester, const SizedBox(), logs: month.take(1).toList());
     final prefs = container.read(sharedPreferencesProvider);
     await prefs.setString(
@@ -153,9 +153,30 @@ void main() {
     expect(container.read(stickerProgressProvider)[Sticker.dreamCode], (have: 1, goal: 7));
     expect(container.read(stickerBookProvider)[Sticker.dreamCode], 20261120);
     expect(container.read(stickerBookProvider)[Sticker.photoProof], 20261120);
-    expect(container.read(stickerTitleProvider), isNull);
-    (container.read(logsProvider.notifier) as _Logs).put(month.take(7).toList());
     expect(container.read(stickerTitleProvider), StickerTitle.diaryRookie);
+    await closeScreen(tester);
+  });
+
+  testWidgets('옛 기준으로 받은 타이틀은 묶음·타이틀 화면에서도 받은 것으로 보인다', (tester) async {
+    final container = await open(tester, const StickerTitleScreen(), logs: const []);
+    await container
+        .read(sharedPreferencesProvider)
+        .setString(
+          StickerBookController.storageKey,
+          '{"firstPage":20261120,"photoProof":20261120,"dreamCode":20261120}',
+        );
+    container.invalidate(stickerBookProvider);
+    await settle(tester);
+    expect(find.byKey(const Key('title_diaryRookie')), findsOneWidget);
+    final next = StickerTitle.diaryKeeper;
+    expect(find.text('${next.label} · ${next.need - 3}장 더'), findsOneWidget);
+    expect(find.textContaining('25개 중 1개'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(StickerTitleScreen)))
+        .push(StickerGroupScreen.route(StickerGroup.diary));
+    await settle(tester);
+    expect(find.bySemanticsLabel(RegExp('받은 타이틀')), findsOneWidget);
+    expect(find.text(stickerCount(3)), findsOneWidget);
+    expect(find.text(stickerCount(4)), findsNothing);
     await closeScreen(tester);
   });
 
@@ -379,6 +400,7 @@ void main() {
       WidgetTester tester,
       List<SprayLog> logs, {
       Map<String, Object> saved = const {},
+      DateTime? at,
     }) async {
       SharedPreferences.setMockInitialValues({
         ...saved,
@@ -399,7 +421,7 @@ void main() {
           ...authTestOverrides(auth),
           weatherProvider.overrideWith(_StaticWeather.new),
           logsProvider.overrideWith(() => _Logs(logs)),
-          diaryClockProvider.overrideWithValue(() => now),
+          diaryClockProvider.overrideWithValue(() => at ?? now),
         ],
       );
       addTearDown(container.dispose);
@@ -481,7 +503,7 @@ void main() {
     for (final use in [true, false]) {
       testWidgets('새 타이틀이면 창이 한 번 뜨고, ${use ? '쓰기' : '나중에'}를 따른다', (tester) async {
         final start = month.take(14).toList(); // 첫 장·취침 전·일곱 페이지
-        final (container, logs) = await shell(tester, start);
+        final (container, logs) = await shell(tester, start, at: DateTime(2027, 1, 5, 12));
         final before = container.read(stickerTitleProvider);
         logs.put(month.take(26).toList()); // 12월의 보름째
         await settle(tester);

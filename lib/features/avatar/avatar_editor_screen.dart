@@ -830,27 +830,29 @@ class _LiveStudioStage extends StatelessWidget {
                         const SizedBox(height: 1),
                         Expanded(
                           child: LayoutBuilder(
-                            builder: (context, constraints) => SingleChildScrollView(
-                              physics: const BouncingScrollPhysics(),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (final cat
-                                        in selectedCategory.isMale
-                                            ? LookCategory.forGender(male: true)
-                                            : LookCategory.forGender(male: false))
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 1.5),
-                                        child: _CategoryRailButton(
-                                          category: cat,
-                                          selected: selectedCategory == cat,
-                                          onTap: () => onSelectCategory(cat),
+                            builder: (context, constraints) => _MoreBelow(
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final cat
+                                          in selectedCategory.isMale
+                                              ? LookCategory.forGender(male: true)
+                                              : LookCategory.forGender(male: false))
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 1.5),
+                                          child: _CategoryRailButton(
+                                            category: cat,
+                                            selected: selectedCategory == cat,
+                                            onTap: () => onSelectCategory(cat),
+                                          ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -962,6 +964,64 @@ class _LiveStudioStage extends StatelessWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 아래에 더 있으면 끝을 흐리고 작은 화살표를 보입니다. 끝까지 내리면 사라집니다.
+class _MoreBelow extends StatefulWidget {
+  const _MoreBelow({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_MoreBelow> createState() => _MoreBelowState();
+}
+
+class _MoreBelowState extends State<_MoreBelow> {
+  bool _more = false;
+
+  bool _measure(ScrollMetrics metrics) {
+    final more = metrics.extentAfter > 6;
+    if (more != _more) setState(() => _more = more);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _measure(n.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => _measure(n.metrics),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, _more ? Colors.transparent : Colors.white],
+                stops: [0, math.max(0, 1 - 34 / math.max(34, rect.height)), 1],
+              ).createShader(rect),
+              child: widget.child,
+            ),
+            if (_more)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: IgnorePointer(
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    key: const Key('category_more'),
+                    size: 18,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

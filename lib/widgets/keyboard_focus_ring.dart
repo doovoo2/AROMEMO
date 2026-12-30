@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
 /// 내비게이터 위에 한 번만 둡니다. 시스템이 마우스도 traditional로 분류하므로
@@ -15,6 +16,9 @@ class _KeyboardFocusRingState extends State<KeyboardFocusRing> {
   bool _keyboard = false;
   bool _pending = false;
   Rect? _rect;
+
+  /// 막대 뒤에 숨었는지 이미 살핀 자리.
+  FocusNode? _revealed;
 
   @override
   void initState() {
@@ -46,6 +50,7 @@ class _KeyboardFocusRingState extends State<KeyboardFocusRing> {
 
   void _clear() {
     _keyboard = false;
+    _revealed = null;
     if (_rect != null) setState(() => _rect = null);
   }
 
@@ -74,11 +79,34 @@ class _KeyboardFocusRingState extends State<KeyboardFocusRing> {
           : target.findRenderObject();
       Rect? next;
       if (box is RenderBox && box.attached && box.hasSize) {
+        if (focus != _revealed) {
+          _revealed = focus;
+          _reveal(target!, box);
+        }
         next = _bounds(box);
         _scheduleMeasure();
       }
       if (next != _rect) setState(() => _rect = next);
     });
+  }
+
+  /// 포커스는 스크롤 칸의 끝까지만 따라오므로, 내용 위에 떠 있는 제목 줄·탭 막대 뒤에 숨을 수 있습니다.
+  /// 위나 아래가 가려졌으면 가운데로 옮깁니다. 이미 다 보이면 움직이지 않습니다.
+  void _reveal(BuildContext target, RenderBox box) {
+    final scrollable = Scrollable.maybeOf(target, axis: Axis.vertical);
+    final area = scrollable?.context.findRenderObject();
+    if (area is! RenderBox || !area.hasSize) return;
+    final view = View.of(target).viewId;
+    bool seen(double y) {
+      final result = HitTestResult();
+      final at = box.localToGlobal(Offset(box.size.width / 2, y));
+      RendererBinding.instance.hitTestInView(result, at, view);
+      return result.path.any((entry) => entry.target == box);
+    }
+
+    final edge = box.size.height / 8;
+    if (seen(edge) && seen(box.size.height - edge)) return;
+    Scrollable.ensureVisible(target, alignment: box.size.height < area.size.height * .6 ? .5 : 0);
   }
 
   Rect? _bounds(RenderBox box) {

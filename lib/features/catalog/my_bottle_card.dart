@@ -232,10 +232,13 @@ class _MyBottleCardState extends ConsumerState<MyBottleCard> {
         "According to your logs, it's used up! If you opened a new bottle, tap the button below.",
       );
     } else if (runOut != null) {
+      final date = runOutDateLabel(runOut, now);
+      // "약 / 21개월 후"처럼 갈라지지 않고 한 덩어리로 줄이 바뀌게 붙입니다.
+      final after = runOutAfterLabel(runOut, now).replaceAll(' ', '\u00A0');
       forecast = tr(
-        '이 속도면 ${runOutDateLabel(runOut, now)} 다 써요 · ${runOutAfterLabel(runOut, now)}',
-        'At this pace it runs out ${runOutDateLabel(runOut, now)} · ${runOutAfterLabel(runOut, now)}',
-        'このペースなら${runOutDateLabel(runOut, now)}に使い切ります · ${runOutAfterLabel(runOut, now)}',
+        '이 속도면 $date 다 써요 · $after',
+        'At this pace it runs out $date · $after',
+        'このペースなら$dateに使い切ります · $after',
       );
     } else if (supply.logCount == 0) {
       forecast = tr(
