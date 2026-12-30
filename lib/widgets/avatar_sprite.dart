@@ -36,7 +36,7 @@ class AvatarSpec {
 
   factory AvatarSpec.of(Avatar a, [BodyView view = BodyView.front]) {
     final worn = AvatarLook.of(a), face = FaceStyle.of(a);
-    final hairId = HairStyle.nearest(face, a.hairId).id;
+    final (id: hairId, color: hairColor) = shownHeadOf(a);
     // 뒷모습은 분사 부위를 고를 때만 쓰는 편한 옷차림 한 벌이고, 색만 지금 입은 옷을 따릅니다.
     final behind = 'back_${worn.male ? 'm' : 'w'}${hairId == 'hijab' ? '_hijab' : ''}';
     final back = view == BodyView.back && avatarBackArt.containsKey(behind);
@@ -44,7 +44,7 @@ class AvatarSpec {
     final art = back ? avatarBackArt[behind]!.outfit : worn.art;
     final colors = back ? wornColorsOf(a) : (top: a.topColor, bottom: a.bottomColor);
     final drawn = _headArt(head);
-    final hair = a.hairColor.clamp(0, avatarHairColors.length - 1);
+    final hair = hairColor.clamp(0, avatarHairColors.length - 1);
     final glasses = !back && avatarGlasses.contains(a.glassesId) ? a.glassesId : null;
     int? dye(List<double>? region, int color) =>
         region == null || color < 0 ? null : color.clamp(0, avatarOutfitColors.length - 1);

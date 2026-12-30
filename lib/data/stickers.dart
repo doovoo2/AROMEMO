@@ -515,9 +515,9 @@ Map<Sticker, StickerProgress> stickerProgress({
       final colors = {worn.top, worn.bottom};
       outfitColors.addAll(colors);
       if (colors.any(_pastels.contains)) countDay(Sticker.cottonCandy, day);
-      final hair = HairStyle.nearest(FaceStyle.of(avatar), avatar.hairId).id;
+      final (id: hair, color: hairColor) = shownHeadOf(avatar);
       hairs.add('${category.isMale}$hair');
-      hairColors.add(avatar.hairColor);
+      hairColors.add(hairColor);
       if (kShortHairs.contains(hair)) countDay(Sticker.snip, day);
       if (kPermHairs.contains(hair)) countDay(Sticker.curlsAlive, day);
       final suits = {for (final c in colors) ...?_outfitNotes[c]};

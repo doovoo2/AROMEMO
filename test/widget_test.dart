@@ -292,7 +292,7 @@ void main() {
       for (final c in LookCategory.values) {
         expect(AvatarLook.forCategory(c).length, greaterThanOrEqualTo(7), reason: c.name);
       }
-      expect(HairStyle.women, hasLength(20));
+      expect(HairStyle.women, hasLength(19));
       expect(HairStyle.men, hasLength(14));
       expect(FaceStyle.women, hasLength(8));
       expect(FaceStyle.men, hasLength(5));
@@ -326,6 +326,16 @@ void main() {
           expect(has('heads/$key') && has('heads/${key}_m'), isTrue, reason: key);
           expect(art.skin, f.skin, reason: key);
           expect(art.eyes, hasLength(4), reason: key);
+        }
+        // 머리에 쓰는 것은 여성 얼굴마다 모두 있습니다.
+        for (final id in avatarHeadwear) {
+          final key = headKey(f, id), art = avatarHeadArt[key];
+          expect(art != null, !f.male, reason: key);
+          if (art == null) continue;
+          heads.add(key);
+          expect(has('heads/$key') && has('heads/${key}_m'), isTrue, reason: key);
+          expect(art.skin, f.skin, reason: key);
+          expect(art.hair, Avatar.hijabDrawnColor, reason: key);
         }
         // 이 얼굴에 없는 머리를 골라 둔 아바타도 그 얼굴의 머리로 그려집니다.
         for (final h in HairStyle.forGender(male: f.male)) {
@@ -391,6 +401,7 @@ void main() {
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
         expect(s.glassesId, anyOf(isNull, isIn(avatarGlasses)));
         expect(s.beardId, look.male ? anyOf(isNull, isIn(avatarBeards)) : isNull);
+        expect(s.headwearId, look.male ? isNull : anyOf(isNull, isIn(avatarHeadwear)));
       }
       // 얼굴·수염·안경은 저장했다 불러와도 그대로이고, 벗기면(null) 저장에서도 빠집니다.
       final dressed = StarterLook.all.last.applyTo(const Avatar());

@@ -165,12 +165,13 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     _update(_withFace(worn, FaceStyle.forGender(male: stylePreset.male).first));
   }
 
-  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로. 수염은 남성끼리만 이어집니다.
+  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로. 수염은 남성끼리만, 머리에 쓴 것은 여성끼리만 이어집니다.
   static Avatar _withFace(Avatar a, FaceStyle face) => a.copyWith(
     faceId: face.id,
     skinTone: face.skin,
     hairId: HairStyle.nearest(face, a.hairId).id,
     beardId: face.male ? a.beardId : null,
+    headwearId: face.male ? null : a.headwearId,
   );
 
   /// 카테고리 룩 목록. 공개 전 옷은 빼고(지금 입고 있는 것은 유지), 새 옷과 지금 계절에 어울리는 옷을 앞으로.
@@ -224,6 +225,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 
   void _applyStarter(StarterLook look) => _update(look.applyTo(_draft));
 
+  /// 머리에 쓰는 것은 스스로 고르는 것이라 랜덤이 씌우거나 벗기지 않습니다.
   void _randomize() {
     final r = math.Random();
     final news = ref.read(avatarNewsProvider).value ?? AvatarNews.none;
@@ -468,7 +470,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
                         _draft.hairId == look.hairId &&
                         _draft.faceId == look.faceId &&
                         _draft.beardId == look.beardId &&
-                        _draft.glassesId == look.glassesId,
+                        _draft.glassesId == look.glassesId &&
+                        _draft.headwearId == look.headwearId,
                     onTap: () => _applyStarter(look),
                   );
                 })
@@ -531,8 +534,9 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               draft: _draft,
               hair: hair,
               isNew: freshHairs.contains(hair.id),
-              selected: _draft.hairId == hair.id,
-              onTap: () => _update(_draft.copyWith(hairId: hair.id)),
+              selected: _draft.headwearId == null && _draft.hairId == hair.id,
+              // 머리 모양을 고르면 쓰고 있던 것은 벗습니다(가려져 안 보이므로).
+              onTap: () => _update(_draft.copyWith(hairId: hair.id, headwearId: null)),
             );
           }),
         ),
@@ -582,7 +586,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   Widget _hairColorTab() {
     final look = AvatarLook.of(_draft);
     final wornFace = FaceStyle.of(_draft).id;
-    final hijab = _draft.hairId == 'hijab';
+    final covered = shownHeadOf(_draft).id == _draft.headwearId;
     final faceList = FaceStyle.forGender(male: _category.isMale);
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -667,23 +671,47 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             index: _draft.skinTone,
             onChanged: (i) => _update(_draft.copyWith(skinTone: i)),
           ),
+          if (!_category.isMale) ...[
+            const SizedBox(height: 14),
+            _SectionLabel(tr('머리에 쓰는 것', 'Headwear', '頭にかぶるもの')),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 106,
+              child: _cardRow('doll-headwear', 1 + avatarHeadwear.length, (i) {
+                final id = i == 0 ? null : avatarHeadwear[i - 1];
+                return _FaceCard(
+                  key: ValueKey('headwear-${id ?? 'none'}'),
+                  preview: _draft.copyWith(headwearId: id),
+                  label: headwearLabel(id),
+                  selected: _draft.headwearId == id,
+                  onTap: () => _update(_draft.copyWith(headwearId: id)),
+                );
+              }),
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
               _SectionLabel(
-                hijab ? tr('히잡 컬러', 'Hijab color', 'ヒジャブの色') : tr('헤어 염색 컬러', 'Hair dye color'),
+                covered ? tr('히잡 컬러', 'Hijab color', 'ヒジャブの色') : tr('헤어 염색 컬러', 'Hair dye color'),
               ),
               const Spacer(),
               _OriginalColorButton(
-                onTap: () => _update(_draft.copyWith(hairColor: _drawnHairColor(_draft))),
+                onTap: () => _update(
+                  covered
+                      ? _draft.copyWith(headwearColor: Avatar.hijabDrawnColor)
+                      : _draft.copyWith(hairColor: _drawnHairColor(_draft)),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           SwatchPicker(
             colors: avatarHairColors,
-            index: _draft.hairColor,
-            onChanged: (i) => _update(_draft.copyWith(hairColor: i)),
+            index: covered ? _draft.headwearColor : _draft.hairColor,
+            onChanged: (i) => _update(
+              covered ? _draft.copyWith(headwearColor: i) : _draft.copyWith(hairColor: i),
+            ),
           ),
           const SizedBox(height: 12),
           _ColorNote(
@@ -879,7 +907,9 @@ class _LiveStudioStage extends StatelessWidget {
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 220),
                             child: AvatarView(
-                              key: ValueKey('${activePreset.id}-${draft.hairId}-${draft.faceId}'),
+                              key: ValueKey(
+                                '${activePreset.id}-${draft.hairId}-${draft.faceId}-${draft.headwearId}',
+                              ),
                               avatar: draft,
                               ground: true,
                             ),
@@ -940,7 +970,9 @@ class _LiveStudioStage extends StatelessWidget {
                                     const SizedBox(height: 3),
                                     LookName(
                                       // 가위 그림만 첫 줄에 남지 않게 끊기지 않는 빈칸으로 잇습니다.
-                                      '✂️\u00A0${_hairName(draft)}',
+                                      draft.headwearId == null
+                                          ? '✂️\u00A0${_hairName(draft)}'
+                                          : _hairName(draft),
                                       maxLines: 3,
                                       textAlign: TextAlign.start,
                                       style: theme.textTheme.labelSmall?.copyWith(
@@ -1431,7 +1463,7 @@ class _WcHairCard extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: AvatarView(
-              avatar: draft.copyWith(hairId: hair.id),
+              avatar: draft.copyWith(hairId: hair.id, headwearId: null),
               viewport: const Rect.fromLTWH(26, 1, 48, 61),
             ),
           ),
@@ -1507,6 +1539,7 @@ String _glassesLabel(String? id) => switch (id) {
 /// 얼굴·수염·안경 고르기 카드: [preview] 아바타의 머리 부분만 크게 보여 줍니다.
 class _FaceCard extends StatelessWidget {
   const _FaceCard({
+    super.key,
     required this.preview,
     required this.label,
     required this.selected,
@@ -1611,8 +1644,11 @@ class _ColorNote extends StatelessWidget {
   }
 }
 
-/// 지금 헤어 이름.
-String _hairName(Avatar a) => HairStyle.nearest(FaceStyle.of(a), a.hairId).label;
+/// 지금 머리에 보이는 것의 이름(헤어나 쓴 것).
+String _hairName(Avatar a) {
+  final id = shownHeadOf(a).id;
+  return HairStyle.byId(id)?.label ?? headwearLabel(id);
+}
 
 /// 지금 머리를 그린 그대로의 색 번호.
 int _drawnHairColor(Avatar a) {

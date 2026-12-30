@@ -973,7 +973,6 @@ class HairStyle {
     HairStyle._('afro', '아프로', 'hippie_perm french_bob'),
     HairStyle._('box_braids', '박스 브레이드', 'locs long_straight side_braid'),
     HairStyle._('locs', '로크스', 'box_braids hippie_perm long_scurl'),
-    HairStyle._('hijab', '히잡', 'low_bun'),
   ];
 
   static const men = [
@@ -1019,6 +1018,24 @@ class HairStyle {
   }
 }
 
+/// 머리에 쓰는 것. 머리 모양과 따로 고르고, 머리 그림(얼굴 + 쓴 것)을 통째로 바꿉니다. 지금은 여성 얼굴에만 있습니다.
+const avatarHeadwear = ['hijab'];
+
+String headwearLabel(String? id) => switch (id) {
+  'hijab' => trData('히잡'),
+  _ => tr('없음', 'None', 'なし'),
+};
+
+/// 지금 머리에 보이는 것과 그 색: 쓴 것이 있으면 그것, 없으면 머리 모양.
+({String id, int color}) shownHeadOf(Avatar a) {
+  final face = FaceStyle.of(a);
+  final worn = a.headwearId;
+  if (worn != null && avatarHeadwear.contains(worn) && !face.male) {
+    return (id: worn, color: a.headwearColor);
+  }
+  return (id: HairStyle.nearest(face, a.hairId).id, color: a.hairColor);
+}
+
 /// `avatarHeadArt`의 열쇠.
 String headKey(FaceStyle face, String hairId) => '${face.male ? 'm' : 'w'}_${face.id}__$hairId';
 
@@ -1045,7 +1062,7 @@ class FaceStyle {
     FaceStyle._('cute', 'hippie_perm', '러블리', 'Lovely', 'ラブリー'),
     FaceStyle._('mature', 'long_scurl', '카밍', 'Calm', 'カーム'),
     FaceStyle._('chic', 'box_braids', '시크', 'Chic', 'シック'),
-    FaceStyle._('warm', 'hijab', '웜', 'Warm', 'ウォーム'),
+    FaceStyle._('warm', 'long_straight', '웜', 'Warm', 'ウォーム'),
   ];
 
   static const men = [
@@ -1113,6 +1130,7 @@ class StarterLook {
     this.hairColor, {
     this.beardId,
     this.glassesId,
+    this.headwearId,
   });
 
   final String lookId;
@@ -1122,6 +1140,7 @@ class StarterLook {
   final int hairColor;
   final String? beardId;
   final String? glassesId;
+  final String? headwearId;
 
   AvatarLook get look => AvatarLook.byId(lookId)!;
 
@@ -1138,6 +1157,8 @@ class StarterLook {
     beardId: beardId,
     glassesId: glassesId,
     glassesColor: 0,
+    headwearId: headwearId,
+    headwearColor: Avatar.hijabDrawnColor,
   );
 
   static const planned = [
@@ -1146,7 +1167,7 @@ class StarterLook {
     StarterLook._('w_twin_knit', 'soft', 'long_straight', 0, 3),
     StarterLook._('w_lav_hoodie', 'chic', 'box_braids', 5, 0),
     StarterLook._('w_trench', 'forties', 'hush_medium', 1, 1, glassesId: 'round_metal'),
-    StarterLook._('w_knit_maxi', 'warm', 'hijab', 2, 5),
+    StarterLook._('w_knit_maxi', 'warm', 'long_straight', 2, 1, headwearId: 'hijab'),
     StarterLook._('w_white_tank', 'mature', 'long_scurl', 3, 0),
     StarterLook._('w_yoga_set', 'cute', 'hippie_perm', 3, 0),
     StarterLook._('m_sky_shirt', 'clean', 'soft_perm', 1, 0),

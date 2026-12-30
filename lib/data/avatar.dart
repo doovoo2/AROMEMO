@@ -56,10 +56,15 @@ class Avatar {
     this.beardId,
     this.glassesId,
     this.glassesColor = 0,
+    this.headwearId,
+    this.headwearColor = hijabDrawnColor,
   });
 
   /// 옷 색 번호 대신 쓰는 값: 그린 그대로의 색.
   static const asDrawn = -1;
+
+  /// 히잡을 그린 그대로의 색([avatarHairColors]의 번호).
+  static const hijabDrawnColor = 5;
 
   final String nickname;
 
@@ -90,6 +95,12 @@ class Avatar {
   /// 안경테의 색(`avatarFrameColors`에서 그 안경의 몇 번째 색인지).
   final int glassesColor;
 
+  /// 머리에 쓴 것(`avatarHeadwear`). 쓰면 [hairId] 대신 보이고, 벗으면(null) 원래 머리로 돌아갑니다.
+  final String? headwearId;
+
+  /// 머리에 쓴 것의 색([avatarHairColors]의 번호). 머리색과 따로 기억합니다.
+  final int headwearColor;
+
   Avatar copyWith({
     String? nickname,
     bool? male,
@@ -103,6 +114,8 @@ class Avatar {
     Object? beardId = _sentinel,
     Object? glassesId = _sentinel,
     int? glassesColor,
+    Object? headwearId = _sentinel,
+    int? headwearColor,
   }) => Avatar(
     nickname: nickname ?? this.nickname,
     male: male ?? this.male,
@@ -116,6 +129,8 @@ class Avatar {
     beardId: identical(beardId, _sentinel) ? this.beardId : beardId as String?,
     glassesId: identical(glassesId, _sentinel) ? this.glassesId : glassesId as String?,
     glassesColor: glassesColor ?? this.glassesColor,
+    headwearId: identical(headwearId, _sentinel) ? this.headwearId : headwearId as String?,
+    headwearColor: headwearColor ?? this.headwearColor,
   );
 
   /// 열쇠 이름은 예전 저장본·백업과 같습니다(옛 아바타도 그대로 읽습니다).
@@ -132,10 +147,14 @@ class Avatar {
     'beard': ?beardId,
     'doll_glasses': ?glassesId,
     'glasses_color': glassesColor,
+    'headwear': ?headwearId,
+    'headwear_color': headwearColor,
   };
 
   factory Avatar.fromJson(Map<String, dynamic> json) {
     int number(String key, int fallback) => (json[key] as num?)?.toInt() ?? fallback;
+    // 2026-12-30까지는 히잡을 머리 모양의 하나로, 그 색을 머리색으로 저장했습니다.
+    final hair = json['wc_hair_id'] as String?, covered = hair == 'hijab';
     return Avatar(
       nickname: json['nickname'] as String? ?? '나',
       male: json['silhouette'] == 'masculine',
@@ -143,12 +162,14 @@ class Avatar {
       topColor: number('top_color', asDrawn),
       bottomColor: number('bottom_color', asDrawn),
       faceId: json['doll_face'] as String?,
-      hairId: json['wc_hair_id'] as String?,
+      hairId: covered ? null : hair,
       skinTone: number('skin_tone', 1),
-      hairColor: number('hair_color', 1),
+      hairColor: covered ? 1 : number('hair_color', 1),
       beardId: json['beard'] as String?,
       glassesId: json['doll_glasses'] as String?,
       glassesColor: number('glasses_color', 0),
+      headwearId: covered ? hair : json['headwear'] as String?,
+      headwearColor: number(covered ? 'hair_color' : 'headwear_color', hijabDrawnColor),
     );
   }
 
@@ -166,7 +187,9 @@ class Avatar {
       other.hairColor == hairColor &&
       other.beardId == beardId &&
       other.glassesId == glassesId &&
-      other.glassesColor == glassesColor;
+      other.glassesColor == glassesColor &&
+      other.headwearId == headwearId &&
+      other.headwearColor == headwearColor;
 
   @override
   int get hashCode => Object.hash(
@@ -182,6 +205,8 @@ class Avatar {
     beardId,
     glassesId,
     glassesColor,
+    headwearId,
+    headwearColor,
   );
 }
 
