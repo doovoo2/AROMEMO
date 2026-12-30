@@ -749,6 +749,18 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       ],
     );
     if (copy == null || !context.mounted) return;
+    if (!copy && ref.read(diaryStoreProvider).isFallback) {
+      showAppToast(
+        context,
+        tr(
+          '앱을 완전히 닫았다가 다시 연 뒤 불러올 수 있어요',
+          'Close the app fully and open it again to restore',
+          'アプリを完全に閉じて開き直すと復元できます',
+        ),
+        icon: Icons.info_outline_rounded,
+      );
+      return;
+    }
     await (copy ? _copyAsText(context, ref) : _showRestoreDialog(context, ref));
   }
 
@@ -1030,14 +1042,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       ),
     );
     try {
-      await confirmed.restoreTo(
-        container.read(diaryStoreProvider),
-        container.read(sharedPreferencesProvider),
-        onPreferenceSaveError: preferenceErrors.add,
-      );
+      await restoreDiary(container, confirmed, onPreferenceSaveError: preferenceErrors.add);
     } catch (_) {
       if (navigator.canPop()) navigator.pop();
-      invalidateBackupProviders(container);
       if (!context.mounted) return;
       showAppToast(
         context,
@@ -1051,7 +1058,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       return;
     }
     if (navigator.canPop()) navigator.pop();
-    invalidateBackupProviders(container);
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();
     final failedSettings = [

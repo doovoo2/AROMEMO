@@ -275,6 +275,8 @@ const Map<String, NoteInfo> noteDictionary = {
   '파인 오일': NoteInfo('nb_rosemary', NoteKind.green),
   '전나무': NoteInfo('nb_rosemary', NoteKind.green),
   '발삼 퍼': NoteInfo('nb_rosemary', NoteKind.green),
+  '발삼 전나무': NoteInfo('nb_rosemary', NoteKind.green),
+  '전나무 발삼': NoteInfo('nb_rosemary', NoteKind.green),
   '퍼 발삼': NoteInfo('nb_rosemary', NoteKind.green),
   '측백나무 잎': NoteInfo('nb_rosemary', NoteKind.green),
   '캠퍼': NoteInfo('nb_rosemary', NoteKind.herbal),

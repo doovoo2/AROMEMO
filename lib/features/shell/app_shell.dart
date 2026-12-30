@@ -79,6 +79,19 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
   Timer? _wearNotice;
   late DateTime _wearCheckedAt;
 
+  /// 앱이 화면에서 사라졌는지. 그동안에는 시간이 지나도 질문을 다시 세지 않습니다. 다시 세면 이미 열린
+  /// 질문이 예약에서 빠져, 휴대폰이 막 울리려던 알림이나 떠 있는 알림을 앱이 스스로 지웁니다(12-30).
+  /// 돌아오면 `openWearChecksProvider`가 새로 세고, 그때 타이머도 다시 겁니다.
+  bool _hidden = false;
+  late final AppLifecycleListener _visibility = AppLifecycleListener(
+    onHide: () {
+      _hidden = true;
+      _nextWearCheck?.cancel();
+      _wearNotice?.cancel();
+    },
+    onShow: () => _hidden = false,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -90,8 +103,10 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
       (_, next) => next == null ? null : _openDiary(),
     );
     _wearCheckedAt = container.read(diaryClockProvider)();
+    _visibility;
     _wearChecks = container.listen(openWearChecksProvider, (_, open) {
       _nextWearCheck?.cancel();
+      if (_hidden) return;
       final now = container.read(diaryClockProvider)();
       final arrived = open
           .where(
@@ -231,6 +246,7 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     _notifications.onTap = null;
     _diaryOpens.close();
     _wearChecks.close();
+    _visibility.dispose();
     _nextWearCheck?.cancel();
     _wearNotice?.cancel();
     activeToastCount.removeListener(_onToastChanged);

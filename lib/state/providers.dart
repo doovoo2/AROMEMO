@@ -111,12 +111,33 @@ class LogsController extends Notifier<List<SprayLog>> {
     _save([for (final l in state) l.id == log.id ? log : l]);
   }
 
+  /// [before]를 [edited]로 고친 것을 되돌립니다. 안내가 떠 있는 사이에 저장한 살까 말까 답과 다시 물을
+  /// 시간은 되돌리지 않습니다(고치면서 바뀐 것만 되돌립니다).
+  void undoEdit(SprayLog before, SprayLog edited) {
+    final now = state.where((l) => l.id == before.id).firstOrNull;
+    if (now == null) return;
+    var log = before;
+    final sameScent = !now.isLayered && !before.isLayered && now.perfumeId == before.perfumeId;
+    final check = now.check;
+    if (sameScent &&
+        !identical(check, edited.check) &&
+        !(check?.answeredAt.isBefore(before.sprayedAt) ?? false)) {
+      log = log.withCheck(check);
+    }
+    if (now.askAfterMinutes case final minutes? when minutes != edited.askAfterMinutes) {
+      log = log.withAskAfter(minutes);
+    }
+    update(log);
+  }
+
   void clear() => _save(const []);
 
   /// 아바타가 남아 있지 않은 기록을 [avatar] 모습으로 굳힙니다(아바타를 바꾸기 직전에 부름).
+  /// 꾸미기 전에 쓴 기록이라 그날 그 옷을 입은 것은 아니므로, 스티커에서 세지 않게 표시해 둡니다.
   void keepAvatar(Avatar avatar) {
     if (state.every((l) => l.avatar != null)) return;
-    _save([for (final l in state) l.withAvatar(avatar)]);
+    final look = avatar.copyWith(filledIn: true);
+    _save([for (final l in state) l.withAvatar(look)]);
   }
 
   /// 화면 확인용 샘플 기록. 실제 일기에 섞이지 않게 [showSampleTools]일 때만 버튼을 보입니다.
@@ -363,6 +384,7 @@ class CollectionController extends Notifier<Set<String>> {
   /// 풀린 향수의 기록·사진·병 설정은 그대로입니다. 로그인 전환이나 결제 오류로 잠깐 무료가 된 사용자가
   /// 컬렉션을 잃지 않도록, 풀린 목록을 따로 두었다가 PRO로 돌아오면 되돌립니다.
   void applyLimit(ProState pro) {
+    if (ref.read(restoringDiaryProvider)) return;
     // 일기 저장소를 열지 못한 날의 컬렉션은 다음 실행에서 버려집니다. 여기에 되돌리면 풀린 목록만 잃습니다.
     if (ref.read(diaryStoreProvider).isFallback) return;
     final prefs = ref.read(sharedPreferencesProvider);
@@ -383,6 +405,9 @@ class CollectionController extends Notifier<Set<String>> {
   }
 
   bool _releasing = false;
+
+  bool get _mayRelease =>
+      ref.mounted && ref.read(proProvider).isConfirmedFree && !ref.read(restoringDiaryProvider);
 
   Set<String> _excess() {
     final settings = ref.read(bottleSettingsProvider);
@@ -407,11 +432,11 @@ class CollectionController extends Notifier<Set<String>> {
         // 풀린 목록을 먼저 저장합니다. 쓰는 동안 종류나 담긴 목록이 바뀌면 다시 셉니다.
         final order = withReleased(prefs, {..._unlisted, ...state});
         if (!await prefs.setStringList(releasedOrderKey, order.toList())) return;
-        if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
+        if (!_mayRelease) return;
         if (!setEquals(cut, _excess())) continue;
         final released = {...releasedOf(prefs), ...cut};
         if (!await prefs.setStringList(releasedKey, released.toList())) return;
-        if (!ref.mounted || !ref.read(proProvider).isConfirmedFree) return;
+        if (!_mayRelease) return;
         if (!setEquals(cut, _excess())) continue;
         _save(state.difference(cut));
         ref.read(releasedNoticeProvider.notifier).show(cut.length);
@@ -534,8 +559,20 @@ final collectionLimitProvider = Provider<void>((ref) {
   ref.listen(proProvider, (_, _) => check());
   ref.listen(collectionProvider, (_, _) => check());
   ref.listen(bottleSettingsProvider, (_, _) => check());
+  ref.listen(restoringDiaryProvider, (_, restoring) => restoring ? null : check());
   check();
 });
+
+/// 백업을 불러오는 중인지. 그동안 결제 응답이 오면 바뀌기 전 컬렉션에 한도를 맞춰, 새 일기에 예전 향수가
+/// 남았습니다(12-30). 다 불러온 뒤에 새 컬렉션으로 한 번 맞춥니다.
+class RestoringDiary extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final restoringDiaryProvider = NotifierProvider<RestoringDiary, bool>(RestoringDiary.new);
 
 /// PRO가 끝나 컬렉션에서 풀린 향수 수. 사용자가 안내를 닫을 때까지(앱을 다시 켜도) 남습니다.
 class ReleasedNoticeController extends Notifier<int> {

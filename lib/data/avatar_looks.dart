@@ -537,7 +537,7 @@ class AvatarLook {
       LookCategory.athletic,
       '러닝 티·쇼츠',
       'Running tee, shorts',
-      'ランニングTシャツ×ショーツ',
+      'ランニングTシャツ×ショートパンツ',
     ),
     AvatarLook._(
       'w_run_tights',
@@ -643,7 +643,7 @@ class AvatarLook {
       LookCategory.rest,
       '스웨트·쇼츠 홈웨어',
       'Sweatshirt, sweat shorts',
-      'スウェット×ショーツ',
+      'スウェット×ショートパンツ',
     ),
     AvatarLook._('w_pajama', LookCategory.rest, '파자마', 'Pajama set', 'パジャマ'),
     AvatarLook._(
@@ -853,7 +853,7 @@ class AvatarLook {
       LookCategory.maleAthletic,
       '테니스 폴로·쇼츠',
       'Tennis polo, shorts',
-      'テニスポロ×ショーツ',
+      'テニスポロ×ショートパンツ',
     ),
     AvatarLook._(
       'm_run_half',

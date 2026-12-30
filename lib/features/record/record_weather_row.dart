@@ -37,7 +37,10 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
     final status = ref.watch(weatherStatusProvider);
     final city = ref.watch(weatherCityProvider);
     final latest = WeatherController.latest;
-    final weather = weatherForRecording(snapshot: latest, selectedCity: city);
+    // 지난 시각의 기록에는 날씨를 받아 두었어도 남기지 않습니다.
+    final weather = widget.tooOld
+        ? null
+        : weatherForRecording(snapshot: latest, selectedCity: city);
 
     final String text;
     (String, VoidCallback)? action;
@@ -77,7 +80,7 @@ class _RecordWeatherRowState extends ConsumerState<RecordWeatherRow> {
       children: [
         Row(
           children: [
-            if (weather == null || widget.tooOld) ...[
+            if (weather == null) ...[
               Icon(Icons.thermostat_rounded, size: 18, color: accent),
               const SizedBox(width: 6),
             ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,9 @@ import '../../data/models.dart';
 /// 카메라나 앨범이 열린 동안 휴대폰이 메모리를 비우려고 앱을 끄면(Android) 쓰던 기록이 사라집니다.
 /// 그래서 나가기 전에 기기에 적어 두고([save]) 돌아오면 바로 지웁니다([clear]).
 /// 앱을 켤 때 남아 있으면 돌아오지 못한 것이라, [LostRecord]로 그 기록을 이어서 엽니다.
+///
+/// iPhone에서는 적어 두지 않습니다. 카메라와 앨범이 앱 안에서 열려 앱이 꺼지는 일이 없고, 앱 설정은
+/// 일기와 달리 iCloud 기기 백업에 들어가기 때문입니다(12-30).
 class RecordDraft {
   const RecordDraft({
     required this.log,
@@ -36,6 +40,7 @@ class RecordDraft {
 
   /// 저장하지 못해도 사진 고르기는 그대로 이어 갑니다.
   Future<void> save(SharedPreferences prefs) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) return;
     try {
       await prefs.setString(
         storageKey,

@@ -26,6 +26,9 @@ enum UsageMilestone {
 
 enum UsageConsent { unknown, enabled, disabled }
 
+/// 첫 동의 창의 답을 저장한 결과.
+enum UsageAnswer { saved, crashOff, failed }
+
 class UsageState {
   const UsageState(this.consent, {this.ask = false, this.available = true});
   final UsageConsent consent;
@@ -130,12 +133,15 @@ class UsageConsentController extends Notifier<UsageState> {
   }
 
   /// 답변을 받은 뒤에는 설정에서만 바꾼다. 이미 켠 오류 보고는 첫 창에서 끄지 않는다.
-  Future<bool> answer({required bool usage, required bool crash}) async {
-    if (!state.available || state.consent != UsageConsent.unknown) return false;
+  ///
+  /// [UsageAnswer.crashOff]는 사용 숫자의 답은 저장했지만 오류 보고를 켜지 못한 것이다. 이때 실패로만
+  /// 알리면 창은 남고 사용 숫자는 켜진 채여서, 이어서 거절해도 듣지 않았다(12-30).
+  Future<UsageAnswer> answer({required bool usage, required bool crash}) async {
+    if (!state.available || state.consent != UsageConsent.unknown) return UsageAnswer.failed;
     final saved = await setEnabled(usage);
-    if (!ref.mounted || ref.read(under14Provider)) return false;
-    if (crash && !_crash.enabled) return await _crash.setEnabled(true) && saved;
-    return saved;
+    if (!saved || !ref.mounted || ref.read(under14Provider)) return UsageAnswer.failed;
+    if (!crash || _crash.enabled || await _crash.setEnabled(true)) return UsageAnswer.saved;
+    return UsageAnswer.crashOff;
   }
 
   Future<bool> setEnabled(bool enabled) async {

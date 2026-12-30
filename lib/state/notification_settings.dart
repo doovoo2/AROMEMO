@@ -261,15 +261,21 @@ final notificationSchedulerProvider = Provider<void>((ref) {
   final news = ref.watch(avatarNewsProvider);
   if (news.isLoading) return;
   final lang = ref.watch(appLangProvider);
-  final now = ref.watch(diaryClockProvider)();
-  final loggedToday = ref.watch(
-    logsProvider.select(
-      (logs) => logs.any((log) {
-        final at = log.sprayedAt;
-        return at.year == now.year && at.month == now.month && at.day == now.day;
-      }),
-    ),
+  final clock = ref.watch(diaryClockProvider);
+  // 앱을 켜 둔 채 자정을 넘기면 '오늘'도 바뀌므로, 기록이 바뀔 때마다 날짜부터 다시 봅니다.
+  final (_, loggedToday) = ref.watch(
+    logsProvider.select((logs) {
+      final now = clock(), today = DateTime(now.year, now.month, now.day);
+      return (
+        today,
+        logs.any((log) {
+          final at = log.sprayedAt;
+          return DateTime(at.year, at.month, at.day) == today;
+        }),
+      );
+    }),
   );
+  final now = clock();
   final bundled = news.value ?? AvatarNews.none;
   final plan = {
     'items': [

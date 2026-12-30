@@ -58,6 +58,7 @@ class Avatar {
     this.glassesColor = 0,
     this.headwearId,
     this.headwearColor = hijabDrawnColor,
+    this.filledIn = false,
   });
 
   /// 옷 색 번호 대신 쓰는 값: 그린 그대로의 색.
@@ -101,6 +102,10 @@ class Avatar {
   /// 머리에 쓴 것의 색([avatarHairColors]의 번호). 머리색과 따로 기억합니다.
   final int headwearColor;
 
+  /// 아바타를 꾸미기 전에 쓴 기록에 나중에 채운 모습인지. 그날 입은 옷이 아니라 스티커에서 세지 않습니다.
+  /// 보이는 모습과는 상관없어 같은 아바타인지 견줄 때는 보지 않습니다.
+  final bool filledIn;
+
   Avatar copyWith({
     String? nickname,
     bool? male,
@@ -116,6 +121,7 @@ class Avatar {
     int? glassesColor,
     Object? headwearId = _sentinel,
     int? headwearColor,
+    bool? filledIn,
   }) => Avatar(
     nickname: nickname ?? this.nickname,
     male: male ?? this.male,
@@ -131,6 +137,7 @@ class Avatar {
     glassesColor: glassesColor ?? this.glassesColor,
     headwearId: identical(headwearId, _sentinel) ? this.headwearId : headwearId as String?,
     headwearColor: headwearColor ?? this.headwearColor,
+    filledIn: filledIn ?? this.filledIn,
   );
 
   /// 열쇠 이름은 예전 저장본·백업과 같습니다(옛 아바타도 그대로 읽습니다).
@@ -149,6 +156,7 @@ class Avatar {
     'glasses_color': glassesColor,
     'headwear': ?headwearId,
     'headwear_color': headwearColor,
+    if (filledIn) 'filled_in': true,
   };
 
   factory Avatar.fromJson(Map<String, dynamic> json) {
@@ -170,6 +178,7 @@ class Avatar {
       glassesColor: number('glasses_color', 0),
       headwearId: covered ? hair : json['headwear'] as String?,
       headwearColor: number(covered ? 'hair_color' : 'headwear_color', hijabDrawnColor),
+      filledIn: json['filled_in'] == true,
     );
   }
 

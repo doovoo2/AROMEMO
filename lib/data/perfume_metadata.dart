@@ -244,6 +244,9 @@ final _genderById = <String, PerfumeGender>{
     'rayhaan_lion_edp',
     'rayhaan_tiger_edp',
     'rayhaan_corium_edp',
+    // 이름에 성별이 있는데 다르게 나오던 향수(12-30)
+    'oj_ormonde_man',
+    'boss_hugo_man',
   ])
     id: PerfumeGender.man,
   for (final id in [
@@ -595,6 +598,15 @@ final _genderById = <String, PerfumeGender>{
     'rasasi_la_yuqawam_pour_femme_edp',
     // 라이한(12-29)
     'rayhaan_kiss_edp',
+    // 이름에 성별이 있거나 여성용으로 파는데 다르게 나오던 향수(12-30)
+    'chanel_chance_fraiche',
+    'armani_acqua_di_gioia',
+    'burberry_her_edp',
+    'burberry_her_elixir',
+    'burberry_her_london_dream',
+    'amouage_lyric_woman',
+    'amouage_sunshine_woman',
+    'oj_ormonde_woman',
   ])
     id: PerfumeGender.women,
   for (final id in [
@@ -1514,6 +1526,7 @@ class _AccordMeta {
 
 const _accordTable = <_AccordMeta>[
   _AccordMeta('woody', 'WOODY', '우디', Color(0xFF7B5338), [
+    '소나무',
     '우디',
     '우드',
     '시더',
@@ -1543,6 +1556,7 @@ const _accordTable = <_AccordMeta>[
     'birch',
   ]),
   _AccordMeta('floral', 'FLORAL', '플로럴', Color(0xFFC96889), [
+    '블로썸',
     '플로럴',
     '화이트 플로럴',
     '재스민',
@@ -1660,6 +1674,7 @@ const _accordTable = <_AccordMeta>[
     'tonka',
   ]),
   _AccordMeta('sweet', 'SWEET', '스위트·구르망', Color(0xFFC27252), [
+    '설탕',
     '구르망',
     '스위트',
     '카라멜',
@@ -1693,6 +1708,7 @@ const _accordTable = <_AccordMeta>[
     'rum',
   ]),
   _AccordMeta('green', 'GREEN', '그린·티', Color(0xFF4F875E), [
+    '바이올렛 잎',
     '그린',
     '그린티',
     '녹차',
@@ -1798,6 +1814,7 @@ const _accordTable = <_AccordMeta>[
     'lotus',
   ]),
   _AccordMeta('spicy', 'SPICY', '스파이시', Color(0xFFA84638), [
+    '고수',
     '스파이시',
     '핑크 페퍼',
     '블랙 페퍼',

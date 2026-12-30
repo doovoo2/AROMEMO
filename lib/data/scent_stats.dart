@@ -168,7 +168,7 @@ class ScentStatsReport {
     return ('앰버·바닐라', 'Amber & Vanilla', const Color(0xFFC97848));
   }
   if (f.contains('그린') ||
-      f.contains('티') ||
+      f.replaceAll('프루티', '').contains('티') ||
       f.contains('아로마') ||
       f.contains('허벌') ||
       f.contains('green') ||
@@ -226,8 +226,10 @@ ScentStatsReport computeScentStats({
     dayKeys.add('${l.sprayedAt.year}-${l.sprayedAt.month}-${l.sprayedAt.day}');
     occasionCounts[l.occasion] = (occasionCounts[l.occasion] ?? 0) + 1;
 
-    final place = DiaryPlace.fromTags(l.tags, occasion: l.occasion);
-    placeCounts[place] = (placeCounts[place] ?? 0) + 1;
+    // 적은 장소만 셉니다. 적지 않은 기록의 배경 그림(출근 전 → 현관)은 사용자가 있던 곳이 아닙니다.
+    if (DiaryPlace.tagged(l.tags) case final place?) {
+      placeCounts[place] = (placeCounts[place] ?? 0) + 1;
+    }
 
     for (final tag in l.tags) {
       if (RecordTagCategory.mood.presets.contains(tag)) {
@@ -272,7 +274,8 @@ ScentStatsReport computeScentStats({
   final totalFamily = familyCounts.values.fold<int>(0, (a, b) => a + b);
   final sortedFamilies = familyCounts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   final familyDna = <FamilyDnaStat>[
-    for (final e in sortedFamilies.take(6))
+    // 도넛이 한 바퀴를 채우도록 모두 넣습니다(많아야 8가지).
+    for (final e in sortedFamilies)
       FamilyDnaStat(
         keyKo: e.key,
         labelEn: familyMeta[e.key]!.$1,

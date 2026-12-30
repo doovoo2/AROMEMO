@@ -474,6 +474,8 @@ class DiaryBackupData {
     SharedPreferences prefs, {
     void Function(String setting)? onPreferenceSaveError,
   }) async {
+    // 일기를 열지 못해 임시 저장소를 쓰는 날에 불러오면, 다음에 원래 일기가 열릴 때 둘이 섞입니다.
+    if (store.isFallback) throw StateError('Diary is not open');
     await store.replaceAllFromBackup(
       logs: logs,
       collection: collection,
@@ -515,6 +517,25 @@ class DiaryBackupData {
       kShowMyPhotoKey: extras[kShowMyPhotoKey] == 'false' ? false : null,
     },
   };
+}
+
+/// 백업을 불러와 화면까지 새 일기로 바꿉니다. 실패해도 저장된 대로 다시 읽습니다.
+Future<void> restoreDiary(
+  ProviderContainer container,
+  DiaryBackupData backup, {
+  void Function(String setting)? onPreferenceSaveError,
+}) async {
+  final restoring = container.read(restoringDiaryProvider.notifier)..set(true);
+  try {
+    await backup.restoreTo(
+      container.read(diaryStoreProvider),
+      container.read(sharedPreferencesProvider),
+      onPreferenceSaveError: onPreferenceSaveError,
+    );
+  } finally {
+    invalidateBackupProviders(container);
+    restoring.set(false);
+  }
 }
 
 /// 백업 복원 직후 모든 상태 프로바이더를 새 저장본으로 다시 읽어 화면에 즉시 반영합니다.

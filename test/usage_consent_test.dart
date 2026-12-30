@@ -248,7 +248,7 @@ void main() {
     open(major: 0);
     usage.logSaved();
     expect(ask(), isTrue);
-    expect(await usage.answer(usage: true, crash: false), isTrue);
+    expect(await usage.answer(usage: true, crash: false), UsageAnswer.saved);
     usage.mark(UsageMilestone.backupMade);
     await usage.settled();
     container.dispose();
@@ -302,7 +302,7 @@ void main() {
 
   test('기기 저장이 실패하면 동의를 적용하지 않고 전송하지 않는다', () async {
     writeFails = true;
-    expect(await usage.answer(usage: true, crash: false), isFalse);
+    expect(await usage.answer(usage: true, crash: false), UsageAnswer.failed);
     usage.mark(UsageMilestone.paywallSeen);
     await usage.settled();
     expect(sent, isEmpty);
@@ -319,7 +319,7 @@ void main() {
     usage.logSaved();
     usage.mark(UsageMilestone.backupMade);
     expect(await usage.setEnabled(true), isFalse);
-    expect(await usage.answer(usage: true, crash: true), isFalse);
+    expect(await usage.answer(usage: true, crash: true), UsageAnswer.failed);
     await usage.settled();
     expect(container.read(usageProvider).available, isFalse);
     expect(ask(), isFalse);

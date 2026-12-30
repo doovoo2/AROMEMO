@@ -204,16 +204,30 @@ abstract final class _AvatarImages {
 
   /// [spec]을 폭 [width]로 그린 그림.
   static Future<ui.Image?> of(AvatarSpec spec, int width) =>
-      _done.get('${spec._key}@$width', () async {
-        final parts = await Future.wait([
-          for (final a in spec.assets)
-            a == null ? Future<RawArt?>.value() : _parts.get('$a@$width', () => _decode(a, width)),
-        ]);
-        if (parts.take(4).contains(null)) throw StateError('missing art');
-        final job = spec._job(parts), w = parts[0]!.width, h = parts[0]!.height;
-        final px = kIsWeb ? composeAvatar(job) : await _composeAway(job);
-        return _image(px, w, h);
-      });
+      _done.get('${spec._key}@$width', () => _make(spec, width));
+
+  /// 목도리·수염 그림을 끝내 읽지 못할 때 그것만 뺀 모습. 다음에는 온전히 그리도록 기억해 두지 않습니다.
+  static Future<ui.Image?> without(AvatarSpec spec, int width) async {
+    try {
+      return await _make(spec, width, needed: 4);
+    } catch (_) {
+      return null; // 옷이나 머리가 없으면 그릴 것이 없습니다.
+    }
+  }
+
+  /// 앞에서부터 [needed]개는 꼭 있어야 합니다. 하나라도 빠진 채 합치면 앱을 끌 때까지 그 모습으로 남습니다.
+  static Future<ui.Image> _make(AvatarSpec spec, int width, {int? needed}) async {
+    final parts = await Future.wait([
+      for (final a in spec.assets)
+        a == null ? Future<RawArt?>.value() : _parts.get('$a@$width', () => _decode(a, width)),
+    ]);
+    for (final (i, asset) in spec.assets.take(needed ?? parts.length).indexed) {
+      if (asset != null && parts[i] == null) throw StateError('missing art');
+    }
+    final job = spec._job(parts), w = parts[0]!.width, h = parts[0]!.height;
+    final px = kIsWeb ? composeAvatar(job) : await _composeAway(job);
+    return _image(px, w, h);
+  }
 
   /// 한 번에 셋까지만 만듭니다. 옷 고르기 화면처럼 여러 장이 한꺼번에 필요할 때
   /// 휴대폰의 계산 칸과 메모리를 다 써 버리지 않게 합니다.
@@ -344,14 +358,29 @@ class _AvatarSpriteState extends State<AvatarSprite> {
     _spec = spec;
     _width = width;
     _image ??= _recent[spec]?.target;
-    _AvatarImages.of(spec, width).then((image) {
-      // 그사이 다른 모습으로 바뀌었으면 버립니다. 바뀌는 동안은 앞 그림을 그대로 둡니다.
-      if (!mounted || spec != _spec || width != _width || image == null) return;
-      _recent.remove(spec);
-      _recent[spec] = WeakReference(image);
-      if (_recent.length > 8) _recent.remove(_recent.keys.first);
-      setState(() => _image = image);
-    });
+    unawaited(_load(spec, width));
+  }
+
+  // 그사이 다른 모습으로 바뀌었으면 버립니다. 바뀌는 동안은 앞 그림을 그대로 둡니다.
+  bool _wants(AvatarSpec spec, int width) => mounted && spec == _spec && width == _width;
+
+  Future<void> _load(AvatarSpec spec, int width) async {
+    var image = await _AvatarImages.of(spec, width);
+    // 메모리가 잠깐 모자라 못 읽은 그림은 조금 뒤 한 번만 다시 읽습니다.
+    if (image == null && _wants(spec, width)) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (_wants(spec, width)) image = await _AvatarImages.of(spec, width);
+      if (image == null && _wants(spec, width)) {
+        final partly = await _AvatarImages.without(spec, width);
+        if (partly != null && _wants(spec, width)) setState(() => _image = partly);
+        return;
+      }
+    }
+    if (image == null || !_wants(spec, width)) return;
+    _recent.remove(spec);
+    _recent[spec] = WeakReference(image);
+    if (_recent.length > 8) _recent.remove(_recent.keys.first);
+    setState(() => _image = image);
   }
 
   @override

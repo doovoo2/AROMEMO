@@ -5,6 +5,7 @@ import 'package:fragrance_diary/core/i18n_data_ja.dart';
 import 'package:fragrance_diary/core/i18n_ja.dart';
 import 'package:fragrance_diary/core/i18n_outfits_en.dart';
 import 'package:fragrance_diary/core/i18n_outfits_ja.dart';
+import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/catalog_en.dart';
 import 'package:fragrance_diary/data/scent_stats.dart';
@@ -46,8 +47,16 @@ void main() {
     final banned = RegExp('着香|噴射|展示会|前向き|後ろ向き|ブラッシュ|ヶ月|衣類|デニムデニム|フーディー');
     // 바이커 쇼츠 말고 ショーツ만 쓰면 일본에서는 속옷으로 읽힙니다.
     final underwear = RegExp('(?<!バイカー)ショーツ');
+    L.current = AppLang.ja;
+    final outfits = [for (final look in AvatarLook.all) look.label];
+    expect(outfits.length, greaterThan(100));
     expect([
-      for (final v in [...kUiJa.values, ...kDataJa.values, ...kOutfitsJa.values])
+      for (final v in [
+        ...kUiJa.values,
+        ...kDataJa.values,
+        ...kOutfitsJa.values,
+        ...outfits, // 새 옷장은 이름을 코드에 바로 적어 둡니다.
+      ])
         if (banned.hasMatch(v) || underwear.hasMatch(v)) v,
     ], isEmpty);
   });

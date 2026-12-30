@@ -645,19 +645,23 @@ class _DiaryPage extends StatelessWidget {
             ),
           ),
           if (cramped)
-            SizedBox(height: 420, child: card)
+            ConstrainedBox(constraints: const BoxConstraints(minHeight: 420), child: card)
           else
             Expanded(
               child: LayoutBuilder(
-                builder: (context, box) {
-                  // 글자를 아주 크게 쓰면 카드 내용이 칸보다 길어집니다. 그때는 카드를 넉넉한 높이로 두고
-                  // 위아래로 밀어 봅니다(보통 글자 크기에서는 지금처럼 한 화면에 맞춥니다).
-                  final scale = MediaQuery.textScalerOf(context).scale(1);
-                  if (scale <= 1.2 || box.maxHeight >= 170 * scale) return card;
-                  return SingleChildScrollView(
-                    child: SizedBox(height: math.max(420, 240 * scale), child: card),
-                  );
-                },
+                // 보통은 한 화면에 맞고, 작은 폰·큰 글씨·긴 글로 사진이 너무 작아질 때만 카드가 길어져
+                // 위아래로 밀어 봅니다.
+                builder: (context, box) => ClipRect(
+                  clipper: const _AroundCard(),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    clipBehavior: Clip.none,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: card,
+                    ),
+                  ),
+                ),
               ),
             ),
           _PageNav(
@@ -679,6 +683,18 @@ class _DiaryPage extends StatelessWidget {
     final near = day == _dayOf(now) || day == DateTime(now.year, now.month, now.day - 1);
     return near ? '$date · ${formatDayHeader(log.sprayedAt, now)}' : date;
   }
+}
+
+/// 카드 밖으로 나온 마스킹 테이프와 그림자까지 보이게, 스크롤하는 자리보다 조금 넓게 자릅니다.
+class _AroundCard extends CustomClipper<Rect> {
+  const _AroundCard();
+
+  @override
+  Rect getClip(Size size) =>
+      const EdgeInsets.fromLTRB(12, 6, 12, 8).inflateRect(Offset.zero & size);
+
+  @override
+  bool shouldReclip(_AroundCard oldClipper) => false;
 }
 
 /// 장 아래의 '‹ 지난 기록 · 15 / 15 · 다음 기록 ›'. 화면에 하나뿐인 넘김 단추라 글자로 씁니다.

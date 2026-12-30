@@ -11,6 +11,7 @@ class BillingCache {
   static const legacyKey = 'pro_membership_v1';
   static const idKey = 'billing_id_v1';
   static const proKey = 'pro_entitlement_v2';
+  static const linkKey = 'billing_link_v1';
 
   final SharedPreferences _prefs;
   final bool testStore;
@@ -48,8 +49,16 @@ class BillingCache {
   Future<void> removeLegacy() => _remove(legacyKey);
 
   Future<void> clearAccount() async {
-    await Future.wait([_remove(idKey), _remove(proKey)]);
+    await Future.wait([_remove(idKey), _remove(proKey), clearLink()]);
   }
+
+  /// 게스트로 산 PRO를 [uid] 계정에 잇는 일이 남았는지. 잇다가 앱을 꺼도 다음에 켤 때 이어 갑니다.
+  /// PRO인지는 이 값으로 정하지 않습니다(스토어 응답을 기다립니다).
+  bool linkPending(String? uid) => uid != null && _read(linkKey)?['uid'] == uid;
+
+  Future<void> saveLink(String uid) => _write(linkKey, {'uid': uid});
+
+  Future<void> clearLink() => _remove(linkKey);
 
   String? idFor(String uid) {
     final data = _read(idKey);

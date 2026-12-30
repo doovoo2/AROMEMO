@@ -651,6 +651,7 @@ class _StickerLine extends ConsumerWidget {
         if (fresh) tr('새 스티커', 'New sticker', '新しいステッカー'),
       ].join(', '),
       excludeSemantics: true,
+      onTap: () => openStickerBook(context),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => openStickerBook(context),

@@ -153,6 +153,11 @@ class WeatherController extends Notifier<WeatherSnapshot> {
           if (ref.mounted && ref.read(weatherCityProvider) == null) unawaited(refresh());
         },
       );
+      // 방금 허용했으면 거절한 적이 없는 것입니다. '이번만 허용'한 뒤 바로 앱을 끄면 이 표시가 남아,
+      // 다음에 켤 때 위치 안내 대신 기본 도시 날씨가 나왔습니다(12-30).
+      if (!granted && ask && await fetcher.hasLocationAccess()) {
+        unawaited(prefs.remove(_askedKey));
+      }
       // 그사이 새 조회가 시작됐으면 그 결과를 따릅니다.
       if (!ref.mounted || seq != _seq) return null;
       final cityChanged = ref.read(weatherCityProvider)?.id != cityId;

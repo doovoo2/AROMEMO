@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
@@ -22,7 +23,8 @@ import '../../widgets/perfume_image.dart';
 import '../catalog/perfume_detail_screen.dart';
 
 /// 다이어리 한 장: 마스킹 테이프, 시각·장소·날씨, 그날의 사진(없으면 내 아바타 장면),
-/// 손글씨 한 줄·해시태그·향수 정보. 높이가 정해진 자리에 놓고, 사진 칸이 남는 높이를 채웁니다.
+/// 손글씨 한 줄·해시태그·향수 정보. 사진 칸이 남는 높이를 채웁니다. 스크롤 안에 놓으면 주어진 최소 높이를
+/// 채우고, 글이 길어 사진이 너무 작아질 때는 사진을 줄이지 않고 카드가 길어집니다.
 class DiaryEntryCard extends ConsumerWidget {
   const DiaryEntryCard({super.key, required this.log, this.onEditMemo});
 
@@ -223,6 +225,7 @@ class DiaryEntryCard extends ConsumerWidget {
         );
 
         return Stack(
+          fit: StackFit.passthrough,
           clipBehavior: Clip.none,
           children: [
             Material(
@@ -236,9 +239,8 @@ class DiaryEntryCard extends ConsumerWidget {
                   painter: _MarginLine(palette.tapes.first),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                    child: _FillScene(
+                      top: [
                         inset(
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -315,7 +317,9 @@ class DiaryEntryCard extends ConsumerWidget {
                           ),
                         ),
                         _RuledGap(height: 8, line: palette.paperLine),
-                        Expanded(child: ruledScene),
+                      ],
+                      scene: ruledScene,
+                      bottom: [
                         inset(memoWidget),
                         if (tagsWidget != null) ...[
                           _RuledGap(height: 6, line: palette.paperLine),
@@ -348,6 +352,69 @@ class DiaryEntryCard extends ConsumerWidget {
       },
     );
   }
+}
+
+/// 위 글, 장면, 아래 글을 세로로 놓습니다. 장면이 남는 높이를 채우되, 높이가 정해지지 않은 자리(스크롤 안)에서는
+/// [_minScene]보다 작아지지 않습니다. 안쪽에 LayoutBuilder가 있어 IntrinsicHeight로는 할 수 없습니다.
+class _FillScene extends MultiChildRenderObjectWidget {
+  _FillScene({required List<Widget> top, required Widget scene, required List<Widget> bottom})
+    : super(children: [_text(top), scene, _text(bottom)]);
+
+  static Widget _text(List<Widget> children) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  );
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFillScene();
+}
+
+class _FillSceneParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFillScene extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FillSceneParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FillSceneParentData> {
+  /// 사진 속 모습을 알아볼 수 있는 가장 작은 높이. 이보다 작아질 자리면 [_roomyScene]으로 두고 스크롤합니다.
+  static const _minScene = 120.0;
+  static const _roomyScene = 170.0;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FillSceneParentData) child.parentData = _FillSceneParentData();
+  }
+
+  @override
+  void performLayout() {
+    final top = firstChild!, bottom = lastChild!, scene = childAfter(top)!;
+    final width = constraints.maxWidth;
+    final text = BoxConstraints.tightFor(width: width);
+    top.layout(text, parentUsesSize: true);
+    bottom.layout(text, parentUsesSize: true);
+    final used = top.size.height + bottom.size.height;
+    final double height;
+    if (constraints.hasBoundedHeight) {
+      height = math.max(0, constraints.maxHeight - used);
+    } else {
+      final rest = constraints.minHeight - used;
+      height = rest < _minScene ? _roomyScene : rest;
+    }
+    scene.layout(BoxConstraints.tightFor(width: width, height: height));
+    void place(RenderBox child, double y) =>
+        (child.parentData! as _FillSceneParentData).offset = Offset(0, y);
+    place(top, 0);
+    place(scene, top.size.height);
+    place(bottom, top.size.height + height);
+    size = constraints.constrain(Size(width, used + height));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
 }
 
 /// 장면 양옆으로 살짝 보이는 노트 줄.

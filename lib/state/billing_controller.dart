@@ -56,6 +56,11 @@ class BillingController extends Notifier<BillingState> {
   // 옮기지 않으므로, 무료로 확정하기 전에 이 기기의 스토어 구매를 계정에 한 번 맞춘다.
   bool _guestWasPro = false;
 
+  // 위의 일을 마치지 못한 채 앱을 다시 켰다(12-30). 연결 문제가 아닌데도 또 실패하면 그만 기다린다.
+  bool _resumedLink = false;
+
+  void _resumeLink() => _guestWasPro = _resumedLink = _cache.linkPending(_uid);
+
   // SDK 계정 변경, 조회, 결제를 직렬화한다. 계정이 바뀌면 이전 응답은 폐기한다.
   int _session = 0;
   Future<void> _tail = Future.value();
@@ -87,6 +92,7 @@ class BillingController extends Notifier<BillingState> {
     if (!_service.enabled) return const BillingState(connection: BillingConnection.disabled);
     if (!ready) return const BillingState();
     final initial = _initialPro();
+    _resumeLink();
     // build가 상태를 반환한 다음에만 SDK 작업이 시작된다.
     final session = _session;
     _tail = _tail.then((_) => _refresh(session, false));
@@ -107,7 +113,13 @@ class BillingController extends Notifier<BillingState> {
     // 게스트로 산 PRO는 새 계정에 연결하는 동안 유지합니다. 무료였다면 '무료 확정'을 물려받지 않고
     // 새 계정 확인을 기다립니다(기존 PRO 사용자가 로그인할 때 광고 SDK가 먼저 켜지지 않게).
     final keepGuestPro = !signedOut && !initial && state.pro.isPro;
-    _guestWasPro = keepGuestPro;
+    if (keepGuestPro && next != null) {
+      _guestWasPro = true;
+      _resumedLink = false;
+      unawaited(_cache.saveLink(next));
+    } else {
+      _resumeLink();
+    }
     state = BillingState(pro: keepGuestPro ? state.pro : _initialPro());
     unawaited(refresh());
   }
@@ -189,9 +201,16 @@ class BillingController extends Notifier<BillingState> {
         }
         if (!_current(session)) return false;
         if (_guestWasPro) {
-          if (linked?.isPro != true) linked = await _service.sync();
+          if (linked?.isPro != true) {
+            try {
+              linked = await _service.sync();
+            } catch (error) {
+              if (!_resumedLink || billingError(error) == BillingResult.network) rethrow;
+            }
+          }
           if (!_current(session)) return false;
           _guestWasPro = false;
+          unawaited(_cache.clearLink());
         }
         if (linked != null) _accept(session, linked);
       }

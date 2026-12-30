@@ -141,14 +141,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 
   void _selectCategory(LookCategory cat) {
     HapticFeedback.selectionClick();
-    if (_category == cat) {
-      if (_wcTab != _WcTab.outfits) setState(() => _wcTab = _WcTab.outfits);
-      return;
-    }
     setState(() {
       _wcTab = _WcTab.outfits;
       _showStarters = false;
     });
+    if (_category == cat) return; // 입고 있는 옷은 그대로 두고 그 칸만 보여 줍니다.
     final news = ref.read(avatarNewsProvider).value ?? AvatarNews.none;
     final now = ref.read(diaryClockProvider)();
     _selectStylePreset(_orderedLooks(cat, news, now).first);

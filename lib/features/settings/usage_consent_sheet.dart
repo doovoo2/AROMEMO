@@ -62,11 +62,12 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
     if (_saving) return;
     HapticFeedback.selectionClick();
     setState(() => _saving = true);
-    final saved = await ref
+    final result = await ref
         .read(usageProvider.notifier)
         .answer(usage: usage, crash: _crashAlreadyOn || crash);
     if (!mounted) return;
-    if (!saved) {
+    // 답을 저장하지 못해도 아무것도 보내지 않으므로, 거절한 사람은 붙잡지 않습니다(다음에 다시 묻습니다).
+    if (result == UsageAnswer.failed && (usage || crash)) {
       setState(() => _saving = false);
       showAppToast(
         context,
@@ -74,6 +75,17 @@ class _UsageConsentSheetState extends ConsumerState<UsageConsentSheet> {
         icon: Icons.error_outline_rounded,
       );
       return;
+    }
+    if (result == UsageAnswer.crashOff) {
+      showAppToast(
+        context,
+        tr(
+          '오류 보고는 켜지 못했어요. 설정에서 다시 켤 수 있어요',
+          'Error reports couldn’t be turned on. You can try again in Settings',
+          'エラー報告をオンにできませんでした。設定からもう一度お試しください',
+        ),
+        icon: Icons.error_outline_rounded,
+      );
     }
     Navigator.of(context).pop(true);
   }

@@ -500,7 +500,7 @@ Map<Sticker, StickerProgress> stickerProgress({
     if (tags.contains('여행')) countDay(Sticker.insteadOfPassport, day);
 
     // 스타일
-    if (l.avatar case final avatar?) {
+    if (l.avatar case final avatar? when !avatar.filledIn) {
       final outfit = AvatarLook.of(avatar);
       outfits.add(outfit.id);
       if (outfit.fitsSeason(season)) countDay(Sticker.inSeason, day);

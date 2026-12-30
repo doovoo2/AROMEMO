@@ -95,6 +95,7 @@ Future<void> showEditLogSheet(
       "If you don't save, the log stays as it was.",
       '保存しなければ、元の記録のまま残ります。',
     ),
+    startsDirty: lost != null,
     builder: (hasDraft) =>
         RecordSheet._edit(log: log, focusMemo: focusMemo, lost: lost, hasDraft: hasDraft),
   );
@@ -106,6 +107,7 @@ Future<void> resumeLostRecord(BuildContext context, LostRecord lost) async {
   if (id.isEmpty) {
     return pushRecordSheet(
       context,
+      startsDirty: true,
       builder: (hasDraft) => RecordSheet(lost: lost, hasDraft: hasDraft),
     );
   }
@@ -1173,7 +1175,8 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     // 시트가 닫힌 뒤에도 되돌릴 수 있게 ref 대신 컨트롤러를 잡아 둡니다.
     final logs = ref.read(logsProvider.notifier);
     final overlay = Overlay.of(context, rootOverlay: true);
-    final saved = logs.updateAndWait(_edited(original));
+    final edited = _edited(original);
+    final saved = logs.updateAndWait(edited);
     Navigator.of(context).pop();
     if (!await saved || !overlay.mounted) return;
     HapticFeedback.mediumImpact();
@@ -1181,7 +1184,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
       overlay,
       tr('기록을 고쳤어요', 'Log updated', '記録を更新しました'),
       actionLabel: tr('되돌리기', 'Undo', '元に戻す'),
-      onAction: before == null ? null : () => logs.update(before!),
+      onAction: before == null ? null : () => logs.undoEdit(before!, edited),
     );
   }
 
