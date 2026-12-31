@@ -162,13 +162,13 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     _update(_withFace(worn, FaceStyle.forGender(male: stylePreset.male).first));
   }
 
-  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로. 수염은 남성끼리만, 머리에 쓴 것은 여성끼리만 이어집니다.
+  /// [face]로 바꾼 모습: 피부는 그 얼굴을 그린 색으로, 머리는 지금 머리에 가장 가까운 것으로. 수염은 남성끼리만, 히잡은 여성끼리만 이어집니다.
   static Avatar _withFace(Avatar a, FaceStyle face) => a.copyWith(
     faceId: face.id,
     skinTone: face.skin,
     hairId: HairStyle.nearest(face, a.hairId).id,
     beardId: face.male ? a.beardId : null,
-    headwearId: face.male ? null : a.headwearId,
+    headwearId: headwearFor(male: face.male).contains(a.headwearId) ? a.headwearId : null,
   );
 
   /// 카테고리 룩 목록. 공개 전 옷은 빼고(지금 입고 있는 것은 유지), 새 옷과 지금 계절에 어울리는 옷을 앞으로.
@@ -222,7 +222,18 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 
   void _applyStarter(StarterLook look) => _update(look.applyTo(_draft));
 
-  /// 머리에 쓰는 것은 스스로 고르는 것이라 랜덤이 씌우거나 벗기지 않습니다.
+  /// 모자가 어울리는 옷 종류. 랜덤은 여기서만 모자를 씌웁니다.
+  static const _hatCategories = {
+    LookCategory.daily,
+    LookCategory.street,
+    LookCategory.athletic,
+    LookCategory.rest,
+    LookCategory.maleCasual,
+    LookCategory.maleStreet,
+    LookCategory.maleAthletic,
+  };
+
+  /// 히잡은 스스로 고르는 것이라 랜덤이 씌우거나 벗기지 않습니다.
   void _randomize() {
     final r = math.Random();
     final news = ref.read(avatarNewsProvider).value ?? AvatarNews.none;
@@ -251,6 +262,11 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
     final beardPick = pick.male && r.nextInt(3) == 0
         ? avatarBeards[r.nextInt(avatarBeards.length)]
         : null;
+    // 어울리는 옷이면 넷 중 하나는 모자
+    final hatPick = _hatCategories.contains(pick.category) && r.nextInt(4) == 0
+        ? HatStyle.all[r.nextInt(HatStyle.all.length)]
+        : null;
+    final hijab = _draft.headwearId == 'hijab';
     _update(
       _draft.copyWith(
         lookId: pick.id,
@@ -264,6 +280,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         beardId: beardPick,
         glassesId: glassesPick,
         glassesColor: glassesPick == null ? 0 : r.nextInt(avatarFrameColors[glassesPick]!.length),
+        headwearId: hijab ? 'hijab' : hatPick?.id,
+        headwearColor: hijab || hatPick == null ? null : r.nextInt(avatarOutfitColors.length),
       ),
     );
   }
@@ -532,9 +550,14 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
               draft: _draft,
               hair: hair,
               isNew: freshHairs.contains(hair.id),
-              selected: _draft.headwearId == null && _draft.hairId == hair.id,
-              // 머리 모양을 고르면 쓰고 있던 것은 벗습니다(가려져 안 보이므로).
-              onTap: () => _update(_draft.copyWith(hairId: hair.id, headwearId: null)),
+              selected: shownHeadOf(_draft).id == hair.id,
+              // 히잡은 머리를 가리므로, 머리 모양을 고르면 벗습니다. 모자는 그대로 씁니다.
+              onTap: () => _update(
+                _draft.copyWith(
+                  hairId: hair.id,
+                  headwearId: _draft.headwearId == 'hijab' ? null : _draft.headwearId,
+                ),
+              ),
             );
           }),
         ),
@@ -584,7 +607,8 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
   Widget _hairColorTab() {
     final look = AvatarLook.of(_draft);
     final wornFace = FaceStyle.of(_draft).id;
-    final covered = shownHeadOf(_draft).id == _draft.headwearId;
+    final covered = shownHeadOf(_draft).id == 'hijab', hat = HatStyle.byId(_draft.headwearId);
+    final headwear = headwearFor(male: _category.isMale);
     final faceList = FaceStyle.forGender(male: _category.isMale);
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -669,22 +693,37 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             index: _draft.skinTone,
             onChanged: (i) => _update(_draft.copyWith(skinTone: i)),
           ),
-          if (!_category.isMale) ...[
+          const SizedBox(height: 14),
+          _SectionLabel(tr('머리에 쓰는 것', 'Headwear', '頭にかぶるもの')),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 106,
+            child: _cardRow('doll-headwear-${_category.isMale}', 1 + headwear.length, (i) {
+              final id = i == 0 ? null : headwear[i - 1];
+              final selected = _draft.headwearId == id;
+              // 모자와 히잡은 색이 달라서, 바꿔 쓰면 그것의 처음 색으로 시작합니다.
+              final worn = _draft.copyWith(
+                headwearId: id,
+                headwearColor: selected || id == null ? null : firstHeadwearColor(id),
+              );
+              return _FaceCard(
+                key: ValueKey('headwear-${id ?? 'none'}'),
+                preview: worn,
+                label: headwearLabel(id),
+                selected: selected,
+                onTap: () => _update(worn),
+              );
+            }),
+          ),
+          if (hat != null) ...[
             const SizedBox(height: 14),
-            _SectionLabel(tr('머리에 쓰는 것', 'Headwear', '頭にかぶるもの')),
+            _SectionLabel(tr('모자 컬러', 'Hat color', '帽子の色')),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 106,
-              child: _cardRow('doll-headwear', 1 + avatarHeadwear.length, (i) {
-                final id = i == 0 ? null : avatarHeadwear[i - 1];
-                return _FaceCard(
-                  key: ValueKey('headwear-${id ?? 'none'}'),
-                  preview: _draft.copyWith(headwearId: id),
-                  label: headwearLabel(id),
-                  selected: _draft.headwearId == id,
-                  onTap: () => _update(_draft.copyWith(headwearId: id)),
-                );
-              }),
+            SwatchPicker(
+              key: const ValueKey('hat-colors'),
+              colors: avatarOutfitColors,
+              index: _draft.headwearColor,
+              onChanged: (i) => _update(_draft.copyWith(headwearColor: i)),
             ),
           ],
           // '원본 색' 단추의 누르는 자리가 위아래로 넉넉해 따로 띄우지 않습니다.
@@ -968,7 +1007,7 @@ class _LiveStudioStage extends StatelessWidget {
                                     const SizedBox(height: 3),
                                     LookName(
                                       // 가위 그림만 첫 줄에 남지 않게 끊기지 않는 빈칸으로 잇습니다.
-                                      draft.headwearId == null
+                                      shownHeadOf(draft).id != 'hijab'
                                           ? '✂️\u00A0${_hairName(draft)}'
                                           : _hairName(draft),
                                       maxLines: 3,

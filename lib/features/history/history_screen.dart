@@ -127,7 +127,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       context,
       month: month,
       selected: from,
-      today: _dayOf(DateTime.now()),
+      today: _dayOf(ref.read(diaryClockProvider)()),
       phrases: _cachedPhrases,
     );
     if (day == null || !mounted) return;
@@ -150,7 +150,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final logs = ref.watch(logsProvider);
     final byId = ref.watch(catalogByIdProvider);
     final pad = MediaQuery.paddingOf(context);
-    final now = DateTime.now();
+    final now = ref.watch(diaryClockProvider)();
 
     // 장은 오래된 순서, 새 기록이 생기면 가장 최근 장을 펼칩니다.
     final order = _order;
@@ -571,6 +571,8 @@ class _DiaryPage extends StatelessWidget {
   ) {
     // 좁은 분할 화면에서는 날짜가 잘리지 않게 노트 그림을 빼고 두 줄로 둡니다.
     final tight = MediaQuery.sizeOf(context).width < 300;
+    final dateStyle = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: palette.inkSoft, fontWeight: FontWeight.w600);
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(0, 7, 2, 3),
       child: DecoratedBox(
@@ -602,13 +604,15 @@ class _DiaryPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _dateLine,
-                        maxLines: tight ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: palette.inkSoft, fontWeight: FontWeight.w600),
-                      ),
+                      // 'Wednesday, Dec 30 · Yesterday'처럼 길어도 끝까지 보이게, 넘칠 때만 줄입니다.
+                      if (tight)
+                        Text(_dateLine, style: dateStyle)
+                      else
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(_dateLine, maxLines: 1, style: dateStyle),
+                        ),
                       if (phrase != null) ...[
                         const SizedBox(height: 1),
                         // 한 줄은 이 자리에만 나오므로, 길면 자르지 않고 글자를 줄여 끝까지 보입니다.

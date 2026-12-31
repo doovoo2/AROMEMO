@@ -326,11 +326,10 @@ void main() {
           expect(art.skin, f.skin, reason: key);
           expect(art.eyes, hasLength(4), reason: key);
         }
-        // 머리에 쓰는 것은 여성 얼굴마다 모두 있습니다.
-        for (final id in avatarHeadwear) {
-          final key = headKey(f, id), art = avatarHeadArt[key];
-          expect(art != null, !f.male, reason: key);
-          if (art == null) continue;
+        // 히잡은 여성 얼굴마다 모두 있습니다.
+        final key = headKey(f, 'hijab'), art = avatarHeadArt[key];
+        expect(art != null, !f.male, reason: key);
+        if (art != null) {
           heads.add(key);
           expect(has('heads/$key') && has('heads/${key}_m'), isTrue, reason: key);
           expect(art.skin, f.skin, reason: key);
@@ -362,9 +361,18 @@ void main() {
         expect(has(b) && has('${b}_m'), isTrue, reason: b);
       }
 
+      // 모자: 앞모습과 뒷모습이 모두 있습니다.
+      final hats = {
+        for (final h in HatStyle.all) ...['hats/${h.id}', 'hats/${h.id}_back'],
+      };
+      expect(hats, hasLength(6));
+      for (final h in hats) {
+        expect(has(h) && has('${h}_m'), isTrue, reason: h);
+      }
+
       // 쓰지 않는 그림 파일이 앱에 들어가지 않습니다.
       final used = {
-        for (final b in beards) ...[b, '${b}_m'],
+        for (final b in [...beards, ...hats]) ...[b, '${b}_m'],
         for (final id in avatarOutfitArt.keys) ...[
           'outfits/$id',
           'outfits/${id}_m',
@@ -378,7 +386,7 @@ void main() {
           'heads/${id}_m',
         ],
       };
-      for (final d in ['outfits', 'heads', 'beards']) {
+      for (final d in ['outfits', 'heads', 'beards', 'hats']) {
         for (final f in Directory('$dir/$d').listSync()) {
           final name = f.uri.pathSegments.last.replaceAll('.webp', '');
           expect(used, contains('$d/$name'));
@@ -400,7 +408,7 @@ void main() {
         expect(s.hairColor, inInclusiveRange(0, avatarHairColors.length - 1));
         expect(s.glassesId, anyOf(isNull, isIn(avatarGlasses)));
         expect(s.beardId, look.male ? anyOf(isNull, isIn(avatarBeards)) : isNull);
-        expect(s.headwearId, look.male ? isNull : anyOf(isNull, isIn(avatarHeadwear)));
+        expect(s.headwearId, look.male ? isNull : anyOf(isNull, isIn(headwearFor(male: false))));
       }
       // 얼굴·수염·안경은 저장했다 불러와도 그대로이고, 벗기면(null) 저장에서도 빠집니다.
       final dressed = StarterLook.all.last.applyTo(const Avatar());

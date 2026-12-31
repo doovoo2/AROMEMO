@@ -1018,21 +1018,63 @@ class HairStyle {
   }
 }
 
-/// 머리에 쓰는 것. 머리 모양과 따로 고르고, 머리 그림(얼굴 + 쓴 것)을 통째로 바꿉니다. 지금은 여성 얼굴에만 있습니다.
-const avatarHeadwear = ['hijab'];
+/// 모자. 그림 한 장(`assets/avatars/hats`)을 모든 얼굴의 머리 모양 위에 겹쳐 그립니다.
+class HatStyle {
+  const HatStyle._(this.id, this._ko, this._en, this._ja, this.color, this.lab, this.backLab);
+
+  final String id;
+  final String _ko;
+  final String _en;
+  final String _ja;
+  String get label => tr(_ko, _en, _ja);
+
+  /// 처음 쓸 때의 색([avatarOutfitColors]의 번호).
+  final int color;
+
+  /// 그림 속 천의 가운데 색(Lab). 앞모습과 뒷모습입니다.
+  final List<double> lab;
+  final List<double> backLab;
+
+  static const all = [
+    HatStyle._('cap', '볼캡', 'Ball cap', 'キャップ', 8, [61.6, -1.5, -18.8], [59, -0.9, -18.3]),
+    HatStyle._('beanie', '비니', 'Beanie', 'ニット帽', 7, [57.9, -0.6, -19.6], [56.5, -0.7, -18.9]),
+    HatStyle._(
+      'bucket',
+      '버킷햇',
+      'Bucket hat',
+      'バケットハット',
+      0,
+      [62.2, -1.9, -18.8],
+      [61.6, -1.4, -18.3],
+    ),
+  ];
+
+  static HatStyle? byId(String? id) {
+    for (final h in all) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+}
+
+/// 머리에 쓰는 것. 모자는 모두에게 있고, 히잡은 머리 그림(얼굴 + 천)을 통째로 바꾸므로 여성 얼굴에만 있습니다.
+List<String> headwearFor({required bool male}) => [
+  for (final h in HatStyle.all) h.id,
+  if (!male) 'hijab',
+];
 
 String headwearLabel(String? id) => switch (id) {
   'hijab' => trData('히잡'),
-  _ => tr('없음', 'None', 'なし'),
+  _ => HatStyle.byId(id)?.label ?? tr('없음', 'None', 'なし'),
 };
 
-/// 지금 머리에 보이는 것과 그 색: 쓴 것이 있으면 그것, 없으면 머리 모양.
+/// [id]를 처음 쓸 때의 색 번호.
+int firstHeadwearColor(String? id) => HatStyle.byId(id)?.color ?? Avatar.hijabDrawnColor;
+
+/// 지금 보이는 머리와 그 색: 히잡을 썼으면 히잡, 아니면 머리 모양(모자를 써도 머리는 보입니다).
 ({String id, int color}) shownHeadOf(Avatar a) {
   final face = FaceStyle.of(a);
-  final worn = a.headwearId;
-  if (worn != null && avatarHeadwear.contains(worn) && !face.male) {
-    return (id: worn, color: a.headwearColor);
-  }
+  if (a.headwearId == 'hijab' && !face.male) return (id: 'hijab', color: a.headwearColor);
   return (id: HairStyle.nearest(face, a.hairId).id, color: a.hairColor);
 }
 

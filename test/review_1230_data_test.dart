@@ -292,7 +292,7 @@ void main() {
     expect(saved, const Avatar(lookId: 'w_yoga_set'));
 
     // 그날 입고 적은 옷은 그대로 셉니다.
-    logs.add(_log('today', at: day(0)).withAvatar(const Avatar(lookId: 'w_yoga_set')));
+    logs.add(_log('today', at: now).withAvatar(const Avatar(lookId: 'w_yoga_set')));
     expect(days(), 1);
   });
 

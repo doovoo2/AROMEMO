@@ -32,6 +32,8 @@ class AvatarSpec {
     this.beard,
     this.glasses,
     this.frameColor,
+    this.hat,
+    this.hatColor = 0,
   });
 
   factory AvatarSpec.of(Avatar a, [BodyView view = BodyView.front]) {
@@ -46,6 +48,7 @@ class AvatarSpec {
     final drawn = _headArt(head);
     final hair = hairColor.clamp(0, avatarHairColors.length - 1);
     final glasses = !back && avatarGlasses.contains(a.glassesId) ? a.glassesId : null;
+    final hat = HatStyle.byId(a.headwearId);
     int? dye(List<double>? region, int color) =>
         region == null || color < 0 ? null : color.clamp(0, avatarOutfitColors.length - 1);
     return AvatarSpec._(
@@ -62,6 +65,8 @@ class AvatarSpec {
       frameColor: glasses == null
           ? null
           : a.glassesColor.clamp(0, avatarFrameColors[glasses]!.length - 1),
+      hat: hat == null ? null : '${hat.id}${back ? '_back' : ''}',
+      hatColor: hat == null ? 0 : a.headwearColor.clamp(0, avatarOutfitColors.length - 1),
     );
   }
 
@@ -79,8 +84,13 @@ class AvatarSpec {
   /// 안경테의 색 번호.
   final int? frameColor;
 
+  /// 모자 그림(뒷모습이면 `_back`이 붙음)과 색 번호.
+  final String? hat;
+  final int hatColor;
+
   String get _key =>
-      '$look/$head/$skin/$hairColor/$topColor/$bottomColor/$beard/$glasses/$frameColor';
+      '$look/$head/$skin/$hairColor/$topColor/$bottomColor/$beard/$glasses/$frameColor/'
+      '$hat/$hatColor';
 
   @override
   bool operator ==(Object other) => other is AvatarSpec && other._key == _key;
@@ -129,7 +139,17 @@ class AvatarSpec {
       top: dye(outfit.topLab, avatarOutfitColors, topColor),
       bottom: dye(outfit.bottomLab, avatarOutfitColors, bottomColor),
       glasses: glasses == null ? null : _glassesOf(drawn.eyes, glasses!, frameColor!),
+      hat: parts[7],
+      hatMask: parts[8],
+      hatDye: dye(_hatLab, avatarOutfitColors, hatColor),
     );
+  }
+
+  /// 모자 그림 속 천의 가운데 색.
+  List<double>? get _hatLab {
+    final [id, ...back] = (hat ?? '').split('_');
+    final style = HatStyle.byId(id);
+    return back.isEmpty ? style?.lab : style?.backLab;
   }
 
   static Glasses _glassesOf(List<double> eyes, String id, int color) {
@@ -144,7 +164,7 @@ class AvatarSpec {
     );
   }
 
-  /// 읽는 그림 파일(목도리·수염이 없으면 그 자리는 null).
+  /// 읽는 그림 파일(목도리·수염·모자가 없으면 그 자리는 null).
   List<String?> get assets => [
     '$_dir/outfits/$look.webp',
     '$_dir/outfits/${look}_m.webp',
@@ -153,6 +173,8 @@ class AvatarSpec {
     _outfit.over ? '$_dir/outfits/${look}_o.webp' : null,
     beard == null ? null : '$_dir/beards/$beard.webp',
     beard == null ? null : '$_dir/beards/${beard}_m.webp',
+    hat == null ? null : '$_dir/hats/$hat.webp',
+    hat == null ? null : '$_dir/hats/${hat}_m.webp',
   ];
 
   static const _dir = 'assets/avatars';
@@ -262,7 +284,7 @@ abstract final class _AvatarImages {
     final buffer = await ui.ImmutableBuffer.fromUint8List(
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
-    final head = !asset.contains('/outfits/'); // 수염도 머리와 같은 틀입니다.
+    final head = !asset.contains('/outfits/'); // 수염과 모자도 머리와 같은 틀입니다.
     final codec = await ui.instantiateImageCodecFromBuffer(
       buffer,
       targetWidth: width == avatarArtWidth

@@ -96,10 +96,11 @@ class Avatar {
   /// 안경테의 색(`avatarFrameColors`에서 그 안경의 몇 번째 색인지).
   final int glassesColor;
 
-  /// 머리에 쓴 것(`avatarHeadwear`). 쓰면 [hairId] 대신 보이고, 벗으면(null) 원래 머리로 돌아갑니다.
+  /// 머리에 쓴 것(`headwearFor`). 모자는 머리 모양 위에 겹치고, 히잡은 [hairId] 대신 보입니다.
+  /// 벗으면(null) 원래 머리로 돌아갑니다.
   final String? headwearId;
 
-  /// 머리에 쓴 것의 색([avatarHairColors]의 번호). 머리색과 따로 기억합니다.
+  /// 머리에 쓴 것의 색(히잡은 [avatarHairColors], 모자는 [avatarOutfitColors]의 번호). 머리색과 따로 기억합니다.
   final int headwearColor;
 
   /// 아바타를 꾸미기 전에 쓴 기록에 나중에 채운 모습인지. 그날 입은 옷이 아니라 스티커에서 세지 않습니다.

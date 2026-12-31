@@ -36,6 +36,33 @@ void main() {
   });
 
   for (final lang in AppLang.values) {
+    // 영어에서 가장 긴 요일이 '어제'인 날입니다.
+    testWidgets('일기 날짜 줄은 요일이 길어도 끝까지 보인다 $lang', (tester) async {
+      final now = DateTime(2026, 12, 31, 15);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await bootApp(tester, _screen(259), lang: lang, now: now);
+      await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+      final date = formatDateLong(DateTime(2026, 12, 30));
+      for (final scale in [1.0, 1.3, 1.5]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        for (final width in [250.0, 259.0, 299.0, 300.0, 320.0, 360.0, 412.0]) {
+          useFoldScreen(tester, _screen(width));
+          await settle(tester, 2);
+          final lines = tester.renderObjectList<RenderParagraph>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is RichText && w.text.toPlainText().replaceAll('\u2060', '').startsWith(date),
+            ),
+          );
+          expect(lines, isNotEmpty);
+          for (final p in lines) {
+            expect(p.didExceedMaxLines, isFalse, reason: '$width × $scale');
+          }
+        }
+      }
+      expect(tester.takeException(), isNull);
+      await closeScreen(tester);
+    });
     for (final scale in [1.0, 1.3]) {
       for (final logged in [true, false]) {
         testWidgets('좁은 오늘 카드 $lang × $scale 기록 $logged', (tester) async {

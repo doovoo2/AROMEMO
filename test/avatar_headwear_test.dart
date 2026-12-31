@@ -13,11 +13,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
 
-/// 히잡은 머리 모양이 아니라 '얼굴·피부'에서 따로 고르고, 벗으면 원래 머리로 돌아간다(12-30 사용자).
+/// 랜덤이 모자를 씌우는 옷 종류.
+const _casual = {LookCategory.daily, LookCategory.street, LookCategory.athletic, LookCategory.rest};
+
+/// 모자와 히잡은 머리 모양이 아니라 '얼굴·피부'에서 따로 고르고, 벗으면 원래 머리로 돌아간다(12-30 사용자).
 void main() {
   setUpAll(loadKoreanFont);
 
   const hijab = ValueKey('headwear-hijab'), none = ValueKey('headwear-none');
+  const cap = ValueKey('headwear-cap');
   const braids = Avatar(
     lookId: 'w_knit_maxi',
     faceId: 'chic',
@@ -69,6 +73,24 @@ void main() {
     expect(StarterLook.all.where((s) => s.headwearId == 'hijab'), hasLength(1));
   });
 
+  test('모자는 모든 얼굴의 머리 위에 겹쳐지고, 색은 따로 기억하며, 저장해도 그대로다', () {
+    for (final f in [...FaceStyle.women, ...FaceStyle.men]) {
+      for (final h in HatStyle.all) {
+        final a = Avatar(male: f.male, faceId: f.id, headwearId: h.id, headwearColor: 2);
+        final front = AvatarSpec.of(a), back = AvatarSpec.of(a, BodyView.back);
+        expect(front.head, AvatarSpec.of(a.copyWith(headwearId: null)).head);
+        expect((front.hat, front.hatColor), (h.id, 2));
+        expect(back.hat, '${h.id}_back');
+        expect(front.assets, containsAll(['assets/avatars/hats/${h.id}.webp']));
+        expect(front, isNot(AvatarSpec.of(a.copyWith(headwearColor: 3))));
+        expect(Avatar.fromJson(a.toJson()), a);
+      }
+    }
+    // 모르는 것을 썼다고 적힌 기록(나중에 뺀 모자 등)은 맨머리로 보인다.
+    expect(AvatarSpec.of(const Avatar(headwearId: 'crown')).hat, isNull);
+    expect(headwearFor(male: true), isNot(contains('hijab')));
+  });
+
   Avatar stage(WidgetTester tester) =>
       tester.widgetList<AvatarView>(find.byType(AvatarView)).firstWhere((v) => v.ground).avatar;
 
@@ -104,12 +126,22 @@ void main() {
     await settle(tester);
   }
 
+  /// '머리에 쓰는 것' 줄을 옆으로 밀어 [f]를 찾아 누릅니다.
+  Future<void> wear(WidgetTester tester, Key f, {double dx = -90}) async {
+    final row = find.byKey(const PageStorageKey('doll-headwear-false'));
+    await tester.ensureVisible(row);
+    await settle(tester);
+    await tester.dragUntilVisible(find.byKey(f), row, Offset(dx, 0));
+    await settle(tester);
+    await press(tester, find.byKey(f));
+  }
+
   testWidgets('얼굴·피부에서 히잡을 쓰고 색을 바꿔도, 없음을 누르면 전에 하던 머리와 색으로 돌아간다', (tester) async {
     await open(tester, braids);
     await tab(tester, Icons.face_retouching_natural_rounded);
     expect(find.text('히잡 컬러'), findsNothing);
 
-    await press(tester, find.byKey(hijab));
+    await wear(tester, hijab);
     expect(shownHeadOf(stage(tester)).id, 'hijab');
     expect(find.text('히잡 컬러'), findsOneWidget);
     expect(find.text('헤어 염색 컬러'), findsNothing);
@@ -123,7 +155,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('avatar-undo')));
     await settle(tester);
 
-    await press(tester, find.byKey(none));
+    await wear(tester, none, dx: 90);
     expect(shownHeadOf(stage(tester)), (id: 'box_braids', color: 3));
     expect(find.text('헤어 염색 컬러'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -141,16 +173,55 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('모자는 색을 바꿀 수 있고 머리를 바꿔도 남으며, 다른 것으로 바꿔 쓰면 그것의 처음 색이다', (tester) async {
+    await open(tester, braids);
+    await tab(tester, Icons.face_retouching_natural_rounded);
+    expect(find.text('모자 컬러'), findsNothing);
+    await press(tester, find.byKey(cap));
+    expect(stage(tester).headwearColor, HatStyle.byId('cap')!.color);
+    // 모자를 써도 머리는 보이므로 두 색을 모두 고를 수 있다.
+    expect(find.text('모자 컬러'), findsOneWidget);
+    expect(find.text('헤어 염색 컬러'), findsOneWidget);
+    expect(find.text('✂️\u00A0${HairStyle.byId('box_braids')!.label}'), findsOneWidget);
+    final colors = find.byKey(const ValueKey('hat-colors'));
+    await press(
+      tester,
+      find.descendant(of: colors, matching: find.byType(AnimatedContainer)).at(1),
+    );
+    expect(stage(tester).headwearColor, 1);
+    expect(shownHeadOf(stage(tester)), (id: 'box_braids', color: 3));
+
+    await tab(tester, Icons.content_cut_rounded);
+    await press(tester, find.text(HairStyle.byId('french_bob')!.label));
+    expect(stage(tester).headwearId, 'cap');
+    expect(shownHeadOf(stage(tester)).id, 'french_bob');
+
+    await tab(tester, Icons.face_retouching_natural_rounded);
+    await press(tester, find.byKey(const ValueKey('headwear-beanie')));
+    expect(stage(tester).headwearColor, HatStyle.byId('beanie')!.color);
+    await wear(tester, hijab);
+    expect(stage(tester).headwearColor, Avatar.hijabDrawnColor);
+    expect(find.text('모자 컬러'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('랜덤은 히잡을 씌우지도 벗기지도 않는다', (tester) async {
     await open(tester, braids);
     final dice = find.byIcon(Icons.casino_outlined).first;
-    for (var i = 0; i < 60; i++) {
+    var hats = 0;
+    for (var i = 0; i < 80; i++) {
       await tester.tap(dice);
       await tester.pump(const Duration(milliseconds: 20));
-      expect(shownHeadOf(stage(tester)).id, isNot('hijab'));
+      final a = stage(tester);
+      expect(shownHeadOf(a).id, isNot('hijab'));
+      if (a.headwearId == null) continue;
+      // 모자는 편한 옷차림에만 나온다(정장·데이트룩·하객룩에는 씌우지 않는다).
+      hats++;
+      expect(AvatarLook.of(a).category, isIn(_casual));
     }
+    expect(hats, greaterThan(0));
     await tab(tester, Icons.face_retouching_natural_rounded);
-    await press(tester, find.byKey(hijab));
+    await wear(tester, hijab);
     for (var i = 0; i < 20; i++) {
       await tester.tap(dice);
       await tester.pump(const Duration(milliseconds: 20));
@@ -160,11 +231,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('남성에게는 머리에 쓰는 것 칸이 없다', (tester) async {
+  testWidgets('남성에게는 모자만 있고, 여성으로 바꾸면 쓰던 모자가 이어진다', (tester) async {
     await open(tester, Avatar(male: true, faceId: FaceStyle.men.first.id));
     await tab(tester, Icons.face_retouching_natural_rounded);
-    expect(find.byKey(none), findsNothing);
-    expect(find.text('머리에 쓰는 것'), findsNothing);
+    expect(find.byKey(hijab), findsNothing);
+    await press(tester, find.byKey(cap));
+    expect(stage(tester).headwearId, 'cap');
+    await tester.tap(find.text('여성'));
+    await settle(tester);
+    expect(AvatarLook.of(stage(tester)).male, isFalse);
+    expect(stage(tester).headwearId, 'cap');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -184,7 +260,7 @@ void main() {
       await tab(tester, Icons.face_retouching_natural_rounded);
       expect(find.text(title), findsOneWidget);
       expect(find.text(color), findsOneWidget);
-      await press(tester, find.byKey(none));
+      await wear(tester, none, dx: 90);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });

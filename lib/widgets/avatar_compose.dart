@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'avatar_hat_hair.dart';
+
 /// 아바타 그림 합치기: 옷 그림 위에 머리 그림을 얹고, 고른 피부·머리·옷 색을 입힙니다.
 ///
 /// 계산은 Lab 색 공간에서 합니다. 밝기 차이(주름·붓 자국·선)는 남기고 색만 옮기므로 새 그림이 필요 없습니다.
@@ -157,6 +159,9 @@ class ComposeJob {
     this.top,
     this.bottom,
     this.glasses,
+    this.hat,
+    this.hatMask,
+    this.hatDye,
   });
 
   final RawArt body;
@@ -185,6 +190,12 @@ class ComposeJob {
   final DyeShift? top;
   final DyeShift? bottom;
   final Glasses? glasses;
+
+  /// 머리 그림과 같은 틀의 모자(드리운 그늘 포함)와 색. [hatMask]의 R은 모자 천(아니면 그늘),
+  /// G는 모자 속으로 들어가 보이지 않는 머리카락입니다.
+  final RawArt? hat;
+  final RawArt? hatMask;
+  final DyeShift? hatDye;
 }
 
 /// [job]을 그려 premultiplied RGBA로 돌려줍니다(옷 그림과 같은 크기).
@@ -216,8 +227,8 @@ Uint8List composeAvatar(ComposeJob job) {
 
   final head = Uint8List.fromList(job.head.rgba);
   var headMask = job.headMask.rgba;
+  if (job.beard != null || job.hat != null) headMask = Uint8List.fromList(headMask);
   if (job.beard case final beard? when job.beardMask != null) {
-    headMask = Uint8List.fromList(headMask);
     _putBeard(beard.rgba, job.beardMask!.rgba, head, headMask);
   }
   final tone = job.headTone == null ? null : _ToneTable(job.headTone!);
@@ -232,6 +243,11 @@ Uint8List composeAvatar(ComposeJob job) {
   }
 
   if (job.glasses != null) _putGlasses(job.glasses!, head, headMask, job.head.width, scale);
+  if (job.hat case final hat? when job.hatMask != null) {
+    final dye = job.hatDye == null ? null : _DyeTable(job.hatDye!);
+    fitHairUnderHat(hat.rgba, job.hatMask!.rgba, head, headMask, job.head.width);
+    _putHat(hat.rgba, job.hatMask!.rgba, dye, lab, head, headMask);
+  }
 
   // 머리를 얹습니다. 옷이 있는 곳에서는 머리 그림의 앞쪽(얼굴·앞머리)만 옷 위로 올라옵니다.
   final out = Uint8List(px.length), over = job.over?.rgba;
@@ -279,6 +295,61 @@ void _putBeard(Uint8List beard, Uint8List beardMask, Uint8List head, Uint8List m
     mask[i + 2] = (mask[i + 2] + (beardMask[i] - mask[i + 2]) * k + 0.5).toInt();
   }
 }
+
+/// 머리 위에 모자를 얹습니다. 모자 속으로 들어간 머리카락을 지우고, 그늘은 머리가 있는 곳에만 드리웁니다.
+/// 챙 안쪽과 귀에 닿는 옆면(지도의 B)은 머리 뒤에 놓여, 얼굴·머리카락 사이나 귀 위로만 보입니다.
+void _putHat(
+  Uint8List hat,
+  Uint8List hatMask,
+  _DyeTable? dye,
+  _Lab lab,
+  Uint8List head,
+  Uint8List mask,
+) {
+  final cloth = dye == null ? hat : Uint8List.fromList(hat);
+  for (var i = 0; i < head.length; i += 4) {
+    final behind = hatMask[i + 2] > 127;
+    if (hatMask[i + 1] > 0 && !behind) {
+      // 모자 밖에서는 머리카락만 지웁니다.
+      final hair = hat[i + 3] > 127 ? 1.0 : hairShare(mask[i + 1]);
+      head[i + 3] = (head[i + 3] * (1 - hatMask[i + 1] / 255 * hair) + 0.5).toInt();
+    }
+    if (hat[i + 3] == 0) continue;
+    if (behind) {
+      if (dye != null) dye.apply(lab, cloth, i, 1);
+      // 앞에서부터 얼굴과 귀, 모자 천, 모자 속으로 들어간 머리카락 순서로 놓입니다.
+      final all = head[i + 3] / 255, shade = hatMask[i] / 255;
+      final tucked = all * hatMask[i + 1] / 255 * hairShare(mask[i + 1]), front = all - tucked;
+      final on = hat[i + 3] / 255 * (1 - front), under = tucked * (1 - hat[i + 3] / 255);
+      final have = front + under, a = have + on;
+      if (a <= 0) continue;
+      for (var c = 0; c < 3; c++) {
+        final v = head[i + c] + (_hatShade[c] - head[i + c]) * shade;
+        head[i + c] = ((v * have + cloth[i + c] * on) / a + 0.5).toInt();
+      }
+      head[i + 3] = (a * 255 + 0.5).toInt();
+      mask[i] = math.max(mask[i], (on * 255 + 0.5).toInt());
+      mask[i + 1] = (mask[i + 1] * have / a + 0.5).toInt();
+      continue;
+    }
+    final solid = hatMask[i] / 255;
+    if (dye != null && hatMask[i] > 7) dye.apply(lab, cloth, i, solid);
+    final have = head[i + 3] / 255;
+    final on = hat[i + 3] / 255 * (solid + (1 - solid) * have);
+    final under = have * (1 - hat[i + 3] / 255), a = on + under;
+    if (a <= 0) continue;
+    for (var c = 0; c < 3; c++) {
+      head[i + c] = ((cloth[i + c] * on + head[i + c] * under) / a + 0.5).toInt();
+    }
+    head[i + 3] = (a * 255 + 0.5).toInt();
+    // 모자는 옷보다 앞에 보입니다.
+    mask[i] = math.max(mask[i], (on * solid * 255 + 0.5).toInt());
+    mask[i + 1] = (mask[i + 1] * under / a + 0.5).toInt();
+  }
+}
+
+/// 챙 아래 드리운 그늘의 색. 그림에 든 그늘의 색(app/hats.py의 SHADE)과 같습니다.
+const _hatShade = [70, 40, 38];
 
 /// 두 눈에 맞춰 안경을 그립니다. 얼굴 위, 앞머리 아래에 놓입니다.
 void _putGlasses(Glasses g, Uint8List head, Uint8List mask, int width, double scale) {

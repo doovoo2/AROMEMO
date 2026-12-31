@@ -69,6 +69,7 @@ Future<ProviderContainer> bootApp(
   AppLang lang = AppLang.ko,
   bool start = false,
   bool seeded = true,
+  DateTime? now,
   Map<String, Object> saved = const {},
   List<Override> overrides = const [],
 }) async {
@@ -76,7 +77,7 @@ Future<ProviderContainer> bootApp(
   addTearDown(() => L.current = AppLang.ko);
   SharedPreferences.setMockInitialValues({AppLangController.storageKey: lang.name, ...saved});
   final prefs = await SharedPreferences.getInstance();
-  if (seeded && !start) await seedDiarySamplesOnce(prefs, now: DateTime.now());
+  if (seeded && !start) await seedDiarySamplesOnce(prefs, now: now ?? DateTime.now());
   useFoldScreen(tester, screen);
   addTearDown(tester.view.reset);
   final backend = FakeAuthBackend();
@@ -86,6 +87,7 @@ Future<ProviderContainer> bootApp(
       sharedPreferencesProvider.overrideWithValue(prefs),
       weatherProvider.overrideWith(_StaticWeather.new),
       ...authTestOverrides(backend),
+      if (now != null) diaryClockProvider.overrideWithValue(() => now),
       ...overrides,
     ],
   );

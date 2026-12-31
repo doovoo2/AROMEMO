@@ -36,6 +36,9 @@ void main() {
     List<int>? beard,
     List<int> beardMask = const [0, 0, 0, 255],
     Glasses? glasses,
+    List<int>? hat,
+    List<int> hatMask = const [255, 0, 0, 255],
+    DyeShift? hatDye,
   }) => ComposeJob(
     body: flat(304, 608, body),
     bodyMask: flat(304, 608, bodyMask),
@@ -48,6 +51,9 @@ void main() {
     hair: hair,
     top: top,
     glasses: glasses,
+    hat: hat == null ? null : flat(168, 208, hat),
+    hatMask: hat == null ? null : flat(168, 208, hatMask),
+    hatDye: hatDye,
   );
   List<int> at(Uint8List px, int x, int y) => px.sublist((y * 304 + x) * 4, (y * 304 + x) * 4 + 4);
 
@@ -58,6 +64,85 @@ void main() {
         expect(back[i], closeTo(bytes(c)[i], 1));
       }
     }
+  });
+
+  test('모자는 머리와 옷을 덮고 고른 색으로 물들며, 그늘은 머리에만 지고, 속으로 들어간 머리는 안 보인다', () {
+    const blue = [108, 141, 186, 255], hair = [90, 60, 40, 255];
+    final lab = labOf(0x6C8DBA);
+    // 머리 틀 안의 한 점(150, 100).
+    List<int> put(ComposeJob j) => at(composeAvatar(j), 150, 100);
+    // 모자 천은 머리카락과 옷보다 앞에 있다.
+    expect(put(job(head: hair, headMask: const [0, 255, 0, 255], hat: blue)), blue);
+    expect(put(job(hat: blue)), blue);
+    final pink = put(job(hat: blue, hatDye: DyeShift(lab, labOf(0xD88FA8))));
+    expect(far(labOf((pink[0] << 16) | (pink[1] << 8) | pink[2]), labOf(0xD88FA8)), lessThan(3));
+    // 그늘(R이 0)은 머리를 어둡게만 하고, 머리가 없는 곳의 옷에는 지지 않는다.
+    const shade = [70, 40, 38, 77], off = [0, 0, 0, 255];
+    final face = put(
+      job(
+        head: const [240, 200, 170, 255],
+        headMask: const [255, 0, 0, 255],
+        hat: shade,
+        hatMask: off,
+      ),
+    );
+    expect(face[0], closeTo(240 + (70 - 240) * 77 / 255, 1));
+    expect(put(job(hat: shade, hatMask: off)), [120, 130, 140, 255]);
+    // 모자 속으로 들어간 머리(G)는 지워지고 뒤의 옷이 보인다.
+    expect(
+      put(
+        job(
+          head: hair,
+          headMask: const [255, 255, 0, 255],
+          hat: const [0, 0, 0, 0],
+          hatMask: const [0, 255, 0, 255],
+        ),
+      ),
+      [120, 130, 140, 255],
+    );
+    // 같은 자리라도 귀는 머리카락이 아니므로 지우지 않는다.
+    const ear = [240, 200, 170, 255];
+    expect(
+      put(
+        job(
+          head: ear,
+          headMask: const [255, 0, 255, 255],
+          hat: const [0, 0, 0, 0],
+          hatMask: const [0, 255, 0, 255],
+        ),
+      ),
+      ear,
+    );
+    // 모자 옆면이 귀와 겹치면 귀가 앞에 보인다. 그 자리의 머리카락은 모자에 가린다(12-31 사용자).
+    const front = [0, 255, 255, 255];
+    expect(put(job(head: ear, headMask: const [255, 0, 255, 255], hat: blue, hatMask: front)), ear);
+    expect(
+      put(job(head: hair, headMask: const [255, 255, 0, 255], hat: blue, hatMask: front)),
+      blue,
+    );
+    // 천의 가장자리가 반쯤 비치는 곳에서도 뒤의 머리카락이 이어져, 바탕이 새어 보이지 않는다.
+    const edge = [80, 100, 130, 128];
+    final seam = put(
+      job(head: hair, headMask: const [255, 255, 0, 255], hat: edge, hatMask: front),
+    );
+    expect(seam[3], 255);
+    expect(seam[2], inExclusiveRange(hair[2], blue[2]));
+  });
+
+  test('버킷햇의 챙 안쪽은 얼굴과 머리 뒤에 놓이고, 머리에는 그늘만 진다', () {
+    const blue = [80, 100, 130, 255], inner = [102, 0, 255, 255]; // R = 그늘의 세기
+    List<int> put(ComposeJob j) => at(composeAvatar(j), 150, 100);
+    final face = put(
+      job(
+        head: const [240, 200, 170, 255],
+        headMask: const [255, 0, 0, 255],
+        hat: blue,
+        hatMask: inner,
+      ),
+    );
+    expect(face[0], closeTo(240 + (70 - 240) * 102 / 255, 1));
+    // 머리가 없는 곳에서는 천이 보이고 옷을 가린다.
+    expect(put(job(hat: blue, hatMask: inner)), blue);
   });
 
   test('살도 옷도 아닌 곳은 색을 바꿔도 그대로다', () {
