@@ -2,7 +2,8 @@
 set -eu
 
 # Stops an iOS Release build of com.aromemo.app that App Review would reject:
-# no store billing key (P1-8) or no Sign in with Apple (P1-9).
+# no store billing key (P1-8) or no Sign in with Apple (P1-9), or one that could not read
+# the App Store age range that Texas and California law asks for.
 # Debug, Profile and device-test builds with another bundle ID are not checked.
 # Never prints the key.
 
@@ -31,6 +32,10 @@ done
 entitlements="$SRCROOT/${CODE_SIGN_ENTITLEMENTS:-Runner/Runner.entitlements}"
 if [[ ! -f "$entitlements" ]] || ! grep -q '<key>com.apple.developer.applesignin</key>' "$entitlements"; then
   problem "Sign in with Apple entitlement is missing (com.apple.developer.applesignin)."
+fi
+
+if [[ ! -f "$entitlements" ]] || ! grep -q '<key>com.apple.developer.declared-age-range</key>' "$entitlements"; then
+  problem "Declared Age Range entitlement is missing (com.apple.developer.declared-age-range)."
 fi
 
 backend="$SRCROOT/../lib/core/auth/firebase_auth_backend.dart"

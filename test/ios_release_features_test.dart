@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 결제나 Apple 로그인이 빠진 iPhone 출시 빌드가 심사에 올라가지 않게 막는 장치를 확인합니다.
+/// 결제나 Apple 로그인, 나이대 권한이 빠진 iPhone 출시 빌드가 심사에 올라가지 않게 막는 장치를 확인합니다.
 void main() {
   const script = 'ios/Flutter/validate_release_features.sh';
 
@@ -68,11 +68,18 @@ void main() {
       expect(check(id: 'io.example.device01', key: null).exitCode, 0);
       final nothing = check(key: null);
       expect(nothing.exitCode, 1);
-      expect(nothing.stderr, allOf(contains('billing'), contains('entitlement')));
+      expect(
+        nothing.stderr,
+        allOf(contains('billing'), contains('applesignin'), contains('declared-age-range')),
+      );
 
-      entitlements.writeAsStringSync('<key>com.apple.developer.applesignin</key>');
+      const apple = '<key>com.apple.developer.applesignin</key>';
+      entitlements.writeAsStringSync('$apple<key>com.apple.developer.declared-age-range</key>');
       expect(check().exitCode, 1, reason: '앱 코드에서 아직 꺼져 있음');
       backend.writeAsStringSync('SocialProvider.apple => _apple != null,');
+      entitlements.writeAsStringSync(apple);
+      expect(check().exitCode, 1, reason: '나이대 권한이 빠짐');
+      entitlements.writeAsStringSync('$apple<key>com.apple.developer.declared-age-range</key>');
       expect(check().exitCode, 0);
       expect(check(key: 'appl_').exitCode, 1);
       for (final key in ['goog_fake', 'test_fake', 'sk_fake']) {

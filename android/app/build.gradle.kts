@@ -148,3 +148,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // 미국 텍사스·캘리포니아 법의 나이대 신호(StoreAge.kt). 베타라 출시 직전에 새 버전을 다시 봅니다.
+    implementation("com.google.android.play:age-signals:0.0.6")
+}

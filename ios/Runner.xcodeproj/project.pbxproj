@@ -21,6 +21,7 @@
 		8AF902012612220000000031 /* DiaryTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000032 /* DiaryTransfer.swift */; };
 		8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000042 /* GoogleSignInConfig.swift */; };
 		8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF902012612220000000052 /* NaverLoginConfig.swift */; };
+		8AF9020126123100000000A1 /* StoreAge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF9020126123100000000A2 /* StoreAge.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -71,6 +72,7 @@
 		8AF902012612220000000032 /* DiaryTransfer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DiaryTransfer.swift; sourceTree = "<group>"; };
 		8AF902012612220000000042 /* GoogleSignInConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GoogleSignInConfig.swift; sourceTree = "<group>"; };
 		8AF902012612220000000052 /* NaverLoginConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NaverLoginConfig.swift; sourceTree = "<group>"; };
+		8AF9020126123100000000A2 /* StoreAge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StoreAge.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		FC000003CCCC0000CCCC0001 /* Profile.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
@@ -156,6 +158,7 @@
 				8AF902012612220000000032 /* DiaryTransfer.swift */,
 				8AF902012612220000000042 /* GoogleSignInConfig.swift */,
 				8AF902012612220000000052 /* NaverLoginConfig.swift */,
+				8AF9020126123100000000A2 /* StoreAge.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -393,6 +396,7 @@
 				8AF902012612220000000031 /* DiaryTransfer.swift in Sources */,
 				8AF902012612220000000041 /* GoogleSignInConfig.swift in Sources */,
 				8AF902012612220000000051 /* NaverLoginConfig.swift in Sources */,
+				8AF9020126123100000000A1 /* StoreAge.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

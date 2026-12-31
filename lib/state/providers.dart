@@ -783,20 +783,49 @@ class Age14Controller extends Notifier<bool> {
 
 final age14ConfirmedProvider = NotifierProvider<Age14Controller, bool>(Age14Controller.new);
 
-/// 나이 확인 창에서 만 14세 미만이라고 답한 기기인지(기기 설정에만 저장, 백업에 포함하지 않음).
+/// 나이 확인 창에서 만 14세 미만이라고 답했거나 스토어가 그렇게 알린 기기인지(기기 설정에만 저장,
+/// 백업에 포함하지 않음).
 /// 이 기기에서는 사용 숫자와 오류 보고를 보내지 않고, 새 옷 소식(광고성 정보)도 받지 않습니다.
 class Under14Controller extends Notifier<bool> {
   static const storageKey = 'age14_declined_v1';
 
+  /// 나이대가 아니라 '만 14세 미만'이라는 결과만 남깁니다. 다음에 인터넷 없이 열어도 지켜야 하기 때문입니다.
+  static const storeKey = 'age14_store_v1';
+
+  static bool saved(SharedPreferences prefs) =>
+      prefs.get(storageKey) == true || prefs.get(storeKey) == true;
+
+  bool _answered = false;
+  bool _byStore = false;
+
+  /// 스토어가 알린 나이는 본인 답보다 앞섭니다. 스토어가 다르게 알려야 풀립니다.
+  bool get byStore => _byStore;
+
   @override
-  bool build() => ref.watch(sharedPreferencesProvider).getBool(storageKey) == true;
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    _answered = prefs.get(storageKey) == true;
+    _byStore = prefs.get(storeKey) == true;
+    return _answered || _byStore;
+  }
 
   Future<void> set(bool under14) async {
-    if (state == under14) return;
-    state = under14;
+    if (_answered == under14) return;
+    _answered = under14;
+    await _save(storageKey, under14);
+  }
+
+  Future<void> setByStore(bool under14) async {
+    if (_byStore == under14) return;
+    _byStore = under14;
+    await _save(storeKey, under14);
+  }
+
+  Future<void> _save(String key, bool under14) async {
+    state = _answered || _byStore;
     try {
       final prefs = ref.read(sharedPreferencesProvider);
-      await (under14 ? prefs.setBool(storageKey, true) : prefs.remove(storageKey));
+      await (under14 ? prefs.setBool(key, true) : prefs.remove(key));
     } catch (_) {
       // 설정 저장에 실패해도 현재 세션의 답변은 유지합니다.
     }

@@ -24,7 +24,7 @@ Future<void> main() async {
   final usage = openUsageSession();
   final preferences = SharedPreferences.getInstance();
   final crashReporting = preferences.then((prefs) {
-    CrashReporting.instance.setUnder14(prefs.get(Under14Controller.storageKey) == true);
+    CrashReporting.instance.setUnder14(Under14Controller.saved(prefs));
     return CrashReporting.instance.initialize();
   });
   unawaited(crashReporting);

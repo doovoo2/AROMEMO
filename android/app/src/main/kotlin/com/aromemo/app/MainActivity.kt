@@ -140,6 +140,7 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.success(saved) }
                         }
                     }
+                    "storeAgeRange" -> StoreAge.read(this, result)
                     "hasLocationAccess" -> result.success(hasLocationAccess())
                     "getCoarseLocation" -> handleGetCoarseLocation(result)
                     "reverseGeocode" -> handleReverseGeocode(

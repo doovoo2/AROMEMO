@@ -643,6 +643,20 @@ void main() {
     }
   });
 
+  test('스토어가 알려 주는 나이대를 저장하거나 보내지 않는다고 세 언어로 알린다', () {
+    const phrases = {
+      'ko': ['Google Play가 알려 주는 나이대', '저장하거나 운영자 서버로 보내지 않습니다'],
+      'en': ['age range provided by the App Store or Google Play', 'do not store it or send it'],
+      'ja': ['Google Playから提供される年齢層', '保存や運営者のサーバーへの送信は行いません'],
+    };
+    for (final lang in langs) {
+      final privacy = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
+      for (final phrase in phrases[lang]!) {
+        expect(privacy, contains(phrase), reason: '$lang/privacy');
+      }
+    }
+  });
+
   test('선택 동의, 합계 보관 기간, 광고 중단과 사전 안내를 세 언어로 알린다', () {
     const phrases = {
       'ko': ['사용 숫자 보내기', '13개월', '처음 연 주', '검색어', '광고를 표시하지 않습니다'],

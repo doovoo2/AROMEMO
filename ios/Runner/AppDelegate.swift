@@ -64,6 +64,8 @@ import UIKit
       case "saveDiaryFile", "openDiaryFile":
         self.documents.pick(
           name: args["name"] as? String, save: call.method == "saveDiaryFile", result: result)
+      case "storeAgeRange":
+        StoreAge.read(result)
       case "excludeDiaryFromBackup":
         result(self.excludeDiaryStorageFromBackup())
       case "isGoogleSignInConfigured":

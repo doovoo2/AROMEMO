@@ -104,25 +104,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  void _showTooYoung() => showAppToast(
+    context,
+    tr(
+      'Aromemo는 만 14세 이상만 이용할 수 있어요',
+      'Aromemo is only for people aged 14 and older',
+      'Aromemoは14歳以上の方のみご利用いただけます',
+    ),
+    icon: Icons.info_outline_rounded,
+  );
+
   Future<void> _handleSocialTap(SocialProvider provider) async {
     if (ref.read(authProvider).busyProvider != null) return;
+    // 스토어가 만 14세 미만이라고 알렸으면 본인에게 다시 묻지 않습니다.
+    if (ref.read(under14Provider.notifier).byStore) return _showTooYoung();
     if (!ref.read(age14ConfirmedProvider)) {
       final confirmed = await _confirmAge14();
       // 창 밖을 눌러 닫은 것은 답변이 아니므로 저장하지도, 이용할 수 없다고 알리지도 않습니다.
       if (!mounted || confirmed == null) return;
       unawaited(ref.read(under14Provider.notifier).set(!confirmed));
-      if (!confirmed) {
-        showAppToast(
-          context,
-          tr(
-            'Aromemo는 만 14세 이상만 이용할 수 있어요',
-            'Aromemo is only for people aged 14 and older',
-            'Aromemoは14歳以上の方のみご利用いただけます',
-          ),
-          icon: Icons.info_outline_rounded,
-        );
-        return;
-      }
+      // 묻는 동안 스토어가 알렸을 수도 있어, 답이 아니라 합친 결과를 봅니다.
+      if (ref.read(under14Provider)) return _showTooYoung();
       await ref.read(age14ConfirmedProvider.notifier).confirm();
       if (!mounted) return;
     }

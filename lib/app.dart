@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import 'core/i18n.dart';
 import 'core/secure_storage_codec.dart';
+import 'core/store_age.dart';
 import 'core/theme/app_theme.dart';
 import 'core/usage/usage.dart';
 import 'features/shell/app_shell.dart';
@@ -32,6 +33,15 @@ final _usageLifecycle = Provider<void>((ref) {
   ref.onDispose(listener.dispose);
 });
 
+/// 앱을 열 때마다 한 번, 첫 화면을 그린 뒤에 스토어가 알리는 나이대를 확인합니다. 화면은 기다리지 않습니다.
+final _storeAge = FutureProvider<void>((ref) async {
+  await WidgetsBinding.instance.endOfFrame;
+  final under14 = await readStoreUnder14();
+  if (under14 != null && ref.mounted) {
+    await ref.read(under14Provider.notifier).setByStore(under14);
+  }
+});
+
 class FragranceDiaryApp extends ConsumerWidget {
   const FragranceDiaryApp({super.key, @visibleForTesting this.showStartOverride});
 
@@ -45,6 +55,7 @@ class FragranceDiaryApp extends ConsumerWidget {
     ref.watch(_billingLifecycle);
     ref.watch(_usageLifecycle);
     ref.watch(notificationSchedulerProvider);
+    ref.listen(_storeAge, (_, _) {});
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final locked = SecureStorageCodec.locked(ref.watch(sharedPreferencesProvider));
     final showStart = !auth.onboardingDone && (showStartOverride ?? !isWidgetTest);
