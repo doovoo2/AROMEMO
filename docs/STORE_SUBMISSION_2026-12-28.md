@@ -18,6 +18,10 @@
 | iPhone 결제 연결 | RevenueCat Apple 공개 키(`appl_`)를 넣으면 앱이 결제를 켭니다. 실제 구매는 아직 한 번도 시험하지 않았음 | ⬜ |
 | Apple 개인정보 답변과 앱 안 명세 맞추기 | 최종 빌드의 Xcode 개인정보 보고서와 대조 | ⬜ |
 | Play 데이터 보안의 "대략적 위치" | 결제 도구가 접속 IP로 나라를 알아내므로 "필수"로 답할지 다시 확인 | ⬜ |
+| **미국 나이 신호 기능** | 텍사스는 적용 중, 캘리포니아는 2027-01-01부터. 스토어가 주는 나이대를 받아 "만 14세 미만" 처리에 잇고, 앱 안 상품에도 나이 등급을 넣음. **넣기 전에는 미국을 열지 않음(12-31 사용자 결정, 바로 준비 시작).** 근거: [빠져 있던 것](briefs/2026-12-31-launch-gaps.md) 1장 | ⬜ 준비 중 |
+| **일본 판매자 표시 페이지** | 「特定商取引法に基づく表記」. 해외 개인 판매자도 적용. 주소·전화는 "요청하면 알려 줌"으로 적을 수 있음. 법률 페이지와 함께 배포(같은 문서 2장) | ⬜ |
+| Play 수수료 15% 등급 신청 | 평생 이용권에 필요. 첫 판매 전에(같은 문서 3장) | ⬜ |
+| 미국 세금 서류(W-8BEN) | Google·Apple 결제 정보에서 각각 작성(같은 문서 3장) | ⬜ |
 | App Check 켜는 순서 | **앱을 먼저** 내보내고 서버 강제는 나중에. 거꾸로 하면 로그인·탈퇴·구매 연결이 막힘 | ⬜ |
 
 ## 2. 제출 직전 점검
@@ -103,8 +107,7 @@ SIGN-IN (optional)
 - An account can be deleted in Settings, or on the web: https://aromemo.web.app/en/delete-account
 
 ADS
-- This version shows and requests no ads. The Google Mobile Ads SDK is included but is not started.
-  Before we ever turn ads on, we will submit updated privacy answers.
+- This version contains no ads and no advertising SDK.
 
 BRANDS
 - The catalog names real perfumes only so users can identify what they wore. All bottle pictures are
@@ -131,5 +134,5 @@ provided above. PRO is already active on it.
   and answer on the Today tab. The verdict appears after three answers.
 - Notifications are off by default and scheduled on the device only (Settings > Notifications).
 - Sign-in options depend on the app language: Google (all), Naver and Kakao (Korean), LINE (Japanese).
-- This version shows and requests no ads.
+- This version contains no ads and no advertising SDK.
 ```
