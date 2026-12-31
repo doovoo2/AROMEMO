@@ -151,7 +151,15 @@
 3. **"써 보는 중" 칸.** 내 컬렉션에서 본품이 먼저 나오고, 샘플은 맨 아래 한 칸에 모입니다. 샘플이 없으면 예전 화면 그대로입니다.
 4. **PRO 화면**은 컬렉션 → 통계 → 캐릭터 → 스티커 → 레이어링 → 살까 말까 순서입니다. 살까 말까에서 열었을 때만 그 종이가 먼저 보입니다.
 
-파일: `lib/data/bottle_supply.dart`, `lib/state/diary_prompts.dart`, `lib/features/catalog/sample_end_sheet.dart`, `lib/features/home/sample_end_card.dart`, `lib/features/catalog/catalog_screen.dart`, `lib/widgets/paywall_sheet.dart`. 테스트: `test/sample_end_test.dart`, `test/collection_release_test.dart`.
+5. **무료 사용자에게 PRO 안내(27-01-01 사용자 결정).** 같은 샘플을 세 번째 기록할 때부터, 뿌릴 때마다 PRO 화면이 저절로 열립니다. 유료 사용자와 구분되도록 일부러 조금 귀찮게 하는 것입니다.
+   - 답이 아니라 **뿌려서 기록한 횟수**를 셉니다. "잘 맞나요?"를 닫아 버려도 피할 수 없습니다. 한 번에 여러 번 뿌려도 기록 하나면 한 번입니다. "같은 샘플이 또 있어요"를 골라도 처음부터 다시 세지 않습니다.
+   - 순서: 저장 → 언제 다시 물을지 고르는 창(물을 것이 있을 때) → PRO 화면 → 닫으면 "기록했어요" 알림.
+   - 열지 않는 때: PRO 사용자(오프라인이라 갱신을 아직 확인하지 못한 때도), 본품, 만 14세 미만.
+   - 기록은 막지 않고, 창에 "결제하지 않아도 기록은 계속할 수 있어요"를 적습니다. Google Play 구독 정책이 "구독하지 않아도 쓸 수 있음을 분명히 보여 주지 않는 앱 안 홍보"를 위반 사례로 들기 때문입니다([원문](https://support.google.com/googleplay/android-developer/answer/9900533)). 앱 안 구매를 권하는 것은 Play의 "광고 포함" 표시 대상이 아닙니다([원문](https://support.google.com/googleplay/android-developer/answer/9859455)). 자주 띄우는 것을 금지한 규칙은 Play에서도 [Apple 심사 지침](https://developer.apple.com/app-store/review/guidelines/)(01-01 확인)에서도 찾지 못했습니다(미확인: 광고 정책의 "전면 광고 반복" 규칙이 자기 앱 구독 안내에도 적용되는지는 원문에 없음).
+   - 사용 숫자 `paywallSeen`에는 저절로 열린 것도 들어갑니다. 그래서 "PRO 화면을 본 사람 중 산 사람" 비율은 이 기능을 넣기 전보다 낮게 나옵니다.
+   - 몇 번째부터인지는 `kSampleProWears`(`lib/data/pro_membership.dart`) 하나로 바꿉니다. 비공개 테스트에서 별점·그만두는 사람을 보고 조정합니다.
+
+파일: `lib/features/record/sample_pro_offer.dart`(테스트 `test/sample_pro_offer_test.dart`), `lib/data/bottle_supply.dart`, `lib/state/diary_prompts.dart`, `lib/features/catalog/sample_end_sheet.dart`, `lib/features/home/sample_end_card.dart`, `lib/features/catalog/catalog_screen.dart`, `lib/widgets/paywall_sheet.dart`. 테스트: `test/sample_end_test.dart`, `test/collection_release_test.dart`.
 
 ## 나눠 맡기
 

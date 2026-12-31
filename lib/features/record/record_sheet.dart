@@ -47,6 +47,7 @@ import 'newest_per_key.dart';
 import 'occasion_chip.dart';
 import 'record_sheet_route.dart';
 import 'record_weather_row.dart';
+import 'sample_pro_offer.dart';
 import 'when_sheet.dart';
 
 part 'record_sheet_body.dart';
@@ -1260,6 +1261,7 @@ class _RecordSheetState extends ConsumerState<RecordSheet>
     final navigator = Navigator.of(context)..pop();
     // 샘플이면 언제 다시 물을지 먼저 정합니다. 다른 창이 먼저 뜨지 않게 닫자마자 엽니다.
     await pickAskTime(navigator.context, log.id);
+    if (navigator.mounted) await offerProAfterSample(navigator.context, log);
     if (!await saved || !overlay.mounted) return;
     HapticFeedback.mediumImpact();
     showLoggedToast(overlay, sprays, onOpen: () => diary.open(log.id));

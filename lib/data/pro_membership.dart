@@ -6,6 +6,9 @@ import 'scent_stats.dart';
 const int kFreeCollectionLimit = 5;
 const int kFreeSampleLimit = 3;
 
+/// 무료 사용자가 같은 샘플을 이만큼 기록하면, 그때부터 뿌릴 때마다 PRO를 안내합니다(27-01-01 사용자 결정).
+const int kSampleProWears = 3;
+
 int freeLimitFor(BottleKind kind) =>
     kind == BottleKind.sample ? kFreeSampleLimit : kFreeCollectionLimit;
 
@@ -37,6 +40,9 @@ enum ProPlan {
 enum PaywallFeature {
   general,
   unlimitedCollection,
+
+  /// 무료 사용자가 같은 샘플을 [kSampleProWears]번째 기록할 때부터 저절로 열립니다.
+  sample,
   layering,
   verdict,
   stats,
@@ -59,6 +65,11 @@ enum PaywallFeature {
       '본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 제한 없이 모든 향수를 담고 기록하세요',
       'Add and log every perfume beyond $kFreeCollectionLimit full bottles & $kFreeSampleLimit samples',
       'フルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本の制限なしで、すべての香水を追加・記録',
+    ),
+    PaywallFeature.sample => tr(
+      '자꾸 손이 가는 향이네요\nPRO라면 샘플도 본품도 제한 없이',
+      'You keep reaching for this one\nGo unlimited with PRO',
+      'つい手が伸びる香りですね\nPROなら本数の制限なし',
     ),
     PaywallFeature.layering => tr(
       '향수 레이어링 & 나만의 조합을 해금하세요',

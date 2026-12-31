@@ -149,6 +149,9 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       }
     }
 
+    final highlighted = widget.trigger == PaywallFeature.sample
+        ? PaywallFeature.unlimitedCollection
+        : widget.trigger;
     final proStickers = Sticker.values.length - kFreeStickerCount;
     final benefits = [
       (
@@ -418,6 +421,15 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           ),
         ),
       ),
+      // 저절로 열린 창이라, 결제하지 않아도 이어서 쓸 수 있음을 분명히 적습니다(Google Play 구독 정책).
+      if (widget.trigger == PaywallFeature.sample) ...[
+        const SizedBox(height: 4),
+        Text(
+          tr('결제하지 않아도 기록은 계속할 수 있어요', 'You can keep logging without paying', '購入しなくても記録は続けられます'),
+          key: const ValueKey('paywall-keep-free'),
+          style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.35),
+        ),
+      ],
       const SizedBox(height: 12),
       // 내 기록으로 만든 작은 종이 두 장(없으면 예시 표시)
       _PaywallPreviewCards(
@@ -446,7 +458,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: benefits[i].$4 == widget.trigger
+                      color: benefits[i].$4 == highlighted
                           ? accent
                           : accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
@@ -454,7 +466,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     child: Icon(
                       benefits[i].$1,
                       size: 18,
-                      color: benefits[i].$4 == widget.trigger ? Colors.white : accent,
+                      color: benefits[i].$4 == highlighted ? Colors.white : accent,
                     ),
                   ),
                   const SizedBox(width: 12),

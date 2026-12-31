@@ -599,13 +599,15 @@ void main() {
     expect(hits, isEmpty, reason: '무료 체험 잔여 항목 발견: $hits');
   });
 
-  test('showPaywallSheet는 사용자 탭 처리 안에서만 호출되고 자동 호출 경로가 없다', () {
+  // 저절로 여는 곳은 샘플을 기록한 바로 뒤 하나뿐입니다(27-01-01 사용자 결정, sample_pro_offer_test).
+  test('showPaywallSheet는 사용자 탭 처리와 샘플 기록 뒤에만 호출되고 다른 자동 호출 경로가 없다', () {
     const allowedCalls = {
       'lib/features/catalog/my_bottle_card.dart': 1,
       'lib/features/catalog/sample_end_sheet.dart': 1,
       'lib/features/character/scent_character_screen.dart': 1,
       'lib/features/history/scent_stats_sheet.dart': 1,
       'lib/features/record/record_sheet.dart': 1,
+      'lib/features/record/sample_pro_offer.dart': 1,
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/features/stickers/sticker_book_screen.dart': 1,
       'lib/features/verdict/sample_verdict_screen.dart': 1,
@@ -616,7 +618,7 @@ void main() {
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(asSpare\) return spare;|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection|offerProAfterSample)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(asSpare\) return spare;|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
     );
     final found = <String, int>{};
 
@@ -640,7 +642,14 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 10);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
+    final offers = [
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart'))
+          for (final _ in 'offerProAfterSample('.allMatches(f.readAsStringSync()))
+            f.path.split(RegExp(r'[/\\]')).last,
+    ]..sort();
+    expect(offers, ['record_sheet.dart', 'sample_pro_offer.dart'], reason: '새 기록을 저장한 뒤 한 곳');
 
     // 컬렉션이 찼을 때의 PRO 안내는 collection_room.dart 한 곳에 모았다. 담기·저장·기록 단추에서만 부른다.
     final roomCallers = <String, int>{};
