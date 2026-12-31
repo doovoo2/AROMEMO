@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- 정각에 받기: 사용자가 휴대폰 설정의 '알람 및 리마인더'에서 직접 켤 때만 쓰입니다 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- 광고 없이 출시(12-31 광고 SDK를 뺌): 다른 SDK가 광고용 권한을 더해도 앱에는 들어가지 않게 막습니다. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
@@ -61,8 +63,14 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
+        <!-- 절전으로 얼어 있는 앱을 다음 알림 시각에 깨우는 작업 -->
+        <service
+            android:name=".DiaryNotificationJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- 카카오 로그인 리디렉션(Kakao Flutter SDK v2: AuthCodeHandlerActivity) -->
         <activity
             android:name="com.kakao.sdk.flutter.auth.AuthCodeHandlerActivity"

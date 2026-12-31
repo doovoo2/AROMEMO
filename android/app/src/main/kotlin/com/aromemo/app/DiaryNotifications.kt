@@ -5,7 +5,12 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -33,12 +38,19 @@ internal class DiaryNotifications(private val context: Context) {
         private const val NEWS_ID = 2
         private const val REASK_ID = 3
 
-        // 예약 하나에 거는 두 알람의 요청 코드. IDLE은 절전 중에도 울리지만 최대 1시간 늦고,
+        // 예약 하나에 거는 알람의 요청 코드. IDLE은 절전 중에도 울리지만 최대 1시간 늦고,
         // SOON은 절전이 아닐 때 10분 안에 울립니다. 1분을 부탁하면 Android 12부터는 정확한 알람 권한이 없는
         // 앱의 폭을 10분으로 늘리되, 곧 울릴 알람은 더 짧게 잡아 줍니다.
+        // EXACT는 정각에 울리지만 사용자가 휴대폰 설정에서 허용했을 때만 겁니다.
         private const val IDLE = 0
         private const val SOON = 1
+        private const val EXACT = 2
         private const val SOON_WINDOW = 60_000L
+
+        // 삼성은 뒤로 물러난 앱을 얼리고, 얼어 있는 동안 IDLE·SOON 알람을 시간 제한 없이 붙잡아 둡니다
+        // (12-31 갤럭시에서 확인). 예약 작업은 얼린 앱을 깨우므로 다음 예약 시각에 하나를 같이 겁니다.
+        private const val WAKE_JOB = 41_227
+        private const val WAKE_SPAN = 60_000L
 
         @Volatile var visible = false
 
@@ -67,11 +79,29 @@ internal class DiaryNotifications(private val context: Context) {
         } catch (_: Exception) {
             false
         }
+
+        /** 휴대폰 설정의 '알람 및 리마인더'를 엽니다. */
+        fun openExactSettings(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < 31) return false
+            val app = Uri.fromParts("package", context.packageName, null)
+            for (page in listOf(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+            )) {
+                try {
+                    context.startActivity(Intent(page, app))
+                    return true
+                } catch (_: Exception) {
+                    // 이 화면이 없는 휴대폰이면 앱 정보 화면을 엽니다.
+                }
+            }
+            return false
+        }
     }
 
     private val prefs = context.getSharedPreferences("diary_notifications", Context.MODE_PRIVATE)
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    private val jobs = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
 
     fun status(): String = when {
         Build.VERSION.SDK_INT >= 33 &&
@@ -88,6 +118,10 @@ internal class DiaryNotifications(private val context: Context) {
     fun blockedKinds(): List<String> = if (Build.VERSION.SDK_INT < 26) emptyList() else KINDS.filter {
         manager.getNotificationChannel(it)?.importance == NotificationManager.IMPORTANCE_NONE
     }
+
+    /** 정각에 울려도 되는지. Android 11까지는 물을 것이 없어 null입니다. */
+    fun exactAllowed(): Boolean? =
+        if (Build.VERSION.SDK_INT < 31) null else alarms.canScheduleExactAlarms()
 
     fun markAsked() = prefs.edit().putBoolean("asked", true).apply()
 
@@ -125,6 +159,7 @@ internal class DiaryNotifications(private val context: Context) {
             }
         }
         restore(previous, plan)
+        wakeAtNext()
         true
     } catch (_: Exception) {
         false
@@ -136,6 +171,39 @@ internal class DiaryNotifications(private val context: Context) {
             fire(plan, action.removePrefix(FIRE))
         } else {
             restore(plan, plan, late = true, update = action == Intent.ACTION_MY_PACKAGE_REPLACED)
+        }
+        wakeAtNext()
+    }
+
+    /** 얼어 있던 앱을 예약 작업이 깨웠을 때, 때가 된 예약을 모두 처리합니다. */
+    fun wake() {
+        val now = System.currentTimeMillis()
+        val clock = NotificationTime(TimeZone.getDefault(), now)
+        val due = items(saved() ?: return).filter { clock.millis(it.getString("at")) <= now }
+        for (item in due) fire(saved() ?: return, item.getString("key"))
+    }
+
+    /** 앞으로 올 예약 가운데 가장 이른 때에 앱을 깨울 작업을 겁니다. 걸지 못해도 알람은 그대로입니다. */
+    fun wakeAtNext() {
+        try {
+            val now = System.currentTimeMillis()
+            val clock = NotificationTime(TimeZone.getDefault(), now)
+            val next = saved()?.let { plan ->
+                items(plan).map { clock.millis(it.getString("at")) }.filter { it > now }.minOrNull()
+            }
+            if (next == null) {
+                jobs.cancel(WAKE_JOB)
+                return
+            }
+            val wait = next - now
+            jobs.schedule(
+                JobInfo.Builder(WAKE_JOB, ComponentName(context, DiaryNotificationJob::class.java))
+                    .setMinimumLatency(wait)
+                    .setOverrideDeadline(wait + WAKE_SPAN)
+                    .build()
+            )
+        } catch (_: Exception) {
+            // 다음 예약 때 다시 겁니다.
         }
     }
 
@@ -203,7 +271,7 @@ internal class DiaryNotifications(private val context: Context) {
     }
 
     private fun cancel(key: String) {
-        for (code in listOf(IDLE, SOON)) {
+        for (code in listOf(IDLE, SOON, EXACT)) {
             alarm(key, code, PendingIntent.FLAG_NO_CREATE)?.let {
                 alarms.cancel(it)
                 it.cancel()
@@ -217,6 +285,13 @@ internal class DiaryNotifications(private val context: Context) {
         fun operation(code: Int) = requireNotNull(alarm(key, code, PendingIntent.FLAG_UPDATE_CURRENT))
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation(IDLE))
         alarms.setWindow(AlarmManager.RTC_WAKEUP, at, SOON_WINDOW, operation(SOON))
+        // 사용자가 시각을 고른 알림에만 씁니다. 허용을 거두면 이 알람만 사라지고 위의 둘은 남습니다.
+        if (item.getString("kind") == NEWS || exactAllowed() == false) return
+        try {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation(EXACT))
+        } catch (_: SecurityException) {
+            // 확인한 사이에 허용을 거둔 경우입니다.
+        }
     }
 
     private fun fire(plan: JSONObject, key: String) {
@@ -286,4 +361,25 @@ class DiaryNotificationReceiver : BroadcastReceiver() {
             }
         }
     }
+}
+
+/** 때가 된 예약을 알람 대신 처리하는 작업. 왜 필요한지는 [DiaryNotifications]의 WAKE_JOB에 있습니다. */
+class DiaryNotificationJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        DiaryNotifications.worker.execute {
+            val notifications = DiaryNotifications(applicationContext)
+            try {
+                notifications.wake()
+            } catch (_: Exception) {
+                // 다음 앱 실행 때 예약을 다시 맞춥니다.
+            } finally {
+                jobFinished(params, false)
+                notifications.wakeAtNext()
+            }
+        }
+        return true
+    }
+
+    // 알림은 남은 알람이나 다음 작업이 다시 맡습니다.
+    override fun onStopJob(params: JobParameters) = false
 }

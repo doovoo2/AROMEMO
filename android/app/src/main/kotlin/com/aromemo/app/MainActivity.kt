@@ -129,6 +129,9 @@ class MainActivity : FlutterActivity() {
                     "copySensitiveText" -> copySensitiveText(call.argument<String>("text"), result)
                     "notificationStatus" -> result.success(notifications.status())
                     "blockedNotificationKinds" -> result.success(notifications.blockedKinds())
+                    "exactNotifications" -> result.success(notifications.exactAllowed())
+                    "openExactNotificationSettings" ->
+                        result.success(DiaryNotifications.openExactSettings(this))
                     "requestNotifications" -> requestNotifications(result)
                     "openNotificationSettings" -> result.success(DiaryNotifications.openSettings(this))
                     "takeNotificationTap" -> result.success(notificationTap.also { notificationTap = null })

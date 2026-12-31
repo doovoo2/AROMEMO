@@ -17,7 +17,8 @@ import '../../widgets/time_wheel.dart';
 import 'notification_outcome.dart';
 import 'settings_rows.dart';
 
-/// 설정의 '알림' 묶음: 기록 알림·시간, 살까 말까 알림, 새 옷 소식(만 14세 미만 숨김), 막힘 안내.
+/// 설정의 '알림' 묶음: 기록 알림·시간, 살까 말까 알림, 정각에 받기(Android), 새 옷 소식(만 14세 미만 숨김),
+/// 막힘 안내.
 class NotificationSettingsGroup extends ConsumerStatefulWidget {
   const NotificationSettingsGroup({super.key});
 
@@ -168,6 +169,30 @@ class _NotificationSettingsGroupState extends ConsumerState<NotificationSettings
           value: settings.reask,
           onChanged: _toggleReask,
         ),
+        // 켜고 끄는 곳은 휴대폰 설정이라, 여기서는 지금 상태를 보여 주고 그 화면을 열어 줍니다.
+        if (settings.offersExact)
+          SettingsRow(
+            icon: Icons.alarm_rounded,
+            title: tr('정각에 받기', 'Right on time', '時間どおりに受け取る'),
+            subtitle: settings.exact!
+                ? tr(
+                    '기록 알림과 살까 말까 알림이 정한 시간에 와요.',
+                    'Your reminders and check-ins arrive at the time you set.',
+                    keepJapanesePhrases('記録と「買う？やめる？」の\u200Bお知らせが、\u200B決めた時間に\u200B届きます。'),
+                  )
+                : tr(
+                    '휴대폰이 절전 중이면 많이 늦을 수 있어요. '
+                        '휴대폰 설정에서 "알람 및 리마인더"를 켜면 제때 와요.',
+                    'Notifications can be quite late while your phone is saving power. '
+                        'Turn on “Alarms & reminders” in phone settings to get them on time.',
+                    keepJapanesePhrases(
+                      '省電力中は\u200B大きく遅れることが\u200Bあります。\u200B端末の設定で\u200B'
+                      '「アラームとリマインダー」を\u200Bオンにすると、\u200B時間どおりに\u200B届きます。',
+                    ),
+                  ),
+            value: settings.exact! ? tr('켜짐', 'On', 'オン') : tr('꺼짐', 'Off', 'オフ'),
+            onTap: () => unawaited(bridge.openExactSettings()),
+          ),
         if (!under14)
           SettingsSwitchRow(
             icon: Icons.checkroom_rounded,

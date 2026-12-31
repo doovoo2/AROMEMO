@@ -18,9 +18,10 @@
   그래서 **2주 동안 앱을 열지 않으면 저절로 멈춥니다**(재촉하지 않기).
 - 문구는 7가지를 날마다 바꿉니다. "연속", "끊겨요" 같은 재촉은 쓰지 않습니다. 잠금 화면에 보이므로 향수 이름·일기 내용은 넣지 않습니다.
 - 누르면 앱이 열리고 기록 창이 뜹니다.
-- 정확한 알람 권한은 쓰지 않습니다. `USE_EXACT_ALARM`은 Play가 알람 시계·일정 앱에만 허용합니다. `SCHEDULE_EXACT_ALARM`은 쓸 수 있지만
-  새로 설치한 앱에는 꺼져 있어, 사용자가 휴대폰 설정의 "알람 및 리마인더"에서 직접 켜야 합니다([공식 문서](https://developer.android.com/develop/background-work/services/alarms)). 넣을지는 사용자가 정합니다.
-  그래서 예약 하나에 알람을 둘 겁니다: `setWindow`(절전이 아닐 때 보통 10분 안. 1분을 부탁하면 시스템이 늘려 잡음)와 `setAndAllowWhileIdle`(절전 중에도 울리지만 최대 1시간 늦음). 먼저 온 쪽만 알림을 띄우고 다른 쪽은 지웁니다.
+- **정각에 받기(12-31 사용자 결정)**: `SCHEDULE_EXACT_ALARM`은 새로 설치한 앱에는 꺼져 있어, 원하는 사람이 휴대폰 설정의 "알람 및 리마인더"에서 직접 켭니다([공식 문서](https://developer.android.com/develop/background-work/services/alarms)).
+  켜면 정각에 옵니다. `USE_EXACT_ALARM`은 Play가 알람 시계·일정 앱에만 허용하므로 쓰지 않습니다.
+- **예약 작업(12-31)**: 갤럭시는 뒤로 물러난 앱을 얼리고 알람을 끝없이 미뤄, 다음 알림 시각에 앱을 깨울 작업을 하나 같이 겁니다. 측정과 이유: [갤럭시 알림 문제](2026-12-31-samsung-frozen-alarms.md).
+- 켜지 않은 사람을 위해 예약 하나에 알람을 둘 겁니다: `setWindow`(절전이 아닐 때 보통 10분 안. 1분을 부탁하면 시스템이 늘려 잡음)와 `setAndAllowWhileIdle`(절전 중에도 울리지만 최대 1시간 늦음). 먼저 온 쪽만 알림을 띄우고 다른 쪽은 지웁니다.
   처음에는 뒤의 것만 써서 언제나 1시간까지 늦을 수 있었습니다(12-27 갤럭시 점검에서 찾음).
 
 ### 2. 살까 말까 알림
@@ -105,13 +106,13 @@
 ### Android
 
 - 파일: `DiaryNotifications.kt`(새로), `MainActivity.kt`, `AndroidManifest.xml`, `res/drawable/ic_notification.xml`(단색 향수병), 필요하면 `proguard-rules.pro`.
-- 예약: `setWindow`와 `setAndAllowWhileIdle`(위 설명). 목록은 전용 SharedPreferences에 두고, 재부팅(`BOOT_COMPLETED`)·앱 업데이트(`MY_PACKAGE_REPLACED`)·시각/시간대 변경 뒤 다시 겁니다.
+- 예약: `setWindow`와 `setAndAllowWhileIdle`, 허용했으면 `setExactAndAllowWhileIdle`, 그리고 다음 알림 시각의 작업 하나(위 설명). 목록은 전용 SharedPreferences에 두고, 재부팅(`BOOT_COMPLETED`)·앱 업데이트(`MY_PACKAGE_REPLACED`)·시각/시간대 변경 뒤 다시 겁니다.
   지난 항목은 버립니다. 다만 막 지난 것은 살립니다: 기록 알림과 살까 말까 알림은 2시간, 소식은 그날까지(밤이면 다음 날 오전 11시). 그래서 켜자마자 여러 개가 한꺼번에 뜨지는 않습니다.
 - 앱 업데이트 때: `news.enabled`이면 새 APK의 `flutter_assets/assets/news/avatar_news.json`을 읽어 `id > known`인 것 중 가장 큰 것 하나를 알립니다.
   공개일이 지났고 지금이 10:00~19:59면 바로, 아니면 다음 11:00. 공개일이 앞이면 공개일 11:00. 언어는 저장한 `lang`, `adPrefix`는 제목과 본문 앞에, `offHint`는 본문 끝에 붙입니다.
   띄운 `id`는 `known`에 반영해 다음 업데이트 때 또 알리지 않습니다. 파일이 없거나 틀려도 충돌하지 않습니다.
 - 채널 3개(`reminder`, `reask`, `news`), 중요도 기본. 앱이 화면에 보이는 동안에는 띄우지 않습니다.
-- 권한: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`만 더합니다. 리시버는 `exported=false`.
+- 권한: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`(12-31)만 더합니다. 리시버와 작업은 `exported=false`.
 - `reask`는 `key`를 꼬리표로 붙여 따로 띄웁니다. 번호만 같으면 나중 것이 앞의 것을 덮습니다.
 - 누르면 `MainActivity`(singleTop)를 열고 정해진 세 `kind`로 시작하는 `key`만 받습니다. `PendingIntent`는 `FLAG_IMMUTABLE`.
 

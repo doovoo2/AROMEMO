@@ -35,8 +35,9 @@
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class * extends androidx.work.InputMerger { <init>(); }
 
-# 매니페스트에서 시스템이 이름으로 만드는 알림 리시버입니다.
+# 매니페스트에서 시스템이 이름으로 만드는 알림 리시버와 작업입니다.
 -keep class com.aromemo.app.DiaryNotificationReceiver { public <init>(); }
+-keep class com.aromemo.app.DiaryNotificationJob { public <init>(); }
 
 # 5. Obfuscation hardening: flatten package hierarchy & strip debug logs
 -repackageclasses 'o'

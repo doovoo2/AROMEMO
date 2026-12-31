@@ -21,6 +21,9 @@ class FakeNotifications implements NotificationBridge {
   /// 휴대폰 설정에서 종류별로 꺼 둔 것.
   Set<NotificationKind> blocked = const {};
 
+  /// 정각 알람 허용 여부. null이면 물을 것이 없는 휴대폰(iPhone·Android 11까지)입니다.
+  bool? exact;
+
   @override
   final bool supported;
 
@@ -38,6 +41,7 @@ class FakeNotifications implements NotificationBridge {
   final plans = <Map<String, Object?>>[];
   int requests = 0;
   int settingsOpened = 0;
+  int exactSettingsOpened = 0;
   VoidCallback? _onTap;
 
   List<Map<String, Object?>> get lastItems =>
@@ -62,6 +66,15 @@ class FakeNotifications implements NotificationBridge {
 
   @override
   Future<Set<NotificationKind>> blockedKinds() async => blocked;
+
+  @override
+  Future<bool?> exactAllowed() async => exact;
+
+  @override
+  Future<bool> openExactSettings() async {
+    exactSettingsOpened++;
+    return true;
+  }
 
   @override
   Future<bool> openSettings() async {

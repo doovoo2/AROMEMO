@@ -22,6 +22,7 @@ class NotificationSettings {
     this.news = false,
     this.permission = NotificationPermission.ask,
     this.blockedKinds = const {},
+    this.exact,
   });
 
   /// 기록 알림을 켰는지.
@@ -43,6 +44,12 @@ class NotificationSettings {
 
   /// 휴대폰 설정에서 종류별로 꺼 둔 것(앱에서 켜지 않은 종류도 들어 있을 수 있음).
   final Set<NotificationKind> blockedKinds;
+
+  /// 정각 알람을 허용했는지. 물을 것이 없는 휴대폰이거나 아직 확인하기 전이면 null입니다.
+  final bool? exact;
+
+  /// 정각에 받기를 고를 수 있는지. 시각을 직접 정하는 알림에만 뜻이 있습니다.
+  bool get offersExact => exact != null && (reminder || reask) && !blocked;
 
   bool isOn(NotificationKind kind) => switch (kind) {
     NotificationKind.reminder => reminder,
@@ -68,6 +75,7 @@ class NotificationSettings {
     bool? news,
     NotificationPermission? permission,
     Set<NotificationKind>? blockedKinds,
+    bool? exact,
   }) => NotificationSettings(
     reminder: reminder ?? this.reminder,
     minuteOfDay: minuteOfDay ?? this.minuteOfDay,
@@ -75,6 +83,7 @@ class NotificationSettings {
     news: news ?? this.news,
     permission: permission ?? this.permission,
     blockedKinds: blockedKinds ?? this.blockedKinds,
+    exact: exact ?? this.exact,
   );
 }
 
@@ -116,10 +125,16 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   Future<void> refreshPermission() async {
     if (!ref.mounted) return;
     final bridge = ref.read(notificationBridgeProvider);
-    final (permission, kinds) = await (bridge.status(), bridge.blockedKinds()).wait;
+    final (permission, kinds, exact) = await (
+      bridge.status(),
+      bridge.blockedKinds(),
+      bridge.exactAllowed(),
+    ).wait;
     if (!ref.mounted) return;
-    if (state.permission != permission || !setEquals(state.blockedKinds, kinds)) {
-      state = state.copyWith(permission: permission, blockedKinds: kinds);
+    if (state.permission != permission ||
+        !setEquals(state.blockedKinds, kinds) ||
+        state.exact != exact) {
+      state = state.copyWith(permission: permission, blockedKinds: kinds, exact: exact);
     }
   }
 
@@ -270,8 +285,10 @@ final notificationSchedulerProvider = Provider<void>((ref) {
   final bridge = ref.watch(notificationBridgeProvider);
   if (!bridge.supported) return;
   final prefs = ref.watch(sharedPreferencesProvider);
-  final (reminder, minute, reaskOn, newsOn) = ref.watch(
-    notificationSettingsProvider.select((s) => (s.reminder, s.minuteOfDay, s.reask, s.news)),
+  final (reminder, minute, reaskOn, newsOn, exact) = ref.watch(
+    notificationSettingsProvider.select(
+      (s) => (s.reminder, s.minuteOfDay, s.reask, s.news, s.exact == true),
+    ),
   );
   final on = reminder || reaskOn || newsOn;
   // 한 번도 켜지 않은 사람에게는 아무 일도 하지 않습니다.
@@ -336,7 +353,8 @@ final notificationSchedulerProvider = Provider<void>((ref) {
   };
   // 알림이 온 뒤에 기록하거나 답하면 예약 목록은 그대로지만, 떠 있는 알림을 치워야 해 다시 보냅니다.
   final asking = reaskOn ? ref.watch(pendingWearCheckProvider)?.id : null;
-  final signature = '$loggedToday $asking ${jsonEncode(plan)}';
+  // 정각 알람을 막 허용했으면 같은 목록이라도 정각으로 다시 걸어야 합니다.
+  final signature = '$loggedToday $asking $exact ${jsonEncode(plan)}';
   unawaited(
     ref.read(_scheduleQueueProvider).add(signature, plan, () {
       if (!on) unawaited(prefs.setBool(usedKey, false).catchError((_) => false));

@@ -150,6 +150,31 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('알림을 켜면 정각에 받는 길을 알려 주고, 휴대폰 설정에서 켜고 오면 사라진다', (tester) async {
+    final fake = FakeNotifications()..exact = false;
+    final (_, bridge) = await boot(tester, realClock: true, bridge: fake);
+    await record(tester);
+    final row = find.byKey(const Key('ask_time_exact'));
+    expect(row, findsNothing, reason: '알림을 끈 채로는 권하지 않는다');
+    await tester.tap(find.byKey(const Key('ask_time_notify')));
+    await settle(tester, 2);
+    expect(row, findsOneWidget);
+    await tester.ensureVisible(row);
+    await settle(tester, 2);
+    await tester.tap(row);
+    await settle(tester, 2);
+    expect(bridge.exactSettingsOpened, 1);
+    expect(find.byType(AskTimeSheet), findsOneWidget);
+    bridge.exact = true;
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await settle(tester, 3);
+    expect(row, findsNothing);
+    expect(bridge.requests, 0, reason: '알림 허용은 시간을 정한 뒤에 묻는다');
+    await closeScreen(tester);
+  });
+
   testWidgets('본품이면 시간을 묻지 않는다', (tester) async {
     await boot(tester, kind: BottleKind.full, realClock: true);
     await record(tester);
@@ -257,7 +282,13 @@ void main() {
       (const Size(673, 841), 1.0),
     ]) {
       testWidgets('${lang.name} $size ×$text: 시간 창과 상세 칸이 넘치지 않고 한글이 섞이지 않는다', (tester) async {
-        final (c, _) = await boot(tester, lang: lang, size: size, text: text);
+        final (c, _) = await boot(
+          tester,
+          lang: lang,
+          size: size,
+          text: text,
+          bridge: FakeNotifications()..exact = false,
+        );
         c.read(logsProvider.notifier).add(wear(5, after: 120));
         await settle(tester, 2);
         unawaited(
@@ -270,6 +301,13 @@ void main() {
         await settle(tester, 3);
         await tester.tap(change);
         await settle(tester);
+        final notify = find.byKey(const Key('ask_time_notify'));
+        await tester.ensureVisible(notify);
+        await settle(tester, 2);
+        await tester.tap(notify);
+        await settle(tester, 2);
+        await tester.ensureVisible(find.byKey(const Key('ask_time_exact')));
+        await settle(tester, 2);
         expect(tester.takeException(), isNull);
         if (lang != AppLang.ko) {
           for (final element in find.byType(RichText).evaluate()) {

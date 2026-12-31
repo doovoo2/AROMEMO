@@ -409,6 +409,23 @@ void main() {
       expect(bridge.plans, hasLength(3));
     });
 
+    test('휴대폰 설정에서 정각 알람을 허용하면, 같은 내용이라도 정각으로 다시 걸게 한 번 더 보낸다', () async {
+      final container = await boot({NotificationSettingsController.reminderKey: true});
+      final controller = container.read(notificationSettingsProvider.notifier);
+      expect(container.read(notificationSettingsProvider).offersExact, isFalse);
+      bridge.exact = false;
+      await controller.refreshPermission();
+      await pumpEventQueue();
+      expect(container.read(notificationSettingsProvider).offersExact, isTrue);
+      expect(bridge.plans, hasLength(1), reason: '걸 수 있는 알람은 그대로');
+
+      bridge.exact = true;
+      await controller.refreshPermission();
+      await pumpEventQueue();
+      expect(bridge.plans, hasLength(2));
+      expect(bridge.plans.last, bridge.plans.first);
+    });
+
     test('허용하지 않으면 꺼진 채로 둔다', () async {
       final container = await boot({}, permission: NotificationPermission.denied);
       final settings = container.read(notificationSettingsProvider.notifier);

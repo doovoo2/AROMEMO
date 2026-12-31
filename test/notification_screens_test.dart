@@ -346,6 +346,69 @@ void main() {
       }
     });
 
+    testWidgets('정각에 받기는 알림을 켠 사람에게만 보이고, 누르면 휴대폰 설정이 열리며 켜고 오면 바뀐다', (tester) async {
+      for (final (lang, title, off, on, late) in const [
+        (AppLang.ko, '정각에 받기', '꺼짐', '켜짐', '절전 중'),
+        (AppLang.en, 'Right on time', 'Off', 'On', 'saving power'),
+        (AppLang.ja, '時間どおりに受け取る', 'オフ', 'オン', '省電力中'),
+      ]) {
+        final bridge = FakeNotifications(permission: NotificationPermission.granted)..exact = false;
+        final c = await bootScreen(
+          tester,
+          _opener,
+          pro: free,
+          lang: lang,
+          overrides: [notificationBridgeProvider.overrideWithValue(bridge)],
+        );
+        await _openSettings(tester);
+        expect(shown(title), findsNothing, reason: '${lang.name}: 켠 알림이 없음');
+        await _tapVisible(tester, shown(notificationKindName(NotificationKind.reask, lang)));
+        expect(shown(title), findsOneWidget, reason: lang.name);
+        Finder inRow(String text) => find.descendant(
+          of: find.ancestor(of: shown(title), matching: find.byType(SettingsRow)),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && plain(w.text.toPlainText()).contains(text),
+          ),
+        );
+        expect(inRow(off), findsOneWidget, reason: lang.name);
+        expect(inRow(late), findsOneWidget, reason: lang.name);
+
+        await _tapVisible(tester, shown(title));
+        expect(bridge.exactSettingsOpened, 1);
+        bridge.exact = true;
+        for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpAndSettle();
+        expect(inRow(on), findsOneWidget, reason: lang.name);
+        expect(inRow(late), findsNothing, reason: lang.name);
+        expect(c.read(notificationSettingsProvider).exact, isTrue);
+        await closeScreen(tester);
+      }
+    });
+
+    testWidgets('정각에 받기는 물을 것이 없는 휴대폰, 새 옷 소식만 켠 때, 알림이 막힌 때에는 보이지 않는다', (tester) async {
+      for (final (why, exact, permission, key) in const [
+        ('iPhone·Android 11', null, NotificationPermission.granted, 'reminder_on_v1'),
+        ('새 옷 소식만', false, NotificationPermission.granted, 'avatar_news_on_v1'),
+        ('알림이 막힘', false, NotificationPermission.denied, 'reminder_on_v1'),
+      ]) {
+        final bridge = FakeNotifications(permission: permission)..exact = exact;
+        final c = await bootScreen(
+          tester,
+          _opener,
+          pro: free,
+          overrides: [notificationBridgeProvider.overrideWithValue(bridge)],
+        );
+        await c.read(sharedPreferencesProvider).setBool(key, true);
+        c.invalidate(notificationSettingsProvider);
+        await _openSettings(tester);
+        expect(c.read(notificationSettingsProvider).any, isTrue, reason: why);
+        expect(shown('정각에 받기'), findsNothing, reason: why);
+        await closeScreen(tester);
+      }
+    });
+
     testWidgets('스위치를 빠르게 두 번 눌러도 요청이 두 번 나가거나 동의 창이 겹치지 않는다', (tester) async {
       final bridge = _ControlledNotifications(
         permission: NotificationPermission.ask,
@@ -568,6 +631,9 @@ void main() {
         ) async {
           for (final text in const [1.0, 2.0]) {
             final bridge = FakeNotifications(permission: NotificationPermission.denied);
+            // 정각에 받기 줄까지 함께 볼 때입니다.
+            final onTime = FakeNotifications(permission: NotificationPermission.granted)
+              ..exact = false;
             final c = await bootScreen(
               tester,
               _opener,
@@ -613,6 +679,26 @@ void main() {
             checkNoHangul('news dialog $name ×$text');
             await tester.tap(shown(tr('취소', 'Cancel', 'キャンセル')));
             await tester.pumpAndSettle();
+            await closeScreen(tester);
+
+            final d = await bootScreen(
+              tester,
+              _opener,
+              lang: lang,
+              pro: free,
+              size: size,
+              text: text,
+              overrides: [notificationBridgeProvider.overrideWithValue(onTime)],
+            );
+            await d
+                .read(sharedPreferencesProvider)
+                .setBool(NotificationSettingsController.reminderKey, true);
+            d.invalidate(notificationSettingsProvider);
+            await _openSettings(tester);
+            await tester.ensureVisible(shown(tr('정각에 받기', 'Right on time', '時間どおりに受け取る')));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: 'on time $name ×$text');
+            checkNoHangul('on time $name ×$text');
             await closeScreen(tester);
 
             // 아바타 화면(NEW 표시) + 홈(점).

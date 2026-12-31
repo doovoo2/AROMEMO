@@ -71,6 +71,11 @@ abstract interface class NotificationBridge {
   Future<Set<NotificationKind>> blockedKinds();
   Future<bool> openSettings();
 
+  /// 휴대폰 설정의 '알람 및 리마인더'에서 정각 알람을 허용했는지.
+  /// 물을 것이 없는 휴대폰(iPhone·Android 11까지)이면 null입니다.
+  Future<bool?> exactAllowed();
+  Future<bool> openExactSettings();
+
   /// 앞서 예약한 것을 모두 지우고 [plan]으로 바꿉니다.
   Future<bool> schedule(Map<String, Object?> plan);
 
@@ -126,6 +131,15 @@ class NativeNotificationBridge implements NotificationBridge {
 
   @override
   Future<bool> openSettings() async => await _call<bool>('openNotificationSettings') ?? false;
+
+  @override
+  Future<bool?> exactAllowed() async => defaultTargetPlatform == TargetPlatform.android
+      ? await _call<bool>('exactNotifications')
+      : null;
+
+  @override
+  Future<bool> openExactSettings() async =>
+      await _call<bool>('openExactNotificationSettings') ?? false;
 
   @override
   Future<bool> schedule(Map<String, Object?> plan) async =>

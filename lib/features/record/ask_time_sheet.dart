@@ -89,13 +89,24 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
   /// 처음에는 꺼진 채로 보여 줍니다. 한 번 켜면 모든 샘플에 적용되어 다음에도 켜진 채로 보입니다.
   late bool _notify;
 
+  /// 휴대폰 설정에서 정각 알람을 켜고 돌아온 것을 알아챕니다.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    final settings = ref.read(notificationSettingsProvider.notifier);
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(settings.refreshPermission()));
     final int start = widget.log.askAfterMinutes ?? ref.read(askAfterProvider);
     _hour = start ~/ 60;
     _minute = start % 60 ~/ _step * _step;
     _notify = ref.read(notificationSettingsProvider).reask;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   /// 시에 맞춰 고를 수 있는 분: 0시간이면 10분부터, 24시간이면 0분뿐입니다.
@@ -221,6 +232,33 @@ class _AskTimeSheetState extends ConsumerState<AskTimeSheet> {
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
+                    ),
+                  if (_notify &&
+                      ref.watch(notificationSettingsProvider.select((s) => s.exact)) == false)
+                    ListTile(
+                      key: const Key('ask_time_exact'),
+                      contentPadding: EdgeInsets.zero,
+                      onTap: () =>
+                          unawaited(ref.read(notificationBridgeProvider).openExactSettings()),
+                      title: Text(
+                        tr('정각에 받기', 'Right on time', '時間どおりに受け取る'),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        tr(
+                          '지금은 늦을 수 있어요. 휴대폰 설정에서 "알람 및 리마인더"를 켜 주세요.',
+                          'It may arrive late for now. '
+                              'Turn on “Alarms & reminders” in phone settings.',
+                          keepJapanesePhrases(
+                            '今は遅れることがあります。\u200B端末の設定で「アラームとリマインダー」を\u200Bオンにしてください。',
+                          ),
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded, size: 21, color: muted),
                     ),
                 ],
               ),
