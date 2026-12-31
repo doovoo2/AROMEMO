@@ -10,6 +10,7 @@ import 'package:fragrance_diary/widgets/app_toast.dart';
 import 'package:fragrance_diary/widgets/discard_guard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/quiet_stickers.dart';
 import 'support/screen_boot.dart';
 
 /// "기록했어요" 알림을 누르면 방금 남긴 기록이 열린다.
@@ -25,7 +26,12 @@ void main() {
   );
 
   Future<void> boot(WidgetTester tester) async {
-    final c = await bootScreen(tester, const AppShell(), collection: {perfume.id});
+    final c = await bootScreen(
+      tester,
+      const AppShell(),
+      collection: {perfume.id},
+      overrides: [quietStickers],
+    );
     c.read(logsProvider.notifier)
       ..add(old(9))
       ..add(old(3));
@@ -35,7 +41,6 @@ void main() {
   Future<void> record(WidgetTester tester, BuildContext from) async {
     showRecordSheet(from, initial: perfume);
     await settle(tester);
-    // 밤에는 '잠들기 전'이 미리 골라져 새 스티커 알림이 끼어듭니다. 언제 돌려도 같게 직접 고릅니다.
     await tester.ensureVisible(find.text('외출 전'));
     await tester.tap(find.text('외출 전'));
     await tester.ensureVisible(find.text('옷'));

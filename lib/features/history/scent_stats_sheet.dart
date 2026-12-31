@@ -73,7 +73,7 @@ class _ScentStatsSheetState extends ConsumerState<_ScentStatsSheet> {
     final owned = ref.watch(collectionProvider);
 
     final isLocked = pro.isStatsLocked(_range);
-    final now = DateTime.now();
+    final now = ref.watch(diaryClockProvider)();
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.86;
 
     final key = (logs, byId, owned, _range, DateTime(now.year, now.month, now.day));

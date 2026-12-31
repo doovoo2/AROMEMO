@@ -136,6 +136,42 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('달이 바뀌는 주에도 위에는 펼친 날의 달과 그 달의 장 수가 나온다', (tester) async {
+    // 27-01-01(금)이 든 주의 목요일은 12월, 27-03-31(수)이 든 주의 목요일은 4월입니다.
+    for (final (today, before) in [
+      (DateTime(2027, 1, 1, 12), DateTime(2026, 12, 30, 9)),
+      (DateTime(2027, 3, 31, 12), DateTime(2027, 2, 26, 9)),
+    ]) {
+      final c = await bootScreen(
+        tester,
+        const Scaffold(body: HistoryScreen()),
+        collection: {ownedPerfume},
+        pro: paid,
+        overrides: [diaryClockProvider.overrideWithValue(() => today)],
+      );
+      for (final at in [before, today]) {
+        c
+            .read(logsProvider.notifier)
+            .add(
+              SprayLog(
+                id: 'at-$at',
+                perfumeId: ownedPerfume,
+                sprayedAt: at,
+                occasion: Occasion.beforeWork,
+                points: const {BodyPart.chest: 2},
+              ),
+            );
+      }
+      await settle(tester);
+      expect(shown(formatYearMonth(today)), findsOneWidget, reason: '$today');
+      expect(shown('이번 달 1장'), findsOneWidget, reason: '$today');
+      await tester.tap(shown('지난 기록'));
+      await tester.pumpAndSettle();
+      expect(shown(formatYearMonth(before)), findsOneWidget, reason: '$before');
+      await closeScreen(tester);
+    }
+  });
+
   testWidgets('작은 폰·폴더블·큰 글자에서도 한 줄이 잘리지 않고 달력이 넘치지 않는다', (tester) async {
     for (final (size, text) in [
       (const Size(320, 568), 1.0),

@@ -186,8 +186,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     final firstDay = pages.isEmpty ? today : _dayOf(pages.first.sprayedAt);
 
-    // 달력에 표시할 기준 월(그 주의 목요일 기준 ISO 주차 월)
-    final weekMid = DateTime(monday.year, monday.month, monday.day + 3);
+    // 위에 적는 달: 펼친 날이 보이는 주에 있으면 그날의 달, 기록이 없는 주로 밀었으면 그 주 목요일의 달.
+    final shownMonth = mondayOf(selectedDay) == monday
+        ? selectedDay
+        : DateTime(monday.year, monday.month, monday.day + 3);
     // 첫 기록이 있는 주부터 이번 주까지 밀어서 봅니다(기기 시계가 바뀌어 더 뒤의 기록이 있으면 그 주까지).
     final thisMonday = mondayOf(now);
     final firstMonday = pages.isEmpty ? thisMonday : mondayOf(pages.first.sprayedAt);
@@ -241,9 +243,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _MonthRow(
-            month: weekMid,
-            count: _monthCount(weekMid, now),
-            onTap: () => _pickDay(weekMid, selectedDay),
+            month: shownMonth,
+            count: _monthCount(shownMonth, now),
+            onTap: () => _pickDay(shownMonth, selectedDay),
           ),
           WeekStrip(
             monday: monday,
