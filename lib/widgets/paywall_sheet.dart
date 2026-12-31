@@ -45,6 +45,9 @@ Future<bool> showPaywallSheet(
   return result == true;
 }
 
+/// 내용을 내려 읽을 때 글이 글래스 시트 손잡이(위 5~10) 밑으로 지나가지 않게 스크롤 밖에 비우는 높이.
+const _handleGap = 14.0;
+
 class _PaywallSheet extends ConsumerStatefulWidget {
   const _PaywallSheet({required this.trigger});
 
@@ -558,9 +561,10 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: _handleGap),
                     Flexible(
                       child: SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(side + 16, 14, side + 16, 8),
+                        padding: EdgeInsets.fromLTRB(side + 16, 0, side + 16, 8),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -603,15 +607,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
             );
           }
 
-          return ConstrainedBox(
+          return Container(
             constraints: BoxConstraints(maxHeight: sheetMaxHeight),
+            padding: const EdgeInsets.only(top: _handleGap),
             child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                side + 20,
-                18,
-                side + 20,
-                14 + submergedBottom,
-              ), // 위: 글래스 시트 손잡이와 겹치지 않게
+              padding: EdgeInsets.fromLTRB(side + 20, 4, side + 20, 14 + submergedBottom),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

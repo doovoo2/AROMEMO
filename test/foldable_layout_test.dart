@@ -207,6 +207,17 @@ void main() {
       final close = find.descendant(of: sheet, matching: find.byIcon(Icons.close_rounded));
       expect(top, greaterThan(screen.padding.top - 1), reason: '${screen.size}');
       expect(tester.getRect(close).top - top, inInclusiveRange(12, 40), reason: '${screen.size}');
+
+      // 내려 읽을 때도 글이 시트 손잡이(위 5~10) 밑으로 지나가지 않습니다(12-31 Mac 점검).
+      final scroll = find.descendant(of: sheet, matching: find.byType(SingleChildScrollView)).first;
+      final handle = tester.getRect(
+        find.byWidgetPredicate((w) => w.runtimeType.toString() == '_GlassDragIndicator'),
+      );
+      expect(
+        tester.getRect(scroll).top,
+        greaterThanOrEqualTo(handle.bottom),
+        reason: '${screen.size}',
+      );
       Navigator.of(tester.element(sheet)).pop();
       await settle(tester);
     }
