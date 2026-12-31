@@ -1068,6 +1068,19 @@ String headwearLabel(String? id) => switch (id) {
   _ => HatStyle.byId(id)?.label ?? tr('없음', 'None', 'なし'),
 };
 
+/// 랜덤이 모자를 씌워도 되는 옷: 편한 차림만, 잠옷은 빼고.
+bool suitsHat(AvatarLook look) =>
+    const {
+      LookCategory.daily,
+      LookCategory.street,
+      LookCategory.athletic,
+      LookCategory.rest,
+      LookCategory.maleCasual,
+      LookCategory.maleStreet,
+      LookCategory.maleAthletic,
+    }.contains(look.category) &&
+    !const {'w_pajama', 'w_gingham', 'm_pajama'}.contains(look.id);
+
 /// [id]를 처음 쓸 때의 색 번호.
 int firstHeadwearColor(String? id) => HatStyle.byId(id)?.color ?? Avatar.hijabDrawnColor;
 

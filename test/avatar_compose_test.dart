@@ -66,6 +66,44 @@ void main() {
     }
   });
 
+  test('모자 바로 아래 이마의 광택은 살색으로 가라앉고, 볼의 광택과 눈썹은 그대로다', () {
+    const w = 168, h = 208, face = [200, 150, 120, 255], shine = [250, 235, 225, 255];
+    final head = flat(w, h, face), hat = flat(w, h, const [0, 0, 0, 0]);
+    final hatMask = flat(w, h, const [0, 0, 0, 255]);
+    void fill(RawArt art, int top, int bottom, int left, int right, List<int> c) {
+      for (var y = top; y < bottom; y++) {
+        for (var x = left; x < right; x++) {
+          art.rgba.setAll((y * w + x) * 4, c);
+        }
+      }
+    }
+
+    // 40줄까지 모자, 46줄까지 옅은 그늘. 이마(41~48줄)와 볼(80~90줄)에 광택, 49줄에 눈썹.
+    fill(hat, 0, 40, 0, w, const [30, 60, 160, 255]);
+    fill(hatMask, 0, 40, 0, w, const [255, 0, 0, 255]);
+    fill(hat, 40, 46, 0, w, const [70, 40, 38, 20]);
+    fill(head, 41, 48, 70, 100, shine);
+    fill(head, 80, 90, 110, 130, shine);
+    fill(head, 49, 51, 70, 100, const [60, 40, 30, 255]);
+    final out = composeAvatar(
+      ComposeJob(
+        body: flat(304, 608, const [0, 0, 0, 0]),
+        bodyMask: flat(304, 608, const [0, 0, 0, 255]),
+        head: head,
+        headMask: flat(w, h, const [255, 0, 255, 255]),
+        bodyTone: ToneShift(ramp, ramp),
+        hat: hat,
+        hatMask: hatMask,
+      ),
+    );
+    const left = avatarHeadLeft ~/ 2;
+    expect(at(out, left + 85, 43)[2], lessThan(165)); // 광택은 225, 살은 120
+    expect(at(out, left + 85, 43)[2], greaterThan(110));
+    expect(at(out, left + 120, 85), shine);
+    expect(at(out, left + 85, 50), const [60, 40, 30, 255]);
+    expect(at(out, left + 20, 100), face);
+  });
+
   test('모자는 머리와 옷을 덮고 고른 색으로 물들며, 그늘은 머리에만 지고, 속으로 들어간 머리는 안 보인다', () {
     const blue = [108, 141, 186, 255], hair = [90, 60, 40, 255];
     final lab = labOf(0x6C8DBA);

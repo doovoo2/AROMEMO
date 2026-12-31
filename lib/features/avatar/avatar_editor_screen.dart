@@ -222,17 +222,6 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
 
   void _applyStarter(StarterLook look) => _update(look.applyTo(_draft));
 
-  /// 모자가 어울리는 옷 종류. 랜덤은 여기서만 모자를 씌웁니다.
-  static const _hatCategories = {
-    LookCategory.daily,
-    LookCategory.street,
-    LookCategory.athletic,
-    LookCategory.rest,
-    LookCategory.maleCasual,
-    LookCategory.maleStreet,
-    LookCategory.maleAthletic,
-  };
-
   /// 히잡은 스스로 고르는 것이라 랜덤이 씌우거나 벗기지 않습니다.
   void _randomize() {
     final r = math.Random();
@@ -263,7 +252,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
         ? avatarBeards[r.nextInt(avatarBeards.length)]
         : null;
     // 어울리는 옷이면 넷 중 하나는 모자
-    final hatPick = _hatCategories.contains(pick.category) && r.nextInt(4) == 0
+    final hatPick = suitsHat(pick) && r.nextInt(4) == 0
         ? HatStyle.all[r.nextInt(HatStyle.all.length)]
         : null;
     final hijab = _draft.headwearId == 'hijab';

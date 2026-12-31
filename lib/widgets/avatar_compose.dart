@@ -246,6 +246,7 @@ Uint8List composeAvatar(ComposeJob job) {
   if (job.hat case final hat? when job.hatMask != null) {
     final dye = job.hatDye == null ? null : _DyeTable(job.hatDye!);
     fitHairUnderHat(hat.rgba, job.hatMask!.rgba, head, headMask, job.head.width);
+    _dimForehead(hat.rgba, job.hatMask!.rgba, head, headMask, job.head.width, scale);
     _putHat(hat.rgba, job.hatMask!.rgba, dye, lab, head, headMask);
   }
 
@@ -293,6 +294,48 @@ void _putBeard(Uint8List beard, Uint8List beardMask, Uint8List head, Uint8List m
       head[i + c] = (head[i + c] + (beard[i + c] - head[i + c]) * k + 0.5).toInt();
     }
     mask[i + 2] = (mask[i + 2] + (beardMask[i] - mask[i + 2]) * k + 0.5).toInt();
+  }
+}
+
+/// 모자 바로 아래 이마에 남은 그림의 광택을 얼굴 살색으로 가라앉힙니다. 그대로 두면 그늘 속에서 희끗하게 뜹니다.
+void _dimForehead(
+  Uint8List hat,
+  Uint8List hatMask,
+  Uint8List head,
+  Uint8List mask,
+  int width,
+  double scale,
+) {
+  bool skin(int i) => head[i + 3] > 250 && mask[i + 2] > 200 && mask[i + 1] < 30;
+  double light(int i) => head[i] * 0.3 + head[i + 1] * 0.59 + head[i + 2] * 0.11;
+  final sum = [0.0, 0.0, 0.0];
+  var count = 0;
+  for (var i = 0; i < head.length; i += 4) {
+    if (hat[i + 3] > 0 || !skin(i)) continue;
+    for (var c = 0; c < 3; c++) {
+      sum[c] += head[i + c];
+    }
+    count++;
+  }
+  if (count == 0) return;
+  final face = [for (final v in sum) v / count];
+  final faceLight = face[0] * 0.3 + face[1] * 0.59 + face[2] * 0.11;
+  // 가운데에서 모자와 그늘이 끝나는 줄. 거기서 조금 더 내려간 눈썹 위까지만 만집니다.
+  var edge = -1;
+  for (var i = (width ~/ 2) * 4, y = 0; i < head.length; i += width * 4, y++) {
+    if (hat[i + 3] > 0 && hatMask[i + 2] < 128) edge = y;
+  }
+  final reach = 14 * scale;
+  for (var y = 0, i = 0; y < edge + reach; y++) {
+    final fade = 0.75 * math.min(1.0, 1 - (y - edge) / reach);
+    for (var x = 0; x < width; x++, i += 4) {
+      final over = light(i) - faceLight;
+      if (over <= 0 || !skin(i)) continue;
+      final k = fade * math.min(1.0, over / 14);
+      for (var c = 0; c < 3; c++) {
+        head[i + c] = (head[i + c] + (face[c] - head[i + c]) * k + 0.5).toInt();
+      }
+    }
   }
 }
 

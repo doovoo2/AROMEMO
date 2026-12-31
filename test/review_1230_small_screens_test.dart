@@ -254,6 +254,7 @@ void main() {
           await settle(tester, 5);
           expect(tester.takeException(), isNull, reason: '${lang.name} $width@$scale');
           // 제목이 단추에 눌려 한 글자씩 서지 않고, 도넛 가운데 글자가 고리에 걸치지 않습니다.
+          // 두 배 글자에서는 세 줄까지 봅니다(Mac의 테스트 글꼴이 Windows보다 넓음).
           final title = find.byWidgetPredicate(
             (w) =>
                 w is RichText &&
@@ -265,7 +266,7 @@ void main() {
           );
           expect(
             tester.getSize(title).height,
-            lessThan(30 * scale * (scale == 2 ? 2 : 1) * 1.25),
+            lessThan(30 * scale * (scale == 2 ? 3 : 1) * 1.25),
             reason: '${lang.name} $width@$scale',
           );
           final donut = find.byWidgetPredicate(

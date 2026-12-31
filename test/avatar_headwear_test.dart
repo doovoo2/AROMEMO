@@ -13,9 +13,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/screen_boot.dart';
 
-/// 랜덤이 모자를 씌우는 옷 종류.
-const _casual = {LookCategory.daily, LookCategory.street, LookCategory.athletic, LookCategory.rest};
-
 /// 모자와 히잡은 머리 모양이 아니라 '얼굴·피부'에서 따로 고르고, 벗으면 원래 머리로 돌아간다(12-30 사용자).
 void main() {
   setUpAll(loadKoreanFont);
@@ -205,6 +202,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('랜덤 모자는 편한 옷에만 어울리고, 정장·데이트룩·하객룩·잠옷에는 씌우지 않는다', () {
+    final none = {
+      for (final look in AvatarLook.all)
+        if (!suitsHat(look)) look.category,
+    };
+    expect(none, containsAll([LookCategory.office, LookCategory.date, LookCategory.guest]));
+    final pajamas = AvatarLook.all.where((look) => look.id.contains('pajama')).toList();
+    expect(pajamas, hasLength(2));
+    expect(pajamas.where(suitsHat), isEmpty);
+    expect(suitsHat(AvatarLook.byId('w_gingham')!), isFalse);
+    expect(suitsHat(AvatarLook.byId('w_grey_sweats')!), isTrue);
+  });
+
   testWidgets('랜덤은 히잡을 씌우지도 벗기지도 않는다', (tester) async {
     await open(tester, braids);
     final dice = find.byIcon(Icons.casino_outlined).first;
@@ -217,7 +227,7 @@ void main() {
       if (a.headwearId == null) continue;
       // 모자는 편한 옷차림에만 나온다(정장·데이트룩·하객룩에는 씌우지 않는다).
       hats++;
-      expect(AvatarLook.of(a).category, isIn(_casual));
+      expect(suitsHat(AvatarLook.of(a)), isTrue, reason: a.lookId);
     }
     expect(hats, greaterThan(0));
     await tab(tester, Icons.face_retouching_natural_rounded);
