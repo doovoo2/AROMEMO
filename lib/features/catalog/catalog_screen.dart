@@ -12,9 +12,7 @@ import '../../data/bottle_supply.dart';
 import '../../data/catalog_sort.dart';
 import '../../data/models.dart';
 import '../../data/pro_membership.dart';
-import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
-import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/bottle_badges.dart';
 import '../../widgets/brand_disclaimer.dart';
@@ -30,32 +28,6 @@ import 'custom_perfume_screen.dart';
 import 'perfume_detail_screen.dart';
 
 const _cardMaxWidth = 220.0;
-
-/// 카드 화면의 열 수. [SliverGridDelegateWithMaxCrossAxisExtent]와 같은 계산입니다.
-int catalogColumns(double screenWidth) {
-  final width = screenWidth - AppSpace.screen * 2;
-  return width <= 0 ? 1 : (width / (_cardMaxWidth + AppSpace.md)).ceil();
-}
-
-/// 향수 [rows]줄 뒤의 광고 자리(그룹 번호와 그 그룹에서 광고 앞에 보일 향수 수).
-/// 줄 중간에 빈칸이 생기지 않게 꽉 찬 줄 뒤나 그룹이 끝난 뒤에만 둡니다.
-/// 광고 뒤에 이어질 향수가 없을 만큼 목록이 짧으면 null이며, 이때는 화면 맨 끝에 둡니다.
-({int group, int items})? catalogAdSlot(
-  List<int> groupSizes, {
-  required int columns,
-  required int rows,
-}) {
-  var left = rows;
-  for (var g = 0; g < groupSizes.length; g++) {
-    final groupRows = (groupSizes[g] / columns).ceil();
-    if (groupRows > left) return (group: g, items: left * columns);
-    left -= groupRows;
-    if (left == 0) {
-      return g + 1 < groupSizes.length ? (group: g, items: groupSizes[g]) : null;
-    }
-  }
-  return null;
-}
 
 /// 향수: 검색 + 전체/내 컬렉션 + 순서 고르기 창 + 브랜드 구분. 첫 화면부터 향수가 보이게 위쪽을 낮게 둡니다.
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -82,9 +54,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   // 같은 조건이면 거르고 묶은 결과를 다시 씁니다(카드↔목록 전환·스크롤 때 다시 계산하지 않음).
   Object? _cachedKey;
   late _CatalogComputed _cached;
-
-  // 검색·정렬로 광고 자리가 옮겨져도 이미 받은 광고를 그대로 씁니다(글자마다 새로 요청하지 않음).
-  final _adKey = GlobalKey();
 
   _CatalogComputed _computeCatalog(
     List<Perfume> catalog,
@@ -292,14 +261,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final subFilters = computed.subFilters;
     final activeCategory = computed.activeCategory;
     final groups = computed.groups;
-    final ad = ref.watch(adsEnabledProvider) ? SliverAdBanner(key: _adKey) : null;
-    final adSlot = ad == null
-        ? null
-        : catalogAdSlot(
-            [for (final g in groups) g.items.length],
-            columns: _listView ? 1 : catalogColumns(MediaQuery.sizeOf(context).width),
-            rows: _listView ? 6 : 3,
-          );
 
     final list = CustomScrollView(
       controller: _scroll,
@@ -485,26 +446,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   topPadding: gIdx == 0 ? 8 : 20,
                 ),
               ),
-            if (adSlot?.group != gIdx)
-              _perfumes(groups[gIdx].items, collection, settings, firstGroup: gIdx == 0)
-            else ...[
-              _perfumes(
-                groups[gIdx].items,
-                collection,
-                settings,
-                firstGroup: gIdx == 0,
-                end: adSlot!.items,
-              ),
-              ad!,
-              if (adSlot.items < groups[gIdx].items.length)
-                _perfumes(
-                  groups[gIdx].items,
-                  collection,
-                  settings,
-                  firstGroup: gIdx == 0,
-                  start: adSlot.items,
-                ),
-            ],
+            _perfumes(groups[gIdx].items, collection, settings, firstGroup: gIdx == 0),
           ],
         // 비슷한 향수만 나왔을 때도 여기서 바로 등록할 수 있게 합니다.
         if (groups.isNotEmpty && _query.trim().isNotEmpty)
@@ -533,10 +475,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           ),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
         const SliverToBoxAdapter(child: BrandDisclaimer()),
-        if (ad != null && adSlot == null) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-          ad,
-        ],
         SliverToBoxAdapter(child: SizedBox(height: tabBarRoom(context) + 56)),
       ],
     );
@@ -561,31 +499,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
-  /// 한 그룹의 향수 중 [start]번째부터 [end]번째 앞까지. 광고 자리에서 둘로 나눠 그립니다.
+  /// 한 그룹의 향수.
   Widget _perfumes(
     List<Perfume> items,
     Set<String> collection,
     Map<String, BottleSetting> settings, {
     required bool firstGroup,
-    int start = 0,
-    int? end,
   }) {
     final gap = _listView ? AppSpace.sm : AppSpace.md;
-    final count = (end ?? items.length) - start;
     return SliverPadding(
-      // 광고가 없거나 아직 안 왔을 때도 나뉜 줄 사이가 다른 줄과 같은 간격으로 보입니다.
-      padding: EdgeInsets.fromLTRB(
-        AppSpace.screen,
-        start == 0 ? AppSpace.xs : gap,
-        AppSpace.screen,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.xs, AppSpace.screen, 0),
       sliver: _listView
           ? SliverList.separated(
-              itemCount: count,
+              itemCount: items.length,
               separatorBuilder: (_, _) => SizedBox(height: gap),
               itemBuilder: (context, i) {
-                final perfume = items[start + i];
+                final perfume = items[i];
                 final owned = collection.contains(perfume.id);
                 return _PerfumeRow(
                   perfume: perfume,
@@ -601,9 +530,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 crossAxisSpacing: AppSpace.md,
                 childAspectRatio: 0.70,
               ),
-              itemCount: count,
-              itemBuilder: (context, i) {
-                final index = start + i;
+              itemCount: items.length,
+              itemBuilder: (context, index) {
                 final perfume = items[index];
                 final owned = collection.contains(perfume.id);
                 final card = _PerfumeCard(

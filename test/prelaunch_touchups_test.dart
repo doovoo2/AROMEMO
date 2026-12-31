@@ -211,7 +211,7 @@ void main() {
     await closeScreen(tester);
   });
 
-  test('광고 없이 출시하므로 광고 SDK가 더하는 권한 네 개를 뺀다', () {
+  test('광고 없이 출시하므로 어떤 SDK가 더해도 광고용 권한 네 개는 앱에 들어가지 않는다', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest, contains('xmlns:tools="http://schemas.android.com/tools"'));
     for (final permission in const [

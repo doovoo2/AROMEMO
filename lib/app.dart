@@ -10,7 +10,6 @@ import 'core/theme/app_theme.dart';
 import 'core/usage/usage.dart';
 import 'features/shell/app_shell.dart';
 import 'features/start/start_screen.dart';
-import 'state/ads_controller.dart';
 import 'state/notification_settings.dart';
 import 'state/providers.dart';
 import 'widgets/app_splash_overlay.dart';
@@ -25,10 +24,6 @@ final _billingLifecycle = Provider<void>((ref) {
   final billing = ref.watch(billingProvider.notifier);
   final listener = AppLifecycleListener(onResume: () => billing.refresh());
   ref.onDispose(listener.dispose);
-});
-
-final _adsLifecycle = Provider<void>((ref) {
-  ref.watch(adsProvider.notifier);
 });
 
 final _usageLifecycle = Provider<void>((ref) {
@@ -48,7 +43,6 @@ class FragranceDiaryApp extends ConsumerWidget {
     final preset = ref.watch(appPresetProvider);
     final auth = ref.watch(authProvider);
     ref.watch(_billingLifecycle);
-    ref.watch(_adsLifecycle);
     ref.watch(_usageLifecycle);
     ref.watch(notificationSchedulerProvider);
     final isWidgetTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');

@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fragrance_diary/core/ads/ad_config.dart';
-import 'package:fragrance_diary/core/ads/ads_service_io.dart';
 import 'package:fragrance_diary/core/billing/billing_cache.dart';
 import 'package:fragrance_diary/core/billing/billing_service.dart';
 import 'package:fragrance_diary/core/billing/subscription_links.dart';
@@ -191,64 +188,6 @@ void main() {
 
         await tester.pump(const Duration(seconds: 4));
       }
-    });
-  });
-
-  group('광고 배너 플랫폼별 sdkInt 분기', () {
-    const channel = MethodChannel('com.fragrancediary/native');
-
-    test('supportsInlineAdaptiveForPlatform은 iOS에서 참, Android는 API 29 이상만 참을 반환한다', () {
-      expect(supportsInlineAdaptiveForPlatform(web: false, platform: TargetPlatform.iOS), isTrue);
-      expect(
-        supportsInlineAdaptiveForPlatform(
-          web: false,
-          platform: TargetPlatform.android,
-          androidSdkInt: 29,
-        ),
-        isTrue,
-      );
-      expect(
-        supportsInlineAdaptiveForPlatform(
-          web: false,
-          platform: TargetPlatform.android,
-          androidSdkInt: 28,
-        ),
-        isFalse,
-      );
-      expect(supportsInlineAdaptiveForPlatform(web: true, platform: TargetPlatform.iOS), isFalse);
-      expect(
-        supportsInlineAdaptiveForPlatform(web: false, platform: TargetPlatform.windows),
-        isFalse,
-      );
-    });
-
-    test('AdMobAdsService는 iOS에서 Android 전용 sdkInt 채널을 호출하지 않고 참을 반환한다', () async {
-      final calls = <String>[];
-      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call.method);
-        return 29;
-      });
-
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final iosService = AdMobAdsService();
-      expect(await iosService.supportsInlineAdaptiveBanner(), isTrue);
-      expect(calls, isEmpty);
-
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final androidService = AdMobAdsService();
-      expect(await androidService.supportsInlineAdaptiveBanner(), isTrue);
-      expect(calls, ['sdkInt']);
-
-      calls.clear();
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call.method);
-        return 28;
-      });
-      final oldAndroid = AdMobAdsService();
-      expect(await oldAndroid.supportsInlineAdaptiveBanner(), isFalse);
-      expect(calls, ['sdkInt']);
     });
   });
 

@@ -30,7 +30,6 @@ import 'package:fragrance_diary/features/settings/usage_consent_sheet.dart';
 import 'package:fragrance_diary/features/settings/usage_setting.dart';
 import 'package:fragrance_diary/features/start/first_record_sheet.dart';
 import 'package:fragrance_diary/features/start/start_flow.dart';
-import 'package:fragrance_diary/state/ads_controller.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/app_toast.dart';
 import 'package:fragrance_diary/widgets/paywall_sheet.dart';
@@ -604,9 +603,8 @@ void main() {
       expect(find.byKey(const Key('paywall_preview_verdict_example')), findsOneWidget);
       expect(find.byKey(const Key('paywall_preview_cost_example')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('손이 가지 않았어요')), findsNothing);
-      // adsEnabled == false -> 광고 문구 0건, 4개 혜택만
+      // 광고 없이 출시하므로 '광고 없음'을 혜택으로 쓰지 않는다(12-26)
       expect(shownText('광고'), findsNothing);
-      expect(find.byKey(const Key('paywall_benefit_removeAds')), findsNothing);
       // usage.mark(paywallSeen) 연결 유지
       await c.read(usageProvider.notifier).settled();
       expect(sent.where((e) => e['milestone'] == 'paywallSeen'), hasLength(1));
@@ -645,8 +643,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('광고 스위치가 켜졌을 때만 5번째 광고 삭제 혜택과 설정 PRO 광고 문구가 보이고, 2차 낡은 문구가 바뀌었다', (tester) async {
-      // 2차 낡은 문구 확인
+    testWidgets('무료 한도 문구가 지금 한도와 맞고, 설정 PRO 카드에 광고 이야기가 없다', (tester) async {
       L.current = AppLang.ko;
       expect(PaywallFeature.unlimitedCollection.headline, contains('5'));
       expect(PaywallFeature.unlimitedCollection.headline, contains('샘플 3개'));
@@ -659,44 +656,12 @@ void main() {
       expect(plain(PaywallFeature.verdict.headline), 'すべての香りの「買う？やめる？」が見られます');
       L.current = AppLang.ko;
 
-      // adsEnabled == false일 때: 설정 PRO 카드에 광고 문구 없음, removeAds 트리거도 일반 제목 사용
-      await bootScreen(
-        tester,
-        opener((ctx) => showSettingsSheet(ctx)),
-        overrides: [adsEnabledProvider.overrideWithValue(false)],
-      );
+      await bootScreen(tester, opener((ctx) => showSettingsSheet(ctx)));
       await tester.tap(find.text('open'));
       await settle(tester, 5);
       expect(shownText('광고 없이'), findsNothing);
       expect(shownText('광고 제거'), findsNothing);
-      await closeScreen(tester);
-
-      await bootScreen(
-        tester,
-        opener((ctx) => showPaywallSheet(ctx, trigger: PaywallFeature.removeAds)),
-        billing: FakeBilling(),
-        pro: free,
-        overrides: [adsEnabledProvider.overrideWithValue(false)],
-      );
-      await tester.tap(find.text('open'));
-      await settle(tester, 5);
-      expect(find.text(PaywallFeature.removeAds.headline), findsNothing);
-      expect(find.text(PaywallFeature.general.headline), findsOneWidget);
-      expect(find.byKey(const Key('paywall_benefit_removeAds')), findsNothing);
-      await closeScreen(tester);
-
-      // adsEnabled == true일 때: 5번째 광고 혜택 & removeAds 제목 모두 표시
-      await bootScreen(
-        tester,
-        opener((ctx) => showPaywallSheet(ctx, trigger: PaywallFeature.removeAds)),
-        billing: FakeBilling(),
-        pro: free,
-        overrides: [adsEnabledProvider.overrideWithValue(true)],
-      );
-      await tester.tap(find.text('open'));
-      await settle(tester, 5);
-      expect(find.text(PaywallFeature.removeAds.headline), findsOneWidget);
-      expect(find.byKey(const Key('paywall_benefit_removeAds')), findsOneWidget);
+      expect(shownText('광고 개인정보'), findsNothing);
       await closeScreen(tester);
     });
   });

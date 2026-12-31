@@ -15,7 +15,6 @@ import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
 import '../../data/pro_membership.dart';
-import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
@@ -308,7 +307,6 @@ class _ProCard extends ConsumerWidget {
     final accent = theme.colorScheme.primary;
     final dark = theme.brightness == Brightness.dark;
     final pro = ref.watch(proProvider);
-    final adsOn = ref.watch(adsEnabledProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -330,24 +328,12 @@ class _ProCard extends ConsumerWidget {
         details: [
           Text(
             pro.isPro
-                ? (adsOn
-                      ? tr(
-                          '광고 제거 · 무제한 컬렉션 · 레이어링 · 전체 통계 이용 중',
-                          'All PRO features unlocked',
-                          '広告非表示・無制限コレクション・レイヤリング・全期間統計を利用中',
-                        )
-                      : tr(
-                          '무제한 컬렉션 · 전체 통계 · 레이어링 · 모든 결과 이용 중',
-                          'All PRO features unlocked',
-                          '無制限コレクション・全期間統計・レイヤリング・すべての結果を利用中',
-                        ))
-                : (adsOn
-                      ? tr('광고 없이 모든 기능 쓰기', 'Every feature, no ads', '広告なしで全機能')
-                      : tr(
-                          '컬렉션과 통계를 제한 없이',
-                          'Collection & stats without limits',
-                          'コレクションも統計も制限なし',
-                        )),
+                ? tr(
+                    '무제한 컬렉션 · 전체 통계 · 레이어링 · 모든 결과 이용 중',
+                    'All PRO features unlocked',
+                    '無制限コレクション・全期間統計・レイヤリング・すべての結果を利用中',
+                  )
+                : tr('컬렉션과 통계를 제한 없이', 'Collection & stats without limits', 'コレクションも統計も制限なし'),
             style: theme.textTheme.bodySmall?.copyWith(color: settingsMuted(theme)),
           ),
           if (pro.isSubscription) ...[
@@ -519,8 +505,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final theme = Theme.of(context);
     final avatar = ref.watch(avatarProvider);
     final lang = ref.watch(appLangProvider);
-    final pro = ref.watch(proProvider);
-    final ads = ref.watch(adsProvider);
     final fileRows = diaryFileButtons(
       (data) => _restoreConfirmed(context, ProviderScope.containerOf(context, listen: false), data),
     );
@@ -636,13 +620,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                 title: tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー'),
                 onTap: () => openLegalLink(context, ref, LegalLinks.privacy(lang)),
               ),
-              if (!pro.isPro && ads.privacyOptionsRequired)
-                SettingsRow(
-                  key: const ValueKey('settings_ad_privacy_options'),
-                  icon: Icons.privacy_tip_outlined,
-                  title: tr('광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定'),
-                  onTap: () => ref.read(adsProvider.notifier).showPrivacyOptionsForm(),
-                ),
               SettingsRow(
                 icon: Icons.code_rounded,
                 title: tr('오픈소스 라이선스', 'Open-source licenses', 'オープンソースライセンス'),

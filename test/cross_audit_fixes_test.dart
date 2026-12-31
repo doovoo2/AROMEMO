@@ -31,9 +31,7 @@ import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
 import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/shell/app_shell.dart';
-import 'package:fragrance_diary/state/ads_controller.dart';
 import 'package:fragrance_diary/state/providers.dart';
-import 'package:fragrance_diary/widgets/ad_banner.dart';
 import 'package:fragrance_diary/widgets/brand_disclaimer.dart';
 import 'package:fragrance_diary/widgets/scent_share_sheet.dart';
 import 'package:fragrance_diary/widgets/spray_guide_diagram.dart';
@@ -45,7 +43,6 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_ads.dart';
 import 'support/fake_auth_backend.dart';
 import 'support/fake_billing.dart';
 
@@ -559,43 +556,6 @@ void main() {
         expect(name.length, lessThanOrEqualTo(64));
       }
     });
-
-    testWidgets('펼친 화면에서 받은 광고는 접으면 폭에 맞춰 다시 받고, 횟수를 제한한다', (tester) async {
-      final ads = FakeAdsService()..autoCompleteBanner = true;
-      final auth = FakeAuthBackend();
-      final billing = FakeBilling()..enabled = false;
-      addTearDown(auth.close);
-      addTearDown(billing.updates.close);
-      await prefs.setBool(AuthController.onboardingKey, true);
-      final c = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          ...authTestOverrides(auth),
-          billingServiceProvider.overrideWithValue(billing),
-          proOverride(free),
-          adsEnabledProvider.overrideWithValue(true),
-          adsServiceProvider.overrideWithValue(ads),
-        ],
-      );
-      addTearDown(c.dispose);
-      setScreen(tester, const Size(700, 800));
-      await tester.pumpWidget(_host(c, const Scaffold(body: Column(children: [AdBanner()]))));
-      await tester.pumpAndSettle();
-      expect(ads.bannerRequests, hasLength(1));
-
-      setScreen(tester, const Size(360, 800));
-      await tester.pumpAndSettle();
-      expect(ads.bannerRequests, hasLength(2));
-      expect(ads.bannerRequests.last.width, lessThan(360));
-      expect(ads.bannerRequests.first.handle.disposeCalls, 1);
-      expect(find.text('TEST AD'), findsOneWidget);
-
-      for (final width in [340.0, 320.0, 300.0, 280.0, 260.0]) {
-        setScreen(tester, Size(width, 800));
-        await tester.pumpAndSettle();
-      }
-      expect(ads.bannerRequests.length, lessThanOrEqualTo(4));
-    });
   });
 
   group('로그인과 PRO', () {
@@ -605,12 +565,9 @@ void main() {
       }
     }
 
-    (ProviderContainer, FakeAuthBackend, FakeBilling, FakeAdsService) boot({
-      required BillingIdSource idSource,
-    }) {
+    (ProviderContainer, FakeAuthBackend, FakeBilling) boot({required BillingIdSource idSource}) {
       final auth = FakeAuthBackend();
       final billing = FakeBilling();
-      final ads = FakeAdsService();
       addTearDown(auth.close);
       addTearDown(billing.updates.close);
       final c = ProviderContainer(
@@ -619,34 +576,29 @@ void main() {
           ...authTestOverrides(auth),
           billingServiceProvider.overrideWithValue(billing),
           billingIdSourceProvider.overrideWithValue(idSource),
-          adsEnabledProvider.overrideWithValue(true),
-          adsServiceProvider.overrideWithValue(ads),
         ],
       );
       addTearDown(c.dispose);
-      c.listen(adsProvider, (_, _) {});
-      return (c, auth, billing, ads);
+      c.listen(billingProvider, (_, _) {});
+      return (c, auth, billing);
     }
 
-    test('기존 PRO 사용자가 로그인하면 확인이 끝날 때까지 광고를 준비하지 않는다', () async {
+    test('기존 PRO 사용자가 로그인하면 확인이 끝날 때까지 무료로 확정하지 않는다', () async {
       await prefs.remove(AuthController.onboardingKey);
       final gate = Completer<String?>();
-      final (c, auth, _, ads) = boot(idSource: (_) => gate.future);
+      final (c, auth, _) = boot(idSource: (_) => gate.future);
       await flush();
       expect(c.read(proSourceProvider), ProSource.none); // 로그인 화면에서는 결제를 켜지 않음
       expect(c.read(authProvider).onboardingDone, isFalse);
-      expect(ads.consentUpdateCalls, 0);
       auth.emit(const AuthAccount(uid: 'kakao:12345', provider: SocialProvider.kakao));
       await flush();
       expect(c.read(authProvider).onboardingDone, isTrue);
       expect(c.read(proSourceProvider), ProSource.none);
-      expect(ads.consentUpdateCalls, 0);
-      expect(ads.initializeCalls, 0);
     });
 
     test('게스트로 산 PRO는 로그인 연결 중에도 꺼지지 않는다', () async {
       final gate = Completer<String?>();
-      final (c, auth, billing, _) = boot(idSource: (_) => gate.future);
+      final (c, auth, billing) = boot(idSource: (_) => gate.future);
       await flush();
       billing.current = paid;
       await c.read(billingProvider.notifier).refresh();

@@ -27,7 +27,8 @@
 -dontwarn com.navercorp.nid.**
 -dontwarn com.kakao.sdk.**
 
-# 4. WorkManager (pulled in by the Google Mobile Ads SDK)
+# 4. WorkManager (the Google Mobile Ads SDK pulled it in until 2026-12-31;
+#    kept in case another SDK brings it back)
 # androidx.startup creates WorkDatabase_Impl by reflection before the first screen.
 # Room 2.2.5 and WorkManager 2.7.0 keep only the class names, so R8 full mode
 # removes the no-arg constructors and the app crashes on launch.

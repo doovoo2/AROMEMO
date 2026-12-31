@@ -269,10 +269,7 @@ void main() {
       expect(closeSize.width, greaterThanOrEqualTo(48));
       expect(closeSize.height, greaterThanOrEqualTo(48));
       expect(
-        find.descendant(
-          of: closeBtn,
-          matching: find.bySemanticsLabel(tr('닫기', 'Close', '閉じる')),
-        ),
+        find.descendant(of: closeBtn, matching: find.bySemanticsLabel(tr('닫기', 'Close', '閉じる'))),
         findsOneWidget,
       );
       await tester.tap(closeBtn);

@@ -36,7 +36,6 @@ enum ProPlan {
 /// 페이월이 열린 맥락(어떤 유료 기능에서 진입했는지).
 enum PaywallFeature {
   general,
-  removeAds,
   unlimitedCollection,
   layering,
   verdict,
@@ -50,7 +49,6 @@ enum PaywallFeature {
       'Every perfume, every page,\nwithout limits',
       '集めた香水も、書いた日記も、\n制限なしで',
     ),
-    PaywallFeature.removeAds => tr('광고 없이 쾌적하게 향기를 감상하세요', 'Enjoy an ad-free fragrance diary'),
     PaywallFeature.verdict => tr(
       '모든 향수의 살까 말까 결과를 확인하세요',
       'See the verdict for every perfume',

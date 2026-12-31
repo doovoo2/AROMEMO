@@ -19,9 +19,7 @@ import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
 import '../../data/sample_verdict.dart';
 import '../../data/spray_guide.dart';
-import '../../state/ads_controller.dart';
 import '../../state/providers.dart';
-import '../../widgets/ad_banner.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
@@ -132,7 +130,6 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final owned = collection.contains(perfume.id);
     final canRecord = ref.watch(proProvider).canRecord(collection, perfume.id);
     final quality = ref.watch(glassQualityProvider);
-    final adsEnabled = ref.watch(adsEnabledProvider);
     // 목록에서 지우고 기록용으로만 보관 중인 직접 등록 향수(되살리기 전엔 담기·뿌리기 숨김).
     final archived =
         perfume.isCustom && !ref.watch(customPerfumesProvider).any((p) => p.id == perfume.id);
@@ -243,10 +240,6 @@ class PerfumeDetailScreen extends ConsumerWidget {
                           ),
                           const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
                           const SliverToBoxAdapter(child: BrandDisclaimer()),
-                          if (adsEnabled) ...[
-                            const SliverToBoxAdapter(child: SizedBox(height: AppSpace.lg)),
-                            const SliverAdBanner(),
-                          ],
                           SliverToBoxAdapter(
                             child: SizedBox(height: archived ? pad.bottom + 24 : 24),
                           ),

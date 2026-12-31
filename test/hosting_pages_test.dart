@@ -247,7 +247,9 @@ void main() {
   });
 
   test('이용약관에는 가격 숫자와 운영자 주소지 관할 문구가 없다', () {
-    final priceNumber = RegExp(r'4,900|39,000|79,000|119,000|3\.99|29\.99|[58]9\.99|¥490|¥3,900|¥7,900|¥12,000');
+    final priceNumber = RegExp(
+      r'4,900|39,000|79,000|119,000|3\.99|29\.99|[58]9\.99|¥490|¥3,900|¥7,900|¥12,000',
+    );
     for (final lang in langs) {
       final terms = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
       expect(priceNumber.hasMatch(terms), isFalse, reason: '$lang/terms 에 가격 숫자가 있습니다');
@@ -348,18 +350,14 @@ void main() {
     }
   });
 
-  test('3개 언어 개인정보처리방침에 결제(RevenueCat)·광고 SDK·설치 ID·온디바이스 문장이 반영되고 옛 광고 식별자 미사용 문장이 없다', () {
+  test('3개 언어 개인정보처리방침에 결제(RevenueCat)·설치 ID·온디바이스 문장이 있고, 광고 SDK가 없다고 알린다', () {
     final koPrivacy = File('$publicRoot/ko/privacy/index.html').readAsStringSync();
     for (final required in [
       'RevenueCat',
       'https://www.revenuecat.com/privacy',
       'compliance@revenuecat.com',
       '제28조의8 제1항 제3호',
-      'Google Mobile Ads SDK',
-      'https://policies.google.com/technologies/partner-sites',
-      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
-      '광고 ID 재설정',
-      '광고 개인정보 설정',
+      '앱에는 광고 SDK가 들어 있지 않습니다',
       '설치 ID',
       '외부 서버로 전송되지 않으며',
       'Google Play',
@@ -373,11 +371,7 @@ void main() {
       'RevenueCat',
       'https://www.revenuecat.com/privacy',
       'compliance@revenuecat.com',
-      'Google Mobile Ads SDK',
-      'https://policies.google.com/technologies/partner-sites',
-      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
-      'Reset advertising ID',
-      'Ad privacy settings',
+      'does not include an advertising SDK',
       'Installation ID',
       'not transmitted to external servers',
       'Google Play',
@@ -391,11 +385,7 @@ void main() {
       'RevenueCat',
       'https://www.revenuecat.com/privacy',
       'compliance@revenuecat.com',
-      'Google Mobile Ads SDK',
-      'https://policies.google.com/technologies/partner-sites',
-      'https://developers.google.com/admob/android/privacy/play-data-disclosure',
-      '広告IDをリセット',
-      '広告のプライバシー設定',
+      '広告SDKは含まれていません',
       'インストールID',
       '外部サーバーへ送信されず',
       'Google Play',
@@ -404,34 +394,25 @@ void main() {
       expect(jaPrivacy, contains(required), reason: 'ja/privacy 누락: $required');
     }
 
-    // 일본어 외부송신 절에 5개 주요 전송 대상이 모두 포함되는지 확인.
+    // 일본어 외부송신 절에 4개 주요 전송 대상이 모두 포함되는지 확인.
     final extSection = RegExp(r'<section[^>]+id="external-transmission"[^>]*>([\s\S]*?)</section>')
         .firstMatch(jaPrivacy);
     expect(extSection, isNotNull, reason: 'ja/privacy 에 external-transmission 절이 없습니다');
     final extHtml = extSection![1]!;
-    for (final target in [
-      'Google LLC',
-      'Google Mobile Ads SDK',
-      'RevenueCat, Inc.',
-      'Openweather Ltd',
-      'LY Corporation',
-    ]) {
+    for (final target in ['Google LLC', 'RevenueCat, Inc.', 'Openweather Ltd', 'LY Corporation']) {
       expect(extHtml, contains(target), reason: 'ja/privacy 外部送信について 누락: $target');
     }
 
-    // 옛 광고 식별자 미사용 문장이 남아 있지 않은지 확인.
-    final legacyAdIdPatterns = [
-      RegExp(r'광고\s*식별자를\s*사용하지\s*않'),
-      RegExp(r'do\s+not\s+use\s+advertising\s+identifiers', caseSensitive: false),
-      RegExp(r'use\s+cookies(?:\s+or|,)\s+advertising\s+identifiers', caseSensitive: false),
-      RegExp(r'広告識別子を使用しません'),
-      RegExp(r'広告識別子を使用せず'),
-      RegExp(r'広告識別子[^。<>]*使用していません'),
+    // 광고를 넣었던 때의 안내가 남아 있지 않은지 확인.
+    final oldAdText = [
+      RegExp('Google Mobile Ads', caseSensitive: false),
+      RegExp('AdMob', caseSensitive: false),
+      RegExp('partner-sites'),
     ];
     for (final path in expectedHtmlPaths) {
       final text = File(path).readAsStringSync();
-      for (final pattern in legacyAdIdPatterns) {
-        expect(pattern.hasMatch(text), isFalse, reason: '$path 에 옛 광고 식별자 문구가 남아 있습니다: $pattern');
+      for (final pattern in oldAdText) {
+        expect(pattern.hasMatch(text), isFalse, reason: '$path 에 옛 광고 안내가 남아 있습니다: $pattern');
       }
     }
   });

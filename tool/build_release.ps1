@@ -4,7 +4,7 @@
 #   tool\build_release.ps1 -BillingTest    Test Store 전용 디버그 APK(난독화·심벌 없음)
 #   tool\build_release.ps1 -Copy D:\폴더    만든 APK를 그 폴더에 복사
 #   tool\build_release.ps1 -Store          Play 스토어에 올릴 AAB(업로드 키가 있어야 함)
-#   tool\build_release.ps1 -ClosedTest     Play 비공개 테스트용 AAB(업로드 키 서명, 광고는 Google 테스트 ID).
+#   tool\build_release.ps1 -ClosedTest     Play 비공개 테스트용 AAB(업로드 키 서명).
 #                                          버전 이름 끝에 -closedtest가 붙습니다. 프로덕션으로 승격하지 말고
 #                                          정식 출시는 버전 코드를 올려 -Store로 새로 만드세요.
 #
@@ -21,11 +21,9 @@ $bundle = $Store -or $ClosedTest
 $root = Split-Path $PSScriptRoot -Parent
 $previousStoreBuild = $env:AROMEMO_STORE_BUILD
 $previousPassword = $env:AROMEMO_UPLOAD_PASSWORD
-$previousClosedTest = $env:AROMEMO_CLOSED_TEST
 Push-Location $root
 try {
     $env:AROMEMO_STORE_BUILD = if ($bundle) { '1' } else { '0' }
-    $env:AROMEMO_CLOSED_TEST = if ($ClosedTest) { '1' } else { '0' }
     $flutter = (Get-Command flutter -ErrorAction SilentlyContinue).Source
     if (-not $flutter) { $flutter = Join-Path $env:USERPROFILE 'dev\flutter\bin\flutter.bat' }
     if (-not (Test-Path $flutter)) { throw 'Flutter를 찾을 수 없습니다.' }
@@ -52,20 +50,6 @@ try {
         }
         $define = "AROMEMO_RC_KEY=$key"
         $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($define))
-    }
-    if ($Store) {
-        $bannerPattern = '^\s*admob\.bannerUnitId\s*=\s*(\S*)\s*$'
-        $bannerLines = @(Select-String -LiteralPath $localProps -Pattern $bannerPattern -CaseSensitive -Encoding UTF8)
-        if ($bannerLines.Count -ne 1) { throw 'android\local.properties의 admob.bannerUnitId 설정을 확인하세요.' }
-        $bannerUnitId = $bannerLines[0].Matches[0].Groups[1].Value
-        if ($bannerUnitId -cnotmatch '^ca-app-pub-\d{16}/\d{10}$') {
-            throw 'admob.bannerUnitId 값의 형식이 잘못되었습니다.'
-        }
-        if ($bannerUnitId -cmatch '^ca-app-pub-3940256099942544/') {
-            throw '스토어 빌드에는 테스트 광고 단위 ID를 쓸 수 없습니다.'
-        }
-        $bannerDefine = "AROMEMO_ADMOB_BANNER=$bannerUnitId"
-        $bannerEncoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($bannerDefine))
     }
     if ($bundle -and -not $hasKey) {
         throw '업로드 키(android\key.properties)가 없어 스토어용 빌드를 만들 수 없습니다.'
@@ -95,25 +79,18 @@ try {
     if ($Store) { $common += "--dart-define=AROMEMO_USAGE_MAJOR=$($version.Split('.')[0])" }
     if ($bundle -or $BillingTest) {
         # Gradle 오류에 포함될 수 있는 원본 인자와 인코딩된 인자를 모두 가린다.
-        $redact = {
-            $line = "$_".Replace($key, '[redacted]').Replace($encoded, '[redacted]')
-            if ($Store) {
-                $line = $line.Replace($bannerUnitId, '[redacted]').Replace($bannerEncoded, '[redacted]')
-            }
-            $line
-        }
+        $redact = { "$_".Replace($key, '[redacted]').Replace($encoded, '[redacted]') }
         try {
             $ErrorActionPreference = 'Continue'
             if ($BillingTest) {
                 & $flutter build apk --debug --target-platform android-arm64 "--dart-define=$define" --dart-define=AROMEMO_BILLING_TEST=true 2>&1 | ForEach-Object $redact
                 $out = 'build\app\outputs\flutter-apk\app-debug.apk'
             } elseif ($ClosedTest) {
-                # 배너 ID를 넘기지 않으면 앱은 Google 테스트 배너만 씁니다(lib/core/ads/ad_config.dart).
                 $closedName = ($version -split '\+')[0] + '-closedtest'
                 & $flutter build appbundle @common "--dart-define=$define" "--build-name=$closedName" 2>&1 | ForEach-Object $redact
                 $out = 'build\app\outputs\bundle\release\app-release.aab'
             } else {
-                & $flutter build appbundle @common "--dart-define=$define" "--dart-define=$bannerDefine" 2>&1 | ForEach-Object $redact
+                & $flutter build appbundle @common "--dart-define=$define" 2>&1 | ForEach-Object $redact
                 $out = 'build\app\outputs\bundle\release\app-release.aab'
             }
         } finally {
@@ -138,7 +115,7 @@ try {
         }
     }
     if ($bundle) {
-        # 정식 AAB에는 실제 광고 앱 ID만, 비공개 테스트 AAB에는 Google 테스트 앱 ID만 들어갔는지 확인합니다.
+        # AAB에 광고 SDK가 없고(광고 없이 출시, 12-31), 버전 이름이 용도에 맞는지 확인합니다.
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $aab = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $out).Path)
         try {
@@ -147,10 +124,10 @@ try {
             $reader = [IO.BinaryReader]::new($entry.Open())
             try { $bytes = $reader.ReadBytes([int]$entry.Length) } finally { $reader.Dispose() }
             $text = [Text.Encoding]::UTF8.GetString($bytes)
-            $hasTestAds = $text.Contains('ca-app-pub-3940256099942544~')
-            if ($ClosedTest -and -not $hasTestAds) { throw '비공개 테스트 AAB에 Google 테스트 광고 앱 ID가 없습니다.' }
+            if ($text.Contains('com.google.android.gms.ads') -or $text.Contains('ca-app-pub-')) {
+                throw 'AAB에 광고 SDK가 들어갔습니다.'
+            }
             if ($ClosedTest -and -not $text.Contains('-closedtest')) { throw '비공개 테스트 AAB의 버전 이름을 확인하세요.' }
-            if ($Store -and $hasTestAds) { throw '스토어 AAB에 테스트 광고 앱 ID가 들어갔습니다.' }
             if ($Store -and $text.Contains('-closedtest')) { throw '스토어 AAB에 비공개 테스트 버전 이름이 들어갔습니다.' }
         } finally {
             $aab.Dispose()
@@ -190,6 +167,5 @@ try {
 } finally {
     $env:AROMEMO_STORE_BUILD = $previousStoreBuild
     $env:AROMEMO_UPLOAD_PASSWORD = $previousPassword
-    $env:AROMEMO_CLOSED_TEST = $previousClosedTest
     Pop-Location
 }

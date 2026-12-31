@@ -18,7 +18,6 @@ import '../data/sample_verdict.dart';
 import '../data/stickers.dart';
 import '../data/wear_cost.dart';
 import '../features/verdict/sample_verdict_screen.dart' show verdictHeadline;
-import '../state/ads_controller.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
@@ -114,7 +113,6 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final offer = offers[selected];
     final comparison = offers[ProPlan.annual]?.comparison(offers[ProPlan.monthly]);
     final lang = ref.watch(appLangProvider);
-    final adsOn = ref.watch(adsEnabledProvider);
     final logs = ref.watch(logsProvider);
     final collection = ref.watch(collectionProvider);
     final settings = ref.watch(bottleSettingsProvider);
@@ -123,9 +121,6 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final now = ref.watch(diaryClockProvider)();
     final storeName = deviceStoreName();
     final planNotice = _planLegalNotice(selected, offer, storeName);
-    final effectiveTrigger = widget.trigger == PaywallFeature.removeAds && !adsOn
-        ? PaywallFeature.general
-        : widget.trigger;
 
     // 이미 열어 본 결과만 작은 종이에 쓰고, 아직 열지 않은 결과는 절대 보여 주지 않습니다.
     (Perfume, SampleVerdict)? previewVerdict;
@@ -225,17 +220,6 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         ),
         PaywallFeature.verdict,
       ),
-      if (adsOn)
-        (
-          Icons.block_rounded,
-          tr('광고 배너 완전 삭제', 'Remove all ad banners', '広告バナーを完全非表示'),
-          tr(
-            '방해 없이 쾌적하게 향기를 기록하고 감상해요',
-            'Clean, distraction-free fragrance journaling',
-            '広告なしで快適に香りを記録・鑑賞できます',
-          ),
-          PaywallFeature.removeAds,
-        ),
     ];
 
     final legalTint = theme.colorScheme.onSurface.withValues(alpha: dark ? 0.07 : 0.045);
@@ -421,8 +405,8 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       Semantics(
         header: true,
         child: Text(
-          effectiveTrigger.headline,
-          semanticsLabel: effectiveTrigger.headline.replaceAll(RegExp('[\u200B\u2060]'), ''),
+          widget.trigger.headline,
+          semanticsLabel: widget.trigger.headline.replaceAll(RegExp('[\u200B\u2060]'), ''),
           style: theme.textTheme.headlineSmall?.copyWith(
             fontSize: 21,
             fontWeight: FontWeight.w800,
@@ -437,10 +421,10 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         lang: lang,
         verdict: previewVerdict,
         cost: previewCost,
-        verdictFirst: effectiveTrigger == PaywallFeature.verdict,
+        verdictFirst: widget.trigger == PaywallFeature.verdict,
       ),
       const SizedBox(height: 14),
-      // PRO 혜택 리스트. 일기에 쓰는 것이 앞이고 살까 말까는 뒤입니다(12-27). 광고 줄은 광고를 켰을 때만 나옵니다.
+      // PRO 혜택 리스트. 일기에 쓰는 것이 앞이고 살까 말까는 뒤입니다(12-27).
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -459,7 +443,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: benefits[i].$4 == effectiveTrigger
+                      color: benefits[i].$4 == widget.trigger
                           ? accent
                           : accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
@@ -467,7 +451,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                     child: Icon(
                       benefits[i].$1,
                       size: 18,
-                      color: benefits[i].$4 == effectiveTrigger ? Colors.white : accent,
+                      color: benefits[i].$4 == widget.trigger ? Colors.white : accent,
                     ),
                   ),
                   const SizedBox(width: 12),

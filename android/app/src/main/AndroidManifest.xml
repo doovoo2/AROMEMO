@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- 배너 광고 없이 출시(12-26): 광고 SDK가 더하는 광고용 권한을 뺍니다. 광고를 켜는 업데이트에서 네 줄을 지웁니다. -->
+    <!-- 광고 없이 출시(12-31 광고 SDK를 뺌): 다른 SDK가 광고용 권한을 더해도 앱에는 들어가지 않게 막습니다. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
@@ -21,10 +21,6 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
-        <!-- Google AdMob 앱 ID(테스트 빌드는 Google 테스트 앱 ID, 스토어 빌드는 android/local.properties에서 주입) -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobAppId}" />
         <!-- 네이버 로그인 SDK 설정(Client Secret은 android/local.properties에서 resValue로 주입) -->
         <meta-data
             android:name="com.naver.sdk.clientId"

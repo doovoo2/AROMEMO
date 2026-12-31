@@ -609,7 +609,6 @@ void main() {
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/features/stickers/sticker_book_screen.dart': 1,
       'lib/features/verdict/sample_verdict_screen.dart': 1,
-      'lib/widgets/ad_banner.dart': 1,
       'lib/widgets/collection_room.dart': 1,
       'lib/widgets/record_gate.dart': 1,
     };
@@ -641,7 +640,7 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 10);
 
     // 컬렉션이 찼을 때의 PRO 안내는 collection_room.dart 한 곳에 모았다. 담기·저장·기록 단추에서만 부른다.
     final roomCallers = <String, int>{};

@@ -1,2 +1,0 @@
-// Copy to AdMob.local.xcconfig and replace X and Y with the iOS app ID digits.
-AROMEMO_GAD_APP_ID = ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY

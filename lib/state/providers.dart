@@ -784,7 +784,7 @@ class Age14Controller extends Notifier<bool> {
 final age14ConfirmedProvider = NotifierProvider<Age14Controller, bool>(Age14Controller.new);
 
 /// 나이 확인 창에서 만 14세 미만이라고 답한 기기인지(기기 설정에만 저장, 백업에 포함하지 않음).
-/// 이 기기에는 맞춤형 광고를 요청하지 않습니다.
+/// 이 기기에서는 사용 숫자와 오류 보고를 보내지 않고, 새 옷 소식(광고성 정보)도 받지 않습니다.
 class Under14Controller extends Notifier<bool> {
   static const storageKey = 'age14_declined_v1';
 

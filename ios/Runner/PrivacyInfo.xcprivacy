@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   앱 자체 코드의 개인정보 선언(12-18 초안).
-  광고·결제·Firebase·로그인 SDK는 각자 선언 파일을 갖고 있고, Xcode가 합쳐 개인정보 보고서를 만듭니다.
+  결제·Firebase·로그인 SDK는 각자 선언 파일을 갖고 있고, Xcode가 합쳐 개인정보 보고서를 만듭니다.
   Mac에서 Product > Archive 뒤 "Generate Privacy Report"로 합친 결과를 보고,
   App Store Connect의 개인정보 라벨과 docs/PLAY_CONSOLE_PREP_2026-12-15.md 데이터 보안 답변과 맞춥니다.
   - 일기·사진은 기기에만 저장하므로 넣지 않습니다.

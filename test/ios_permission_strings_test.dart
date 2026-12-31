@@ -54,7 +54,7 @@ void main() {
     final ko = readStrings('ko');
     final ja = readStrings('ja');
     expect(en.keys.toSet(), containsAll(required));
-    // 광고 없이 출시하므로 추적 허용 문구를 남기지 않는다. 광고를 켤 때 Info.plist와 함께 다시 넣는다.
+    // 광고 없이 출시하므로 추적 허용 문구를 남기지 않는다. 광고를 넣을 때 Info.plist와 함께 다시 넣는다.
     expect(en.keys, isNot(contains('NSUserTrackingUsageDescription')));
     expect(ko.keys.toSet(), en.keys.toSet());
     expect(ja.keys.toSet(), en.keys.toSet());

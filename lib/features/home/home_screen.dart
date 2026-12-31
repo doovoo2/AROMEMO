@@ -17,11 +17,9 @@ import '../../data/models.dart';
 import '../../data/spray_guide.dart';
 import '../../data/weather_recommender.dart';
 import '../../data/weather_service.dart';
-import '../../state/ads_controller.dart';
 import '../../state/notification_settings.dart';
 import '../../state/providers.dart';
 import '../../widgets/gentle_loop.dart';
-import '../../widgets/ad_banner.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -293,10 +291,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
         ]),
-        if (ref.watch(adsEnabledProvider)) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-          const SliverAdBanner(),
-        ],
         SliverToBoxAdapter(child: SizedBox(height: tabBarRoom(context) + 24)),
       ],
     );

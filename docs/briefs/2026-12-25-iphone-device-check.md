@@ -22,7 +22,7 @@
 - 로그인(Google·네이버·카카오·LINE·Apple), 결제, 광고: 유료 Apple 개발자 등록 뒤 정식 ID로 봅니다.
 
 ## 고칠 것 (iOS 광고 작업 때 함께)
-- 광고 SDK가 시작 2초 뒤 자기 충돌 처리기를 걸어 Crashlytics가 "보고에 방해가 된다"고 경고합니다. 정식 빌드에서도 날 것으로 추정합니다.
+- **12-31: 광고 SDK를 앱에서 빼면서 없어질 것으로 봄(다음 iPhone 확인 때 볼 것).** 광고 SDK가 시작 2초 뒤 자기 충돌 처리기를 걸어 Crashlytics가 "보고에 방해가 된다"고 경고합니다. 정식 빌드에서도 날 것으로 추정합니다.
   제안: `ios/Runner/AppDelegate.swift`의 `didFinishLaunchingWithOptions` 첫 줄에 `MobileAds.shared.disableSDKCrashReporting()`. 고친 뒤 시험 충돌이 Crashlytics에 오는지 확인합니다.
 
 ## 점검 폰에 대해
