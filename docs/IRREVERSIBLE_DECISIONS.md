@@ -15,5 +15,6 @@
 | 유럽경제지역·영국 출시 | 나중에 추가할 수 있음. 추가하면 "판매자"로 다시 신고해야 함 | 뺌(사용자 12-30). 법인 전환 때 다시 봄 | ✅ [공식](https://support.google.com/googleplay/android-developer/answer/17594752?hl=ko) |
 | 앱 ID `com.aromemo.app` | 스토어에 올린 뒤 변경 불가 | 그대로 | ⬜ 첫 업로드 직전 확인 |
 | Play 상품 ID·종류(구독/평생) | 만든 뒤 변경·재사용 제한 | 설계서 4-1 | ⬜ 만들기 직전 공식 문서 확인 |
+| App Store 상품 ID | 저장한 뒤 변경 불가, 지워도 같은 이름을 다시 쓸 수 없음([공식](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information)) | `aromemo_pro_monthly`, `aromemo_pro_annual`, `aromemo_pro_lifetime`(사용자 27-01-01) | ⬜ 이름은 정함. 저장 직전에 글자와 종류(구독·비소모성)를 화면에서 다시 확인 |
 | 사업자등록 업종·개업일 | 정정 가능하나 감면·신고 기간에 영향 | 722000, 개업일은 2027년 1월 20일 전 | ⬜ 사용자 결정(12-26, 12-27: 126에 묻지 않고 진행). 신청하면 ✅로 바꿈 |
 | 유튜브 광고 계약("미지의세계" 등) | 낸 돈을 돌려받기 어려움, 공개된 영상은 되돌릴 수 없음 | 미정. 공개 목표 2027-05-10~16 | ⬜ `briefs/2026-12-28-promotion-plan.md` 6장(앱 쪽 조건, 계약서에 넣을 것, 광고 표시)을 모두 확인한 뒤 |

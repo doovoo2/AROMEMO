@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,9 @@ rc.CustomerInfo _info({
   String? expiry,
   String bought = '',
   DateTime? requested,
+  String? product,
+  String? base = 'annual-autorenewing',
+  rc.Store store = rc.Store.playStore,
 }) {
   final pro = rc.EntitlementInfo(
     'pro',
@@ -38,9 +42,10 @@ rc.CustomerInfo _info({
     true,
     bought,
     bought,
-    expiry == null ? ProPlan.lifetime.productId : 'aromemo_pro',
+    product ?? (expiry == null ? ProPlan.lifetime.productId : 'aromemo_pro'),
     true,
-    productPlanIdentifier: expiry == null ? null : 'annual-autorenewing',
+    store: store,
+    productPlanIdentifier: expiry == null ? null : base,
     expirationDate: expiry,
     verification: proVerification,
   );
@@ -440,6 +445,46 @@ void main() {
     expect(pro.willRenew, isTrue);
     expect(pro.managementUrl, isNotNull);
     expect(proFromCustomer(_info()).plan, ProPlan.lifetime);
+  });
+
+  // App Store 상품 ID에는 ':'을 쓸 수 없어 Play와 이름이 다릅니다. iPhone에서 사고 안드로이드에서 로그인해도 알아봅니다.
+  test('App Store 상품 ID로 온 PRO도 월간·연간·평생을 알아보고, 캐시에서 읽어도 같다', () async {
+    const ids = {
+      ProPlan.monthly: 'aromemo_pro_monthly',
+      ProPlan.annual: 'aromemo_pro_annual',
+      ProPlan.lifetime: 'aromemo_pro_lifetime',
+    };
+    for (final platform in const [TargetPlatform.iOS, TargetPlatform.android]) {
+      debugDefaultTargetPlatformOverride = platform;
+      for (final MapEntry(key: plan, value: id) in ids.entries) {
+        final lifetime = plan == ProPlan.lifetime;
+        final expiry = lifetime
+            ? null
+            : DateTime.now().add(const Duration(days: 1)).toIso8601String();
+        final state = proFromCustomer(
+          _info(product: id, base: null, expiry: expiry, store: rc.Store.appStore),
+        );
+        expect(state.plan, plan, reason: '$platform $id');
+        expect(state.isSubscription, !lifetime, reason: id);
+        await cache.savePro(a.uid, state);
+        expect(cache.readPro(a.uid).isPro, isTrue, reason: id);
+        expect(cache.readPro(a.uid).plan, plan, reason: id);
+      }
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('상품 ID는 스토어마다 서로 겹치지 않고, 모르는 상품은 요금제로 읽지 않는다', () {
+    for (final plan in ProPlan.values) {
+      for (final id in {plan.productId, plan.appleId, plan.name}) {
+        expect(ProPlan.fromProduct(id), plan, reason: id);
+      }
+      // App Store Connect가 받는 글자(영문·숫자·마침표·밑줄·줄표)와 길이.
+      expect(plan.appleId, matches(RegExp(r'^[A-Za-z0-9._-]{1,100}$')));
+    }
+    for (final id in const [null, '', 'aromemo_pro', 'aromemo_pro_annual_2', 'weekly']) {
+      expect(ProPlan.fromProduct(id), isNull, reason: '$id');
+    }
   });
 
   test('PRO를 처음 산 날을 스토어에서 받아 캐시에도 남긴다(스티커북의 석 달째 단골)', () async {

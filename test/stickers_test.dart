@@ -663,11 +663,18 @@ void main() {
             .where((s) => s.group == StickerGroup.club)
             .toSet();
     final start = DateTime(2026, 5, 31, 10);
-    expect(club(pro(ProPlan.annual.productId, since: start), start), {
-      Sticker.clubEntry,
-      Sticker.fourSeasonsTogether,
-    });
-    for (final product in [ProPlan.monthly.productId, ProPlan.lifetime.productId]) {
+    // iPhone에서 산 연간 구독은 상품 이름이 다르지만 똑같이 바로 받습니다.
+    for (final product in [ProPlan.annual.productId, 'aromemo_pro_annual']) {
+      expect(club(pro(product, since: start), start), {
+        Sticker.clubEntry,
+        Sticker.fourSeasonsTogether,
+      }, reason: product);
+    }
+    for (final product in [
+      ProPlan.monthly.productId,
+      'aromemo_pro_monthly',
+      ProPlan.lifetime.productId,
+    ]) {
       final state = pro(product, since: start);
       expect(club(state, start), {Sticker.clubEntry});
       expect(club(state, DateTime(2026, 8, 30)), {Sticker.clubEntry});

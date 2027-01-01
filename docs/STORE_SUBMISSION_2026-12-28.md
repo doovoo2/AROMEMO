@@ -16,7 +16,8 @@
 | **통신판매업 신고번호** | 비워 두면 비공개 테스트 심사도 막힌 사례가 있음(2026-11-24, 우리와 같은 조건). **사업자등록증이 나오면 바로 정부24에서 신고(사용자 결정 12-31).** 근거는 [가입 순서](briefs/2026-12-16-after-office-checklist.md)의 "가입 주간" | ⬜ |
 | Play 신규 개인 계정 필수 확인 | Play Console 앱으로 휴대폰 확인, 집 주소 증빙(등본), 판매자(Trader) 여부 신고(유럽·영국에 내지 않으면 "판매자 아님" 가능, 가입 직전에 문구 확인) | ⬜ |
 | Apple 로그인 켜기 | 코드는 27-01-01에 **꺼 둔 채** 넣음. 켤 때 `appleSignInReady`와 권한(entitlement)을 **함께** 켬. 한쪽만 켜면 `test/ios_release_features_test.dart`가 실패. 탈퇴 때 토큰을 취소하려면 Firebase에 Services ID와 키를 넣어야 하고, 한국 개발자는 Services ID를 등록할 때 서버 알림 주소를 내야 함. 순서: [로그인 설계](briefs/2026-12-13-login-design.md) 9장 | 🔄 가입 승인 대기 |
-| iPhone 결제 연결 | RevenueCat Apple 공개 키(`appl_`)를 넣으면 앱이 결제를 켭니다. 실제 구매는 아직 한 번도 시험하지 않았음 | ⬜ |
+| 결제 연결(두 스토어) | **1-1장의 순서대로.** 앱은 두 스토어의 상품 이름을 모두 알아봄(27-01-01). iPhone의 실제 구매는 아직 한 번도 시험하지 않았음 | 🔄 가입 승인 대기 |
+| **Google 로그인 창의 이름** | 지금은 로그인 창에 `project-…`가 보임(12-22 시뮬레이터에서 확인). [Google 브랜딩 화면](https://console.cloud.google.com/auth/branding?project=aromemo)에 앱 이름·로고·홈페이지·처리방침 주소를 넣고 확인을 받음. 로고를 넣으면 심사가 필요하고, `aromemo.web.app`으로 도메인 확인이 되는지는 **미확인**. 게시 상태가 "테스트"가 아닌지도 봄. 법률 페이지 배포 뒤에 진행 | ⬜ |
 | Apple 개인정보 답변과 앱 안 명세 맞추기 | 최종 빌드의 Xcode 개인정보 보고서와 대조 | ⬜ |
 | Play 데이터 보안의 "대략적 위치" | 결제 도구가 접속 IP로 나라를 알아내므로 "필수"로 답할지 다시 확인 | ⬜ |
 | **미국 나이 신호 기능** | 텍사스는 적용 중, 캘리포니아는 2027-01-01부터. 앱 코드는 12-31에 들어감(`65bed88`). **남은 것**: iPhone은 나이대 권한(`com.apple.developer.declared-age-range`) 켜기, Play Console은 직접 정하는 나이 구간(14, 18. **1년에 한 번만 바꿀 수 있어 입력 전에 사용자 확인**), 앱 안 상품에도 나이 등급 넣기. **다 되기 전에는 미국을 열지 않음(12-31 사용자 결정).** 근거: [빠져 있던 것](briefs/2026-12-31-launch-gaps.md) 1장 | 🔄 가입 승인 대기 |
@@ -24,7 +25,25 @@
 | Play 수수료 15% 등급 신청 | 평생 이용권에 필요. 첫 판매 전에(같은 문서 3장) | ⬜ |
 | **Apple 한국 세금 양식: 영문 사업자등록증명** | 사업자등록번호와 함께 **90일 안에 발급한 영문 증명**을 냄([공식](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information), 27-01-01에 찾음). 홈택스에서 발급. 이 양식이 끝나야 유료 상품을 팔 수 있어 보임(추론) | ⬜ |
 | 미국 세금 서류(W-8BEN) | Google·Apple 결제 정보에서 각각 작성(같은 문서 3장) | ⬜ |
-| App Check 켜는 순서 | **앱을 먼저** 내보내고 서버 강제는 나중에. 거꾸로 하면 로그인·탈퇴·구매 연결이 막힘 | ⬜ |
+| **App Check를 첫 출시 판에 넣기** | 아직 앱에 없음(`firebase_app_check` 패키지는 12-14에 승인). 첫 판에 **기록만 하는 상태**로 넣어야 나중에 서버에서 강제할 수 있음. 빠진 채로 내면 그 판을 쓰는 사람은 강제하는 날 로그인·탈퇴·구매 연결이 막힘. Play 계정이 생겨야 시험할 수 있음. 강제는 옛 판이 거의 없어진 뒤 따로 승인 | ⬜ |
+
+### 1-1. 결제를 연결할 때 빠뜨리기 쉬운 것 (27-01-01 점검)
+
+상품 이름은 [결제 설계](briefs/2026-12-15-stage3-monetization-design.md) 4-1에 있습니다. 만든 뒤에는 바꿀 수 없으니 그대로 복사해 넣습니다. 키 파일과 비밀 키는 채팅·Git에 올리지 않고, 콘솔에는 사용자가 직접 넣습니다.
+
+| 순서 | 할 일 | 빠지면 | 근거 |
+| --- | --- | --- | --- |
+| 1 | Apple **유료 앱 계약**을 맺고 은행·세금까지 끝냄 | 시험 구매도 안 됨 | [공식](https://www.revenuecat.com/docs/getting-started/entitlements/ios-products) |
+| 2 | App Store Connect에 구독 그룹 하나(월간·연간)와 평생 상품(비소모성)을 만들고, 상품마다 **3개 언어 이름·설명과 PRO 화면 스크린샷**을 넣음. 구독 그룹에도 언어별 이름이 필요 | 심사에 낼 수 없음 | [공식](https://www.revenuecat.com/docs/getting-started/entitlements/ios-products) |
+| 3 | Apple **앱 내 구입 키**(`.p8`)를 만들어 RevenueCat에 올리고 Issuer ID도 입력. App Store Connect → 사용자 및 액세스 → 통합 → 앱 내 구입. **한 번만 내려받을 수 있으니** `%USERPROFILE%\.aromemo-signing`에 둠 | **결제는 되는데 PRO가 열리지 않음** | [공식](https://www.revenuecat.com/docs/service-credentials/itunesconnect-app-specific-shared-secret/in-app-purchase-key-configuration) |
+| 4 | Play 서비스 계정을 RevenueCat에 연결(반영까지 최대 36시간) | 구매가 확인되지 않음 | [공식](https://www.revenuecat.com/docs/service-credentials/creating-play-service-credentials) |
+| 5 | RevenueCat에 두 스토어 상품을 넣고 권한 `pro`와 Offering `default`의 패키지 3개에 연결. 평생은 두 스토어 모두 **non-consumable** | 가격이 안 보이거나 PRO가 안 열림 | 결제 설계 4-1 |
+| 6 | **스토어 알림**을 RevenueCat으로 보냄. Apple은 RevenueCat 앱 설정의 "Apply in App Store Connect", Google은 Pub/Sub 주제를 Play Console의 수익 창출 설정에 넣고 "구독, 무효화된 구매, 모든 일회성 제품"을 고름 | 평생 이용권을 환불해도 그 사람이 앱을 다시 열기 전까지 반영되지 않음 | 공식([Apple](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications), [Google](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)) |
+| 7 | 그대로 둘 설정 두 가지: "Track new purchases from server-to-server notifications"는 **끔**, 구매 복원 방식은 **Transfer to new App User ID** | 구매가 엉뚱한 익명 사용자에게 붙거나, 다른 계정으로 복원이 안 됨 | 공식(위 두 문서, [복원 방식](https://www.revenuecat.com/docs/projects/restore-behavior)) |
+| 8 | 공개 키 넣기: iPhone `appl_…`(`--dart-define`), Play `goog_…`(`android/local.properties`의 `revenuecat.playKey`) | 결제가 "준비 중"으로 보임. 출시 빌드는 키가 없으면 멈춤 | 3장 |
+| 9 | 실제 구매 시험: 월간·연간·평생, 취소, 복원, 환불, **iPhone에서 사고 안드로이드에서 로그인**(반대도) | - | - |
+
+서버 함수의 실행 환경 Node 22는 2027-04-30에 지원이 끝나고 2027-10-31부터는 고쳐 올릴 수 없습니다([공식](https://cloud.google.com/functions/docs/runtime-support)). 여름에 Node 24로 올립니다.
 
 ## 2. 제출 직전 점검
 
@@ -32,7 +51,9 @@
 - [ ] 이용약관·개인정보처리방침·탈퇴 안내 링크가 3개 언어 모두 열림. 일본어 PRO 화면의 「特定商取引法に基づく表記」도 열림
 - [ ] 서버 함수와 원격 설정(날씨 키) 확인
 - [ ] 스토어 판을 새로 설치해 PRO 화면에 가격 3개가 나옴. "—"나 "결제를 준비하고 있어요"가 보이면 제출하지 않음
-- [ ] 월간·연간·평생을 한 번씩 사 보고, 구독 갱신 뒤에도 PRO가 유지되는지 확인
+- [ ] 월간·연간·평생을 한 번씩 사 보고, 구독 갱신 뒤에도 PRO가 유지되는지 확인. 설정 카드에 산 요금제 이름이 보이고, 연간은 "사계절을 함께" 스티커가 바로 붙음
+- [ ] 평생 이용권을 시험으로 환불해 PRO가 풀리는지 확인(1-1장 6번 스토어 알림)
+- [ ] Google 로그인 창에 `project-…`가 아니라 Aromemo로 보임
 - [ ] 예시 기록만 든 백업 파일을 그때 판으로 만들어 심사 메모에 첨부(실제 일기는 넣지 않음). 비밀번호는 콘솔에만 적음
 
 **Google Play**
@@ -49,7 +70,7 @@
 
 **App Store**
 - [ ] 설명 끝에 이용약관·개인정보처리방침·Apple 표준 EULA 링크, 개인정보처리방침은 전용 칸에도 입력
-- [ ] 구독 그룹, 구독 2개, 평생 상품을 **앱 버전과 한 묶음으로** 제출. 첫 구독은 앱과 따로 낼 수 없음
+- [ ] 구독 그룹, 구독 2개, 평생 상품을 **앱 버전과 한 묶음으로** 제출. 첫 구독은 앱과 따로 낼 수 없음. 상품 이름이 결제 설계 4-1과 글자까지 같은지 저장 전에 다시 봄
 - [ ] 출시 빌드 검사 통과(3장)
 - [ ] 암호화 질문: "표준 암호화 사용"(4장)
 - [ ] 연령 등급을 **16+**로 올림. 약관이 만 14세 이상이고 등급은 4+·9+·13+·16+·18+뿐임

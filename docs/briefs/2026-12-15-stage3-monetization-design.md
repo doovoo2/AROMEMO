@@ -64,6 +64,16 @@
 | 연간 | 같은 구독, 기본 요금제 `annual-autorenewing`(무료 체험 혜택 만들지 않음 — 12-15 삭제) | `aromemo_pro:annual-autorenewing` | `$rc_annual` |
 | 평생 | 일회성 상품 `aromemo_pro_lifetime` → RevenueCat에서 **non-consumable** | `aromemo_pro_lifetime` | `$rc_lifetime` |
 
+App Store 상품(27-01-01 사용자 확인). Play의 `구독:기본 요금제` 꼴은 쓸 수 없습니다. App Store Connect는 영문·숫자·`-`·`.`·`_`만 받습니다([공식](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information)).
+
+| 앱 표시 | App Store 종류 | App Store 상품 ID(= RevenueCat 상품 ID) | 패키지 |
+| --- | --- | --- | --- |
+| 월간 | 자동 갱신 구독, 1개월 | `aromemo_pro_monthly` | `$rc_monthly` |
+| 연간 | 같은 구독 그룹, 1년 | `aromemo_pro_annual` | `$rc_annual` |
+| 평생 | 비소모성 | `aromemo_pro_lifetime` | `$rc_lifetime` |
+
+앱은 산 스토어와 지금 기기가 달라도(iPhone에서 사고 안드로이드에서 로그인) 요금제를 알아보도록 두 스토어의 이름을 늘 함께 봅니다(`lib/data/pro_membership.dart`의 `ProPlan`).
+
 - 권한(Entitlement) 하나: `pro`. Offering `default`에 패키지 3개
 - Play 상품 ID는 지우거나 바꿔도 다시 쓸 수 없으므로 위 이름으로 한 번에 만듦. 코드의 `mfd_pro_*`는 버림
 - 가격은 **스토어에서 받은 현지 가격 문자열만** 화면에 씀(코드의 ₩·\$·¥ 고정 문구 삭제). 국가별 가격은 Play Console에서 정함(7장 D1)

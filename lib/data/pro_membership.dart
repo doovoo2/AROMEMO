@@ -17,14 +17,20 @@ int collectionCount(Set<String> ids, Map<String, BottleSetting> settings, Bottle
 
 /// 스토어 상품과 기본 Offering의 패키지 대응.
 enum ProPlan {
-  monthly(r'$rc_monthly', 'aromemo_pro:monthly-autorenewing'),
-  annual(r'$rc_annual', 'aromemo_pro:annual-autorenewing'),
-  lifetime(r'$rc_lifetime', 'aromemo_pro_lifetime');
+  monthly(r'$rc_monthly', 'aromemo_pro:monthly-autorenewing', 'aromemo_pro_monthly'),
+  annual(r'$rc_annual', 'aromemo_pro:annual-autorenewing', 'aromemo_pro_annual'),
+  lifetime(r'$rc_lifetime', 'aromemo_pro_lifetime', 'aromemo_pro_lifetime');
 
-  const ProPlan(this.packageId, this.productId);
+  const ProPlan(this.packageId, this.productId, this.appleId);
 
   final String packageId;
+
+  /// Google Play의 `구독:기본 요금제`(평생은 일회성 상품).
   final String productId;
+
+  /// App Store의 상품 ID. Play의 꼴은 ':' 때문에 App Store Connect가 받지 않습니다. 한 번 저장하면 바꾸거나
+  /// 다시 쓸 수 없습니다(2027-01-01 사용자 확인, docs/IRREVERSIBLE_DECISIONS.md).
+  final String appleId;
 
   String get label => switch (this) {
     monthly => tr('월간 구독', 'Monthly', '月額プラン'),
@@ -32,8 +38,11 @@ enum ProPlan {
     lifetime => tr('평생 소장', 'Lifetime', '永久ライセンス'),
   };
 
-  static ProPlan? fromProduct(String? id) =>
-      values.where((plan) => plan.productId == id || plan.name == id).firstOrNull;
+  /// 스토어가 준 상품 ID의 요금제. 산 스토어와 지금 기기가 다를 수 있어 두 스토어의 이름을 늘 함께 봅니다.
+  /// 이름 그대로인 것은 RevenueCat 테스트 스토어의 상품입니다.
+  static ProPlan? fromProduct(String? id) => values
+      .where((plan) => plan.productId == id || plan.appleId == id || plan.name == id)
+      .firstOrNull;
 }
 
 /// 페이월이 열린 맥락(어떤 유료 기능에서 진입했는지).
