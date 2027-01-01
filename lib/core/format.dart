@@ -151,6 +151,7 @@ final _phraseEnd = RegExp('[をにでとのはがもやてへたなういじる�
 
 /// 일본어 짧은 문구를 말 덩어리 사이에서만 줄바꿈합니다. 조사 다음에 한자·가타카나·숫자가 오는 곳을
 /// 덩어리의 시작으로 봅니다(毎日ちがう|香水). 띄어쓰기가 없는 이름·조건 문구를 좁은 칸에 넣을 때 씁니다.
+/// から는 ら로 끝나는 낱말이 많아 두 글자를 함께 봅니다(reportaproblem.apple.comから|申請, 2027-01-01 iPhone SE).
 /// 조사가 없는 긴 낱말은 문구에 U+200B를 직접 넣어 나눌 곳을 알려 줍니다(ボーイッシュ|コーデで記録).
 /// 마지막 덩어리가 두 글자 이하면 앞 덩어리에 붙여, 다음 줄에 두 글자만 남지 않게 합니다
 /// (コーデを|全種類着て記録). 덩어리가 둘뿐이면 붙일 곳이 없으므로 그대로 나눕니다.
@@ -163,7 +164,9 @@ String _japanesePhrases(String line) {
   for (final char in line.characters) {
     final marked = char == '\u200B';
     if (phrase.isNotEmpty &&
-        (marked || _phraseStart.hasMatch(char) && _phraseEnd.hasMatch(phrase.characters.last))) {
+        (marked ||
+            _phraseStart.hasMatch(char) &&
+                (phrase.endsWith('から') || _phraseEnd.hasMatch(phrase.characters.last)))) {
       phrases.add(phrase);
       phrase = '';
     }

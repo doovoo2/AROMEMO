@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
@@ -12,7 +13,8 @@ import 'support/screen_boot.dart';
 
 /// PRO 창의 닫기 단추는 내려 읽어도 보이고, 일본어는 낱말 가운데서 끊기지 않는다(27-01-01 Mac 점검).
 void main() {
-  setUpAll(loadKoreanFont);
+  // iPhone 글꼴 이름으로도 실제 글꼴을 올린다. 없으면 글자마다 정사각형 폭이 되어 줄이 다르게 바뀐다.
+  setUpAll(() => loadKoreanFont(also: const ['CupertinoSystemText', 'CupertinoSystemDisplay']));
 
   final close = find.byKey(const ValueKey('paywall-close'));
   final scroll = find.ancestor(
@@ -45,6 +47,34 @@ void main() {
       .state<ScrollableState>(find.descendant(of: scroll, matching: find.byType(Scrollable)).first)
       .position
       .pixels;
+
+  /// [text]가 말 덩어리나 띄어 쓴 자리에서만 줄을 바꾸는지 보고, 바뀐 횟수를 돌려준다.
+  int expectPhraseBreaks(WidgetTester tester, Finder text, String where) {
+    var wrapped = 0;
+    final p = tester.renderObject<RenderParagraph>(text);
+    final full = p.text.toPlainText();
+    final painter = TextPainter(
+      text: p.text,
+      textDirection: p.textDirection,
+      textScaler: p.textScaler,
+    )..layout(maxWidth: p.constraints.maxWidth);
+    for (var end = painter.getLineBoundary(const TextPosition(offset: 0)).end; end < full.length;) {
+      wrapped++;
+      final cut = '${plain(full.substring(0, end))} | ${plain(full.substring(end))}';
+      expect(
+        full[end] == '\n' || const {'\u200B', '\n', ' '}.contains(full[end - 1]),
+        isTrue,
+        reason: '$where $cut',
+      );
+      final next = painter
+          .getLineBoundary(TextPosition(offset: full[end] == '\n' ? end + 1 : end))
+          .end;
+      if (next <= end) break;
+      end = next;
+    }
+    painter.dispose();
+    return wrapped;
+  }
 
   for (final (name, size, text) in [
     ('iPhone SE', const Size(375, 667), 1.0),
@@ -103,6 +133,23 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('일본어 iPhone: 환불 신청 안내의 끝에 마침표만 다음 줄로 넘어가지 않는다', (tester) async {
+    for (final width in [320.0, 350.0, 375.0, 390.0, 430.0]) {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await open(tester, size: Size(width, 2600), lang: AppLang.ja);
+      expectPhraseBreaks(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('paywall-legal-apple-refund')),
+          matching: find.byType(RichText),
+        ),
+        '$width',
+      );
+      await closeScreen(tester);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   for (final trigger in PaywallFeature.values) {
     testWidgets('일본어 ${trigger.name}: 제목·혜택·법정 문구가 말 덩어리와 띄어 쓴 자리에서만 줄을 바꾼다', (tester) async {
       var wrapped = 0;
@@ -128,31 +175,7 @@ void main() {
         ];
         expect(texts.length, greaterThan(15));
         for (final f in texts) {
-          final p = tester.renderObject<RenderParagraph>(f);
-          final full = p.text.toPlainText();
-          final painter = TextPainter(
-            text: p.text,
-            textDirection: p.textDirection,
-            textScaler: p.textScaler,
-          )..layout(maxWidth: p.constraints.maxWidth);
-          for (
-            var end = painter.getLineBoundary(const TextPosition(offset: 0)).end;
-            end < full.length;
-          ) {
-            wrapped++;
-            final cut = '${plain(full.substring(0, end))} | ${plain(full.substring(end))}';
-            expect(
-              full[end] == '\n' || const {'\u200B', '\n', ' '}.contains(full[end - 1]),
-              isTrue,
-              reason: '$width $cut',
-            );
-            final next = painter
-                .getLineBoundary(TextPosition(offset: full[end] == '\n' ? end + 1 : end))
-                .end;
-            if (next <= end) break;
-            end = next;
-          }
-          painter.dispose();
+          wrapped += expectPhraseBreaks(tester, f, '$width');
         }
         // 화면 낭독기에는 줄바꿈용 글자 없이 읽힙니다.
         expect(find.bySemanticsLabel(RegExp('すべてのサンプルの「買う？やめる？」結果')), findsOneWidget);
