@@ -153,7 +153,23 @@ void main() {
     expect(find.textContaining('EUR 4,00'), findsNWidgets(3));
     await _tap(tester, find.text('利用規約'));
     await _tap(tester, find.text('プライバシーポリシー'));
-    expect(links, [LegalLinks.terms(AppLang.ja), LegalLinks.privacy(AppLang.ja)]);
+    await _tap(tester, find.text('特定商取引法に基づく表記'));
+    expect(links, [
+      LegalLinks.terms(AppLang.ja),
+      LegalLinks.privacy(AppLang.ja),
+      LegalLinks.tokushoho,
+    ]);
+  });
+
+  testWidgets('일본 판매자 표시 링크는 일본어 PRO 화면에만 있다', (tester) async {
+    for (final lang in AppLang.values) {
+      await _open(tester, FakeBilling(), lang: lang);
+      expect(
+        find.byKey(const ValueKey('paywall-tokushoho')),
+        lang == AppLang.ja ? findsOneWidget : findsNothing,
+        reason: lang.name,
+      );
+    }
   });
 
   testWidgets('결제 중 입력을 막고 시트를 닫아도 결제 결과를 반영한다', (tester) async {

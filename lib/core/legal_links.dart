@@ -12,6 +12,9 @@ abstract final class LegalLinks {
   static Uri privacy(AppLang lang) => Uri.parse('$host/${lang.name}/privacy');
   static Uri terms(AppLang lang) => Uri.parse('$host/${lang.name}/terms');
   static Uri deleteAccount(AppLang lang) => Uri.parse('$host/${lang.name}/delete-account');
+
+  /// 일본 특정상거래법의 판매자 표시. 일본에서만 필요해 일본어 쪽만 있습니다.
+  static final tokushoho = Uri.parse('$host/ja/tokushoho');
 }
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);

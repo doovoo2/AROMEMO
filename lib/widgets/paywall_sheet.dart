@@ -341,6 +341,13 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           style: footerButtonStyle,
           child: Text(tr('개인정보처리방침', 'Privacy Policy', 'プライバシーポリシー')),
         ),
+        if (lang == AppLang.ja)
+          TextButton(
+            key: const ValueKey('paywall-tokushoho'),
+            onPressed: () => openLegalLink(context, ref, LegalLinks.tokushoho),
+            style: footerButtonStyle,
+            child: const Text('特定商取引法に基づく表記'),
+          ),
       ],
     );
 

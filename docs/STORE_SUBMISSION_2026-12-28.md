@@ -15,12 +15,12 @@
 | 법률 페이지 배포(3개 언어) | 사업자 정보, App Store 결제 기록, iPhone 위치·주소 변환, Apple 로그인을 함께 적음. 선택 기능(사용 숫자·오류 보고)의 국외 이전은 "동의"로 나눠 적음. 탈퇴 안내는 앱 없이도 요청할 수 있게 문장을 고침. 배포는 따로 승인 | ⬜ |
 | **통신판매업 신고번호** | 비워 두면 비공개 테스트 심사도 막힌 사례가 있음(2026-11-24, 우리와 같은 조건). **사업자등록증이 나오면 바로 정부24에서 신고(사용자 결정 12-31).** 근거는 [가입 순서](briefs/2026-12-16-after-office-checklist.md)의 "가입 주간" | ⬜ |
 | Play 신규 개인 계정 필수 확인 | Play Console 앱으로 휴대폰 확인, 집 주소 증빙(등본), 판매자(Trader) 여부 신고(유럽·영국에 내지 않으면 "판매자 아님" 가능, 가입 직전에 문구 확인) | ⬜ |
-| Apple 로그인 넣기 | 권한(entitlement)과 앱 코드를 **함께** 켬. 한쪽만 켜면 `test/ios_release_features_test.dart`가 실패. 탈퇴할 때 토큰 취소, Services ID를 만들면 Apple 서버 알림 주소도 등록 | ⬜ |
+| Apple 로그인 켜기 | 코드는 27-01-01에 **꺼 둔 채** 넣음. 켤 때 `appleSignInReady`와 권한(entitlement)을 **함께** 켬. 한쪽만 켜면 `test/ios_release_features_test.dart`가 실패. 탈퇴 때 토큰을 취소하려면 Firebase에 Services ID와 키를 넣어야 하고, 한국 개발자는 Services ID를 등록할 때 서버 알림 주소를 내야 함. 순서: [로그인 설계](briefs/2026-12-13-login-design.md) 9장 | 🔄 가입 승인 대기 |
 | iPhone 결제 연결 | RevenueCat Apple 공개 키(`appl_`)를 넣으면 앱이 결제를 켭니다. 실제 구매는 아직 한 번도 시험하지 않았음 | ⬜ |
 | Apple 개인정보 답변과 앱 안 명세 맞추기 | 최종 빌드의 Xcode 개인정보 보고서와 대조 | ⬜ |
 | Play 데이터 보안의 "대략적 위치" | 결제 도구가 접속 IP로 나라를 알아내므로 "필수"로 답할지 다시 확인 | ⬜ |
-| **미국 나이 신호 기능** | 텍사스는 적용 중, 캘리포니아는 2027-01-01부터. 스토어가 주는 나이대를 받아 "만 14세 미만" 처리에 잇고, 앱 안 상품에도 나이 등급을 넣음. **넣기 전에는 미국을 열지 않음(12-31 사용자 결정, 바로 준비 시작).** 근거: [빠져 있던 것](briefs/2026-12-31-launch-gaps.md) 1장 | ⬜ 준비 중 |
-| **일본 판매자 표시 페이지** | 「特定商取引法に基づく表記」. 해외 개인 판매자도 적용. 주소·전화는 "요청하면 알려 줌"으로 적을 수 있음. 법률 페이지와 함께 배포(같은 문서 2장) | ⬜ |
+| **미국 나이 신호 기능** | 텍사스는 적용 중, 캘리포니아는 2027-01-01부터. 앱 코드는 12-31에 들어감(`65bed88`). **남은 것**: iPhone은 나이대 권한(`com.apple.developer.declared-age-range`) 켜기, Play Console은 직접 정하는 나이 구간(14, 18. **1년에 한 번만 바꿀 수 있어 입력 전에 사용자 확인**), 앱 안 상품에도 나이 등급 넣기. **다 되기 전에는 미국을 열지 않음(12-31 사용자 결정).** 근거: [빠져 있던 것](briefs/2026-12-31-launch-gaps.md) 1장 | 🔄 가입 승인 대기 |
+| **일본 판매자 표시 페이지** | 「特定商取引法に基づく表記」. 27-01-01에 초안을 만듦(`hosting/public/ja/tokushoho/index.html`, 일본어 PRO 화면에서 연결). 이름과 이메일만 싣고 주소·전화는 "요청하면 바로 알려 드림". **남은 것**: 사업자등록 뒤 사용자 확인, 법률 페이지와 함께 배포. 배포 전에는 앱의 링크가 열리지 않음 | 🔄 초안 |
 | Play 수수료 15% 등급 신청 | 평생 이용권에 필요. 첫 판매 전에(같은 문서 3장) | ⬜ |
 | **Apple 한국 세금 양식: 영문 사업자등록증명** | 사업자등록번호와 함께 **90일 안에 발급한 영문 증명**을 냄([공식](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information), 27-01-01에 찾음). 홈택스에서 발급. 이 양식이 끝나야 유료 상품을 팔 수 있어 보임(추론) | ⬜ |
 | 미국 세금 서류(W-8BEN) | Google·Apple 결제 정보에서 각각 작성(같은 문서 3장) | ⬜ |
@@ -29,7 +29,7 @@
 ## 2. 제출 직전 점검
 
 **두 스토어 공통**
-- [ ] 이용약관·개인정보처리방침·탈퇴 안내 링크가 3개 언어 모두 열림
+- [ ] 이용약관·개인정보처리방침·탈퇴 안내 링크가 3개 언어 모두 열림. 일본어 PRO 화면의 「特定商取引法に基づく表記」도 열림
 - [ ] 서버 함수와 원격 설정(날씨 키) 확인
 - [ ] 스토어 판을 새로 설치해 PRO 화면에 가격 3개가 나옴. "—"나 "결제를 준비하고 있어요"가 보이면 제출하지 않음
 - [ ] 월간·연간·평생을 한 번씩 사 보고, 구독 갱신 뒤에도 PRO가 유지되는지 확인
@@ -66,6 +66,7 @@
 | 네이버 비밀값, Google 로그인 설정 | 전부터 있던 검사(AdMob iOS 앱 ID 검사는 12-31에 광고와 함께 뺌) |
 | RevenueCat Apple 공개 키(`appl_`) | `ios/Flutter/validate_release_features.sh` |
 | Apple 로그인 권한과 앱 코드 | 같은 파일 |
+| 나이대 권한(`com.apple.developer.declared-age-range`) | 같은 파일(12-31 추가) |
 
 ```bash
 flutter build ipa --release --dart-define=AROMEMO_USAGE_MAJOR=1 --dart-define=AROMEMO_RC_KEY=<RevenueCat Apple 공개 키>
@@ -80,6 +81,8 @@ App Store Connect에는 **애플 운영체제 밖의 표준 암호화를 쓴다*
 ## 5. 심사 메모 (영어)
 
 두 스토어에 따로 붙여 넣습니다. 기능이 바뀌면 함께 고칩니다. 계정과 비밀번호는 콘솔에만 적습니다.
+27-01-01에 앱(`0b149c5`)의 화면 이름·동작과 하나씩 대조했습니다. 샘플을 세 번째 기록할 때 저절로 열리는 PRO 화면, 나이 확인, 위치, PRO 스티커를 더했습니다.
+App Store 메모 칸은 4,000바이트까지입니다([공식](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information), 아래 글은 약 2,800).
 
 ### App Store "App Review 정보 → 메모"
 
@@ -94,6 +97,9 @@ HOW TO SEE EACH FEATURE
   backup in Settings > Open a backup file.
 - Buy or skip?: add a perfume as a Sample and log it. You choose when to be asked (10 minutes to 24
   hours). Answer on the Today tab. The verdict appears after three answers for the same sample.
+  The first two verdicts are free.
+- PRO screen after a sample: in the free version it opens by itself after the third and each later
+  log of the same sample. The log is already saved. Close it with the X and keep logging for free.
 - Notifications: all off by default. In Settings > Notifications, turn on Diary reminder and set the
   time a few minutes ahead (it is skipped if you have already logged today). They are scheduled on
   the device; there is no push server.
@@ -102,12 +108,20 @@ HOW TO SEE EACH FEATURE
 PRO (auto-renewable subscriptions and one lifetime purchase)
 - Open Settings > the PRO card. Purchases work without an account. "Restore purchase" is on the same
   screen, with links to the Terms of Use and Privacy Policy.
-- PRO unlocks unlimited perfumes, all-time stats, layering, every verdict, and the character details.
+- PRO unlocks unlimited perfumes, all-time stats, the character details, PRO stickers, layering, and
+  every verdict.
 
 SIGN-IN (optional)
 - It only links purchases to an account. The diary is never uploaded. Sign in with Apple is offered in
   every language; Google in every language; Naver and Kakao in Korean; LINE in Japanese.
 - An account can be deleted in Settings, or on the web: https://aromemo.web.app/en/delete-account
+
+AGE AND LOCATION
+- Aromemo is for people aged 14 and older. Where US state law requires it, the app asks the App Store
+  for the declared age range. If it is under 14, sign-in, usage counts, crash reports and the
+  automatic PRO screen stay off. The age range itself is never stored or sent.
+- Location is optional and only for the weather. Approximate coordinates go from the device straight
+  to OpenWeather, never to our server. You can pick a city instead.
 
 ADS
 - This version contains no ads and no advertising SDK.
@@ -135,7 +149,10 @@ provided above. PRO is already active on it.
   its time to 31 days ago.
 - Buy or skip?: add a perfume as a Sample and log it, choose when to be asked (10 minutes to 24 hours),
   and answer on the Today tab. The verdict appears after three answers.
+- Without PRO, the PRO screen opens by itself after the third and each later log of the same sample.
+  The log is already saved. Close it with the X and keep logging for free.
 - Notifications are off by default and scheduled on the device only (Settings > Notifications).
+  "Right on time" is optional: it opens the phone's own alarm permission screen.
 - Sign-in options depend on the app language: Google (all), Naver and Kakao (Korean), LINE (Japanese).
 - This version contains no ads and no advertising SDK.
 ```

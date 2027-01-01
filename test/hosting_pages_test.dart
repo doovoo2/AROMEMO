@@ -23,6 +23,7 @@ void main() {
     for (final lang in langs)
       for (final slug in docSlugs) '$publicRoot/$lang/$slug/index.html',
   ];
+  const sellerPage = '$publicRoot/ja/tokushoho/index.html';
 
   File? resolveInternalTarget(String rawUrl) {
     final cleaned = rawUrl.split('#').first.split('?').first;
@@ -299,6 +300,59 @@ void main() {
       expect(numbers, [for (var i = 1; i <= numbers.length; i++) i], reason: 'ja/$slug 절 번호');
       expect(numbers, isNotEmpty, reason: slug);
     }
+  });
+
+  test('일본어 판매자 표시 쪽은 법이 정한 항목을 담고, 약관과 같은 조건을 말하고, 일본어 쪽 어디서나 갈 수 있다', () {
+    final html = File(sellerPage).readAsStringSync();
+    final text = html.replaceAll(RegExp('<[^>]+>'), '');
+    for (final item in [
+      '販売業者',
+      '所在地・電話番号',
+      '遅滞なくメールで開示', // 주소와 전화는 요청하면 바로 알려 주는 조건으로만 뺄 수 있다.
+      '販売価格',
+      '価格以外に必要な料金',
+      'お支払い方法',
+      'お支払い時期',
+      '提供時期',
+      '自動的に更新', // 정기 구독 조건, 반품 조건, 동작 환경은 뺄 수 없다.
+      'お支払い総額の目安',
+      '解約方法',
+      '次回更新日の24時間前まで',
+      '返品・返金はお受けしていません',
+      '日割り返金はありません',
+      '動作環境',
+      'iOS 15.0以降',
+      'Android 7.0以降',
+      operatorName,
+      operatorEmail,
+    ]) {
+      expect(text, contains(item));
+    }
+    expect(
+      File('$publicRoot/ja/terms/index.html').readAsStringSync(),
+      allOf(contains('次回更新日の24時間前まで'), contains('id="pro"')),
+    );
+    // 집 주소와 전화번호, 가격 숫자는 싣지 않는다(가격은 스토어에서 받은 값만 보여 준다).
+    expect(text, isNot(matches(RegExp(r'〒|\d{2,4}-\d{3,4}-\d{4}|[¥￥]\d|\d円'))));
+    expect(text.replaceAll(operatorName, ''), isNot(matches(RegExp('[\uAC00-\uD7A3]'))));
+    expect(
+      File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(),
+      contains('IPHONEOS_DEPLOYMENT_TARGET = 15.0;'),
+    );
+
+    for (final m in RegExp('(?:href|src)="(/[^"]*)"').allMatches(html)) {
+      expect(resolveInternalTarget(m[1]!), isNotNull, reason: m[1]);
+    }
+    for (final page in ['', for (final slug in docSlugs) '/$slug']) {
+      expect(
+        File('$publicRoot/ja$page/index.html').readAsStringSync(),
+        contains('href="/ja/tokushoho"'),
+      );
+    }
+    expect(
+      resolveInternalTarget(LegalLinks.tokushoho.path)!.path.replaceAll('\\', '/'),
+      sellerPage,
+    );
   });
 
   test('앱 LegalLinks 주소와 호스팅 파일 경로가 1:1로 일치한다', () {
