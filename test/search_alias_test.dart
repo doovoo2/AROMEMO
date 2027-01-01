@@ -38,6 +38,25 @@ void main() {
     expect(ids('필로시쿠스').take(2), everyElement(startsWith('diptyque_philosykos')));
   });
 
+  test('낱말 차례를 바꿔 쳐도, 친 낱말이 그대로 든 향수가 다른 낱말의 일부로 걸린 것보다 앞이다', () {
+    for (final (q, id) in const [
+      // 'ロー'는 'ロム'의 첫 글자이기도 해서 세 향수가 모두 맞습니다(27-01-01 Mac 점검).
+      ('プラダ ロム ロー', 'prada_lhomme_leau_edt'),
+      ('ロム ロー プラダ', 'prada_lhomme_leau_edt'),
+      ('ロム プラダ ロー', 'prada_lhomme_leau_edt'),
+      ('ロー ロム プラダ', 'prada_lhomme_leau_edt'),
+      ('プラダ ロム', 'prada_lhomme'),
+      ('プラダロム', 'prada_lhomme'),
+      ('プラダ ロム アンタンス', 'prada_lhomme_intense'),
+      ('プラダ ロム インテンス', 'prada_lhomme_intense'),
+      ('クロエ ロー クロエ', 'chloe_leau'),
+      ('불리 1803 오 로즈', 'buly_rose_de_damas'),
+      ('Burberry Her Parfum Burberry', 'burberry_her_parfum'),
+    ]) {
+      expect(ids(q).first, id, reason: q);
+    }
+  });
+
   test("L'Homme는 '르 옴므'로 읽어도 나오고, 그냥 옴므(Pour Homme)보다 앞이다", () {
     for (final (q, id) in const [
       ('프라다 르 옴므', 'prada_lhomme'),

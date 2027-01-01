@@ -464,10 +464,25 @@ class _SearchQuery {
   late final List<_Key> _nameWords = [for (final w in _spaced.split(' ')) _Key._(w, w)];
 
   /// 작을수록 이름이 잘 맞습니다. 부향률을 떼고 찾은 것은 친 그대로 이름에 있는 것보다 뒤입니다.
-  int rank(Perfume p) => switch (_concentration) {
-    null => _rank(p),
-    final c => _rank(p) + (p.concentration == c ? 4 : 20),
-  };
+  int rank(Perfume p) {
+    final rank = _rank(p);
+    final behind = switch (_concentration) {
+      null => 0,
+      final c => p.concentration == c ? 4 : 20,
+    };
+    return (rank + behind) * 8 + (rank < 4 ? 0 : math.min(7, _partial(p)));
+  }
+
+  /// 낱말이 흩어져 있을 때 이름·브랜드의 낱말과 똑같지 않은 것의 수. 'プラダ ロム ロー'의 ロー는 ロム의 첫 글자이기도
+  /// 해서, 이것을 세지 않으면 L'Eau가 아닌 향수도 똑같이 맞은 것이 됩니다(2027-01-01).
+  int _partial(Perfume p) => _nameWords.where((w) {
+    bool whole(String hay) =>
+        _wordEnds.any((end) => _wordStarts.any((s) => hay.contains('$s${w.name}$end')));
+    return !whole(p._wordHay) && !(w.kana && whole(p._jaWordHay));
+  }).length;
+
+  static const _wordStarts = ['\n', ' '];
+  static const _wordEnds = [' ', '\n'];
 
   int _rank(Perfume p) {
     bool either(String text, String hay, String Function() jaHay) =>

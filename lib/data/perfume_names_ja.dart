@@ -1197,4 +1197,8 @@ const kPerfumeNamesJa = <String, List<String>>{
   'sl_fille_de_berlin': ['ラ フィーユ ドゥ ベルラン'],
   'diptyque_doson': ['ドソン'],
   'diptyque_oyedo': ['お江戸'],
+  // 이름은 L'Homme Prada지만 브랜드를 앞에 놓아 부릅니다(한국어의 '프라다 롬므'와 같음).
+  'prada_lhomme': ['プラダ ロム'],
+  'prada_lhomme_leau_edt': ['プラダ ロム ロー'],
+  'prada_lhomme_intense': ['プラダ ロム インテンス'],
 };
