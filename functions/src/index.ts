@@ -18,6 +18,7 @@ import {
 
 initializeApp();
 
+export { appleAccountChanged } from "./apple.js";
 export { countUsage } from "./usage.js";
 
 const kakaoAppId = defineString("KAKAO_APP_ID");

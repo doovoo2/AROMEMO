@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/auth/firebase_auth_backend.dart';
 
 /// 결제나 Apple 로그인, 나이대 권한이 빠진 iPhone 출시 빌드가 심사에 올라가지 않게 막는 장치를 확인합니다.
 void main() {
@@ -27,9 +28,16 @@ void main() {
     final entitled = File('ios/Runner/Runner.entitlements')
         .readAsStringSync()
         .contains('<key>com.apple.developer.applesignin</key>');
-    final off = RegExp(r'SocialProvider\.apple\s*=>\s*false')
-        .hasMatch(File('lib/core/auth/firebase_auth_backend.dart').readAsStringSync());
-    expect(entitled, !off, reason: '한쪽만 켜면 단추가 안 되거나 출시 빌드 검사가 헛돕니다');
+    expect(
+      entitled,
+      FirebaseAuthBackend.appleSignInReady,
+      reason: '한쪽만 켜면 단추가 안 되거나 출시 빌드 검사가 헛돕니다',
+    );
+    // 출시 빌드 검사(bash)가 찾는 줄이 그대로 있는지 봅니다.
+    expect(
+      File('lib/core/auth/firebase_auth_backend.dart').readAsStringSync(),
+      contains('appleSignInReady = ${FirebaseAuthBackend.appleSignInReady};'),
+    );
   });
 
   if (!Platform.isWindows) {
@@ -62,7 +70,7 @@ void main() {
       );
 
       entitlements.writeAsStringSync('<dict/>');
-      backend.writeAsStringSync('SocialProvider.apple => false,');
+      backend.writeAsStringSync('static const appleSignInReady = false;');
       expect(check(mode: 'Debug', key: null).exitCode, 0);
       expect(check(mode: 'Profile', key: null).exitCode, 0);
       expect(check(id: 'io.example.device01', key: null).exitCode, 0);
@@ -76,7 +84,7 @@ void main() {
       const apple = '<key>com.apple.developer.applesignin</key>';
       entitlements.writeAsStringSync('$apple<key>com.apple.developer.declared-age-range</key>');
       expect(check().exitCode, 1, reason: '앱 코드에서 아직 꺼져 있음');
-      backend.writeAsStringSync('SocialProvider.apple => _apple != null,');
+      backend.writeAsStringSync('static const appleSignInReady = true;');
       entitlements.writeAsStringSync(apple);
       expect(check().exitCode, 1, reason: '나이대 권한이 빠짐');
       entitlements.writeAsStringSync('$apple<key>com.apple.developer.declared-age-range</key>');

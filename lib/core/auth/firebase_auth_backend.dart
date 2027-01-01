@@ -26,6 +26,7 @@ class FirebaseAuthBackend implements AuthBackend {
     Future<bool> Function()? isKakaoTalkInstalled,
     this._line,
     this._naver,
+    this._apple = appleSignInReady,
     TargetPlatform? platform,
   }) : _isKakaoTalkInstalled = isKakaoTalkInstalled ?? kakao_sdk.isKakaoTalkInstalled,
        _platform = platform ?? defaultTargetPlatform;
@@ -38,7 +39,13 @@ class FirebaseAuthBackend implements AuthBackend {
       _isKakaoTalkInstalled = null,
       _line = null,
       _naver = null,
+      _apple = false,
       _platform = null;
+
+  /// Apple 개발자 가입이 승인되면 true로 바꾸고, 같은 커밋에서 `Runner.entitlements`에
+  /// `com.apple.developer.applesignin` 권한을 넣습니다. 한쪽만 켜면
+  /// `test/ios_release_features_test.dart`와 출시 빌드 검사가 막습니다.
+  static const appleSignInReady = false;
 
   static const _functionsRegion = 'asia-northeast3';
   static const _nativeChannel = MethodChannel('com.fragrancediary/native');
@@ -62,6 +69,7 @@ class FirebaseAuthBackend implements AuthBackend {
   final Future<bool> Function()? _isKakaoTalkInstalled;
   final LineSDK? _line;
   final NaverClient? _naver;
+  final bool _apple;
   final TargetPlatform? _platform;
 
   // Android는 Google Services 플러그인이 웹 클라이언트 ID를, iOS는 GoogleService-Info.plist의
@@ -243,6 +251,9 @@ class FirebaseAuthBackend implements AuthBackend {
     if (user.providerData.any((info) => info.providerId == 'google.com')) {
       return AuthAccount(uid: user.uid, provider: SocialProvider.google);
     }
+    if (user.providerData.any((info) => info.providerId == 'apple.com')) {
+      return AuthAccount(uid: user.uid, provider: SocialProvider.apple);
+    }
     return null;
   }
 
@@ -261,7 +272,8 @@ class FirebaseAuthBackend implements AuthBackend {
       SocialProvider.kakao => _kakao != null,
       SocialProvider.line => _line != null,
       SocialProvider.naver => _naver != null,
-      SocialProvider.apple => false,
+      // Android에서는 Apple이 인증 코드를 주지 않아 탈퇴할 때 토큰을 취소할 수 없습니다(설계 D2).
+      SocialProvider.apple => _apple && _platform == TargetPlatform.iOS,
     };
   }
 
@@ -390,7 +402,8 @@ class FirebaseAuthBackend implements AuthBackend {
           });
           await _auth!.signInWithCustomToken(customToken);
         case SocialProvider.apple:
-          return AuthOutcome.unavailable;
+          // 범위를 넣지 않아 이름과 이메일은 묻지도 받지도 않습니다.
+          await _auth!.signInWithProvider(AppleAuthProvider());
       }
       return AuthOutcome.success;
     } catch (error) {
@@ -410,6 +423,7 @@ class FirebaseAuthBackend implements AuthBackend {
         case SocialProvider.naver:
           await _naver?.logOut();
         case SocialProvider.apple:
+          break; // iPhone에 따로 남는 Apple 로그인 세션이 없습니다.
         case null:
           await _google?.signOut();
       }
@@ -435,6 +449,19 @@ class FirebaseAuthBackend implements AuthBackend {
     }
     // 서버가 갱신된 auth_time을 받도록 ID 토큰을 즉시 새로 받습니다.
     await user.getIdToken(true);
+  }
+
+  /// Apple은 탈퇴할 때 로그인 토큰도 취소하라고 요구합니다. iOS SDK가 지금 로그인한 사용자의
+  /// ID 토큰으로 취소를 요청하므로 계정을 지우기 전에 해야 합니다.
+  Future<void> _reauthenticateAppleAndRevoke(User user) async {
+    final result = await user.reauthenticateWithProvider(AppleAuthProvider());
+    if (result.user?.uid != user.uid) throw AuthOutcome.accountMismatch;
+    final code = result.additionalUserInfo?.authorizationCode;
+    if (code == null || code.isEmpty) throw AuthOutcome.unknown;
+    await user.getIdToken(true);
+    // 로그인한 사용자가 없으면 SDK가 끝났다고 알려 주지 않아 화면이 계속 기다리게 됩니다.
+    if (_auth!.currentUser?.uid != user.uid) throw AuthOutcome.accountMismatch;
+    await _auth.revokeTokenWithAuthorizationCode(code).timeout(const Duration(seconds: 30));
   }
 
   Future<void> _callDeleteMyAccount(User user, Map<String, String> payload) async {
@@ -466,7 +493,7 @@ class FirebaseAuthBackend implements AuthBackend {
           // 서버에서 네이버 토큰을 폐기한 뒤에 기기 저장 토큰만 지웁니다.
           await _naver?.logOut();
         case SocialProvider.apple:
-          break;
+          break; // 계정을 지우기 전에 Apple 토큰을 이미 취소했습니다.
       }
     } catch (_) {
       // 계정은 이미 삭제됐으므로 SDK 정리 실패를 삭제 실패로 알리지 않습니다.
@@ -500,7 +527,8 @@ class FirebaseAuthBackend implements AuthBackend {
           final accessToken = await _naverAccessToken();
           await _callDeleteMyAccount(user, {'provider': 'naver', 'token': accessToken});
         case SocialProvider.apple:
-          return AuthOutcome.unavailable;
+          await _reauthenticateAppleAndRevoke(user);
+          await _callDeleteMyAccount(user, const {});
       }
     } catch (error) {
       final outcome = _outcome(error);
@@ -545,6 +573,8 @@ class FirebaseAuthBackend implements AuthBackend {
       _ => AuthOutcome.unknown,
     },
     FirebaseAuthException(:final code) => switch (code) {
+      // Apple 로그인 창을 닫음(ASAuthorizationError.canceled)
+      'canceled' => AuthOutcome.canceled,
       'network-request-failed' => AuthOutcome.network,
       'account-exists-with-different-credential' => AuthOutcome.differentCredential,
       'user-mismatch' => AuthOutcome.accountMismatch,

@@ -301,11 +301,21 @@ class _Provider extends Fake implements UserInfo {
   final String providerId;
 }
 
+class _AppleUserInfo extends Fake implements AdditionalUserInfo {
+  _AppleUserInfo(this.authorizationCode);
+
+  @override
+  final String? authorizationCode;
+}
+
 class _Credential extends Fake implements UserCredential {
-  _Credential(this.user);
+  _Credential(this.user, {this.additionalUserInfo});
 
   @override
   final User user;
+
+  @override
+  final AdditionalUserInfo? additionalUserInfo;
 }
 
 class SdkUser extends Fake implements User {
@@ -319,6 +329,9 @@ class SdkUser extends Fake implements User {
   String? reauthenticateError;
   String? deleteError;
   bool? lastForceRefresh;
+  String? authorizationCode = 'apple-code';
+  AuthProvider? submittedProvider;
+  void Function()? onGetIdToken;
 
   @override
   List<UserInfo> get providerData => [for (final id in providerIds) _Provider(id)];
@@ -331,8 +344,20 @@ class SdkUser extends Fake implements User {
   }
 
   @override
+  Future<UserCredential> reauthenticateWithProvider(AuthProvider provider) async {
+    calls.add('reauthenticate.${provider.providerId}');
+    submittedProvider = provider;
+    if (reauthenticateError != null) throw FirebaseAuthException(code: reauthenticateError!);
+    return _Credential(
+      reauthenticatedUser ?? this,
+      additionalUserInfo: _AppleUserInfo(authorizationCode),
+    );
+  }
+
+  @override
   Future<String?> getIdToken([bool forceRefresh = false]) async {
     calls.add('getIdToken($forceRefresh)');
+    onGetIdToken?.call();
     lastForceRefresh = forceRefresh;
     return 'refreshed-id-token';
   }
@@ -350,6 +375,9 @@ class FirebaseSdk extends Fake implements FirebaseAuth {
   String? error;
   AuthCredential? submitted;
   String? submittedCustomToken;
+  AuthProvider? submittedProvider;
+  String? revokeError;
+  String? revokedCode;
   String nextCustomUid = 'kakao:12345678901';
 
   @override
@@ -365,6 +393,22 @@ class FirebaseSdk extends Fake implements FirebaseAuth {
     if (error != null) throw FirebaseAuthException(code: error!);
     currentUser = SdkUser(calls, 'test-user');
     return _Credential(currentUser!);
+  }
+
+  @override
+  Future<UserCredential> signInWithProvider(AuthProvider provider) async {
+    calls.add('signIn.${provider.providerId}');
+    submittedProvider = provider;
+    if (error != null) throw FirebaseAuthException(code: error!);
+    currentUser = SdkUser(calls, 'apple-user', providerIds: [provider.providerId]);
+    return _Credential(currentUser!);
+  }
+
+  @override
+  Future<void> revokeTokenWithAuthorizationCode(String authorizationCode) async {
+    calls.add('revokeToken');
+    if (revokeError != null) throw FirebaseAuthException(code: revokeError!);
+    revokedCode = authorizationCode;
   }
 
   @override

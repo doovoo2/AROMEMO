@@ -187,3 +187,44 @@ T3·T4·T5 지시서는 T1이 합쳐진 뒤 실제 코드 기준으로 씁니다
 6. 네이버 개발자: ✅ 12-14 애플리케이션 `Aromemo` 등록(네이버 로그인, Android `com.aromemo.app`), Client ID(공개 값) `Y7SdyT0Bv06LOIp3qCAq`. 상태 개발 중(출시 전 검수 요청). Client Secret은 배포 때 직접 비밀값으로 입력, 앱 빌드용은 `android\local.properties`
 7. 패키지 승인: `firebase_auth`, `google_sign_in`, `cloud_functions`, `firebase_app_check`(T1·T3),
    `kakao_flutter_sdk_user`, `flutter_line_sdk`(T3), 서버 쪽 npm `firebase-functions`, `firebase-admin`, 개발용 `typescript`·테스트 도구(T2)
+
+## 9. Apple 로그인 켜기 (27-01-01 코드 준비, 아직 꺼 둠)
+
+Apple 개발자 가입이 승인되기 전이라 **스위치를 끈 채** 넣었습니다.
+꺼져 있는 동안은 지금 앱과 똑같이 움직입니다(로그인 화면에 Apple 단추가 나오지 않음).
+
+### 만든 것
+
+- **로그인**: iPhone에서만. 이름과 이메일을 묻지 않습니다(범위를 비워 둠).
+- **탈퇴**: 같은 Apple 계정으로 다시 로그인 → Apple 토큰 취소 → `deleteMyAccount` → 로그아웃.
+  토큰 취소는 로그인한 상태에서만 되므로 계정을 지우기 **전에** 합니다. 취소에 실패하면 계정을 그대로 두고 다시 시도하게 합니다.
+- **서버 함수 `appleAccountChanged`**: Apple이 계정 변경을 알려 주는 주소입니다. 서명과 앱 ID를 확인한 뒤,
+  Apple 계정이 없어졌으면 결제 고객과 로그인 기록을 지우고, 앱 연결만 끊었으면 로그아웃만 시킵니다. 식별자는 기록하지 않습니다.
+  **아직 배포하지 않았습니다.** 다른 함수를 먼저 배포할 때 함께 올라가지 않게 함수 이름을 지정합니다(`firebase deploy --only functions:<이름>`).
+- **스위치**: `lib/core/auth/firebase_auth_backend.dart`의 `appleSignInReady`. 권한 파일과 따로 켜지면 테스트와 출시 빌드 검사가 막습니다.
+
+### 서버 알림 주소가 필요한 이유
+
+| 사실 | 근거 |
+| --- | --- |
+| iPhone에서 로그인만 하면 Firebase의 Services ID·키 칸은 비워도 됨 | 공식([Firebase Unity 안내](https://firebase.google.com/docs/auth/unity/apple)) |
+| 탈퇴 때 토큰을 취소하려면 **Services ID와 팀 ID·키 ID·비공개 키를 채워야** 함 | 공식([Firebase iOS 안내](https://firebase.google.com/docs/auth/ios/apple)) |
+| Apple은 탈퇴할 때 토큰을 취소하라고 함 | 공식([Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app/)) |
+| 2026-01-01부터 한국 개발자는 Services ID를 등록하거나 고칠 때 **서버 알림 주소를 내야** 함 | 공식([Apple 소식](https://developer.apple.com/news/?id=j9zukcr6)) |
+| 주소를 적는 곳은 App ID의 Sign in with Apple 설정 안 | 다른 개발자 기록([예](https://github.com/ditto-develop/ditto-server/issues/280)), 콘솔에서 확인 필요 |
+
+### 켜는 날 순서
+
+1. Apple 개발자 사이트에서 앱 ID `com.aromemo.app`에 Sign in with Apple(과 나이대 권한)을 켭니다.
+2. `appleAccountChanged`를 배포하고(**따로 승인**), 나온 주소를 앱 ID의 서버 알림 주소에 적습니다.
+3. Services ID와 Sign in with Apple 키(`.p8`)를 만듭니다. 키는 **한 번만 내려받을 수 있으니** `%USERPROFILE%\.aromemo-signing`에 두고 채팅·Git에 올리지 않습니다.
+4. Firebase 콘솔 → Authentication → Apple에 사용자가 직접 네 값을 넣습니다.
+5. 같은 커밋에서 `appleSignInReady = true`로 바꾸고 `ios/Runner/Runner.entitlements`에 `com.apple.developer.applesignin`을 넣습니다.
+   무료 Apple 계정으로 만드는 시험 빌드는 이 권한이 있으면 서명이 안 되므로 그 폴더에서는 뺍니다.
+6. 실제 iPhone에서 로그인 → 로그아웃 → 다시 로그인 → 탈퇴를 하고, 휴대폰 설정의 "Apple로 로그인" 목록에서 Aromemo가 사라졌는지 봅니다.
+7. 약관 제2조와 개인정보처리방침의 로그인 수단에 Apple을 더합니다(1월 법률 페이지 배포와 함께).
+
+### 아직 모르는 것
+
+- 실제 iPhone과 Apple 서버로는 한 번도 시험하지 못했습니다(가짜 SDK로만 확인).
+- 단추의 사과 모양은 앱 글꼴(Material)의 그림입니다. Apple은 자기 디자인 자료의 로고를 쓰라고 하므로, 가입 뒤 그 자료로 바꿀지 봅니다.

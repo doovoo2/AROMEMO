@@ -39,7 +39,7 @@ if [[ ! -f "$entitlements" ]] || ! grep -q '<key>com.apple.developer.declared-ag
 fi
 
 backend="$SRCROOT/../lib/core/auth/firebase_auth_backend.dart"
-if [[ ! -f "$backend" ]] || grep -Eq 'SocialProvider\.apple[[:space:]]*=>[[:space:]]*false' "$backend"; then
+if [[ ! -f "$backend" ]] || ! grep -Eq 'appleSignInReady[[:space:]]*=[[:space:]]*true[[:space:]]*;' "$backend"; then
   problem "Sign in with Apple is still turned off in the app (firebase_auth_backend.dart)."
 fi
 

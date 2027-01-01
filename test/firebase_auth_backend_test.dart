@@ -435,6 +435,123 @@ void main() {
     });
   });
 
+  group('Apple 로그인(iPhone에서만)', () {
+    FirebaseAuthBackend appleBackend({
+      bool apple = true,
+      TargetPlatform platform = TargetPlatform.iOS,
+    }) => FirebaseAuthBackend(
+      firebase,
+      functions: functions,
+      google: google,
+      apple: apple,
+      platform: platform,
+    );
+
+    test('가입이 끝나 켠 iPhone에서만 지원하고 Android에서는 켜도 숨긴다', () {
+      expect(appleBackend().supports(SocialProvider.apple), isTrue);
+      expect(appleBackend(apple: false).supports(SocialProvider.apple), isFalse);
+      expect(
+        appleBackend(platform: TargetPlatform.android).supports(SocialProvider.apple),
+        isFalse,
+      );
+      for (final lang in AppLang.values) {
+        expect(
+          SocialProvider.forLanguage(lang).where(appleBackend().supports),
+          contains(SocialProvider.apple),
+          reason: lang.name,
+        );
+      }
+    });
+
+    test('이름과 이메일을 요청하지 않고 로그인하며, 로그아웃은 Firebase 세션만 끝낸다', () async {
+      final backend = appleBackend();
+      expect(await backend.signIn(SocialProvider.apple), AuthOutcome.success);
+      final provider = firebase.submittedProvider! as AppleAuthProvider;
+      expect(provider.scopes, isEmpty);
+      expect(provider.parameters, isEmpty);
+      expect(backend.current, const AuthAccount(uid: 'apple-user', provider: SocialProvider.apple));
+      await backend.signOut();
+      expect(calls, ['signIn.apple.com', 'firebase.signOut']);
+      expect(backend.current, isNull);
+    });
+
+    test('창을 닫으면 취소, 연결·설정 문제는 각각 구분해서 알린다', () async {
+      for (final entry in {
+        'canceled': AuthOutcome.canceled,
+        'network-request-failed': AuthOutcome.network,
+        'operation-not-allowed': AuthOutcome.unavailable,
+        'account-exists-with-different-credential': AuthOutcome.differentCredential,
+        'failed': AuthOutcome.unknown,
+        'unknown': AuthOutcome.unknown,
+      }.entries) {
+        firebase.error = entry.key;
+        expect(await appleBackend().signIn(SocialProvider.apple), entry.value, reason: entry.key);
+        expect(backend.current, isNull);
+      }
+    });
+
+    group('탈퇴', () {
+      late SdkUser user;
+      setUp(() {
+        user = SdkUser(calls, 'apple-user', providerIds: const ['apple.com']);
+        firebase.currentUser = user;
+      });
+
+      test('다시 로그인 → 토큰 취소 → 서버 삭제 → 로그아웃 순서를 지킨다', () async {
+        expect(await appleBackend().deleteAccount(), AuthOutcome.success);
+        expect(calls, [
+          'reauthenticate.apple.com',
+          'getIdToken(true)',
+          'revokeToken',
+          'functions.deleteMyAccount',
+          'firebase.signOut',
+        ]);
+        expect((user.submittedProvider! as AppleAuthProvider).scopes, isEmpty);
+        expect(firebase.revokedCode, 'apple-code');
+        // 일회용 인증 코드는 Apple로만 보내고 우리 서버에는 보내지 않는다.
+        expect(functions.lastParameters, const <String, String>{});
+        expect(firebase.currentUser, isNull);
+      });
+
+      test('창을 닫거나 다른 Apple 계정이면 아무것도 지우지 않는다', () async {
+        user.reauthenticateError = 'canceled';
+        expect(await appleBackend().deleteAccount(), AuthOutcome.canceled);
+        user.reauthenticateError = 'user-mismatch';
+        expect(await appleBackend().deleteAccount(), AuthOutcome.accountMismatch);
+        user
+          ..reauthenticateError = null
+          ..reauthenticatedUser = SdkUser(calls, 'other');
+        expect(await appleBackend().deleteAccount(), AuthOutcome.accountMismatch);
+        expect(calls, List.filled(3, 'reauthenticate.apple.com'));
+        expect(firebase.currentUser, same(user));
+      });
+
+      test('인증 코드가 없거나 토큰 취소에 실패하면 계정을 그대로 두고 다시 시도하게 한다', () async {
+        user.authorizationCode = null;
+        expect(await appleBackend().deleteAccount(), AuthOutcome.unknown);
+        user.authorizationCode = 'apple-code';
+        firebase.revokeError = 'network-request-failed';
+        expect(await appleBackend().deleteAccount(), AuthOutcome.network);
+        expect(calls, isNot(contains('functions.deleteMyAccount')));
+        expect(firebase.currentUser, same(user));
+
+        firebase.revokeError = null;
+        expect(await appleBackend().deleteAccount(), AuthOutcome.success);
+      });
+
+      test('그사이 로그아웃되면 끝나지 않는 토큰 취소를 부르지 않는다', () async {
+        user.onGetIdToken = () => firebase.currentUser = null;
+        expect(await appleBackend().deleteAccount(), AuthOutcome.accountMismatch);
+        expect(calls, isNot(contains('revokeToken')));
+      });
+
+      test('Apple 로그인이 꺼진 빌드에서는 탈퇴를 시작하지 않는다', () async {
+        expect(await appleBackend(apple: false).deleteAccount(), AuthOutcome.unavailable);
+        expect(calls, isEmpty);
+      });
+    });
+  });
+
   group('Google 계정 삭제(서버 함수 경로)', () {
     late SdkUser user;
     setUp(() {
