@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/legal_links.dart';
@@ -12,7 +13,8 @@ import 'support/screen_boot.dart';
 
 /// 로그인 화면: 나이 확인을 답 없이 닫을 때, 언어 단추·약관 링크(12-22 점검 12·14·15·19번).
 void main() {
-  setUpAll(loadKoreanFont);
+  // iPhone 글꼴 이름으로도 실제 글꼴을 올린다. 없으면 글자마다 정사각형 폭이 되어 줄이 다르게 바뀐다.
+  setUpAll(() => loadKoreanFont(also: const ['CupertinoSystemText', 'CupertinoSystemDisplay']));
 
   const under14 = 'Aromemo는 만 14세 이상만 이용할 수 있어요';
   final google = find.byKey(const Key('login_btn_google'));
@@ -92,6 +94,26 @@ void main() {
       semantics.dispose();
       await closeScreen(tester);
     });
+  });
+
+  // iPhone SE에서 '保存さ / れます。'로 갈렸습니다(27-01-01 Mac 점검).
+  testWidgets('일본어 iPhone: 기기 보관 안내는 말 덩어리에서만 줄을 바꾼다', (tester) async {
+    for (final width in [320.0, 360.0, 375.0, 390.0, 402.0, 430.0]) {
+      for (final text in [1.0, 1.3, 2.0]) {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        await bootScreen(
+          tester,
+          const LoginScreen(),
+          lang: AppLang.ja,
+          size: Size(width, 2400),
+          text: text,
+        );
+        expectPhraseBreaks(tester, shownText('ログインしても日記と写真はこの端末にのみ保存されます。'), '$width ×$text');
+        expect(tester.takeException(), isNull);
+        await closeScreen(tester);
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
   });
 
   testWidgets('약관 링크는 높이 44 이상에서 눌린다', (tester) async {

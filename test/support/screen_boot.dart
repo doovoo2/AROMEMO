@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,6 +111,34 @@ String plain(String text) =>
 /// 화면에 실제로 그려진 문구 중 [part]가 들어 있는 것.
 Finder shownText(String part) =>
     find.byWidgetPredicate((w) => w is RichText && plain(w.text.toPlainText()).contains(part));
+
+/// [text]가 말 덩어리나 띄어 쓴 자리에서만 줄을 바꾸는지 보고, 바뀐 횟수를 돌려준다.
+int expectPhraseBreaks(WidgetTester tester, Finder text, String where) {
+  var wrapped = 0;
+  final p = tester.renderObject<RenderParagraph>(text);
+  final full = p.text.toPlainText();
+  final painter = TextPainter(
+    text: p.text,
+    textDirection: p.textDirection,
+    textScaler: p.textScaler,
+  )..layout(maxWidth: p.constraints.maxWidth);
+  for (var end = painter.getLineBoundary(const TextPosition(offset: 0)).end; end < full.length;) {
+    wrapped++;
+    final cut = '${plain(full.substring(0, end))} | ${plain(full.substring(end))}';
+    expect(
+      full[end] == '\n' || const {'\u200B', '\n', ' '}.contains(full[end - 1]),
+      isTrue,
+      reason: '$where $cut',
+    );
+    final next = painter
+        .getLineBoundary(TextPosition(offset: full[end] == '\n' ? end + 1 : end))
+        .end;
+    if (next <= end) break;
+    end = next;
+  }
+  painter.dispose();
+  return wrapped;
+}
 
 /// 화면 낭독기에 읽히는 항목 중 이름에 [label]이 들어 있고 누를 수 있는 것.
 List<SemanticsData> tappableSemantics(WidgetTester tester, String label) {

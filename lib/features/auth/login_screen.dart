@@ -404,8 +404,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             tr(
                               '로그인해도 일기와 사진은 이 기기에만 저장돼요.',
                               'Your diary and photos stay on this device when you sign in.',
-                              'ログインしても日記と写真はこの端末にのみ保存されます。',
+                              'ログインしても日記と写真はこの端末にのみ\u200B保存されます。',
                             ),
+                            phrases: true,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
                           ),
