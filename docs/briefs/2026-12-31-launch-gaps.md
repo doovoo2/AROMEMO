@@ -35,6 +35,7 @@
 | --- | --- | --- |
 | **Google Play 수수료 15% 등급 신청** | 구독은 자동으로 15%지만, 평생 이용권 같은 다른 상품은 계정 그룹을 만들고 신청해야 15%. 신청한 날부터 적용되므로 첫 판매 전에 함 | 공식 [10632485](https://support.google.com/googleplay/android-developer/answer/10632485), [112622](https://support.google.com/googleplay/android-developer/answer/112622)(나라별로 새 요금표로 바뀌는 중) |
 | **미국 세금 서류(W-8BEN)** | Google과 Apple 결제 정보에서 각각 온라인으로 작성. 개인 이름은 신분증과 같게. 번호는 본인만 입력 | 공식 [Google](https://support.google.com/googleplay/android-developer/answer/7163598), [Apple](https://developer.apple.com/kr/help/app-store-connect/provide-tax-information/tax-forms-overview/) |
+| **영문 사업자등록증명**(27-01-01에 찾음) | Apple 한국 세금 양식에 사업자등록번호와 함께 냄. 90일 안에 발급한 것 | 공식 [Apple](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information) |
 | RevenueCat과 Play 연결 | 서비스 계정 권한이 반영되기까지 최대 36시간. 상품 시험 전날까지 연결 | 12-15 설계서 |
 
 ## 4. 일정
