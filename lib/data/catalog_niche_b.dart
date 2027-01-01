@@ -287,7 +287,7 @@ const catalogNicheB = <Perfume>[
     brand: 'Parfums de Marly',
     brandKo: '퍼퓸 드 말리',
     name: 'Althaïr',
-    nameKo: '알타이어',
+    nameKo: '알테어',
     concentration: Concentration.edp,
     year: 2023,
     family: '앰버 바닐라 프랄린',

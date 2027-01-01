@@ -483,6 +483,7 @@ const Map<String, NoteInfo> noteDictionary = {
   '통카': NoteInfo('nb_tonka_bean', NoteKind.sweet),
   '쿠마린': NoteInfo('nb_tonka_bean', NoteKind.sweet),
   '아몬드': NoteInfo('nb_almond', NoteKind.sweet),
+  '아마레토': NoteInfo('nb_almond', NoteKind.sweet),
   '비터 아몬드': NoteInfo('nb_almond', NoteKind.sweet),
   '피스타치오': NoteInfo('nb_pistachio', NoteKind.sweet),
   '헤이즐넛': NoteInfo('nb_pistachio', NoteKind.sweet),

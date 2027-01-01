@@ -1272,7 +1272,7 @@ const catalogDesigner = <Perfume>[
     brand: 'Prada',
     brandKo: '프라다',
     name: "L'Homme Prada",
-    nameKo: '롬므 프라다',
+    nameKo: '르 옴므',
     concentration: Concentration.edt,
     year: 2016,
     family: '우디 시프레 아이리스',

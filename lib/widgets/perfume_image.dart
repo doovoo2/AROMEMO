@@ -1730,6 +1730,15 @@ const bundledBottleIds = <String>{
   'b31_lhomme',
   'b31_lhomme_eau',
   'b31_lhomme_int',
+  'b32_am_decision',
+  'b32_am_existence',
+  'b32_chanel_crush',
+  'b32_ea_swy_power',
+  'b32_exn_talisman_ex',
+  'b32_nis_seen',
+  'b32_pdm_althair_ex',
+  'b32_shalimar_ess',
+  'b32_sospiro_padrino',
 };
 
 /// 병 그림 파일 이름. 여러 향수가 같은 병을 쓰면 [Perfume.bottleKey]가 있습니다.

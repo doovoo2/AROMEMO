@@ -61,6 +61,7 @@ const sampleCatalog = <Perfume>[
   ...catalogExpand2000B,
   ...catalogRayhaan,
   ...catalog202701,
+  ...catalog20270102,
 ];
 
 final Map<String, Perfume> _sampleById = {for (final p in sampleCatalog) p.id: p};

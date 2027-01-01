@@ -185,6 +185,7 @@ const _brandAliases = <String, List<String>>{
   'Maison Francis Kurkdjian': ['메종프랑시스커정', 'MFK'],
   'Diptyque': ['딥디크', 'Diptique', 'Dyptique'],
   'Giorgio Armani': ['아르마니', '알마니', 'Armani'],
+  'Emporio Armani': ['아르마니', '알마니', 'Armani'],
   'Dior': ['크리스찬디올', '크리스챤디올'],
   'Dolce & Gabbana': ['돌체가바나', 'D&G'],
   'Comme des Garçons': ['CDG'],
@@ -206,6 +207,12 @@ const _brandAliases = <String, List<String>>{
   'Fueguia 1833': ['푸에기아', '후에기아', 'Fuegia'],
   'Stéphane Humbert Lucas': ['스테판 험버트 루카스', '스테판 움베르 뤼카', '스테판움베르루카777', 'SHL', 'SHL 777'],
   'INSENF': ['인샌프', 'In Senf'],
+};
+
+/// 다른 브랜드로 알고 찾는 사람이 많은 브랜드(2027-01-02까지 앱에서도 조르지오 아르마니였습니다).
+/// 향수 이름을 함께 칠 때만 씁니다. '조르지오 아르마니'만 치면 그 브랜드가 앞에 서야 합니다.
+const _mistakenBrands = <String, List<String>>{
+  'Emporio Armani': ['조르지오 아르마니', 'Giorgio Armani', 'ジョルジオ アルマーニ'],
 };
 
 /// 두세 글자 브랜드 약칭. 친 낱말 전체가 같을 때만 그 브랜드로 봅니다([_Key.isInName]).
@@ -253,9 +260,16 @@ const _perfumeAliases = <String, List<String>>{
   'diptyque_philosykos_edp': ['필로시쿠스', '필로시코스'],
   'penhaligons_halfeti': ['하르페티', '하페티'],
   'prada_paradoxe': ['파라독스'],
-  // 우리 이름은 '롬므 프라다'지만 한국에서는 '프라다 롬므', '프라다 르 옴므'라고 부릅니다(2027-01-01).
-  'prada_lhomme': ['프라다 롬므', '프라다 르 옴므', "Prada L'Homme"],
-  'prada_lhomme_leau_edt': ['프라다 롬므 로', '프라다 르 옴므 로', "Prada L'Homme L'Eau"],
+  // 2027-01-02에 '르 옴므'로 바꾼 이름. '프라다 롬므'로 부르는 사람도 있습니다.
+  'prada_lhomme': ['프라다 롬므', "Prada L'Homme"],
+  'prada_lhomme_leau_edt': ['프라다 롬므 로', "Prada L'Homme L'Eau"],
+  'prada_lhomme_intense': ['프라다 롬므 인텐스'],
+  // 2027-01-02에 '알테어'로 바꾼 이름.
+  'pdm_althair': ['알타이어'],
+  'pdm_althair_exclusif_parfum': ['알타이어 익스클루시프', '알테어 익스클루시브', '알테어 엑스클루시프'],
+  'guerlain_shalimar_lessence_edp': ['샤리마 레쌍스', '샬리마 에센스'],
+  'amouage_existence_edp': ['엑시스턴스', '익지스턴스'],
+  'chanel_coco_mademoiselle_crush_absolu_edp': ['코코 마드모아젤 크러쉬 앱솔뤼', '코코 마드모아젤 크러쉬 압솔루'],
   'tf_fabulous': ['페뷸러스', '퍼킹 패뷸러스'],
   'guerlain_shalimar': ['샤리마', '샬리마르'],
   'ck_one': ['씨케이 원'],
@@ -266,7 +280,6 @@ const _perfumeAliases = <String, List<String>>{
   'byredo_vanille_antique': ['나이트 베일스', 'Night Veils'],
   'byredo_rouge_chaotique': ['나이트 베일스', 'Night Veils'],
   'byredo_sellier': ['나이트 베일스', 'Night Veils'],
-  'armani_power_of_you_edp': ['엠포리오 아르마니 파워 오브 유'],
   // 인센프의 두 모음(더 클로젯 컬렉션·더 테이블 컬렉션)과 흔한 표기.
   'insenf_cashmere_100_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
   'insenf_pink_sweats_edp': ['더 클로젯 컬렉션', 'The Closet Collection', '핑크 스웨츠'],
@@ -677,6 +690,10 @@ class Perfume {
         '$brand$alias',
       ],
       ...?_brandAliases[brand],
+      for (final alias in [...?_brandAliases[brand], ...?_mistakenBrands[brand]]) ...[
+        for (final name in _koNames) '$alias$name',
+        '$alias$name',
+      ],
       ...?kBrandNamesJa[brand],
     ].map(searchKey).join('\n'),
   );

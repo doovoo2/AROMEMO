@@ -362,6 +362,7 @@ const _notes = {
   '비누 거품 어코드': 'soap bubble accord',
   '비즈왁스': 'beeswax',
   '비짜리아 시트러스': 'bizarria citrus',
+  '아마레토': 'amaretto',
   '비터 아몬드': 'bitter almond',
   '비터 오렌지': 'bitter orange',
   '비터 오렌지 잎': 'bitter orange leaf',

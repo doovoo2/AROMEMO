@@ -247,6 +247,9 @@ final _genderById = <String, PerfumeGender>{
     // 이름에 성별이 있는데 다르게 나오던 향수(12-30)
     'oj_ormonde_man',
     'boss_hugo_man',
+    // 2027-01-02 추가
+    'pdm_althair_exclusif_parfum',
+    'armani_stronger_with_you_powerfully_edp',
   ])
     id: PerfumeGender.man,
   for (final id in [
@@ -610,6 +613,9 @@ final _genderById = <String, PerfumeGender>{
     // 2027-01-01 추가
     'bvlgari_omnia_amethyste_edp',
     'armani_power_of_you_edp',
+    // 2027-01-02 추가
+    'guerlain_shalimar_lessence_edp',
+    'chanel_coco_mademoiselle_crush_absolu_edp',
   ])
     id: PerfumeGender.women,
   for (final id in [
@@ -1110,6 +1116,12 @@ final _genderById = <String, PerfumeGender>{
     'insenf_blue_flame_edp',
     'insenf_charred_wood_edp',
     'insenf_ruby_glazed_edp',
+    // 2027-01-02 추가
+    'amouage_decision_edp',
+    'amouage_existence_edp',
+    'exnihilo_blue_talisman_extrait',
+    'nishane_meant_to_be_seen_extrait',
+    'sospiro_il_padrino_edp',
   ])
     id: PerfumeGender.unisex,
 };

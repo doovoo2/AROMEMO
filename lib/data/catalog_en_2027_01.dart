@@ -34,4 +34,23 @@ const kDescriptionEn202701 = <String, String>{
       'Chestnuts crackle over the charcoal as you reach for another crisp of seaweed.',
   'insenf_ruby_glazed_edp':
       'Raspberry sauce setting like glass on a silver tray, just before dessert.',
+  // 2027-01-02 추가
+  'guerlain_shalimar_lessence_edp':
+      'Velvet curtains drawn, incense lit, almond cream and vanilla lingering on warm skin.',
+  'amouage_decision_edp':
+      'A misty cliff edge: one gull takes off as resin smoke scatters in the wind.',
+  'amouage_existence_edp':
+      'A garden at dawn after rain, white incense drifting through dewy lily of the valley.',
+  'exnihilo_blue_talisman_extrait':
+      'Moonrise over a midnight sea, ripe pear spreading on slow waves of vanilla.',
+  'nishane_meant_to_be_seen_extrait':
+      'Sunset on the boulevard: a coral jacket, a popping flash, one slow twirl.',
+  'sospiro_il_padrino_edp':
+      'Sunk in an old library armchair, sharing dark rum and amaretto biscuits.',
+  'pdm_althair_exclusif_parfum':
+      'A drop of amaretto on a warm cinnamon roll, a saffron sunset at the window.',
+  'armani_stronger_with_you_powerfully_edp':
+      'Sharing a cherry under red neon, cold hands warming in one bag of chestnuts.',
+  'chanel_coco_mademoiselle_crush_absolu_edp':
+      'A late-night jazz cafe, a rose lipstick mark on a grapefruit cocktail glass.',
 };

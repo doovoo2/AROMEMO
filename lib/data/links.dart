@@ -66,6 +66,7 @@ const _officialBrandHosts = <String, String>{
   'dior': 'https://www.dior.com',
   'diptyque': 'https://www.diptyqueparis.com',
   'dolce & gabbana': 'https://www.dolcegabbana.com',
+  'emporio armani': 'https://www.armanibeauty.com',
   'ex nihilo': 'https://www.ex-nihilo-paris.com',
   'frédéric malle': 'https://www.fredericmalle.com',
   'frederic malle': 'https://www.fredericmalle.com',

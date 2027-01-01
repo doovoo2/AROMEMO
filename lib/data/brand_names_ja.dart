@@ -42,6 +42,7 @@ const kBrandNamesJa = <String, List<String>>{
   'Dolce & Gabbana': ['ドルチェ＆ガッバーナ', 'ドルチェ アンド ガッバーナ', 'ドルガバ'],
   'Elie Saab': ['エリー サーブ'],
   'Elizabeth Arden': ['エリザベス アーデン'],
+  'Emporio Armani': ['エンポリオ アルマーニ'],
   'Escentric Molecules': ['エセントリック モレキュールズ', 'エセントリック モレキュール'],
   'Essential Parfums': ['エッセンシャル パルファン', 'エッセンシャル パルファム'],
   'Estée Lauder': ['エスティ ローダー'],

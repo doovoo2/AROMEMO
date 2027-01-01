@@ -914,8 +914,8 @@ const catalogExpandNew = <Perfume>[
   ),
   Perfume(
     id: 'armani_stronger_with_you',
-    brand: 'Giorgio Armani',
-    brandKo: '조르지오 아르마니',
+    brand: 'Emporio Armani',
+    brandKo: '엠포리오 아르마니',
     name: 'Stronger With You Intensely',
     nameKo: '스트롱거 위드 유 인텐슬리',
     concentration: Concentration.edp,
