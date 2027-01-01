@@ -58,8 +58,7 @@ enum PaywallFeature {
     PaywallFeature.verdict => tr(
       '모든 향수의 살까 말까 결과를 확인하세요',
       'See the verdict for every perfume',
-      // 일본어는 '買う？やめる？'와 '見られます'가 가운데서 끊기지 않게 합니다.
-      'すべての香りの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」が\u200B見\u2060ら\u2060れ\u2060ま\u2060す',
+      'すべての香りの「買う？やめる？」が見られます',
     ),
     PaywallFeature.unlimitedCollection => tr(
       '본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 제한 없이 모든 향수를 담고 기록하세요',

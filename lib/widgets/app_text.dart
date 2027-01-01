@@ -62,6 +62,9 @@ final _wordGap = RegExp(r'[ \u200B]|(?<=-)');
 ///
 /// 화면 파일은 material_ui의 Text를 숨기고(`hide Text`) 이것을 씁니다. [data]는 원래 문구 그대로이고
 /// 그릴 때만 [safeWrap]을 거칩니다. `test/text_wrap_test.dart`가 빠진 파일이 없는지 확인합니다.
+///
+/// 띄어쓰기가 없는 일본어 설명은 [phrases]를 켜면 말 덩어리 사이에서만 줄이 바뀝니다([keepJapanesePhrases]).
+/// 더 나눌 곳은 문구에 U+200B를 넣어 알려 줍니다. 한국어·영어에는 영향이 없습니다.
 class Text extends w.Text {
   const Text(
     super.data, {
@@ -80,13 +83,16 @@ class Text extends w.Text {
     super.textWidthBasis,
     super.textHeightBehavior,
     super.selectionColor,
+    this.phrases = false,
   });
+
+  final bool phrases;
 
   @override
   w.Widget build(w.BuildContext context) {
     final text = data;
     if (text == null || maxLines == 1 || softWrap == false) return super.build(context);
-    final wrapped = safeWrap(text);
+    final wrapped = safeWrap(phrases && isJapaneseText(text) ? keepJapanesePhrases(text) : text);
     if (wrapped == text) return super.build(context);
     // 좁힌 자간은 끼워 넣은 보이지 않는 글자에도 붙어, 칸이 글자보다 좁아지고 끝 글자가 잘립니다
     // (12-27 iPhone 일본어, 갤럭시 한국어). 그런 글자는 자간을 좁히지 않습니다.
@@ -103,7 +109,7 @@ class Text extends w.Text {
       textScaler: textScaler,
       maxLines: maxLines,
       // 화면 낭독기는 원래 문구를 읽습니다.
-      semanticsLabel: semanticsLabel ?? text,
+      semanticsLabel: semanticsLabel ?? (phrases ? text.replaceAll('\u200B', '') : text),
       semanticsIdentifier: semanticsIdentifier,
       textWidthBasis: textWidthBasis,
       textHeightBehavior: textHeightBehavior,

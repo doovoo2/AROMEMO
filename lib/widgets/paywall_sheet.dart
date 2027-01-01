@@ -164,7 +164,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         tr(
           '무료 본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개 제한 없이 모든 향수를 담고 기록해요. 구독이 끝나면 최근에 담은 본품 $kFreeCollectionLimit병 · 샘플 $kFreeSampleLimit개만 남아요',
           'Add and log every perfume beyond $kFreeCollectionLimit full bottles and $kFreeSampleLimit samples. When a subscription ends, the last $kFreeCollectionLimit full bottles and $kFreeSampleLimit samples stay',
-          '無料のフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本の上限なしで、すべての香水を追加・記録できます。定期購入が終わると最近追加したフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本が残ります',
+          '無料のフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本の上限なしで、\u200Bすべての香水を追加・記録できます。定期購入が終わると最近追加したフルボトル$kFreeCollectionLimit本・サンプル$kFreeSampleLimit本が残ります',
         ),
         PaywallFeature.unlimitedCollection,
       ),
@@ -184,7 +184,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         tr(
           '내 기록으로 쓴 성격 소개, 잘 맞는 캐릭터와 상극, 지난 캐릭터 모아 보기까지 열려요',
           'A personality written from your logs, your best match and opposite, and every past character',
-          '記録から書いた性格紹介、相性ぴったり・正反対のキャラ、これまでのキャラまで見られます',
+          '記録から書いた性格紹介、相性ぴったり・正反対のキャラ、\u200Bこれまでのキャラまで見られます',
         ),
         PaywallFeature.character,
       ),
@@ -198,13 +198,13 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         tr(
           '레이어링과 PRO 클럽 스티커를 모을 수 있어요. 연간으로 시작하면 1년짜리 스티커도 바로 붙어요',
           'Collect the Layering and PRO Club stickers. Start with annual and the one-year sticker is yours right away',
-          'レイヤリングとPROクラブのステッカーを集められます。年額で始めると1年のステッカーもすぐもらえます',
+          'レイヤリングとPROクラブのステッカーを集められます。年額で始めると1年のステッカーも\u200Bすぐもらえます',
         ),
         PaywallFeature.stickers,
       ),
       (
         Icons.layers_rounded,
-        tr('향수 세 개까지 겹쳐 뿌린 기록', 'Perfume layering & combos', '最大3種のレイヤリング＆組み合わせ保存'),
+        tr('향수 세 개까지 겹쳐 뿌린 기록', 'Perfume layering & combos', '最大3種のレイヤリング＆\u200B組み合わせ保存'),
         tr(
           '최대 3종 레이어링과 나만의 시그니처 조합을 원터치로 기록해요',
           'Layer up to 3 scents and save signature combos',
@@ -214,15 +214,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       ),
       (
         Icons.auto_stories_outlined,
-        tr(
-          '모든 샘플의 살까 말까 결과',
-          'Buy-or-skip verdict for every sample',
-          'すべてのサンプルの\u200B「買\u2060う\u2060？\u2060や\u2060め\u2060る\u2060？」結果',
-        ),
+        tr('모든 샘플의 살까 말까 결과', 'Buy-or-skip verdict for every sample', 'すべてのサンプルの「買う？やめる？」結果'),
         tr(
           '무료 $kFreeVerdicts개 제한 없이 모든 샘플 결과를 확인해요',
           'See verdicts for every sample beyond the first $kFreeVerdicts',
-          '無料$kFreeVerdicts本の上限なしで、すべてのサンプル結果を見られます',
+          '無料$kFreeVerdicts本の上限なしで、\u200Bすべてのサンプル結果を見られます',
         ),
         PaywallFeature.verdict,
       ),
@@ -241,6 +237,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
     final withdrawalText = Text(
       _withdrawalNotice(),
       key: const ValueKey('paywall-legal-withdrawal'),
+      phrases: true,
       style: theme.textTheme.bodySmall?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w700,
@@ -254,6 +251,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         Text(
           planNotice,
           key: const ValueKey('paywall-legal-plan'),
+          phrases: true,
           style: theme.textTheme.bodySmall?.copyWith(
             fontSize: 12,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.84),
@@ -265,6 +263,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       Text(
         _exceptionsNotice(),
         key: const ValueKey('paywall-legal-exceptions'),
+        phrases: true,
         style: theme.textTheme.bodySmall?.copyWith(
           fontSize: 12,
           color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
@@ -277,6 +276,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         Text(
           _appleRefundNotice(),
           key: const ValueKey('paywall-legal-apple-refund'),
+          phrases: true,
           style: theme.textTheme.bodySmall?.copyWith(
             fontSize: 12,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
@@ -344,75 +344,75 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       ],
     );
 
+    // 브랜드 아이콘 + PRO + 닫기 버튼
+    final header = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: accent.withValues(alpha: 0.35)),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 108),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Row(
+            children: [
+              const Flexible(
+                child: BrandName(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 3.6,
+                  height: 1.12,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'PRO',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          key: const ValueKey('paywall-close'),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).pop(false);
+          },
+          color: theme.colorScheme.onSurface,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded),
+          icon: Icon(Icons.close_rounded, semanticLabel: tr('닫기', 'Close', '閉じる')),
+        ),
+      ],
+    );
+
     final topChildren = <Widget>[
-      // 브랜드 아이콘 + PRO + 닫기 버튼
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: accent.withValues(alpha: 0.35)),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.asset('assets/app_icon.webp', fit: BoxFit.cover, cacheWidth: 108),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Row(
-              children: [
-                const Flexible(
-                  child: BrandName(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 3.6,
-                    height: 1.12,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [accent, const Color(0xFFD4A34A)]),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    'PRO',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            key: const ValueKey('paywall-close'),
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              Navigator.of(context).pop(false);
-            },
-            color: theme.colorScheme.onSurface,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded),
-            icon: Icon(Icons.close_rounded, semanticLabel: tr('닫기', 'Close', '閉じる')),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
       Semantics(
         header: true,
         child: Text(
           widget.trigger.headline,
-          semanticsLabel: widget.trigger.headline.replaceAll(RegExp('[\u200B\u2060]'), ''),
+          phrases: true,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontSize: 21,
             fontWeight: FontWeight.w800,
@@ -427,6 +427,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
         Text(
           tr('결제하지 않아도 기록은 계속할 수 있어요', 'You can keep logging without paying', '購入しなくても記録は続けられます'),
           key: const ValueKey('paywall-keep-free'),
+          phrases: true,
           style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.35),
         ),
       ],
@@ -476,11 +477,12 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                       children: [
                         Text(
                           benefits[i].$2,
-                          semanticsLabel: benefits[i].$2.replaceAll(RegExp('[\u200B\u2060]'), ''),
+                          phrases: true,
                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
                           benefits[i].$3,
+                          phrases: true,
                           style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 11.5),
                         ),
                       ],
@@ -534,6 +536,7 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                       : billing.loadError!,
                 )
               : _loadingPrices(),
+          phrases: true,
           textAlign: TextAlign.center,
         ),
         Center(
@@ -561,6 +564,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           final compactHeight = visibleHeight < 480;
           final purchaseButton = buildPurchaseButton(compact: compactHeight);
           final side = wideGutter(constraints.maxWidth, 640);
+          // 아주 낮은 화면에서 글자까지 크게 쓰면 제목 줄과 아래 구매 칸이 글이 보일 자리를 다 차지하므로,
+          // 그때만 제목 줄도 같이 굴립니다.
+          final pinned =
+              !compactHeight ||
+              visibleHeight >= 140 + 110 * MediaQuery.textScalerOf(context).scale(1);
 
           if (compactHeight) {
             // 플립 커버처럼 매우 낮은 화면에서는 청약철회 제한 문구와 구매 버튼을 하단에 함께 고정해
@@ -575,29 +583,28 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
                   children: [
                     const SizedBox(height: _handleGap),
                     Flexible(
-                      child: SingleChildScrollView(
+                      child: _HeaderScroll(
+                        header: header,
+                        pinned: pinned,
                         padding: EdgeInsets.fromLTRB(side + 16, 0, side + 16, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ...topChildren,
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: legalTint,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.fromBorderSide(legalBorderSide),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: planAndExceptionsChildren,
-                              ),
+                        children: [
+                          ...topChildren,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: legalTint,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.fromBorderSide(legalBorderSide),
                             ),
-                            if (manageButton != null) ...[const SizedBox(height: 8), manageButton],
-                            const SizedBox(height: 4),
-                            footerLinks,
-                          ],
-                        ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: planAndExceptionsChildren,
+                            ),
+                          ),
+                          if (manageButton != null) ...[const SizedBox(height: 8), manageButton],
+                          const SizedBox(height: 4),
+                          footerLinks,
+                        ],
                       ),
                     ),
                     Container(
@@ -622,41 +629,111 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
           return Container(
             constraints: BoxConstraints(maxHeight: sheetMaxHeight),
             padding: const EdgeInsets.only(top: _handleGap),
-            child: SingleChildScrollView(
+            child: _HeaderScroll(
+              header: header,
+              pinned: pinned,
               padding: EdgeInsets.fromLTRB(side + 20, 4, side + 20, 14 + submergedBottom),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ...topChildren,
-                  // 법정 표시 상자(청약철회 제한 · 요금제별 결제/갱신/해지 · 예외/미성년자 안내)
-                  Container(
-                    key: const ValueKey('paywall-legal-notice'),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: legalTint,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.fromBorderSide(legalBorderSide),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        withdrawalText,
-                        const SizedBox(height: 5),
-                        ...planAndExceptionsChildren,
-                      ],
-                    ),
+              children: [
+                ...topChildren,
+                // 법정 표시 상자(청약철회 제한 · 요금제별 결제/갱신/해지 · 예외/미성년자 안내)
+                Container(
+                  key: const ValueKey('paywall-legal-notice'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: legalTint,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.fromBorderSide(legalBorderSide),
                   ),
-                  const SizedBox(height: 8),
-                  purchaseButton,
-                  if (manageButton != null) ...[const SizedBox(height: 8), manageButton],
-                  const SizedBox(height: 4),
-                  footerLinks,
-                ],
-              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      withdrawalText,
+                      const SizedBox(height: 5),
+                      ...planAndExceptionsChildren,
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                purchaseButton,
+                if (manageButton != null) ...[const SizedBox(height: 8), manageButton],
+                const SizedBox(height: 4),
+                footerLinks,
+              ],
             ),
           );
         },
       ),
+    );
+  }
+}
+
+/// 내용만 굴리고 제목 줄(닫기)은 위에 남겨 둡니다.
+///
+/// 이 창은 저절로 열리기도 하므로, 어디까지 내려 읽어도 닫기가 보여야 합니다(27-01-01 Mac 점검).
+/// [pinned]가 아니면 제목 줄도 내용과 함께 굴러갑니다.
+class _HeaderScroll extends StatefulWidget {
+  const _HeaderScroll({
+    required this.header,
+    required this.pinned,
+    required this.padding,
+    required this.children,
+  });
+
+  final Widget header;
+  final bool pinned;
+
+  /// 제목 줄과 내용을 합친 전체의 여백.
+  final EdgeInsets padding;
+  final List<Widget> children;
+
+  @override
+  State<_HeaderScroll> createState() => _HeaderScrollState();
+}
+
+class _HeaderScrollState extends State<_HeaderScroll> {
+  bool _scrolled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = widget.padding;
+    final pinned = widget.pinned;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (pinned) ...[
+          Padding(
+            padding: EdgeInsets.fromLTRB(padding.left, padding.top, padding.right, 0),
+            child: widget.header,
+          ),
+          // 글이 제목 줄 밑으로 들어가기 시작하면 가는 선으로 나눕니다(설정 창과 같음).
+          SizedBox(
+            height: 1,
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: _scrolled ? 0.1 : 0),
+            ),
+          ),
+        ],
+        Flexible(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (notification) {
+              final scrolled = notification.metrics.pixels > 4;
+              if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+              return false;
+            },
+            child: SingleChildScrollView(
+              padding: pinned ? padding.copyWith(top: 7) : padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!pinned) ...[widget.header, const SizedBox(height: 8)],
+                  ...widget.children,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
