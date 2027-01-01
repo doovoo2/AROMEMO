@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/format.dart';
+import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
 import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart'
     show japaneseStickerTile;
@@ -55,6 +56,26 @@ void main() {
     }
     // 규칙이 없으면 실제로 한 글자가 남는다(재현).
     expect(linesOf(korean.first, 130).last, '요?');
+  });
+
+  test('향수 이름의 오 드 퍼퓸은 "오 / 드 퍼퓸"으로 갈리지 않는다', () {
+    expect(linesOf(safeWrap('옴니아 아메시스트 오 드 퍼퓸'), 120), ['옴니아 아메시스트', '오 드 퍼퓸']);
+    expect(linesOf(safeWrap('디올 옴므 오 드 뚜왈렛 2020'), 90), ['디올 옴므', '오 드 뚜왈렛', '2020']);
+    expect(linesOf(safeWrap('오 드 매그놀리아'), 60), ['오 드', '매그놀리아']);
+    final names = [
+      for (final p in sampleCatalog)
+        if (RegExp(r'(^| )오 [드데] ').hasMatch(p.nameKo)) p.nameKo,
+    ];
+    expect(names.length, greaterThan(70));
+    for (final name in names) {
+      for (var width = 80.0; width <= 200; width += 10) {
+        final lines = linesOf(safeWrap(name), width);
+        expect(lines.join(' '), name, reason: '폭 $width: $lines');
+        for (final line in lines) {
+          expect(line, isNot(matches(RegExp(r'(^| )오$'))), reason: '폭 $width: $lines');
+        }
+      }
+    }
   });
 
   test('일본어는 마지막 줄에 네 글자 이상 남는다', () {

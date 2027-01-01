@@ -5,6 +5,7 @@ import 'catalog_en_1206.dart';
 import 'catalog_en_1266.dart';
 import 'catalog_en_1500.dart';
 import 'catalog_en_2000.dart';
+import 'catalog_en_2027_01.dart';
 import 'catalog_en_750.dart';
 import 'catalog_en_rayhaan.dart';
 
@@ -655,4 +656,5 @@ const Map<String, String> kDescriptionEn = {
   ...kDescriptionEn1500,
   ...kDescriptionEn2000,
   ...kDescriptionEnRayhaan,
+  ...kDescriptionEn202701,
 };

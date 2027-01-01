@@ -197,6 +197,7 @@ final _safeWraps = <String, String>{};
 /// 줄이 바뀔 때 한두 글자만 다음 줄에 남지 않도록 [text]에 보이지 않는 글자를 넣습니다.
 ///
 /// - 한국어: 낱말 중간에서 줄을 바꾸지 않고(가운뎃점 뒤는 허용), 짧은 끝말은 앞 낱말과 함께 내립니다.
+///   향수 이름의 '오 드 퍼퓸'은 '오 / 드 퍼퓸'으로 갈리지 않게 묶습니다(2027-01-01).
 /// - 일본어: 띄어쓰기가 없어 문단의 마지막 네 글자를 묶고, 짧은 낱말([_japaneseWords])을 가운데서 나누지 않습니다.
 /// - 영어: "Left neck ×1"의 "×1"만 다음 줄로 내려가지 않게 앞말과 묶습니다.
 ///
@@ -222,8 +223,12 @@ String _wrapKorean(String line) {
     final tail = joined.removeLast();
     joined.last = '${joined.last}\u00A0$tail';
   }
-  return joined.join(' ');
+  return joined.join(' ').replaceAllMapped(_eauDe, (m) => m[0]!.replaceAll(' ', '\u00A0'));
 }
+
+/// 이름 속의 '오 드'(eau de). 뒤가 퍼퓸·뚜왈렛·빠르펭이면 거기까지 묶고, '오 드 매그놀리아'처럼 길거나
+/// 끝말이 이미 붙은 '퍼퓸 루즈'는 좁은 칸에서 넘칠 수 있어 묶지 않습니다.
+final _eauDe = RegExp(r'(?<![^ \u00A0])오 [드데](?: (?=[퍼뚜빠][^ \u00A0]*(?: |$))|(?=[ \u00A0]))');
 
 String _wrapJapanese(String line) {
   final chars = line.characters.toList();

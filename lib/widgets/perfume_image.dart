@@ -1715,6 +1715,21 @@ const bundledBottleIds = <String>{
   'b29_rayhaan_pacific_aura',
   'b29_rayhaan_terra',
   'b29_rayhaan_tiger',
+  // ── 2027-01-01 추가: 코드로 그린 병 ──
+  'b30_casablanca',
+  'b30_flor',
+  'b30_in_black',
+  'b30_in_cashmere',
+  'b30_in_orange',
+  'b30_in_pink',
+  'b30_in_sun',
+  'b30_in_table',
+  'b30_in_velours',
+  'b30_in_work',
+  'b30_madurai',
+  'b30_mango',
+  'b30_omnia_ame',
+  'b30_power',
 };
 
 /// 병 그림 파일 이름. 여러 향수가 같은 병을 쓰면 [Perfume.bottleKey]가 있습니다.

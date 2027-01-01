@@ -607,6 +607,9 @@ final _genderById = <String, PerfumeGender>{
     'amouage_lyric_woman',
     'amouage_sunshine_woman',
     'oj_ormonde_woman',
+    // 2027-01-01 추가
+    'bvlgari_omnia_amethyste_edp',
+    'armani_power_of_you_edp',
   ])
     id: PerfumeGender.women,
   for (final id in [
@@ -1090,6 +1093,23 @@ final _genderById = <String, PerfumeGender>{
     'sa_shaghaf_oud_aswad_edp',
     'sa_shaghaf_oud_ahmar_edp',
     'sa_rose_01_edp',
+    // 2027-01-01 추가
+    'fueguia_flor_de_hueso_edp',
+    'byredo_casablanca_lily_extrait',
+    'slh_soleil_de_jeddah_mango_kiss_edp',
+    'memo_paris_madurai_edp',
+    'insenf_cashmere_100_edp',
+    'insenf_pink_sweats_edp',
+    'insenf_sun_bleached_edp',
+    'insenf_orange_patina_edp',
+    'insenf_chateau_de_velours_edp',
+    'insenf_work_wear_edp',
+    'insenf_all_black_edp',
+    'insenf_leaf_crush_edp',
+    'insenf_vanille_glace_edp',
+    'insenf_blue_flame_edp',
+    'insenf_charred_wood_edp',
+    'insenf_ruby_glazed_edp',
   ])
     id: PerfumeGender.unisex,
 };

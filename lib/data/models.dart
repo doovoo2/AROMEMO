@@ -203,6 +203,9 @@ const _brandAliases = <String, List<String>>{
   'Viktor & Rolf': ['빅터롤프'],
   'Santa Maria Novella': ['SMN', '산마노'],
   'Rayhaan': ['레이한', '라이하안', 'Rayhan', 'Raihan'],
+  'Fueguia 1833': ['푸에기아', '후에기아', 'Fuegia'],
+  'Stéphane Humbert Lucas': ['스테판 험버트 루카스', '스테판 움베르 뤼카', '스테판움베르루카777', 'SHL', 'SHL 777'],
+  'INSENF': ['인샌프', 'In Senf'],
 };
 
 /// 두세 글자 브랜드 약칭. 친 낱말 전체가 같을 때만 그 브랜드로 봅니다([_Key.isInName]).
@@ -255,6 +258,25 @@ const _perfumeAliases = <String, List<String>>{
   'ck_one': ['씨케이 원'],
   'ysl_y_edp': ['와이'],
   'ysl_y_edt': ['와이'],
+  // 바이레도의 밤 향수 모음. 모음 이름으로도 찾습니다.
+  'byredo_casablanca_lily_extrait': ['나이트 베일스', 'Night Veils'],
+  'byredo_vanille_antique': ['나이트 베일스', 'Night Veils'],
+  'byredo_rouge_chaotique': ['나이트 베일스', 'Night Veils'],
+  'byredo_sellier': ['나이트 베일스', 'Night Veils'],
+  'armani_power_of_you_edp': ['엠포리오 아르마니 파워 오브 유'],
+  // 인센프의 두 모음(더 클로젯 컬렉션·더 테이블 컬렉션)과 흔한 표기.
+  'insenf_cashmere_100_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
+  'insenf_pink_sweats_edp': ['더 클로젯 컬렉션', 'The Closet Collection', '핑크 스웨츠'],
+  'insenf_sun_bleached_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
+  'insenf_orange_patina_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
+  'insenf_chateau_de_velours_edp': ['더 클로젯 컬렉션', 'The Closet Collection', '샤또 드 벨루어', '샤토 드 벨루르'],
+  'insenf_work_wear_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
+  'insenf_all_black_edp': ['더 클로젯 컬렉션', 'The Closet Collection'],
+  'insenf_leaf_crush_edp': ['더 테이블 컬렉션', 'The Table Collection'],
+  'insenf_vanille_glace_edp': ['더 테이블 컬렉션', 'The Table Collection'],
+  'insenf_blue_flame_edp': ['더 테이블 컬렉션', 'The Table Collection'],
+  'insenf_charred_wood_edp': ['더 테이블 컬렉션', 'The Table Collection'],
+  'insenf_ruby_glazed_edp': ['더 테이블 컬렉션', 'The Table Collection'],
 };
 
 /// 같은 노트를 부르는 말들. 카탈로그에는 늘 맨 앞의 이름을 적고, 나머지는 검색에만 씁니다. 향수마다 다르게
@@ -358,7 +380,7 @@ final _scentWord = RegExp(
 
 /// 견줄 수 있게 다듬은 검색어 하나.
 class _SearchQuery {
-  _SearchQuery._(String query)
+  _SearchQuery._(String query, [this._concentration])
     : _whole = _Key(searchKey(query)),
       _spaced = _soundKey(Perfume._spaced(query)),
       _words = [
@@ -366,21 +388,69 @@ class _SearchQuery {
           if (w.isNotEmpty) _Key(w),
       ];
 
-  /// [query] 그대로와, 끝의 '향'·'perfume' 같은 말을 뗀 것. 찾을 글자가 없으면 비어 있습니다.
+  /// [query] 그대로와, 끝의 '향'·'perfume' 같은 말을 뗀 것, 부향률 이름을 뗀 것. 찾을 글자가 없으면 비어 있습니다.
   static List<_SearchQuery> of(String query) {
     final bare = query.trim().replaceFirst(_scentWord, '');
-    final key = searchKey(bare);
-    // 'a perfume'의 a처럼 영문 한 글자만 남으면 거의 모든 향수가 걸립니다.
-    final enough = key.length > 1 || (key.isNotEmpty && key.codeUnitAt(0) >= 0x80);
     return [
       if (searchKey(query).isNotEmpty) _SearchQuery._(query),
-      if (enough && bare != query.trim()) _SearchQuery._(bare),
+      if (_enough(bare) && bare != query.trim()) _SearchQuery._(bare),
+      ?_withoutConcentration(query),
     ];
   }
+
+  /// 말을 떼고 남은 것으로 찾을 만한지. 'a perfume'의 a처럼 영문 한 글자만 남으면 거의 모든 향수가 걸립니다.
+  static bool _enough(String rest) {
+    final key = searchKey(rest);
+    return key.length > 1 || (key.isNotEmpty && key.codeUnitAt(0) >= 0x80);
+  }
+
+  /// '가이던스 오 드 퍼퓸'처럼 병에 적힌 이름을 끝까지 치면 카탈로그 이름에는 부향률이 없어 아무것도 나오지
+  /// 않습니다(2027-01-01). 끝의 부향률과 용량을 떼고 찾되, 부향률이 같은 것을 앞에 둡니다. 치는 도중의
+  /// '오 드 퍼'도 떼지만, 붙여 쓴 '오드'는 노트 이름이라 그대로 둡니다.
+  static _SearchQuery? _withoutConcentration(String query) {
+    final words = query.trim().replaceFirst(_volume, '').split(Perfume._ws);
+    // 부향률만 친 것은 이름에 그 말이 든 향수를 찾는 것입니다.
+    final whole = searchKey(words.join());
+    if (_concentrationNames.values.any((names) => names.contains(whole))) return null;
+    for (var i = 1; i < words.length; i++) {
+      final tail = searchKey(words.skip(i).join());
+      if (tail.isEmpty) continue;
+      for (final MapEntry(key: concentration, value: names) in _concentrationNames.entries) {
+        if (names.any((n) => n == tail || (words.length - i > 1 && n.startsWith(tail)))) {
+          final rest = words.take(i).join(' ');
+          final isName = _articles.contains(searchKey(rest));
+          return isName || !_enough(rest) ? null : _SearchQuery._(rest, concentration);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 이것만 남으면 부향률이 아니라 '르 퍼퓸'이라는 이름입니다.
+  static const _articles = {'르', 'le', 'ル'};
+
+  static final _volume = RegExp(r'\s+\d+\s*ml$', caseSensitive: false);
+
+  /// 부향률을 적는 말들([searchKey]를 거친 꼴).
+  static final _concentrationNames = {
+    for (final MapEntry(:key, :value) in const {
+      Concentration.extrait: ['엑스트레', 'Extrait', 'エクストレ'],
+      Concentration.parfum: ['パルファム'],
+      Concentration.edp: ['오 데 퍼퓸', '오 드 파르팡', 'オードパルファム'],
+      Concentration.edt: ['오 드 뜨왈렛', '오 드 투알렛', '오 드 트왈렛', '오 데 토일렛'],
+      Concentration.edc: ['오 데 코롱', 'オードコロン'],
+    }.entries)
+      key: [
+        for (final s in [key.labelKo, key.labelEn, key.labelJa, ...value]) searchKey(s),
+      ],
+  };
 
   final _Key _whole;
   final String _spaced;
   final List<_Key> _words;
+
+  /// 검색어에서 뗀 부향률([_withoutConcentration]).
+  final Concentration? _concentration;
 
   bool matches(Perfume p) =>
       _whole.isIn(p) || (_words.length > 1 && _words.every((word) => word.isIn(p)));
@@ -390,8 +460,13 @@ class _SearchQuery {
   late final String _word = ' $_spaced';
   late final List<_Key> _nameWords = [for (final w in _spaced.split(' ')) _Key._(w, w)];
 
-  /// 작을수록 이름이 잘 맞습니다.
-  int rank(Perfume p) {
+  /// 작을수록 이름이 잘 맞습니다. 부향률을 떼고 찾은 것은 친 그대로 이름에 있는 것보다 뒤입니다.
+  int rank(Perfume p) => switch (_concentration) {
+    null => _rank(p),
+    final c => _rank(p) + (p.concentration == c ? 4 : 20),
+  };
+
+  int _rank(Perfume p) {
     bool either(String text, String hay, String Function() jaHay) =>
         hay.contains(text) || (_whole.kana && jaHay().contains(text));
     if (either(_exact, p._exactHay, () => p._jaHay)) return 0; // 이름이나 브랜드 그대로

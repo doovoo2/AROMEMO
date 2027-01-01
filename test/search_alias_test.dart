@@ -38,6 +38,60 @@ void main() {
     expect(ids('필로시쿠스').take(2), everyElement(startsWith('diptyque_philosykos')));
   });
 
+  test('병에 적힌 이름을 부향률과 용량까지 다 쳐도 그 향수가 맨 앞에 나온다', () {
+    // '가이던스 오 드 퍼퓸'은 아무것도 안 나오던 것(2027-01-01).
+    for (final (q, id) in const [
+      ('아무아쥬 가이던스 오 드 퍼퓸', 'amouage_guidance'),
+      ('아무아쥬 가이던스 오드퍼퓸', 'amouage_guidance'),
+      ('아무아쥬 가이던스 오 드 퍼', 'amouage_guidance'),
+      ('아무아쥬 가이던스 오 드 퍼퓸 100ml', 'amouage_guidance'),
+      ('Amouage Guidance Eau de Parfum', 'amouage_guidance'),
+      ('Amouage Guidance EDP', 'amouage_guidance'),
+      ('디올 쟈도르 오 드 퍼퓸', 'dior_jador_edp'),
+      ('디올 소바쥬 오 드 뚜왈렛', 'dior_sauvage_edt'),
+      ('디올 소바쥬 오 드 뜨왈렛', 'dior_sauvage_edt'),
+      ('メモ パリ マドゥライ オードパルファン', 'memo_paris_madurai_edp'),
+      ('メモ パリ マドゥライ オードパルファム', 'memo_paris_madurai_edp'),
+    ]) {
+      expect(ids(q), isNotEmpty, reason: q);
+      expect(ids(q).first, id, reason: q);
+    }
+  });
+
+  test('부향률이 틀려도 향수는 나오고, 친 부향률과 같은 것이 앞이다', () {
+    expect(ids('아무아쥬 가이던스 오 드 뚜왈렛'), contains('amouage_guidance'));
+    final sauvage = find('소바쥬 오 드 퍼퓸');
+    expect(sauvage.first.concentration, Concentration.edp);
+    expect(sauvage.map((p) => p.id), contains('dior_sauvage_edt'));
+  });
+
+  test('부향률만 치거나 오드(침향)를 치면 떼지 않고 이름에서 찾는다', () {
+    for (final q in ['오 드 퍼퓸', 'Eau de Parfum', '르 퍼퓸', 'Le Parfum']) {
+      final key = searchKey(q);
+      expect(searchKey('${find(q).first.nameKo} ${find(q).first.name}'), contains(key), reason: q);
+      expect(find(q).length, lessThan(sampleCatalog.length ~/ 10), reason: q);
+    }
+    expect(ids('톰 포드 오드').first, 'tf_oud_wood');
+    expect(find('톰 포드 오드').length, lessThan(20));
+  });
+
+  test('카탈로그의 어떤 향수든 브랜드·이름·부향률을 이어 치면 나온다', () {
+    // 전부 돌리면 1분이 걸려 일곱 개마다 하나씩, 이름이 가장 짧은 것들은 모두 봅니다.
+    final some = [
+      for (final (i, p) in sampleCatalog.indexed)
+        if (i % 7 == 0 || p.nameKo.length == 1) p,
+    ];
+    for (final p in some) {
+      for (final q in [
+        '${p.brandKo} ${p.nameKo} ${p.concentration.labelKo}',
+        '${p.brand} ${p.name} ${p.concentration.labelEn}',
+        '${p.brandKo} ${p.nameKo} ${p.concentration.labelJa}',
+      ]) {
+        expect(find(q), contains(p), reason: q);
+      }
+    }
+  });
+
   test('브랜드 약칭과 줄임말은 그 브랜드를 먼저 보여 준다', () {
     for (final (q, brand) in const [
       ('tf', 'Tom Ford'),

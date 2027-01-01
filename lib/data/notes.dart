@@ -684,6 +684,9 @@ const Map<String, NoteInfo> noteDictionary = {
   '엘더플라워': NoteInfo('nb_jasmine', NoteKind.floral),
   '스노우드롭': NoteInfo('nb_lily_valley', NoteKind.floral),
   '타마누': NoteInfo('nb_almond', NoteKind.sweet),
+  '삼부카': NoteInfo('nb_cinnamon', NoteKind.spicy),
+  '숯': NoteInfo('nb_incense', NoteKind.smoky),
+  '김부각': NoteInfo('nb_bamboo_green', NoteKind.aquatic),
   '메이플': NoteInfo('nb_caramel', NoteKind.sweet),
 };
 

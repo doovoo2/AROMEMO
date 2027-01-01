@@ -1,3 +1,4 @@
+import 'catalog_2027_01.dart';
 import 'catalog_designer.dart';
 import 'catalog_expand_1000_a.dart';
 import 'catalog_expand_1000_b.dart';
@@ -18,6 +19,7 @@ import 'catalog_niche_b.dart';
 import 'catalog_rayhaan.dart';
 import 'models.dart';
 
+export 'catalog_2027_01.dart';
 export 'catalog_designer.dart';
 export 'catalog_expand_1000_a.dart';
 export 'catalog_expand_1000_b.dart';
@@ -58,6 +60,7 @@ const sampleCatalog = <Perfume>[
   ...catalogExpand2000A,
   ...catalogExpand2000B,
   ...catalogRayhaan,
+  ...catalog202701,
 ];
 
 final Map<String, Perfume> _sampleById = {for (final p in sampleCatalog) p.id: p};

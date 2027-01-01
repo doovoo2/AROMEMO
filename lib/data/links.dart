@@ -176,6 +176,10 @@ const _officialBrandHosts = <String, String>{
   'carner barcelona': 'https://carnerbarcelona.com',
   'elie saab': 'https://www.eliesaab.com',
   'fragrance du bois': 'https://fragrancedubois.com',
+  // 2027-01-01 추가
+  'fueguia 1833': 'https://fueguia.com',
+  'stéphane humbert lucas': 'https://stephanehumbertlucas.com',
+  'insenf': 'https://www.insenf.com',
   'histoires de parfums': 'https://www.histoiresdeparfums.com',
   'juicy couture': 'https://juicycouture.com',
   'lacoste': 'https://www.lacoste.com',
