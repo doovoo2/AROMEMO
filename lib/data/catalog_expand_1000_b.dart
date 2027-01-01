@@ -1269,7 +1269,7 @@ const catalogExpand1000B = <Perfume>[
     color: Color(0xFF2E323C),
     signature: ['아이리스', '앰버', '통카빈'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b24_lhomme2_int',
+    bottleKey: 'b31_lhomme_int',
   ),
   Perfume(
     id: 'prada_luna_rossa_sport',

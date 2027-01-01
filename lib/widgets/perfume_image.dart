@@ -554,8 +554,6 @@ const bundledBottleIds = <String>{
   'b24_lh_electric',
   'b24_lh_nuit',
   'b24_lh_parfum',
-  'b24_lhomme2',
-  'b24_lhomme2_int',
   'b24_libre_nue_w',
   'b24_libre_platine',
   'b24_lightblue',
@@ -1590,7 +1588,6 @@ const bundledBottleIds = <String>{
   'b26_phlur_tangerine_boy',
   'b26_pr_candykiss',
   'b26_pr_gingembre',
-  'b26_pr_lhommeleau',
   'b26_pr_rhubarbe',
   'b26_pr_vanille',
   'b26_rb_fame_int',
@@ -1730,6 +1727,9 @@ const bundledBottleIds = <String>{
   'b30_mango',
   'b30_omnia_ame',
   'b30_power',
+  'b31_lhomme',
+  'b31_lhomme_eau',
+  'b31_lhomme_int',
 };
 
 /// 병 그림 파일 이름. 여러 향수가 같은 병을 쓰면 [Perfume.bottleKey]가 있습니다.

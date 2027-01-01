@@ -1284,7 +1284,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['아이리스', '네롤리', '앰버'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b24_lhomme2',
+    bottleKey: 'b31_lhomme',
   ),
   Perfume(
     id: 'prada_luna_rossa_black',

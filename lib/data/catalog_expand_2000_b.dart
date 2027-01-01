@@ -3421,7 +3421,7 @@ const catalogExpand2000B = <Perfume>[
     color: Color(0xFF8AA2C6),
     shape: BottleShape.square,
     signature: ['네롤리', '생강', '아이리스'],
-    bottleKey: 'b26_pr_lhommeleau',
+    bottleKey: 'b31_lhomme_eau',
     brandTier: BrandTier.designer,
   ),
   Perfume(

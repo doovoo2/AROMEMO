@@ -253,6 +253,9 @@ const _perfumeAliases = <String, List<String>>{
   'diptyque_philosykos_edp': ['필로시쿠스', '필로시코스'],
   'penhaligons_halfeti': ['하르페티', '하페티'],
   'prada_paradoxe': ['파라독스'],
+  // 우리 이름은 '롬므 프라다'지만 한국에서는 '프라다 롬므', '프라다 르 옴므'라고 부릅니다(2027-01-01).
+  'prada_lhomme': ['프라다 롬므', '프라다 르 옴므', "Prada L'Homme"],
+  'prada_lhomme_leau_edt': ['프라다 롬므 로', '프라다 르 옴므 로', "Prada L'Homme L'Eau"],
   'tf_fabulous': ['페뷸러스', '퍼킹 패뷸러스'],
   'guerlain_shalimar': ['샤리마', '샬리마르'],
   'ck_one': ['씨케이 원'],
@@ -707,12 +710,15 @@ class Perfume {
     return [if (known) words.join(' ')];
   }
 
-  /// 한글 이름. N°5는 "넘버5", "No5", "5"로도 찾습니다.
+  /// 한글 이름. N°5는 "넘버5", "No5", "5"로도, L'Homme는 "롬므"와 "르 옴므"로도 찾습니다.
   Set<String> get _koNames => {
     nameKo,
+    if (name.contains("L'Homme")) nameKo.replaceAll(_lHomme, '르 옴므'),
     if (nameKo.contains('N°'))
       for (final no in const ['넘버', 'No', '']) nameKo.replaceAll('N°', no),
   };
+
+  static final _lHomme = RegExp('롬므|로옴므');
 
   /// 이름과 브랜드를 낱말 사이 띄어쓰기를 살려 적은 것. 한 줄에 하나, 앞뒤는 줄바꿈입니다.
   /// 검색 결과의 순서를 정할 때 'Oud'로 시작하는 낱말과 'Cloud'의 일부를 가립니다. 브랜드도 넣어야

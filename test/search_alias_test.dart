@@ -38,6 +38,41 @@ void main() {
     expect(ids('필로시쿠스').take(2), everyElement(startsWith('diptyque_philosykos')));
   });
 
+  test("L'Homme는 '르 옴므'로 읽어도 나오고, 그냥 옴므(Pour Homme)보다 앞이다", () {
+    for (final (q, id) in const [
+      ('프라다 르 옴므', 'prada_lhomme'),
+      ('프라다 르옴므', 'prada_lhomme'),
+      ('프라다르옴므', 'prada_lhomme'),
+      ('프라다 롬므', 'prada_lhomme'),
+      ('르 옴므 프라다', 'prada_lhomme'),
+      ('프라다 르 옴므 프라다', 'prada_lhomme'),
+      ("prada l'homme", 'prada_lhomme'),
+      ('프라다 르 옴므 오 드 뚜왈렛', 'prada_lhomme'),
+      ('프라다 르 옴므 로', 'prada_lhomme_leau_edt'),
+      ('프라다 르옴므 로', 'prada_lhomme_leau_edt'),
+      ('프라다 롬므 로', 'prada_lhomme_leau_edt'),
+      ('르 옴므 프라다 로', 'prada_lhomme_leau_edt'),
+      ('프라다 르옴므 프라다 로', 'prada_lhomme_leau_edt'),
+      ("prada l'homme l'eau", 'prada_lhomme_leau_edt'),
+      ('프라다 르 옴므 인텐스', 'prada_lhomme_intense'),
+      ('입생로랑 르 옴므', 'ysl_lhomme'),
+      ('롬므', 'ysl_lhomme'),
+      ('겔랑 르 옴므 이데알', 'guerlain_lhomme_ideal'),
+      ('르 옴므 아 라 로즈', 'mfk_lhomme_a_la_rose'),
+    ]) {
+      expect(ids(q), isNotEmpty, reason: q);
+      expect(ids(q).first, id, reason: q);
+    }
+    // 이름에 L'Homme가 든 향수는 모두.
+    final all = [
+      for (final p in sampleCatalog)
+        if (p.name.contains("L'Homme")) p.id,
+    ];
+    expect(all, hasLength(greaterThanOrEqualTo(11)));
+    expect(ids('르 옴므').take(all.length).toSet(), all.toSet());
+    expect(ids('뿌르 옴므').take(5), isNot(contains(startsWith('prada_lhomme'))));
+  });
+
   test('병에 적힌 이름을 부향률과 용량까지 다 쳐도 그 향수가 맨 앞에 나온다', () {
     // '가이던스 오 드 퍼퓸'은 아무것도 안 나오던 것(2027-01-01).
     for (final (q, id) in const [
