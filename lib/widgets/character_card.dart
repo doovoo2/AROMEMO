@@ -15,8 +15,8 @@ import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
 import 'masking_tape.dart';
 import 'my_photo.dart';
-import 'sticker_view.dart';
 import 'surface_card.dart';
+import 'title_plate.dart';
 
 /// 마스킹 테이프로 붙인 종이. 향기 캐릭터 결과·기다리는 화면·공유 카드가 함께 씁니다.
 class TapedPaper extends StatelessWidget {
@@ -251,16 +251,12 @@ class _CharacterPaperCardState extends State<CharacterPaperCard>
               },
             ),
           ),
-        if (title != null)
+        if (title != null && poster)
           Positioned(
             left: 8,
-            right: 70,
-            bottom: 12,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: TitleRibbon(title),
-            ),
+            right: 64,
+            bottom: 10,
+            child: Align(alignment: Alignment.centerLeft, child: TitlePlate(title, fontSize: 10.5)),
           ),
         if (onChangeFace != null)
           Positioned(
@@ -299,7 +295,18 @@ class _CharacterPaperCardState extends State<CharacterPaperCard>
             aspectRatio: poster ? 1.12 : 1.2,
             child: ClipRRect(borderRadius: BorderRadius.circular(12), child: artwork),
           ),
-          SizedBox(height: poster ? 9 : 12),
+          if (title != null && !poster) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TitlePlate(title, key: const Key('character_title_plate'), fontSize: 12.5),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ] else
+            SizedBox(height: poster ? 9 : 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Column(

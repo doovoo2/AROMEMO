@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/data/stickers.dart';
+import 'package:fragrance_diary/widgets/cut_sticker.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 홍보 이미지 본문 글꼴 이름(테스트에서 한글·일본어 글꼴을 이 이름으로 올립니다).
@@ -97,8 +99,8 @@ class PromoDesign {
   /// 배경에 흩뿌리는 노트 그림(assets/notes/…).
   final List<String> notes;
 
-  /// 기기 가장자리에 붙이는 스티커(assets/stickers/…). 스티커북 그림에만 씁니다.
-  final List<String> badges;
+  /// 기기 가장자리에 붙이는 스티커. 스티커북 그림에만 씁니다.
+  final List<Sticker> badges;
 
   /// 크기마다 기기를 자를 곳: 그림 아래 가장자리에 오는 앱 화면의 논리 좌표. 없는 크기는 만들지 않습니다.
   /// 단추나 글자가 반쯤 잘리지 않게 화면마다 카드 사이의 빈 곳을 고릅니다.
@@ -227,7 +229,7 @@ final promoDesigns = <PromoDesign>[
     ink: Color(0xFF46351A),
     accent: Color(0xFFA9781F),
     notes: ['nb_lemon', 'nb_cherry_blossom', 'nb_cinnamon'],
-    badges: ['icon_rainbow', 'icon_heart', 'icon_umb', 'icon_moon'],
+    badges: [Sticker.weatherFairy, Sticker.moodCollector, Sticker.underUmbrella, Sticker.moonKnows],
     crops: {
       PromoTarget.appstore: 745,
       PromoTarget.play: 640,
@@ -497,7 +499,7 @@ class PromoPoster extends StatelessWidget {
                     top: h - deviceRoom * const [0.86, 0.70, 0.46, 0.28][i],
                     child: Transform.rotate(
                       angle: const [-0.16, 0.14, 0.12, -0.12][i],
-                      child: _Badge(badge, size: badgeSize),
+                      child: CutSticker(badge, size: badgeSize, straight: true),
                     ),
                   ),
               ],
@@ -632,34 +634,6 @@ class _Device extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 흰 테두리를 두른 둥근 스티커 한 장(앱의 스티커 모양과 같음).
-class _Badge extends StatelessWidget {
-  const _Badge(this.icon, {required this.size});
-
-  final String icon;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    padding: EdgeInsets.all(size * 0.08),
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: const Color(0xFFFFF4F7),
-      border: Border.all(color: Colors.white, width: size * 0.055),
-      boxShadow: [
-        BoxShadow(
-          color: const Color(0xFF783C5A).withValues(alpha: 0.26),
-          blurRadius: size * 0.16,
-          offset: Offset(0, size * 0.05),
-        ),
-      ],
-    ),
-    child: Image.asset('assets/stickers/$icon.webp', filterQuality: FilterQuality.high),
-  );
 }
 
 class _Blob extends StatelessWidget {

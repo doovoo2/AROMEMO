@@ -31,7 +31,7 @@ import '../../widgets/openweather_attribution.dart';
 import '../../widgets/perfume_image.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/stagger_in.dart';
-import '../../widgets/sticker_view.dart' show TitleRibbon;
+import '../../widgets/title_plate.dart';
 import '../../widgets/surface_card.dart';
 import '../../widgets/visible_ticker.dart';
 import '../../widgets/weather_location_sheet.dart';
@@ -671,7 +671,7 @@ class _StickerLine extends ConsumerWidget {
                   children: [
                     // 글자를 크게 쓰면 두 줄 자리가 없어 스티커 수만 남깁니다(타이틀은 화면 읽기와 스티커북에).
                     if (title != null && MediaQuery.textScalerOf(context).scale(1) <= 1.3)
-                      FittedBox(fit: BoxFit.scaleDown, child: TitleRibbon(title, fontSize: 12)),
+                      TitlePlate(title, fontSize: 11.5),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

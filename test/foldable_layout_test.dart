@@ -16,7 +16,7 @@ import 'package:fragrance_diary/features/shell/app_shell.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/paywall_sheet.dart';
-import 'package:fragrance_diary/widgets/sticker_view.dart';
+import 'package:fragrance_diary/widgets/cut_sticker.dart';
 import 'package:fragrance_diary/widgets/surface_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -238,7 +238,7 @@ void main() {
         ),
       );
       await settle(tester);
-      expect(tester.getRect(find.byType(StickerView).last).top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(find.byType(CutSticker).last).top, greaterThanOrEqualTo(0));
       expect(
         tester.getRect(find.byKey(const Key('sticker_title_later'))).bottom,
         lessThanOrEqualTo(493),

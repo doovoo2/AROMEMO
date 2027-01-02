@@ -16,6 +16,8 @@ import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
 import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
+import 'package:fragrance_diary/widgets/cut_sticker.dart';
+import 'package:fragrance_diary/widgets/title_plate.dart';
 
 import 'support/character_logs.dart';
 
@@ -158,30 +160,21 @@ void main() {
     ]);
     bool has(String path) => File(path).existsSync();
     for (final s in Sticker.values) {
-      final at = s.art.indexOf(':');
-      final (kind, name) = at < 0 ? (s.art, '') : (s.art.substring(0, at), s.art.substring(at + 1));
-      final files = switch (kind) {
-        'app' => ['assets/app_icon.webp'],
-        'photo' => ['assets/diary/$name.jpg'],
-        'scene' => ['assets/scenes/scene_$name.jpg'],
-        'look' => ['assets/stickers/look_$name.webp', 'assets/stickers/look_m_$name.webp'],
-        'icon' => ['assets/stickers/icon_$name.webp'],
-        'note' || 'notes' => [for (final n in name.split(',')) 'assets/notes/nb_$n.webp'],
-        'text' => const <String>[],
-        _ => fail('모르는 그림: ${s.art}'),
-      };
-      for (final f in files) {
-        expect(has(f), isTrue, reason: '${s.name}: $f');
+      for (final male in [false, true]) {
+        final file = CutSticker.assetOf(s, male: male);
+        expect(has(file), isTrue, reason: '${s.name}: $file');
       }
     }
-    // 쓰지 않는 그림을 넣지 않습니다.
-    final used = {for (final s in Sticker.values) s.art};
+    // 타이틀 25개의 그림이 모두 존재하고 서로 다르다.
+    final titleAssets = <String>{};
+    for (final t in StickerTitle.values) {
+      final path = TitlePlate.assetOf(t);
+      expect(has(path), isTrue, reason: '${t.name}: $path');
+      expect(titleAssets.add(path), isTrue, reason: '타이틀 그림이 겹침: ${t.name} -> $path');
+    }
+    // 쓰지 않는 그림을 넣지 않습니다(오린 스티커는 test/cut_sticker_test.dart가 봅니다).
     for (final f in Directory('assets/stickers').listSync().whereType<File>()) {
-      final name = f.uri.pathSegments.last.replaceAll('.webp', '');
-      final art = name.startsWith('icon_')
-          ? 'icon:${name.substring(5)}'
-          : 'look:${name.replaceFirst('look_m_', '').replaceFirst('look_', '')}';
-      expect(used, contains(art), reason: name);
+      expect(titleAssets, contains(f.path.replaceAll(r'\', '/')));
     }
   });
 

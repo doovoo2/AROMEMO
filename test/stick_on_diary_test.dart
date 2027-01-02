@@ -10,6 +10,7 @@ import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/history/diary_entry_card.dart';
 import 'package:fragrance_diary/features/history/diary_open.dart';
 import 'package:fragrance_diary/features/stickers/stick_on_diary.dart';
+import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,6 +48,7 @@ Future<ProviderContainer> pumpDiary(
   Sticker? first,
   bool emptyBook = false,
   bool fallback = false,
+  Widget? home,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -93,25 +95,27 @@ Future<ProviderContainer> pumpDiary(
               .copyWith(textScaler: TextScaler.linear(scale), disableAnimations: reduce),
           child: RepaintBoundary(key: const ValueKey('capture'), child: child),
         ),
-        home: Scaffold(
-          body: Consumer(
-            builder: (context, ref, _) {
-              final logs = ref.watch(logsProvider);
-              if (first != null || logs.isEmpty) {
-                return TextButton(
-                  onPressed: () => openStickOnDiary(context, ref, first: first),
-                  child: const Text('open'),
-                );
-              }
-              return SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: size.height * .85),
-                  child: DiaryEntryCard(log: logs.first),
-                ),
-              );
-            },
-          ),
-        ),
+        home:
+            home ??
+            Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  final logs = ref.watch(logsProvider);
+                  if (first != null || logs.isEmpty) {
+                    return TextButton(
+                      onPressed: () => openStickOnDiary(context, ref, first: first),
+                      child: const Text('open'),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: size.height * .85),
+                      child: DiaryEntryCard(log: logs.first),
+                    ),
+                  );
+                },
+              ),
+            ),
       ),
     ),
   );
@@ -170,6 +174,55 @@ void main() {
     expect(tester.getSize(corner), const Size.square(44));
     await tap(placed(0));
     expect(find.byType(BottomSheet), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets('스티커북에서 골라 일기에 붙이면 표지와 쪽지에 그날이 나오고, 일기에서 떼면 사라진다', (tester) async {
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    final cover = find.byKey(const Key('cover_sticker_firstPage'));
+    final c = await pumpDiary(
+      tester,
+      open: false,
+      logs: [entry('a', 31), entry('b', 18)],
+      home: const StickerBookScreen(),
+    );
+    expect(cover, findsNothing);
+    await tap(find.byKey(const Key('sticker_firstPage')));
+    expect(shownText('아직 붙인 일기가 없어요'), findsOneWidget);
+    await tap(find.byKey(const Key('sticker_stick_on_diary')));
+    expect(target, findsOneWidget);
+    await tap(tray(Sticker.firstPage));
+    expect(c.read(logsProvider).first.stickers.single.sticker, Sticker.firstPage);
+    await tap(find.byType(CloseButton));
+    expect(c.read(diaryOpenProvider)?.logId, 'a');
+
+    expect(cover, findsOneWidget);
+    await tap(cover);
+    expect(shownText('이 스티커를 붙인 날'), findsOneWidget);
+    expect(find.byKey(const Key('sticker_day_a')), findsOneWidget);
+    await closeScreen(tester);
+
+    await pumpDiary(tester, open: false, items: [const LogSticker(Sticker.firstPage, .5, .5)]);
+    await tap(placed(0));
+    expect(shownText('지금 이 일기'), findsOneWidget);
+    await tap(find.byKey(const Key('sticker_remove_from_log')));
+    expect(placed(0), findsNothing);
+    await closeScreen(tester);
+  });
+
+  testWidgets('일기가 한 장도 없으면 쪽지에 붙이러 가기 단추가 없다', (tester) async {
+    await pumpDiary(tester, open: false, logs: [], home: const StickerBookScreen());
+    await tester.ensureVisible(find.byKey(const Key('sticker_firstPage')));
+    await tester.tap(find.byKey(const Key('sticker_firstPage')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byKey(const Key('sticker_stick_on_diary')), findsNothing);
     await closeScreen(tester);
   });
 

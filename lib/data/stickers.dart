@@ -48,7 +48,7 @@ enum StickerGroup {
 
 /// 스티커 한 장. 이름(enum 이름)으로 저장하므로 바꾸지 않습니다.
 ///
-/// [art]는 그림 종류와 이름입니다(lib/widgets/sticker_view.dart가 읽음).
+/// [art]는 오린 그림(assets/stickers/cut)을 무엇으로 만들었는지입니다. 앞이 look이면 남성 그림이 따로 있습니다.
 enum Sticker {
   firstPage(StickerGroup.diary, 1, 'app'),
   photoProof(StickerGroup.diary, 5, 'photo:cafe_latte'),
