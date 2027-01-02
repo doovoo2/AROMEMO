@@ -7,15 +7,49 @@ import 'package:fragrance_diary/core/theme/app_palette.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
+import 'package:fragrance_diary/data/character_letters.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
-import 'package:fragrance_diary/data/store/diary_store.dart';
+import 'package:fragrance_diary/state/next_wish_provider.dart';
 import 'package:fragrance_diary/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('DiaryBackupData (JSON 백업 · 복원)', () {
+    test('다음 달 쪽지를 검증해 복원하고 값이 없는 백업은 기기의 쪽지를 남긴다', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+      addTearDown(c.dispose);
+      const key = NextWishController.storageKey;
+      final old = DiaryBackupData.fromPrefs(prefs).toJsonString();
+      final editor = c.read(nextWishProvider.notifier);
+      expect(await editor.put(1, '힐링'), isTrue);
+      expect(await editor.put(2, kWishNew), isTrue);
+      final raw = DiaryBackupData.fromPrefs(prefs).toJsonString();
+      expect(jsonDecode(raw)['version'], 1);
+      final backup = DiaryBackupData.parse(raw);
+      expect(jsonDecode(backup.extras[key]!), {'1': '힐링', '2': kWishNew});
+      await editor.put(1, null);
+      await editor.put(2, null);
+      expect(prefs.containsKey(key), isFalse);
+      await restoreDiary(c, backup);
+      expect(c.read(nextWishProvider), {1: '힐링', 2: kWishNew});
+      await restoreDiary(c, DiaryBackupData.parse(old));
+      expect(c.read(nextWishProvider), {1: '힐링', 2: kWishNew});
+      for (final broken in ['{', '[]', '{}', '{"0":"힐링","2":"?"}', ' ' * 8001]) {
+        backup.extras[key] = broken;
+        expect(backup.settings.containsKey(key), isFalse);
+        await restoreDiary(c, DiaryBackupData.parse(backup.toJsonString()));
+        expect(c.read(nextWishProvider), {1: '힐링', 2: kWishNew});
+      }
+      backup.extras[key] = '{"0":"힐링","2":"?","3":"행복함","4":4}';
+      await restoreDiary(c, DiaryBackupData.parse(backup.toJsonString()));
+      expect(c.read(nextWishProvider), {3: '행복함'});
+      expect(jsonDecode(prefs.getString(key)!), {'3': '행복함'});
+    });
+
     test('기록·첨부사진·컬렉션·병설정·직접등록향수·아바타·테마를 무손실로 내보내고 복원한다', () async {
       SharedPreferences.setMockInitialValues({});
       final prefsA = await SharedPreferences.getInstance();

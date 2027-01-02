@@ -10,12 +10,20 @@ class TasteCardController extends Notifier<TasteCard> {
 
   @override
   TasteCard build() =>
-      TasteCard.tryDecode(ref.watch(sharedPreferencesProvider).get(storageKey)) ??
+      TasteCard.tryDecode(
+        ref.watch(sharedPreferencesProvider).get(storageKey),
+        now: ref.watch(diaryClockProvider)(),
+      ) ??
       const TasteCard();
 
   Future<bool> save(TasteCard card) async {
     final prefs = ref.read(sharedPreferencesProvider);
-    state = TasteCard.fromJson(card.toJson());
+    final now = ref.read(diaryClockProvider)();
+    final next = TasteCard.fromJson(card.toJson(), now: now);
+    final keepDate = state.sameAnswers(next) && state.savedAt?.isAfter(now) == false;
+    state = next.isEmpty
+        ? const TasteCard()
+        : next.copyWith(savedAt: keepDate ? state.savedAt : DateTime(now.year, now.month, now.day));
     try {
       return state.isEmpty
           ? await prefs.remove(storageKey)

@@ -1,8 +1,13 @@
+import '../core/i18n.dart';
 import 'avatar.dart';
 import 'avatar_looks.dart';
 import 'character_report.dart';
 import 'diary_place.dart';
 import 'models.dart';
+import 'notes.dart';
+import 'record_tags.dart';
+import 'scent_character.dart';
+import 'scent_groups.dart';
 import 'taste_card.dart';
 import 'weather_recommender.dart';
 
@@ -18,23 +23,521 @@ class CharacterLetters {
   /// 지난 캐릭터에서 병에 넣어 둔 쪽지([nextWishes]의 열쇠). 없으면 null.
   final String? lastWish;
 
+  List<SprayLog> get _logs => report.result.logs;
+  CharacterResult? get _previous => report.past.lastOrNull;
+  late final _perfumes = {for (final l in _logs) l: report.result.perfumesOf(l).toSet()};
+  late final _mine = {for (final l in _logs) l: isForMe(l)};
+  late final _moods = {
+    for (final l in _logs)
+      l: l.tags.map(normalizeRecordTag).where(RecordTagCategory.mood.presets.contains).toSet(),
+  };
+  late final _byMood = Map.fromEntries(report.moods.map((e) => MapEntry(e.$1, e.$2)));
+  List<SprayLog> _hits(String mood) => _byMood[mood] ?? const [];
+  bool _hasMood(SprayLog log) => _moods[log]!.isNotEmpty;
+  bool _low(SprayLog log) => _moods[log]!.any(kLowMoods.contains);
+
+  // 언어가 바뀌어도 화면 상태가 남습니다. 기록 묶음은 그대로 쓰고 이름표만 새로 읽습니다.
+  final _localized = <AppLang, List<LetterScene>>{};
+
   /// 보여 줄 장면. 늘 wish → day → looks → two → night → tired 순이고, 기록이 모자란 장면은 없습니다.
-  late final List<LetterScene> scenes = const [];
+  List<LetterScene> get scenes => _localized.putIfAbsent(
+    L.current,
+    () => [
+      ?_wish,
+      if (_parts.length >= 2) DayScene(parts: _parts, said: [for (final o in card.when) o.label]),
+      if (_photos.length >= 2)
+        LooksScene(photos: _photos, said: [for (final c in card.looks) c.label]),
+      ?_two?.call(),
+      ?_night?.call(),
+      ?_tired,
+    ],
+  );
 
   /// 무료에서 끝까지 보여 주는 장면 하나. 되고 싶은 나가 있으면 그것, 없으면 첫 장면. 지친 날은 고르지 않습니다.
   LetterScene? get free => scenes.where((s) => s is! TiredScene).firstOrNull;
 
-  /// 취향 카드를 쓰고 이 캐릭터를 만나기까지 몇 달인지. 세 주가 안 되거나 모르면 null.
-  int? get cardMonths => null;
+  late final _end = _date(report.result.end);
+  late final int? _months = () {
+    final at = card.savedAt;
+    if (at == null) return null;
+    final days = _end.difference(_date(at)).inDays;
+    if (days < 21) return null;
+    return days <= 45 ? 1 : (days / 30).round();
+  }();
 
-  /// 기간에 일기가 없는 날 수.
-  int get blankDays => 0;
+  /// 취향 카드를 쓰고 이 캐릭터를 만나기까지 몇 달인지. 세 주가 안 되거나 모르면 null.
+  int? get cardMonths => _months;
+
+  /// 첫 기록부터 기간 끝(미포함)까지 일기가 없는 날 수.
+  late final _blank = _end.difference(_date(_logs.first.sprayedAt)).inDays - report.days.length;
+  int get blankDays => _blank;
 
   /// 다음 달에 만나고 싶은 나 세 가지. 기분 태그이거나 [kWishNew].
-  List<String> get nextWishes => const [];
+  late final _choices = () {
+    String least(Iterable<String> wishes) =>
+        wishes.reduce((a, b) => _hits(a).length <= _hits(b).length ? a : b);
+    final first = least(card.wish.isEmpty ? kTasteWishes : card.wish);
+    return [first, first == '힐링' ? least(kTasteWishes.where((w) => w != first)) : '힐링', kWishNew];
+  }();
+  List<String> get nextWishes => _choices;
 
   /// [lastWish]에 대한 이번 달의 답. 쪽지가 없었으면 null.
-  LastWishReply? get reply => null;
+  late final _answer = _reply();
+  LastWishReply? get reply => _answer;
+
+  LastWishReply? _reply() {
+    final wish = lastWish;
+    if (wish == null || report.result.isFirst) return null;
+    if (wish != kWishNew) {
+      return kTasteWishes.contains(wish) ? LastWishReply(wish, _hits(wish)) : null;
+    }
+    // 이전 기록은 '처음'을 확인할 때만, 이번 달의 후보가 남아 있는 동안만 봅니다.
+    final scents = {
+      for (final ps in _perfumes.values)
+        for (final p in ps) p.id,
+    };
+    final looks = _looks.keys.toSet();
+    for (final past in report.past) {
+      for (final log in past.logs) {
+        scents.removeAll(log.allPerfumeIds);
+        if (log.avatar case final avatar? when looks.isNotEmpty) {
+          looks.remove(AvatarLook.of(avatar));
+        }
+        if (scents.isEmpty && looks.isEmpty) return LastWishReply(wish, const []);
+      }
+    }
+    for (final log in _logs) {
+      for (final p in _perfumes[log]!) {
+        if (scents.contains(p.id)) return LastWishReply(wish, [log], perfume: p);
+      }
+    }
+    for (final log in _logs) {
+      if (log.avatar case final avatar?) {
+        final look = AvatarLook.of(avatar);
+        if (looks.contains(look)) return LastWishReply(wish, [log], look: look);
+      }
+    }
+    return LastWishReply(wish, const []);
+  }
+
+  late final WishScene? _wish = () {
+    if (card.wish.isEmpty) return null;
+    final wish = card.wish.reduce((a, b) => _hits(a).length >= _hits(b).length ? a : b);
+    final logs = _hits(wish);
+    final other = card.wish.where((w) => w != wish && _hits(w).isNotEmpty).firstOrNull;
+    final instead = logs.isEmpty
+        ? report.moods.where((m) => !kLowMoods.contains(m.$1) && m.$2.length >= 2).firstOrNull
+        : null;
+    return WishScene(
+      wish: wish,
+      wishes: card.wish,
+      logs: logs,
+      total: _logs.where(_hasMood).length,
+      other: other == null ? null : (other, _hits(other)),
+      instead: instead,
+      stage: _stage(logs.isEmpty ? instead?.$2 ?? _logs : logs),
+    );
+  }();
+
+  late final _parts = _dayParts();
+
+  List<DayPart> _dayParts() {
+    final times = _group(_logs, _time);
+    final promises = <DayTime, (Occasion, List<SprayLog>)>{};
+    for (final o in card.when) {
+      final hits = _group(_logs.where((l) => l.occasion == o), _time);
+      if (hits.isEmpty) continue;
+      final best = _most(hits);
+      final logs = hits[best]!;
+      if (logs.length >= 2 && logs.length > (promises[best]?.$2.length ?? 0)) {
+        promises[best] = (o, logs);
+      }
+    }
+    return [
+      for (final t in DayTime.values)
+        if (times[t] case final logs? when logs.length >= 2) _part(t, logs, promises[t]),
+    ];
+  }
+
+  DayPart _part(DayTime time, List<SprayLog> logs, (Occasion, List<SprayLog>)? promise) {
+    final withPeople =
+        !logs.any((l) => _mine[l] == true) &&
+        logs.where((l) => _mine[l] == false).length * 5 >= logs.length * 4;
+    if (promise case (final o, final hits)) {
+      return DayPart(
+        time: time,
+        stage: _stage(hits),
+        logs: hits,
+        tale: DayTale.promised,
+        withPeople: withPeople,
+        occasion: o,
+      );
+    }
+    final tagged = logs.where(_hasMood).toList();
+    final moods = _many(tagged, (l) => _moods[l]!);
+    if (tagged.length >= 3 && moods.length <= 2 && !moods.keys.any(kLowMoods.contains)) {
+      return DayPart(
+        time: time,
+        stage: _stage(tagged),
+        logs: tagged,
+        tale: DayTale.bright,
+        moods: moods.keys.toList(),
+        withPeople: withPeople,
+      );
+    }
+    final scents = _scents(logs);
+    final p = _most(scents);
+    final hits = scents[p]!;
+    if (hits.length >= 3 && hits.length * 5 >= logs.length * 4) {
+      return DayPart(
+        time: time,
+        stage: _stage(hits),
+        logs: hits,
+        tale: DayTale.oneScent,
+        withPeople: withPeople,
+        perfume: p,
+        always: hits.length == logs.length,
+        evenSnow: hits.any((l) => WeatherKind.ofLog(l) == WeatherKind.snow),
+        evenLow: hits.any(_low),
+      );
+    }
+    if (moods.isNotEmpty) {
+      final mood = _most(moods);
+      if (moods[mood]!.length >= 2) {
+        final shown = kLowMoods.contains(mood) ? moods[mood]! : logs;
+        return DayPart(
+          time: time,
+          stage: _stage(shown),
+          logs: shown,
+          tale: DayTale.mood,
+          withPeople: withPeople,
+          moods: [mood],
+        );
+      }
+    }
+    return DayPart(
+      time: time,
+      stage: _stage(logs),
+      logs: logs,
+      tale: DayTale.plain,
+      withPeople: withPeople,
+    );
+  }
+
+  late final _looks = _group(_logs.where((l) => l.avatar != null), (l) => AvatarLook.of(l.avatar!));
+  late final _photos = () {
+    bool said(AvatarLook look) => card.looks.contains(look.category);
+    final ranked = _rank(_looks);
+    final shown = ranked.take(4).toList();
+    if (ranked.where(said).firstOrNull case final met? when !shown.any(said)) shown.last = met;
+    return [for (final look in shown) _photo(look, _looks[look]!, said(look))];
+  }();
+
+  LookPhoto _photo(AvatarLook look, List<SprayLog> logs, bool said) {
+    final tagged = logs.where(_hasMood).toList();
+    final moods = _many(tagged, (l) => _moods[l]!.where((m) => !kLowMoods.contains(m)));
+    final mood = moods.isEmpty ? null : _most(moods);
+    final hits = moods[mood]?.length ?? 0;
+    final when = _group(logs.where((l) => l.occasion != Occasion.custom), (l) => l.occasion);
+    return LookPhoto(
+      look: look,
+      stage: _stage(logs),
+      logs: logs,
+      said: said,
+      mood: hits >= 2 && hits * 2 >= tagged.length ? mood : null,
+      occasion: when.isEmpty ? null : _most(when),
+      line: _line(logs)?.memo!.trim(),
+    );
+  }
+
+  Map<Perfume, List<SprayLog>> _scents(Iterable<SprayLog> logs) =>
+      _many(logs, (l) => _perfumes[l]!);
+
+  late final _two = _twoSides();
+
+  TwoScene Function()? _twoSides() {
+    final people = _logs.where((l) => _mine[l] == false).toList();
+    final me = _logs.where((l) => _mine[l] == true).toList();
+    if (people.length < 2 || me.length < 2) return null;
+
+    final usedArt = <String>{};
+    final warmLogs = {
+      for (final l in [...people, ...me])
+        if (isWarmScent(_perfumes[l]!.first)) l,
+    };
+    TwoSide side(List<SprayLog> logs) {
+      final groups = _many(logs, _primary);
+      final warm = _group(logs, warmLogs.contains);
+      final moods = _many(logs, (l) => _moods[l]!);
+      final mood = moods.isEmpty ? null : _most(moods);
+      final scents = _rank(_scents(logs));
+      return TwoSide(
+        logs: logs,
+        stage: _stage(logs),
+        group: groups.isEmpty ? null : _most(groups),
+        warm: _most(warm),
+        mood: !kLowMoods.contains(mood) && (moods[mood]?.length ?? 0) >= 2 ? mood : null,
+        notes: [
+          for (final p in scents)
+            for (final n in _notes(p))
+              if (noteDictionary.containsKey(n)) n,
+        ].where((n) => usedArt.add(noteDictionary[n]!.asset)).take(3).toList(),
+      );
+    }
+
+    final a = side(people);
+    final b = side(me);
+    final enough = _days(people) >= 4 && _days(me) >= 4;
+    bool standsOut(
+      List<SprayLog> here,
+      List<SprayLog> there,
+      bool Function(SprayLog) matches, {
+      bool warmth = false,
+    }) {
+      final hits = here.where(matches).length;
+      // 두 가지뿐인 온도는 우연히 갈리기 쉬워 양쪽 모두 2/3 이상일 때만 씁니다.
+      return (warmth ? hits * 3 >= here.length * 2 : hits * 5 >= here.length * 3) &&
+          _gap(hits, here.length, there.where(matches).length, there.length);
+    }
+
+    final basis = switch ((a.group, b.group)) {
+      (final x?, final y?)
+          when enough &&
+              x != y &&
+              standsOut(people, me, (l) => _primary(l).contains(x)) &&
+              standsOut(me, people, (l) => _primary(l).contains(y)) =>
+        TwoBasis.group,
+      _
+          when enough &&
+              a.warm != b.warm &&
+              standsOut(people, me, (l) => warmLogs.contains(l) == a.warm, warmth: true) &&
+              standsOut(me, people, (l) => warmLogs.contains(l) == b.warm, warmth: true) =>
+        TwoBasis.warmth,
+      _ when a.mood != null && b.mood != null && a.mood != b.mood => TwoBasis.mood,
+      _ => TwoBasis.plain,
+    };
+    final saved = _savedForMe(people, me);
+    final grown = _grown();
+    return () => TwoScene(
+      people: a,
+      me: b,
+      basis: basis,
+      savedForMe: saved,
+      grown: grown,
+      said: [for (final g in card.groups) trFamily(g), for (final n in card.notes) trData(n)],
+    );
+  }
+
+  late final _groups = {for (final l in _logs) l: _groupsOf(_perfumes[l]!)};
+  Iterable<String> _primary(SprayLog log) => _groups[log]!;
+
+  Set<String> _groupsOf(Iterable<Perfume> perfumes) => {
+    for (final p in perfumes) ?scentGroupsOf(p).firstOrNull,
+  };
+
+  late final _liked = {
+    for (final l in _logs)
+      if (_perfumes[l]!.any(
+        (p) => scentGroupsOf(p).any(card.groups.contains) || _notes(p).any(card.notes.contains),
+      ))
+        l,
+  };
+
+  bool? _savedForMe(List<SprayLog> people, List<SprayLog> me) {
+    if (card.groups.isEmpty && card.notes.isEmpty) return null;
+    final a = people.where(_liked.contains).length;
+    final b = me.where(_liked.contains).length;
+    final total = a + b;
+    if (total < 6) return null;
+    // 카드의 여러 답 중 하나만 맞아도 세므로 차이가 40%p 이상인 경우로 좁힙니다.
+    if (b * 5 >= total * 3 && _gap(b, me.length, a, people.length, percent: 40)) return true;
+    if (a * 5 >= total * 3 && _gap(a, people.length, b, me.length, percent: 40)) return false;
+    return null;
+  }
+
+  (String, List<SprayLog>)? _grown() {
+    if (card.groups.isEmpty && card.notes.isEmpty) return null;
+    final groups = _many(_logs.where((l) => !_liked.contains(l)), _primary);
+    groups.removeWhere(
+      (g, logs) => card.notes.contains(g) || logs.length * 4 < _logs.length || _days(logs) < 3,
+    );
+    // 지난번에도 자주 꺼낸 계열은 새로 만났다고 하지 않습니다.
+    if (_previous case final prev? when groups.isNotEmpty) {
+      final before = _many(prev.logs, (l) => _groupsOf(prev.perfumesOf(l)));
+      groups.removeWhere((g, _) => (before[g]?.length ?? 0) * 4 >= prev.logs.length);
+    }
+    if (groups.isEmpty) return null;
+    final group = _most(groups);
+    return (group, groups[group]!);
+  }
+
+  late final _night = _nightScene();
+
+  NightScene Function()? _nightScene() {
+    final nightly = _scents(
+      _logs.where(
+        (l) =>
+            l.occasion == Occasion.bedtime ||
+            (_mine[l] == true && ReportTime.of(l.sprayedAt) == ReportTime.night),
+      ),
+    );
+    nightly.removeWhere((_, logs) => logs.length < 2);
+    final atNight = nightly.isNotEmpty;
+    final choices = atNight ? nightly : _scents(_logs);
+    final perfume = _most(choices);
+    final logs = choices[perfume]!;
+    if (!atNight && logs.length < 3) return null;
+    final stage = LetterStage(
+      place: DiaryPlace.bedroom,
+      phase: DayPhase.night,
+      avatar: _stage(logs).avatar,
+    );
+    final newName =
+        card.brands.isNotEmpty &&
+        !card.brands.contains(perfume.brand) &&
+        !(_previous?.logs.any((l) => l.allPerfumeIds.contains(perfume.id)) ?? false);
+    final line = _line(logs);
+    final moments = _moments(perfume.brand).take(2).toList();
+    return () => NightScene(
+      perfume: perfume,
+      logs: logs,
+      stage: stage,
+      atNight: atNight,
+      line: line,
+      newName: newName,
+      said: [for (final b in card.brands) _brand(b)],
+      brands: [for (final moment in moments) moment()],
+    );
+  }
+
+  String _brand(String key) => kTasteBrandNames[key]?.brandLocal ?? key;
+
+  Iterable<BrandMoment Function()> _moments(String except) sync* {
+    final used = <Object>{};
+    bool distinct(bool Function(SprayLog) matches) =>
+        _logs.where(matches).length * 5 <= _logs.length * 3;
+    for (final brand in card.brands) {
+      if (brand == except) continue;
+      final logs = _logs.where((l) => _perfumes[l]!.any((p) => p.brand == brand)).toList();
+      if (logs.length < 2) continue;
+      final o = logs.first.occasion;
+      bool sameTime(SprayLog l) => l.occasion == o;
+      if (o != Occasion.custom && logs.every(sameTime) && distinct(sameTime)) {
+        if (used.add(o)) yield () => BrandMoment(brand: _brand(brand), logs: logs, occasion: o);
+      } else {
+        final weather = ReportWeather.values.where((w) {
+          bool matches(SprayLog l) => _matches(l, w);
+          return logs.every(matches) && distinct(matches);
+        }).firstOrNull;
+        if (weather != null && used.add(weather)) {
+          yield () => BrandMoment(brand: _brand(brand), logs: logs, weather: weather);
+        }
+      }
+    }
+  }
+
+  late final _tired = _tiredScene();
+
+  TiredScene? _tiredScene() {
+    SprayLog? clear;
+    TiredScene? latest;
+    for (final log in _logs.reversed) {
+      if (!_hasMood(log)) continue;
+      if (!_low(log)) {
+        clear = log;
+        continue;
+      }
+      final days = clear == null
+          ? 0
+          : _date(clear.sprayedAt).difference(_date(log.sprayedAt)).inDays;
+      final after = days <= 14 ? clear : null;
+      if (after == null && latest != null) continue;
+      final scene = TiredScene(
+        log: log,
+        mood: _moods[log]!.firstWhere(kLowMoods.contains),
+        stage: _stage([log]),
+        sky: WeatherKind.ofLog(log),
+        after: after,
+        days: after == null ? 0 : days,
+        afterMood: after == null ? null : _moods[after]!.first,
+      );
+      if (after != null) return scene;
+      latest = scene;
+    }
+    return latest;
+  }
+}
+
+// 시각과 일광 절약 시간에 흔들리지 않는 날짜 차이.
+DateTime _date(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+int _days(List<SprayLog> logs) => {for (final l in logs) _date(l.sprayedAt)}.length;
+
+DayTime _time(SprayLog log) => switch (ReportTime.of(log.sprayedAt)) {
+  ReportTime.morning => DayTime.morning,
+  ReportTime.day => log.sprayedAt.hour < 17 ? DayTime.day : DayTime.evening,
+  ReportTime.night => DayTime.night,
+};
+
+LetterStage _stage(List<SprayLog> logs) {
+  final places = _group(logs, (l) => DiaryPlace.fromTags(l.tags, occasion: l.occasion));
+  final place = _most(places);
+  final phases = _group(places[place]!, (l) => DayPhase.of(l.sprayedAt));
+  final phase = _most(phases);
+  return LetterStage(
+    place: place,
+    phase: phase,
+    avatar: phases[phase]!.reversed.map((l) => l.avatar).nonNulls.firstOrNull,
+  );
+}
+
+SprayLog? _line(List<SprayLog> logs) =>
+    logs.reversed.where((l) => l.memo?.trim().isNotEmpty ?? false).firstOrNull;
+
+Iterable<String> _notes(Perfume p) => [...p.signature, ...p.top, ...p.middle, ...p.base];
+
+// 경계에서 반올림 오차가 없도록 정수로 비교합니다.
+bool _gap(int a, int n, int b, int m, {int percent = 25}) =>
+    (a * m - b * n) * 100 >= n * m * percent;
+
+bool _matches(SprayLog log, ReportWeather weather) => switch (weather) {
+  ReportWeather.cold => (log.weatherTempC ?? 10) < 10,
+  ReportWeather.hot => (log.weatherTempC ?? 24) >= 25,
+  ReportWeather.rain =>
+    WeatherKind.ofLog(log) == WeatherKind.rain || WeatherKind.ofLog(log) == WeatherKind.storm,
+  ReportWeather.snow => WeatherKind.ofLog(log) == WeatherKind.snow,
+  ReportWeather.clear => WeatherKind.ofLog(log) == WeatherKind.clear,
+  ReportWeather.cloudy => WeatherKind.ofLog(log) == WeatherKind.cloudy,
+};
+
+Map<T, List<SprayLog>> _group<T>(Iterable<SprayLog> logs, T Function(SprayLog) key) =>
+    _many(logs, (l) => [key(l)]);
+
+Map<T, List<SprayLog>> _many<T>(Iterable<SprayLog> logs, Iterable<T> Function(SprayLog) keys) {
+  final groups = <T, List<SprayLog>>{};
+  for (final log in logs) {
+    for (final key in keys(log)) {
+      (groups[key] ??= []).add(log);
+    }
+  }
+  return groups;
+}
+
+// 동률은 먼저 나온 순. 하나만 고를 때는 정렬하지 않습니다.
+T _most<T>(Map<T, List<SprayLog>> groups) {
+  var best = groups.entries.first;
+  for (final entry in groups.entries) {
+    if (entry.value.length > best.value.length) best = entry;
+  }
+  return best.key;
+}
+
+List<T> _rank<T>(Map<T, List<SprayLog>> groups) {
+  final entries = groups.entries.indexed.toList()
+    ..sort((a, b) {
+      final order = b.$2.value.length.compareTo(a.$2.value.length);
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, e) in entries) e.key];
 }
 
 /// 쪽지 가운데 '처음 만나는 나'.

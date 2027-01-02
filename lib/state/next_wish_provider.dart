@@ -36,6 +36,9 @@ class NextWishController extends Notifier<Map<int, String>> {
 
   /// [number]번째 캐릭터의 병에 [wish]를 넣습니다. null이면 도로 꺼냅니다.
   Future<bool> put(int number, String? wish) async {
+    if (number < 1 || (wish != null && wish != kWishNew && !kTasteWishes.contains(wish))) {
+      return false;
+    }
     final next = {...state};
     wish == null ? next.remove(number) : next[number] = wish;
     state = Map.unmodifiable(next);
@@ -43,14 +46,14 @@ class NextWishController extends Notifier<Map<int, String>> {
     try {
       return next.isEmpty
           ? await prefs.remove(storageKey)
-          : await prefs.setString(
-              storageKey,
-              jsonEncode({for (final MapEntry(:key, :value) in next.entries) '$key': value}),
-            );
+          : await prefs.setString(storageKey, encode(next));
     } catch (_) {
       return false;
     }
   }
+
+  static String encode(Map<int, String> wishes) =>
+      jsonEncode({for (final MapEntry(:key, :value) in wishes.entries) '$key': value});
 }
 
 final nextWishProvider = NotifierProvider<NextWishController, Map<int, String>>(
