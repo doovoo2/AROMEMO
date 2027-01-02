@@ -13,7 +13,6 @@ import '../../core/photo_picker.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/avatar.dart';
-import '../../data/bottle_supply.dart';
 import '../../data/links.dart';
 import '../../data/models.dart';
 import '../../data/perfume_metadata.dart';
@@ -24,11 +23,9 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/brand_disclaimer.dart';
-import '../../widgets/collection_room.dart';
 import '../../widgets/collection_toggle.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/perfume_image.dart';
-import '../../widgets/record_gate.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/note_tile.dart';
 import '../../widgets/spray_guide_diagram.dart';
@@ -128,7 +125,6 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final logs = ref.watch(logsProvider);
     final collection = ref.watch(collectionProvider);
     final owned = collection.contains(perfume.id);
-    final canRecord = ref.watch(proProvider).canRecord(collection, perfume.id);
     final quality = ref.watch(glassQualityProvider);
     // 목록에서 지우고 기록용으로만 보관 중인 직접 등록 향수(되살리기 전엔 담기·뿌리기 숨김).
     final archived =
@@ -141,8 +137,8 @@ class PerfumeDetailScreen extends ConsumerWidget {
     final tag = heroTag;
     if (tag != null) bottle = Hero(tag: tag, child: bottle);
 
-    // 무료는 담은 향수만 기록할 수 있으므로, 담기 전에는 큰 버튼이 담기입니다. PRO는 늘 뿌리기입니다.
-    final mainLabel = canRecord
+    Future<void> record() => showRecordSheet(context, initial: perfume);
+    final mainLabel = owned
         ? tr('이 향수 뿌리기', 'Spray this perfume')
         : tr('컬렉션에 담기', 'Add to collection', 'コレクションに追加');
 
@@ -302,7 +298,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                         label: tr('컬렉션', 'Collection'),
                         useOwnLayer: true,
                         quality: quality,
-                        onTap: () => toggleCollection(context, perfume),
+                        onTap: () => toggleCollection(context, perfume, onRecord: record),
                       ),
                     ),
                   ),
@@ -312,28 +308,14 @@ class PerfumeDetailScreen extends ConsumerWidget {
           if (!archived)
             _DetailBottomBar(
               label: mainLabel,
-              canRecord: canRecord,
+              canRecord: owned,
               bottomInset: pad.bottom,
-              onPressed: canRecord
-                  ? () => showRecordSheet(context, initial: perfume)
-                  : () => _addToCollection(context, ref),
+              onPressed: () =>
+                  toggleCollection(context, perfume, onRecord: record, mainAction: true),
             ),
         ],
       ),
     );
-  }
-
-  /// 아래쪽 큰 버튼으로 담기. 가득 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 줍니다.
-  Future<void> _addToCollection(BuildContext context, WidgetRef ref) async {
-    HapticFeedback.lightImpact();
-    final collection = ref.read(collectionProvider.notifier);
-    if (!collection.add(perfume.id)) {
-      if (!await ensureCanRecord(context, perfume) || !context.mounted) return;
-      // 창에서 PRO를 시작했으면 아직 담기 전입니다.
-      if (!ref.read(collectionProvider).contains(perfume.id) && !collection.add(perfume.id)) return;
-    }
-    final kind = ref.read(bottleSettingsProvider)[perfume.id]?.kind ?? BottleKind.full;
-    showAddedToast(context, perfume, kind);
   }
 }
 
@@ -436,10 +418,15 @@ class _TitleBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (perfume.brandLocal.isNotEmpty) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Text(
                     perfume.brandLocal,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: theme.colorScheme.primary,
@@ -447,47 +434,49 @@ class _TitleBlock extends StatelessWidget {
                       letterSpacing: 0.6,
                     ),
                   ),
-                ),
-                if (officialSite != null)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(AppRadii.chip),
-                    onTap: () => openExternal(context, officialSite),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(AppRadii.chip),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                  if (officialSite != null)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                      onTap: () => openExternal(context, officialSite),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(AppRadii.chip),
+                          border: Border.all(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.language_rounded,
+                              size: 13.5,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                tr('공식 홈페이지', 'Official site'),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.open_in_new_rounded,
+                              size: 11.5,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.language_rounded,
-                            size: 13.5,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            tr('공식 홈페이지', 'Official site'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            Icons.open_in_new_rounded,
-                            size: 11.5,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 4),
           ],
@@ -1020,8 +1009,17 @@ class _CustomActions extends ConsumerWidget {
     // 둘을 따로 저장하므로, 그사이 앱이 꺼져도 향수가 어디에도 없는 순간이 없게 넣기를 먼저 합니다.
     ref.read(customPerfumesProvider.notifier).add(perfume);
     ref.read(archivedPerfumesProvider.notifier).remove(perfume.id);
-    ref.read(collectionProvider.notifier).add(perfume.id);
-    showAppToast(context, tr('향수 목록에 다시 넣었어요', 'Put back in the perfume list'));
+    final added = ref.read(collectionProvider.notifier).add(perfume.id);
+    showAppToast(
+      context,
+      added
+          ? tr('향수 목록에 다시 넣었어요', 'Put back in the perfume list')
+          : tr(
+              '향수 목록에 다시 넣었어요 · 컬렉션은 가득 차서 담지 못했어요',
+              'Back in the perfume list · your collection is full',
+              '香水リストに戻しました · コレクションがいっぱいで追加できませんでした',
+            ),
+    );
   }
 
   @override

@@ -210,6 +210,9 @@ class BottleSetting {
     rebuy: clearRebuy ? null : rebuy ?? this.rebuy,
   );
 
+  /// 샘플에서 본품으로 새로 들일 때에는 지난 결정만 남깁니다.
+  BottleSetting toNewFullBottle(DateTime now) => BottleSetting(openedAt: now, decision: decision);
+
   /// 같은 용량의 새 병을 [now]에 열었습니다(가득 찬 양에서 다시 셈).
   BottleSetting newBottle(DateTime now) => copyWith(startLevel: 1, openedAt: now);
 

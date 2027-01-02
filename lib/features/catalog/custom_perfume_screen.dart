@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../../core/i18n.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/bottle_supply.dart';
 import '../../data/models.dart';
 import '../../data/notes.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/bottle_art.dart';
+import '../../widgets/bottle_badges.dart';
 import '../../widgets/collection_room.dart';
 import '../../widgets/discard_guard.dart';
 import '../../widgets/note_tile.dart';
@@ -72,6 +74,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
   // 노트 칸(TOP·MIDDLE·BASE). 추가를 누르지 않은 글자도 등록할 때 봐야 해서 화면이 가지고 있습니다.
   final _noteInputs = [for (var i = 0; i < 3; i++) TextEditingController()];
   Concentration _concentration = Concentration.edp;
+  BottleKind _kind = BottleKind.full;
   String? _family;
   final _notes = [for (var i = 0; i < 3; i++) const <String>[]];
   int _color = 0;
@@ -101,6 +104,7 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
       _name.text != widget.initialName ||
       _inputs.any((c) => c != _name && c.text.trim().isNotEmpty) ||
       _concentration != Concentration.edp ||
+      _kind != BottleKind.full ||
       _family != null ||
       _notes.any((tier) => tier.isNotEmpty) ||
       _color != 0 ||
@@ -184,7 +188,9 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
     }
     _commitNotes();
     final perfume = _buildPerfume('custom-${DateTime.now().microsecondsSinceEpoch}');
-    final kind = widget.addToCollection ? await chooseCollectionKind(context, perfume) : null;
+    final kind = widget.addToCollection
+        ? await chooseCollectionKind(context, perfume, preferred: _kind)
+        : null;
     if (!mounted || (widget.addToCollection && kind == null)) return false;
     // 자리가 없으면 담지도 등록하지도 않습니다(담기지 않은 향수만 남지 않게).
     if (kind != null && !ref.read(collectionProvider.notifier).canAdd(perfume.id, kind: kind)) {
@@ -394,6 +400,16 @@ class _CustomPerfumeScreenState extends ConsumerState<CustomPerfumeScreen> {
               ),
             ),
           ),
+          if (widget.addToCollection)
+            FormSection(
+              title: tr('병 구분', 'Bottle type', 'ボトルタイプ'),
+              child: PillToggle(
+                labels: BottleKind.values.map(bottleKindLabel).toList(),
+                index: _kind.index,
+                width: double.infinity,
+                onChanged: (i) => setState(() => _kind = BottleKind.values[i]),
+              ),
+            ),
         ],
       ),
     );

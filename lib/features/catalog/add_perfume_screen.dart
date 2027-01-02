@@ -62,6 +62,12 @@ class _AddPerfumeScreenState extends ConsumerState<AddPerfumeScreen> {
     var closing = false;
     try {
       HapticFeedback.lightImpact();
+      // 기록할 향수로 이미 담긴 것을 고르면 병 구분은 그대로 둡니다.
+      if (widget.pickMode && ref.read(collectionProvider).contains(p.id)) {
+        closing = true;
+        Navigator.of(context).pop(p.id);
+        return;
+      }
       final kind = await chooseCollectionKind(context, p);
       if (kind == null || !mounted) return;
       if (!ref.read(collectionProvider.notifier).addAs(p.id, kind)) return;

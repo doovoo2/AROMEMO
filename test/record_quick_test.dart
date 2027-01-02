@@ -267,6 +267,11 @@ void main() {
     await tester.tapAt(tester.getTopLeft(row.first) + const Offset(30, 30));
     await settle(tester);
     expect(find.byType(PerfumeDetailScreen), findsNothing);
+    expect(find.text('어떻게 담을까요?'), findsOneWidget);
+    expect(find.byType(RecordSheet), findsNothing);
+    expect(c.read(collectionProvider), isEmpty);
+    await tester.tap(find.text('본품'));
+    await settle(tester);
     expect(find.byType(RecordSheet), findsOneWidget);
     expect(c.read(collectionProvider), {_lazy});
     await closeScreen(tester);

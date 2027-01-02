@@ -8,51 +8,172 @@ import '../data/pro_membership.dart';
 import '../state/providers.dart';
 import 'app_text.dart';
 import 'app_toast.dart';
+import 'bottle_badges.dart';
 import 'paywall_sheet.dart';
 
-/// 종류를 고르지 않고 담을 때의 종류: 예전에 정해 둔 종류, 없으면 본품.
-BottleKind usualKindOf(ProviderContainer container, String id) =>
-    container.read(bottleSettingsProvider)[id]?.kind ?? BottleKind.full;
-
-/// 늘 담던 종류는 찼는데 다른 종류에는 자리가 있으면 그 종류, 아니면 null.
-BottleKind? spareKindOf(ProviderContainer container, String id) {
-  final collection = container.read(collectionProvider.notifier);
-  if (collection.canAdd(id)) return null;
-  final other = usualKindOf(container, id) == BottleKind.full ? BottleKind.sample : BottleKind.full;
-  return collection.canAdd(id, kind: other) ? other : null;
-}
-
-/// 컬렉션에 어떤 종류로 담을지 정합니다. 담지 않기로 했으면 null.
-///
-/// 자리가 있으면 묻지 않습니다. 한 종류만 찼으면 다른 종류로 담을지 묻고, 둘 다 찼으면 PRO를 안내합니다.
-/// 본품과 샘플은 남은 양과 살까 말까가 달라, 묻지 않고 종류를 바꿔 담지는 않습니다.
-Future<BottleKind?> chooseCollectionKind(BuildContext context, Perfume perfume) async {
+/// 목록 책갈피와 직접 등록은 [preferred]로 담고, 빈자리가 없을 때만 다른 종류를 제안합니다.
+/// 그 외에는 종류를 직접 고릅니다. 한 번만 기록하는 길은 상세 화면에서만 연결합니다.
+Future<BottleKind?> chooseCollectionKind(
+  BuildContext context,
+  Perfume perfume, {
+  BottleKind? preferred,
+  bool forRecording = false,
+  Future<void> Function()? onLogOnce,
+}) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final collection = container.read(collectionProvider.notifier);
-  final id = perfume.id;
-  final usual = usualKindOf(container, id);
-  if (collection.canAdd(id)) return usual;
-  final spare = spareKindOf(container, id);
-  if (spare != null) {
-    final asSpare = await showDialog<bool>(
+  bool available(BottleKind kind) => collection.canAdd(perfume.id, kind: kind);
+  final space = BottleKind.values.where(available).toSet();
+  if (preferred == null && space.isEmpty) {
+    final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
+    if (!unlocked || !context.mounted) return null;
+  }
+
+  final BottleKind kind;
+  if (preferred == null) {
+    final choice = await showModalBottomSheet<_AddChoice>(
       context: context,
-      builder: (_) => _SpareKindDialog(
-        perfume: perfume,
-        spare: spare,
-        left:
-            freeLimitFor(spare) -
-            collectionCount(
-              container.read(collectionProvider),
-              container.read(bottleSettingsProvider),
-              spare,
-            ),
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _KindSheet(
+        forRecording: forRecording,
+        showLogOnce: onLogOnce != null && container.read(proProvider).isPro,
+        full: {
+          for (final k in BottleKind.values)
+            if (!available(k)) k,
+        },
       ),
     );
-    if (asSpare == null || !context.mounted) return null;
-    if (asSpare) return spare;
+    if (choice == null || !context.mounted) return null;
+    if (choice == _AddChoice.once) {
+      await onLogOnce!();
+      return null;
+    }
+    kind = choice.kind!;
+  } else {
+    kind = preferred;
+    if (!space.contains(kind) && space.isNotEmpty) {
+      final spare = space.single;
+      final asSpare = await showDialog<bool>(
+        context: context,
+        builder: (_) => _SpareKindDialog(
+          perfume: perfume,
+          spare: spare,
+          left:
+              freeLimitFor(spare) -
+              collectionCount(
+                container.read(collectionProvider),
+                container.read(bottleSettingsProvider),
+                spare,
+              ),
+        ),
+      );
+      if (asSpare == null || !context.mounted) return null;
+      if (asSpare) return spare;
+    }
   }
+  if (available(kind)) return kind;
   final unlocked = await showPaywallSheet(context, trigger: PaywallFeature.unlimitedCollection);
-  return unlocked && context.mounted && collection.canAdd(id) ? usual : null;
+  return unlocked && context.mounted && available(kind) ? kind : null;
+}
+
+enum _AddChoice {
+  full(BottleKind.full),
+  sample(BottleKind.sample),
+  once(null);
+
+  const _AddChoice(this.kind);
+  final BottleKind? kind;
+}
+
+class _KindSheet extends StatelessWidget {
+  const _KindSheet({required this.forRecording, required this.showLogOnce, required this.full});
+
+  final bool forRecording;
+  final bool showLogOnce;
+  final Set<BottleKind> full;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    void choose(_AddChoice choice) {
+      if (ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop(choice);
+    }
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(
+                tr('어떻게 담을까요?', 'How would you like to add it?', 'どちらで追加しますか？'),
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            if (forRecording)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Text(
+                  tr(
+                    '무료 버전은 내 컬렉션에 담은 향수만 기록할 수 있어요.',
+                    'The free version logs perfumes in your collection.',
+                    '無料版では、マイコレクションの香水だけを記録できます。',
+                  ),
+                ),
+              ),
+            for (final choice in [_AddChoice.full, _AddChoice.sample])
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                leading: Icon(
+                  choice == _AddChoice.sample ? Icons.science_outlined : Icons.local_drink_outlined,
+                ),
+                title: Text(
+                  bottleKindLabel(choice.kind!),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (full.contains(choice.kind))
+                      Text(
+                        tr('가득 참 · PRO', 'Full · PRO', '上限 · PRO'),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    Text(
+                      choice == _AddChoice.sample
+                          ? tr(
+                              '${maxSampleMl}ml까지 · 써 보며 살까 말까 정해요',
+                              'Up to ${maxSampleMl}ml · try it and decide if you’d buy',
+                              '${maxSampleMl}mlまで · 試しながら買うか決めます',
+                            )
+                          : tr(
+                              '남은 양을 세고, 다 쓰면 또 살지 적어요',
+                              'Track sprays left and whether you’d rebuy',
+                              '残量を数え、リピートするか記録します',
+                            ),
+                    ),
+                  ],
+                ),
+                onTap: () => choose(choice),
+              ),
+            if (showLogOnce)
+              TextButton(
+                onPressed: () => choose(_AddChoice.once),
+                child: Text(tr('담지 않고 한 번만 기록하기', 'Log once without adding', '追加せずに1回だけ記録する')),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// 담은 뒤의 안내. 샘플로 담겼으면 본품으로 알지 않게 말해 줍니다.

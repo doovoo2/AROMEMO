@@ -307,6 +307,42 @@ final catalogByIdProvider = Provider<Map<String, Perfume>>(
   },
 );
 
+/// 처음 샘플로 담기 전에 이미 있던 기록 수. 새 병을 열어도 바꾸지 않고 백업하지 않습니다.
+class SampleProBaseline extends Notifier<Map<String, int>> {
+  static const storageKey = 'sample_pro_baseline_v1';
+
+  @override
+  Map<String, int> build() {
+    final raw = ref.watch(sharedPreferencesProvider).get(storageKey);
+    if (raw is String) {
+      try {
+        if (jsonDecode(raw) case final Map<String, dynamic> values) {
+          return {
+            for (final entry in values.entries)
+              if (entry.value case final int n when n >= 0) entry.key: n,
+          };
+        }
+      } on FormatException {
+        // 읽지 못하면 기존 샘플과 같이 0부터 셉니다.
+      }
+    }
+    return const {};
+  }
+
+  Future<void> remember(Map<String, int> counts) async {
+    state = {...counts, ...state};
+    try {
+      await ref.read(sharedPreferencesProvider).setString(storageKey, jsonEncode(state));
+    } catch (_) {
+      // 설정 저장 실패가 향수 담기와 기록을 막지 않게 합니다.
+    }
+  }
+}
+
+final sampleProBaselineProvider = NotifierProvider<SampleProBaseline, Map<String, int>>(
+  SampleProBaseline.new,
+);
+
 /// 내 컬렉션(보유 향수 id).
 class CollectionController extends Notifier<Set<String>> {
   static const defaults = [
@@ -496,6 +532,7 @@ class CollectionController extends Notifier<Set<String>> {
     final settings = {...ref.read(bottleSettingsProvider)};
     final ids = {...state};
     final skipped = <String>{};
+    final baselines = <String, int>{};
     var changed = false;
     for (final MapEntry(key: id, value: kind) in choices.entries) {
       if (!pro.canAddToCollection(ids, id, settings: settings, kind: kind)) {
@@ -504,11 +541,21 @@ class CollectionController extends Notifier<Set<String>> {
       }
       final before = settings[id] ?? const BottleSetting();
       var next = before.kind == kind ? before : before.copyWith(kind: kind);
+      if (before.kind == BottleKind.sample && kind == BottleKind.full && !ids.contains(id)) {
+        next = before.toNewFullBottle(ref.read(diaryClockProvider)());
+      }
       if (kind == BottleKind.sample && !ids.contains(id)) {
         final now = ref.read(diaryClockProvider)();
         if (bottleSupplyFor(id, ref.read(logsProvider), next, now).empty) {
           next = next.newBottle(now);
         }
+      }
+      if ((kind == BottleKind.sample || before.kind == BottleKind.sample) &&
+          !ref.read(sampleProBaselineProvider).containsKey(id)) {
+        // 구버전·복원 샘플은 이전부터 세던 기록을 유지합니다. 본품으로 바꿀 때도 0을 기억합니다.
+        baselines[id] = before.kind == BottleKind.sample
+            ? 0
+            : ref.read(logsProvider).where((log) => log.totalFor(id) > 0).length;
       }
       if (next != before) {
         settings[id] = next;
@@ -519,6 +566,9 @@ class CollectionController extends Notifier<Set<String>> {
     // 종류를 먼저 써야 중간에 앱이 꺼져도 새 샘플이 본품 한 칸을 밀어내지 않습니다.
     if (changed) ref.read(bottleSettingsProvider.notifier)._save(settings);
     if (ids.length != state.length) _save(ids);
+    if (baselines.isNotEmpty) {
+      unawaited(ref.read(sampleProBaselineProvider.notifier).remember(baselines));
+    }
     return skipped;
   }
 

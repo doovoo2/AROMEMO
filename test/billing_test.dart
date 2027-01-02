@@ -656,14 +656,14 @@ void main() {
       'lib/features/settings/settings_sheet.dart': 1,
       'lib/features/stickers/sticker_book_screen.dart': 1,
       'lib/features/verdict/sample_verdict_screen.dart': 1,
-      'lib/widgets/collection_room.dart': 1,
+      'lib/widgets/collection_room.dart': 2,
       'lib/widgets/record_gate.dart': 1,
     };
     final autoTriggers = RegExp(
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection|offerProAfterSample)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(asSpare\) return spare;|answer == _GateAnswer\.pro|case SampleEnd\.toFull:',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection|offerProAfterSample)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(preferred == null && space\.isEmpty\) \{|if \(available\(kind\)\) return kind;|if \(seePro != true \|\| !context\.mounted\) return false;|case SampleEnd\.toFull:',
     );
     final found = <String, int>{};
 
@@ -687,7 +687,7 @@ void main() {
     }
 
     expect(found, allowedCalls);
-    expect(found.values.fold<int>(0, (a, b) => a + b), 11);
+    expect(found.values.fold<int>(0, (a, b) => a + b), 12);
     final offers = [
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
         if (f.path.endsWith('.dart'))

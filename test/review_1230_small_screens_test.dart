@@ -482,6 +482,9 @@ void main() {
         ..onPressed!()
         ..onPressed!();
       await settle(tester, 6);
+      expect(find.text('어떻게 담을까요?', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.text('본품'));
+      await settle(tester, 6);
       expect(find.byType(AddPerfumeScreen), findsNothing);
       expect(find.byType(RecordSheet), findsOneWidget);
       await closeScreen(tester);

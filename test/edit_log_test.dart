@@ -634,6 +634,9 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('선택').first);
       await settle(tester);
+      expect(find.text('담지 않고 한 번만 기록하기'), findsNothing);
+      await tester.tap(find.text('본품'));
+      await settle(tester);
       expect(find.byType(RecordSheet), findsNWidgets(2), reason: '고르던 창으로 돌아온다');
       await tester.tap(find.text('확인'));
       await settle(tester);

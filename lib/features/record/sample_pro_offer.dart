@@ -17,10 +17,11 @@ Future<void> offerProAfterSample(BuildContext context, SprayLog log) async {
   if (container.read(proProvider).active || container.read(under14Provider)) return;
   final bottles = container.read(bottleSettingsProvider);
   final logs = container.read(logsProvider);
+  final baseline = container.read(sampleProBaselineProvider);
   final often = log.allPerfumeIds.any(
     (id) =>
         bottles[id]?.kind == BottleKind.sample &&
-        logs.where((l) => l.totalFor(id) > 0).length >= kSampleProWears,
+        logs.where((l) => l.totalFor(id) > 0).length >= (baseline[id] ?? 0) + kSampleProWears,
   );
   if (often) await showPaywallSheet(context, trigger: PaywallFeature.sample);
 }

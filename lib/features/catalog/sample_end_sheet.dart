@@ -57,7 +57,7 @@ Future<void> showSampleEndSheet(BuildContext context, Perfume perfume) async {
         if (!collection.changeKind(id, BottleKind.full)) return;
       }
       // 샘플의 용량·산 날·산 값은 새 병의 것이 아니므로 비우고, 지금부터 셉니다.
-      final full = BottleSetting(openedAt: now, decision: before.decision);
+      final full = before.toNewFullBottle(now);
       bottles.set(id, full);
       done(
         tr(

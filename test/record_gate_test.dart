@@ -99,18 +99,18 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.text('컬렉션에 담을까요?'), findsOneWidget);
-    expect(find.textContaining('1/5개'), findsOneWidget);
+    expect(find.text('어떻게 담을까요?'), findsOneWidget);
+    expect(find.text('무료 버전은 내 컬렉션에 담은 향수만 기록할 수 있어요.'), findsOneWidget);
     expect(find.byType(RecordSheet), findsNothing);
 
-    await tester.tap(find.text('닫기'));
+    await tester.binding.handlePopRoute();
     await settle(tester);
     expect(c.read(collectionProvider), {_owned});
     expect(find.byType(RecordSheet), findsNothing);
 
     await tester.tap(find.text('open'));
     await settle(tester);
-    await tester.tap(find.text('담고 뿌리기'));
+    await tester.tap(find.text('본품'));
     await settle(tester);
     expect(c.read(collectionProvider), {_owned, other.id});
     expect(find.byType(RecordSheet), findsOneWidget);
@@ -126,8 +126,8 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.textContaining('0/3개'), findsOneWidget);
-    await tester.tap(find.text('담고 뿌리기'));
+    expect(find.text('가득 참 · PRO'), findsOneWidget);
+    await tester.tap(find.text('샘플'));
     await settle(tester);
     expect(c.read(collectionProvider), {..._five, other.id});
     expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
@@ -141,16 +141,16 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.text('본품 5병이 다 찼어요'), findsOneWidget);
-    expect(find.textContaining('샘플은 3개 더 담을 수 있어요'), findsOneWidget);
-    await tester.tap(find.text('닫기'));
+    expect(find.text('가득 참 · PRO'), findsOneWidget);
+    expect(find.text('샘플'), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await settle(tester);
     expect(c.read(collectionProvider), _five);
     expect(find.byType(RecordSheet), findsNothing);
 
     await tester.tap(find.text('open'));
     await settle(tester);
-    await tester.tap(find.text('샘플로 담기'));
+    await tester.tap(find.text('샘플'));
     await settle(tester);
     expect(c.read(collectionProvider), {..._five, other.id});
     expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
@@ -165,9 +165,8 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.text('샘플 3개가 다 찼어요'), findsOneWidget);
-    expect(find.textContaining('본품은 4병 더 담을 수 있어요'), findsOneWidget);
-    await tester.tap(find.text('본품으로 담기'));
+    expect(find.text('가득 참 · PRO'), findsOneWidget);
+    await tester.tap(find.text('본품'));
     await settle(tester);
     expect(c.read(collectionProvider), contains(other.id));
     expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.full);
@@ -193,9 +192,13 @@ void main() {
       );
       await tester.tap(find.text(button == '북마크' ? 'open' : '컬렉션에 담기'));
       await settle(tester);
-      expect(find.text('본품 5병이 다 찼어요'), findsOneWidget, reason: button);
+      expect(
+        find.text(button == '북마크' ? '본품 5병이 다 찼어요' : '가득 참 · PRO'),
+        findsOneWidget,
+        reason: button,
+      );
       expect(find.text(PaywallFeature.unlimitedCollection.headline), findsNothing);
-      await tester.tap(find.text('샘플로 담기'));
+      await tester.tap(find.text(button == '북마크' ? '샘플로 담기' : '샘플'));
       await tester.pump(const Duration(milliseconds: 600));
       expect(c.read(collectionProvider), contains(other.id), reason: button);
       expect(c.read(bottleSettingsProvider)[other.id]!.kind, BottleKind.sample);
@@ -213,8 +216,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('담기').first);
     await settle(tester);
-    expect(find.text('본품 5병이 다 찼어요'), findsOneWidget);
-    await tester.tap(find.text('PRO 알아보기'));
+    expect(find.text('가득 참 · PRO'), findsOneWidget);
+    await tester.tap(find.text('본품'));
     await settle(tester);
     expect(find.text(PaywallFeature.unlimitedCollection.headline), findsOneWidget);
     expect(c.read(collectionProvider), _five);
@@ -240,7 +243,7 @@ void main() {
     await pump(tester, c, opener(other));
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.text('컬렉션에 담을까요?'), findsOneWidget);
+    expect(find.text('어떻게 담을까요?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
@@ -275,8 +278,8 @@ void main() {
     await tester.tap(find.text('저장 · 1회'));
     await settle(tester);
     expect(c.read(logsProvider), isEmpty);
-    expect(find.text('컬렉션에 담을까요?'), findsOneWidget);
-    await tester.tap(find.text('담고 뿌리기'));
+    expect(find.text('어떻게 담을까요?'), findsOneWidget);
+    await tester.tap(find.text('본품'));
     await settle(tester);
     expect(c.read(logsProvider).single.perfumeId, _owned);
 
@@ -350,7 +353,7 @@ void main() {
         if (lang == AppLang.ko) return;
         expect(
           find.descendant(
-            of: find.byType(AlertDialog),
+            of: find.byWidgetPredicate((w) => w is AlertDialog || w is BottomSheet),
             matching: find.byWidgetPredicate(
               (w) => w is Text && RegExp('[가-힣]').hasMatch(w.data ?? ''),
             ),
@@ -361,24 +364,25 @@ void main() {
       }
 
       for (final size in const [Size(340, 330), Size(360, 740), Size(832, 714)]) {
-        for (final (collection, samples, title) in [
-          (<String>{}, <String>{}, null),
-          (_five, <String>{}, ('본품 5병이 다 찼어요', 'Your 5 full bottles are in', 'フルボトルは5本すべて追加済みです')),
-          (
-            {_owned, ...three},
-            {...three, other.id},
-            ('샘플 3개가 다 찼어요', 'Your 3 samples are in', 'サンプルは3本すべて追加済みです'),
-          ),
-          ({..._five, ...three}, three, null),
+        for (final (collection, samples) in [
+          (<String>{}, <String>{}),
+          (_five, <String>{}),
+          ({_owned, ...three}, {...three, other.id}),
+          ({..._five, ...three}, three),
         ]) {
           final c = scope(collection);
           asSamples(c, samples);
           await pump(tester, c, opener(other), size: size);
           await tester.tap(find.text('open'));
           await settle(tester);
-          expect(find.byType(AlertDialog), findsOneWidget);
-          if (title case (final ko, final en, final ja)) {
-            expect(find.text(tr(ko, en, ja)), findsOneWidget);
+          if (collection.length == 8) {
+            expect(find.byType(AlertDialog), findsOneWidget);
+          } else {
+            expect(find.byType(BottomSheet), findsOneWidget);
+            expect(
+              find.text(tr('가득 참 · PRO', 'Full · PRO', '上限 · PRO')),
+              collection.isEmpty ? findsNothing : findsOneWidget,
+            );
           }
           check('$size ${collection.length}');
           // 설정은 저장소에 남으므로 다음 경우를 위해 비웁니다.

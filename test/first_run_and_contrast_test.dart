@@ -69,6 +69,8 @@ void main() {
 
       await tester.tap(find.text('선택').first);
       await settle(tester);
+      await tester.tap(find.text('본품'));
+      await settle(tester);
       final sheet = tester.widget<RecordSheet>(find.byType(RecordSheet));
       expect(c.read(collectionProvider), {sheet.initial!.id});
       expect(find.byType(AlertDialog), findsNothing);
@@ -271,6 +273,8 @@ void main() {
       expect(find.text('이 향수 뿌리기'), findsNothing);
       await tester.tap(find.text('컬렉션에 담기'));
       await settle(tester);
+      await tester.tap(find.text('본품'));
+      await settle(tester);
       expect(c.read(collectionProvider), {_owned, _other.id});
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(RecordSheet), findsNothing);
@@ -279,14 +283,14 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('PRO는 담지 않아도 뿌리기이고, 내 병(남은 양 예상)은 컬렉션에 담은 뒤에 보인다', (tester) async {
+    testWidgets('PRO도 먼저 담기이고, 내 병(남은 양 예상)은 컬렉션에 담은 뒤에 보인다', (tester) async {
       final c = await bootScreen(
         tester,
         PerfumeDetailScreen(perfume: _other),
         pro: paid,
         size: const Size(390, 5000),
       );
-      expect(find.text('이 향수 뿌리기'), findsOneWidget);
+      expect(find.text('컬렉션에 담기'), findsOneWidget);
       expect(find.text('남은 양 예상'), findsNothing);
       c.read(logsProvider.notifier).add(_log('l', _other.id, 2));
       await settle(tester);
@@ -298,7 +302,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('무료 한도가 찼으면 하나를 빼거나 PRO를 쓰는 방법을 알려 준다', (tester) async {
+    testWidgets('무료 한도가 모두 찼으면 바로 PRO를 안내한다', (tester) async {
       final eight = [for (final p in sampleCatalog.where((p) => p.id != _other.id).take(8)) p.id];
       final five = eight.take(5).toSet();
       final three = eight.skip(5).toSet();
@@ -315,7 +319,7 @@ void main() {
       }
       await tester.tap(find.text('컬렉션에 담기'));
       await settle(tester);
-      expect(find.text('내 컬렉션이 가득 찼어요'), findsOneWidget);
+      expect(find.byKey(const ValueKey('paywall-close')), findsOneWidget);
       expect(c.read(collectionProvider), {...five, ...three});
       await closeScreen(tester);
     });
