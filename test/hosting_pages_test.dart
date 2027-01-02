@@ -471,6 +471,21 @@ void main() {
     }
   });
 
+  test('RevenueCat으로 이용자 수·구매·매출 합계를 본다는 목적을 세 언어의 목적·위탁·이전 항목에 모두 적는다', () {
+    // 운영 노트 2단계에서 합계를 봅니다(27-01-03 사용자). 동의받는 '사용 숫자'와는 다른 것이라고 함께 알립니다.
+    const totals = {
+      'ko': ('이용자 수·구매·매출 합계', 3, '선택과는 별개입니다'),
+      'en': ('total numbers of users, purchases, and sales', 3, 'They are separate from the'),
+      'ja': ('利用者数・購入・売上の合計', 4, 'とは別のものです'),
+    };
+    totals.forEach((lang, expected) {
+      final (phrase, count, separate) = expected;
+      final html = File('$publicRoot/$lang/privacy/index.html').readAsStringSync();
+      expect(phrase.allMatches(html), hasLength(count), reason: '$lang/privacy 합계 목적 누락');
+      expect(html, contains(separate), reason: '$lang/privacy 동의와 별개라는 말 누락');
+    });
+  });
+
   test('3개 언어 이용약관 제4조에 청약철회 제한·법정 예외 4가지·환불 절차가 반영되고 무료 체험·절대 환불 불가 표현이 없다', () {
     String proSection(String lang) {
       final html = File('$publicRoot/$lang/terms/index.html').readAsStringSync();
