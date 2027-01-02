@@ -10,6 +10,7 @@ import 'app_text.dart';
 import 'app_toast.dart';
 import 'bottle_badges.dart';
 import 'paywall_sheet.dart';
+import 'perfume_image.dart';
 
 /// 목록 책갈피와 직접 등록은 [preferred]로 담고, 빈자리가 없을 때만 다른 종류를 제안합니다.
 /// 그 외에는 종류를 직접 고릅니다. 한 번만 기록하는 길은 상세 화면에서만 연결합니다.
@@ -37,6 +38,7 @@ Future<BottleKind?> chooseCollectionKind(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _KindSheet(
+        perfume: perfume,
         forRecording: forRecording,
         showLogOnce: onLogOnce != null && container.read(proProvider).isPro,
         full: {
@@ -88,8 +90,14 @@ enum _AddChoice {
 }
 
 class _KindSheet extends StatelessWidget {
-  const _KindSheet({required this.forRecording, required this.showLogOnce, required this.full});
+  const _KindSheet({
+    required this.perfume,
+    required this.forRecording,
+    required this.showLogOnce,
+    required this.full,
+  });
 
+  final Perfume perfume;
   final bool forRecording;
   final bool showLogOnce;
   final Set<BottleKind> full;
@@ -130,8 +138,13 @@ class _KindSheet extends StatelessWidget {
             for (final choice in [_AddChoice.full, _AddChoice.sample])
               ListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                leading: Icon(
-                  choice == _AddChoice.sample ? Icons.science_outlined : Icons.local_drink_outlined,
+                // 담으면 컬렉션에서 보일 그림(본품은 그 향수의 병, 샘플은 샘플병) 그대로 보여 줍니다.
+                leading: ExcludeSemantics(
+                  child: PerfumeImage(
+                    perfume: perfume,
+                    size: 54,
+                    sample: choice == _AddChoice.sample,
+                  ),
                 ),
                 title: Text(
                   bottleKindLabel(choice.kind!),
@@ -142,7 +155,7 @@ class _KindSheet extends StatelessWidget {
                   children: [
                     if (full.contains(choice.kind))
                       Text(
-                        tr('가득 참 · PRO', 'Full · PRO', '上限 · PRO'),
+                        tr('가득 참 · PRO', 'Limit reached · PRO', '上限 · PRO'),
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: theme.colorScheme.primary,
                         ),
@@ -151,7 +164,7 @@ class _KindSheet extends StatelessWidget {
                       choice == _AddChoice.sample
                           ? tr(
                               '${maxSampleMl}ml까지 · 써 보며 살까 말까 정해요',
-                              'Up to ${maxSampleMl}ml · try it and decide if you’d buy',
+                              'Up to ${maxSampleMl}ml · try it, then decide',
                               '${maxSampleMl}mlまで · 試しながら買うか決めます',
                             )
                           : tr(
