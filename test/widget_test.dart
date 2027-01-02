@@ -419,13 +419,13 @@ void main() {
       expect(dressed.copyWith(glassesId: null).toJson().containsKey('doll_glasses'), isFalse);
     });
 
-    test('배경 그림 14종·136개 브랜드 2,037종 향수 에셋이 모두 존재한다', () {
-      expect(sampleCatalog.length, 2037);
-      expect(sampleCatalog.map((p) => p.id).toSet().length, 2037);
-      expect(sampleCatalog.map((p) => p.brand).toSet().length, 136);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 909);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 834);
-      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 294);
+    test('배경 그림 14종·140개 브랜드 2,052종 향수 에셋이 모두 존재한다', () {
+      expect(sampleCatalog.length, 2052);
+      expect(sampleCatalog.map((p) => p.id).toSet().length, 2052);
+      expect(sampleCatalog.map((p) => p.brand).toSet().length, 140);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.niche).length, 910);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.designer).length, 838);
+      expect(sampleCatalog.where((p) => p.brandTier == BrandTier.middleEastAsia).length, 304);
       for (final p in sampleCatalog) {
         final bottleAsset = bottleAssetPathFor(p);
         expect(bottleAsset, isNotNull, reason: p.id);

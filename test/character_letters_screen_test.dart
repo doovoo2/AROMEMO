@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,6 +227,58 @@ void main() {
       await tester.tap(find.byKey(Key('diary_paper_$expectedId')));
       await settle(tester, 2);
       expect(container.read(diaryOpenProvider)?.logId, expectedId);
+      await closeScreen(tester);
+    });
+
+    testWidgets('2. 하루의 하늘: 시간에 맞는 해·달이 뜨고, 해는 기울수록 달로 바뀐다', (tester) async {
+      double shownOf(String name) {
+        final art = find.byKey(ValueKey('assets/character/sky_$name.webp'), skipOffstage: false);
+        return art.evaluate().isEmpty ? 0 : tester.widget<Image>(art).opacity!.value;
+      }
+
+      final scene = sampleDay();
+      expect(scene.parts.first.time, DayTime.morning);
+      expect(scene.parts.last.time, DayTime.night);
+      await openScene(
+        tester,
+        DaySceneCard(scene: scene, fallbackAvatar: const Avatar(), cardMonths: 1),
+      );
+      for (final name in ['sun', 'dusk', 'moon']) {
+        expect(File('assets/character/sky_$name.webp').existsSync(), isTrue);
+      }
+      expect(shownOf('sun'), 1);
+      expect(shownOf('moon'), 0);
+
+      final sky = tester.getRect(find.byKey(const Key('scene_day_sky')));
+      Offset at(double f) => Offset(sky.left + 34 + (sky.width - 68) * f, sky.center.dy);
+      final step = 1 / (scene.parts.length - 1);
+      final finger = await tester.startGesture(at(0));
+      await finger.moveTo(at(0.5));
+      await finger.moveTo(at(1 - step / 2));
+      await tester.pump();
+      expect(shownOf('moon'), closeTo(0.5, 0.01));
+      await finger.moveTo(at(1));
+      await tester.pump();
+      expect(shownOf('moon'), 1);
+      expect(shownOf('sun'), 0);
+      await finger.up();
+      await settle(tester, 4);
+      expect(shownOf('moon'), 1);
+      await closeScreen(tester);
+    });
+
+    testWidgets('2. 하루의 하늘: 손가락을 댄 채 화면이 닫혀도 오류가 없다', (tester) async {
+      await openScene(
+        tester,
+        DaySceneCard(scene: sampleDay(), fallbackAvatar: const Avatar(), cardMonths: 1),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('scene_day_sky'))),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpWidget(const SizedBox());
+      await finger.up();
+      expect(tester.takeException(), isNull);
       await closeScreen(tester);
     });
 

@@ -250,6 +250,10 @@ final _genderById = <String, PerfumeGender>{
     // 2027-01-02 추가
     'pdm_althair_exclusif_parfum',
     'armani_stronger_with_you_powerfully_edp',
+    // 2027-01-02 두 번째 추가
+    'dg_the_one_pour_homme_parfum',
+    'issey_le_sel_dissey_edp',
+    'issey_le_sel_dissey_parfum',
   ])
     id: PerfumeGender.man,
   for (final id in [
@@ -616,6 +620,9 @@ final _genderById = <String, PerfumeGender>{
     // 2027-01-02 추가
     'guerlain_shalimar_lessence_edp',
     'chanel_coco_mademoiselle_crush_absolu_edp',
+    // 2027-01-02 두 번째 추가
+    'burberry_goddess_amber_vanilla_edp',
+    'dg_your_devotion_intense_edp',
   ])
     id: PerfumeGender.women,
   for (final id in [
@@ -1122,6 +1129,17 @@ final _genderById = <String, PerfumeGender>{
     'exnihilo_blue_talisman_extrait',
     'nishane_meant_to_be_seen_extrait',
     'sospiro_il_padrino_edp',
+    // 2027-01-02 두 번째 추가
+    'amouage_purpose_50_extrait',
+    'lv_ambre_levant_edp',
+    'dannam_mango_sticky_rice_edp',
+    'dannam_pomelo_oolong_edp',
+    'dannam_japanese_whiskey_edp',
+    'paris_corner_marshmallow_blush_edp',
+    'dedcool_mochi_milk_edp',
+    'fa_liquid_brun_limited_extrait',
+    'afnan_9pm_night_out_extrait',
+    'maison_asrar_belgravia_edp',
   ])
     id: PerfumeGender.unisex,
 };

@@ -1166,7 +1166,7 @@ const catalogDesigner = <Perfume>[
     shape: BottleShape.square,
     signature: ['바닐라', '사프란', '인센스'],
     brandTier: BrandTier.designer,
-    bottleKey: 'b24_ysl_vestiaire',
+    bottleKey: 'b33_ysl_babycat',
   ),
 
   // ═══════════════════════════════════════════════════════════════════════════

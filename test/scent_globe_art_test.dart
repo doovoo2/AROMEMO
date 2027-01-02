@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/character_report_text.dart';
+import 'package:fragrance_diary/data/character_letters.dart';
 import 'package:fragrance_diary/data/record_tags.dart';
+import 'package:fragrance_diary/features/character/report/letters/day_scene_card.dart';
 import 'package:fragrance_diary/widgets/scent_globe_art.dart';
 
 void main() {
@@ -20,6 +22,7 @@ void main() {
       kBulbAsset,
       for (final h in kMoodHills.values) h.asset,
       for (var m = 1; m <= 12; m++) globeSky(m),
+      for (final time in DayTime.values) daySkyArt(time),
     };
     final files = Directory('assets/character')
         .listSync()

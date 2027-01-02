@@ -207,6 +207,11 @@ const _brandAliases = <String, List<String>>{
   'Fueguia 1833': ['푸에기아', '후에기아', 'Fuegia'],
   'Stéphane Humbert Lucas': ['스테판 험버트 루카스', '스테판 움베르 뤼카', '스테판움베르루카777', 'SHL', 'SHL 777'],
   'INSENF': ['인샌프', 'In Senf'],
+  // 한국에 들어온 곳이 없어 한글 이름이 정해지지 않은 브랜드(2027-01-02).
+  "d'Annam": ['디안남', '다남', '드 안남', 'd Annam'],
+  'DedCool': ['디드쿨', 'Ded Cool'],
+  'Paris Corner': ['파리스 코너', '패리스 코너'],
+  'Maison Asrar': ['메종 아스라', '마이손 아스라르'],
 };
 
 /// 다른 브랜드로 알고 찾는 사람이 많은 브랜드(2027-01-02까지 앱에서도 조르지오 아르마니였습니다).
@@ -270,6 +275,18 @@ const _perfumeAliases = <String, List<String>>{
   'guerlain_shalimar_lessence_edp': ['샤리마 레쌍스', '샬리마 에센스'],
   'amouage_existence_edp': ['엑시스턴스', '익지스턴스'],
   'chanel_coco_mademoiselle_crush_absolu_edp': ['코코 마드모아젤 크러쉬 앱솔뤼', '코코 마드모아젤 크러쉬 압솔루'],
+  // 같은 향수에 새 이름표를 붙여 파는 이름(2025). 공식 사이트의 상품 번호가 같습니다.
+  'ysl_babycat': ['베이비캣 로 버번', '베이비 캣', 'Babycat Raw Bourbon'],
+  'dg_the_one_pour_homme_parfum': ['더 원 포 맨 퍼퓸', '더 원 옴므 퍼퓸', 'The One for Men Parfum'],
+  'lv_ambre_levant_edp': ['앰버 르방', '앙브르 레방', '암브르 르방'],
+  'burberry_goddess_amber_vanilla_edp': ['가데스 앰버 바닐라', '가디스 엠버 바닐라'],
+  'dg_your_devotion_intense_edp': ['유어 디보션 인텐스', '유어 디보션', 'Your Devotion Intense'],
+  'paris_corner_marshmallow_blush_edp': ['마쉬멜로우 블러쉬', '마시멜로우 블러시'],
+  'dedcool_mochi_milk_edp': ['모치 밀크'],
+  'dannam_japanese_whiskey_edp': ['재패니스 위스키', '저패니즈 위스키', 'Japanese Whisky'],
+  'fa_liquid_brun': ['리퀴드 브룬', '리퀴드 브런'],
+  'fa_liquid_brun_limited_extrait': ['리퀴드 브룬 리미티드 에디션', '리퀴드 브런 리미티드 에디션'],
+  'maison_asrar_belgravia_edp': ['벨그레이비어', '벨그라비어'],
   'tf_fabulous': ['페뷸러스', '퍼킹 패뷸러스'],
   'guerlain_shalimar': ['샤리마', '샬리마르'],
   'ck_one': ['씨케이 원'],
@@ -337,7 +354,8 @@ const _noteNames = <List<String>>[
   ['천도복숭아', '넥타린'],
   ['자작나무', '버치'],
   ['시칠리아 레몬', '시칠리안 레몬'],
-  ['쌀', '라이스'],
+  ['쌀', '라이스', '찹쌀'],
+  ['용과', '드래곤프루트', '피타야'],
   ['캐시메란', '캐시미란'],
   ['토바코 잎', '타바코 잎'],
   ['복숭아꽃', '피치 블라썸'],

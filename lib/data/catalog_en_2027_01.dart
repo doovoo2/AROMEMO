@@ -53,4 +53,35 @@ const kDescriptionEn202701 = <String, String>{
       'Sharing a cherry under red neon, cold hands warming in one bag of chestnuts.',
   'chanel_coco_mademoiselle_crush_absolu_edp':
       'A late-night jazz cafe, a rose lipstick mark on a grapefruit cocktail glass.',
+  // 2027-01-02 두 번째 추가
+  'amouage_purpose_50_extrait':
+      'Home from a long trip, the suede coat slips off and its incense-and-rose lining exhales.',
+  'dg_the_one_pour_homme_parfum':
+      'Lights low at the bar, a tobacco-warm jacket on your shoulders, waiting for the last song.',
+  'lv_ambre_levant_edp':
+      'Before sunrise in the desert, saffron tea warming as amber light spreads over the sand.',
+  'burberry_goddess_amber_vanilla_edp':
+      'A late morning: maple syrup sliding down pancakes, sunlight on a vase of lavender.',
+  'issey_le_sel_dissey_edp':
+      'On a rock after the tide goes out, salty fingertips tracing a warm thread of incense.',
+  'issey_le_sel_dissey_parfum':
+      'Dusk by the sea, leaning on a wet wooden boat until the saffron sky goes dark.',
+  'dannam_mango_sticky_rice_edp':
+      'A night-market corner: mango over hot sticky rice, one slow swirl of coconut milk.',
+  'dannam_pomelo_oolong_edp':
+      'A teahouse after the rain, the oolong cooling just enough while you peel a pomelo.',
+  'dannam_japanese_whiskey_edp':
+      'A tiny bar on a snowy night, roasted chestnuts peeled beside whiskey fresh from the cask.',
+  'dg_your_devotion_intense_edp':
+      'A midsummer courtyard: cold melon to share, two straws in one glass of vanilla milk.',
+  'paris_corner_marshmallow_blush_edp':
+      'A pink pajama party, strawberry whipped cream on your nose, laughing far too long.',
+  'dedcool_mochi_milk_edp':
+      'Sunday afternoon: soft mochi dipped in milk, then falling asleep right there on the sofa.',
+  'fa_liquid_brun_limited_extrait':
+      'The party is over: vanilla stirred into a cardamom latte, the last candle blown out.',
+  'afnan_9pm_night_out_extrait':
+      'Midnight on the rooftop, cognac in a dragon fruit cocktail, suede collar turned up.',
+  'maison_asrar_belgravia_edp':
+      'Outside a white terraced house, watering lily of the valley, then cutting the lemon cake.',
 };
