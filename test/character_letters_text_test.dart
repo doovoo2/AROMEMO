@@ -4,6 +4,7 @@ import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/character_letters.dart';
 import 'package:fragrance_diary/data/character_letters_text.dart';
 import 'package:fragrance_diary/data/character_report_text.dart';
+import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/taste_card.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
@@ -133,5 +134,24 @@ void main() {
         .join('\n');
     expect(quiet, isNot(contains('다녀갔고요')));
     expect(quiet, isNot(contains('무거운 날')));
+  });
+
+  test('편지가 두 모습 장면과 다른 말을 하지 않는다(캐릭터가 아니라 그 장면을 따름)', () {
+    String opening(TwoScene two) =>
+        LetterText.letter(sampleLetters(ScentCharacter.scarf, scenes: [two]))[1].first;
+    TwoScene warmth({required bool people}) => TwoScene(
+      basis: TwoBasis.warmth,
+      people: TwoSide(
+        stage: stage(DiaryPlace.office, DayPhase.day),
+        logs: [dayLog(3)],
+        warm: people,
+      ),
+      me: TwoSide(stage: stage(DiaryPlace.cafe, DayPhase.day), logs: [dayLog(4)], warm: !people),
+    );
+    expect(opening(warmth(people: true)), contains('포근'));
+    expect(opening(warmth(people: false)), contains('산뜻'));
+    for (final basis in [TwoBasis.group, TwoBasis.mood, TwoBasis.plain]) {
+      expect(opening(sampleTwo(basis)), isNot(matches('포근|산뜻')), reason: basis.name);
+    }
   });
 }

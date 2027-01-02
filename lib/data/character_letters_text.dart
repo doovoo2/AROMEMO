@@ -729,14 +729,20 @@ abstract final class LetterText {
     final two = scenes.whereType<TwoScene>().firstOrNull;
     final wish = scenes.whereType<WishScene>().where((s) => s.logs.isNotEmpty).firstOrNull;
     final tired = scenes.whereType<TiredScene>().firstOrNull;
-    final warm = result.character.warm;
     return [
       [tr('${result.months}의 나에게', 'Dear you,', '${result.months}のわたしへ')],
       if (two != null)
         [
-          warm
-              ? tr('사람들 곁에서는 포근했고,', 'You were warm with people,', '人といる日はあたたかく、')
-              : tr('사람들 곁에서는 산뜻했고,', 'You were bright with people,', '人といる日はさわやかに、'),
+          // 두 모습 장면에서 한 말과 어긋나지 않게, 그 장면이 갈린 까닭을 그대로 따릅니다.
+          switch (two.basis) {
+            TwoBasis.warmth when two.people.warm => tr(
+              '사람들 곁에서는 포근했고,',
+              'You were warm with people,',
+              '人といる日はあたたかく、',
+            ),
+            TwoBasis.warmth => tr('사람들 곁에서는 산뜻했고,', 'You were bright with people,', '人といる日はさわやかに、'),
+            _ => tr('사람들 곁에서도 나다웠고,', 'You were yourself with people,', '人といる日もわたしらしく、'),
+          },
           tr('혼자인 날에도 나를 챙겼어요.', 'and good to yourself when alone.', 'ひとりの日も、自分を大切に。'),
         ]
       else

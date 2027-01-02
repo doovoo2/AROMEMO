@@ -5,7 +5,6 @@ import '../../../../core/i18n.dart';
 import '../../../../data/avatar.dart';
 import '../../../../data/character_letters.dart';
 import '../../../../data/character_letters_text.dart';
-import '../../../../data/diary_place.dart';
 import '../../../../data/weather_recommender.dart';
 import '../../../../widgets/app_text.dart';
 import '../../../../widgets/gentle_loop.dart';
@@ -78,9 +77,9 @@ class _NightSceneCardState extends State<NightSceneCard> with SingleTickerProvid
     final copy = LetterText.night(widget.scene);
     final note = LetterText.note(widget.scene);
     final wall = LetterText.wall(widget.scene);
-    final isBedroom = widget.scene.stage.place == DiaryPlace.bedroom;
-    final lampAnchor = isBedroom ? const Alignment(0.42, -0.20) : const Alignment(0.0, -0.10);
-    final lampCenterFrac = isBedroom ? const Offset(0.71, 0.40) : const Offset(0.50, 0.45);
+    // 이 장면은 늘 침실 그림이라(계산에서 정함) 스탠드 자리가 정해져 있습니다.
+    const lampAnchor = Alignment(0.42, -0.20);
+    const lampCenterFrac = Offset(0.71, 0.40);
     final still = MediaQuery.disableAnimationsOf(context);
     // 벽에 비치는 그날 정말 눈이 왔을 때만 창밖에 눈을 내립니다.
     final shownLog = widget.scene.line ?? widget.scene.logs.firstOrNull;
@@ -158,7 +157,7 @@ class _NightSceneCardState extends State<NightSceneCard> with SingleTickerProvid
                     ),
                   ),
                   // 침실 창문 밖 잔잔한 눈송이(GentleLoop으로 20초 안에 멈춤)
-                  if (isBedroom && snowing)
+                  if (snowing)
                     Positioned(
                       left: w * 0.125,
                       top: 0,
@@ -226,14 +225,17 @@ class _NightSceneCardState extends State<NightSceneCard> with SingleTickerProvid
                               Text(
                                 wall.$1,
                                 textAlign: TextAlign.center,
-                                maxLines: 3,
+                                maxLines: 6,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: L.isJa ? null : 'NanumPen',
                                   fontFamilyFallback: L.isJa
                                       ? null
                                       : const ['Pretendard', 'Roboto'],
-                                  fontSize: L.isJa ? 13 : 24,
+                                  // 한 줄은 40자까지라, 긴 글은 조금 작게 적어 끝까지 보여 줍니다.
+                                  fontSize: L.isJa
+                                      ? 13
+                                      : (wall.$1.characters.length > 20 ? 20 : 24),
                                   fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
                                   height: 1.15,
                                   color: const Color(0xFFFFF1D2),

@@ -86,7 +86,9 @@ class _StoryParagraphState extends State<StoryParagraph> {
               TextSpan(
                 text: [
                   if (i > 0 && !part.text.startsWith(' ')) '\u2060',
-                  safeWrap(part.text),
+                  i == parts.length - 1 && (L.isJa || L.isEn)
+                      ? _tail(part.text)
+                      : safeWrap(part.text),
                   if (i + 1 < parts.length && !part.text.endsWith(' ') && !L.isJa) '\u2060',
                 ].join(),
               ),
@@ -96,4 +98,13 @@ class _StoryParagraphState extends State<StoryParagraph> {
       textAlign: widget.textAlign,
     );
   }
+}
+
+/// 문장 끝의 짧은 말("でした。", "are you.")이 한두 글자만 다음 줄에 남지 않게 묶습니다.
+String _tail(String text) {
+  if (L.isJa) return text.characters.length <= 5 ? text.characters.join('\u2060') : safeWrap(text);
+  final last = text.trimRight().lastIndexOf(' ');
+  return last > 0 && text.length - last <= 7
+      ? safeWrap(text.replaceRange(last, last + 1, '\u00A0'))
+      : safeWrap(text);
 }
