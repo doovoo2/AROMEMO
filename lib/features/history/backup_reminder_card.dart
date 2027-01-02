@@ -92,6 +92,7 @@ class BackupReminderCard extends ConsumerWidget {
                     '${enCount(logs.length, 'log')} are only on this phone',
                     '記録${logs.length}件はこの端末だけに保存されています',
                   ),
+                  phrases: true,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -104,6 +105,7 @@ class BackupReminderCard extends ConsumerWidget {
                     'If you lose your phone, they can’t be recovered.\nMake a backup file to keep them safe.',
                     '端末をなくすと元に戻せません。\nバックアップファイルを1つ作っておきましょう。',
                   ),
+                  phrases: true,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
                 ),
                 const SizedBox(height: AppSpace.sm + 4),
