@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode, setEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode, listEquals, setEquals;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -20,6 +20,7 @@ import '../data/auth_user.dart';
 import '../data/avatar.dart';
 import '../data/bottle_supply.dart';
 import '../data/layering_combo.dart';
+import '../data/log_sticker.dart';
 import '../data/models.dart';
 import '../data/pro_membership.dart';
 import '../data/sample_catalog.dart';
@@ -56,8 +57,13 @@ const showSampleTools = !kReleaseMode || kIsWeb;
 class LogsController extends Notifier<List<SprayLog>> {
   static const storageKey = PrefsDiaryStore.logsKey;
 
+  List<SprayLog>? _beforeStickers;
+
   @override
-  List<SprayLog> build() => sortLogsNewestFirst(ref.watch(diaryStoreProvider).readLogs());
+  List<SprayLog> build() {
+    _beforeStickers = null;
+    return sortLogsNewestFirst(ref.watch(diaryStoreProvider).readLogs());
+  }
 
   void add(SprayLog log) => _save([log, ...state]);
 
@@ -69,9 +75,53 @@ class LogsController extends Notifier<List<SprayLog>> {
   }
 
   Future<bool> updateAndWait(SprayLog log) {
-    if (state.every((l) => l.id != log.id)) return Future.value(false);
+    final current = state.where((l) => l.id == log.id).firstOrNull;
+    if (current == null) return Future.value(false);
+    if (!listEquals(current.stickers, log.stickers)) log = log.withStickers(current.stickers);
     update(log);
     return _waitForSave(log);
+  }
+
+  /// 열린 카드가 오래됐더라도 최신 일기의 스티커만 바꿉니다. 다른 편집이 먼저 끝났으면 덮지 않습니다.
+  Future<bool> saveStickers(
+    String id,
+    List<LogSticker> stickers, {
+    List<LogSticker>? expected,
+  }) async {
+    final index = state.indexWhere((l) => l.id == id);
+    if (index < 0 || stickers.length > LogSticker.maxPerLog) return false;
+    final before = state[index];
+    if (expected != null && !listEquals(before.stickers, expected)) return false;
+    final next = before.withStickers(stickers);
+    if (next.stickers.length != stickers.length) return false;
+    if (listEquals(before.stickers, next.stickers)) return true;
+    final store = ref.read(diaryStoreProvider);
+    if (store.isFallback) return false;
+    try {
+      _replaceStickers(index, next);
+      if (await _waitForSave(next, stickersOnly: true)) return true;
+    } catch (_) {
+      // 동기 쓰기 실패도 아래에서 같은 방식으로 되돌립니다.
+    }
+    if (!ref.mounted || ref.read(diaryStoreProvider) != store) return false;
+    final at = state.indexWhere((l) => l.id == id);
+    if (at >= 0 && listEquals(state[at].stickers, next.stickers)) {
+      try {
+        _replaceStickers(at, state[at].withStickers(before.stickers));
+        await store.flush();
+      } catch (_) {
+        // 화면은 이미 이전 자리입니다. 저장 실패는 호출한 화면에서 알립니다.
+      }
+    }
+    return false;
+  }
+
+  void _replaceStickers(int index, SprayLog log) {
+    // 시각과 순서는 그대로입니다. 사진과 나머지 기록은 같은 객체를 써서 SQLite 한 행만 바꿉니다.
+    _beforeStickers ??= state;
+    final next = List.of(state)..[index] = log;
+    state = next;
+    ref.read(diaryStoreProvider).writeLogs(next);
   }
 
   /// 질문을 띄운 뒤 바뀐 메모나 사진을 덮어쓰지 않도록 최신 기록에 답만 붙입니다.
@@ -86,7 +136,7 @@ class LogsController extends Notifier<List<SprayLog>> {
     return updateAndWait(log.withCheck(check));
   }
 
-  Future<bool> _waitForSave(SprayLog log) async {
+  Future<bool> _waitForSave(SprayLog log, {bool stickersOnly = false}) async {
     final store = ref.read(diaryStoreProvider);
     if (store.isFallback) return false;
     try {
@@ -95,7 +145,13 @@ class LogsController extends Notifier<List<SprayLog>> {
       while (true) {
         final before = state;
         await store.flush();
-        if (!ref.mounted || store.lastWriteError != null || !state.contains(log)) return false;
+        if (!ref.mounted || store.lastWriteError != null) return false;
+        if (stickersOnly) {
+          final now = state.where((l) => l.id == log.id).firstOrNull;
+          if (now == null || !listEquals(now.stickers, log.stickers)) return false;
+        } else if (!state.contains(log)) {
+          return false;
+        }
         if (!store.hasUnsavedWrites) return true;
         if (identical(before, state)) return false;
       }
@@ -117,7 +173,7 @@ class LogsController extends Notifier<List<SprayLog>> {
   void undoEdit(SprayLog before, SprayLog edited) {
     final now = state.where((l) => l.id == before.id).firstOrNull;
     if (now == null) return;
-    var log = before;
+    var log = before.withStickers(now.stickers);
     final sameScent = !now.isLayered && !before.isLayered && now.perfumeId == before.perfumeId;
     final check = now.check;
     if (sameScent &&
@@ -153,6 +209,7 @@ class LogsController extends Notifier<List<SprayLog>> {
 
   void _save(Iterable<SprayLog> logs) {
     final next = sortLogsNewestFirst(logs);
+    _beforeStickers = null;
     state = next;
     ref.read(diaryStoreProvider).writeLogs(next);
   }

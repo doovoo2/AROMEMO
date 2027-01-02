@@ -10,6 +10,7 @@ import '../core/i18n_data_ja.dart';
 import 'avatar.dart';
 import 'brand_names_ja.dart';
 import 'catalog_en.dart';
+import 'log_sticker.dart';
 import 'perfume_names_ja.dart';
 
 /// 향수 농도(부향률). 높은 순(Extrait → EDC)이며, 분사 가이드의 기본 횟수를 정합니다.
@@ -1024,7 +1025,7 @@ class WearCheck {
 
 /// 분사 기록 한 건: 어떤 향수를, 언제, 어디에, 몇 번 + 해시태그·한 줄 메모·사진.
 class SprayLog {
-  const SprayLog({
+  SprayLog({
     required this.id,
     required this.perfumeId,
     required this.sprayedAt,
@@ -1043,7 +1044,10 @@ class SprayLog {
     this.avatar,
     this.check,
     this.askAfterMinutes,
-  });
+    Iterable<LogSticker> stickers = const [],
+  }) : stickers = LogSticker.normalized(stickers);
+
+  final List<LogSticker> stickers;
 
   /// 샘플을 뿌리고 "아까 그 향, 지금 어때요?"를 묻기까지(분). 사용자가 정하되 24시간을 넘지 않습니다(12-27).
   static const int askAfterMin = 10;
@@ -1177,6 +1181,8 @@ class SprayLog {
 
   SprayLog withCheck(WearCheck? value) => _with(check: value, replaceCheck: true);
 
+  SprayLog withStickers(List<LogSticker> value) => _with(stickers: value);
+
   /// 다시 물을 시간을 정한 기록. 범위를 벗어나면 가장 가까운 값으로 맞춥니다.
   SprayLog withAskAfter(int minutes) =>
       _with(askAfterMinutes: minutes.clamp(askAfterMin, askAfterMax));
@@ -1187,6 +1193,7 @@ class SprayLog {
     Avatar? avatar,
     WearCheck? check,
     bool replaceCheck = false,
+    List<LogSticker>? stickers,
     int? askAfterMinutes,
   }) => SprayLog(
     id: id,
@@ -1206,6 +1213,7 @@ class SprayLog {
     weatherPlace: weatherPlace,
     avatar: avatar ?? this.avatar,
     check: replaceCheck ? check : this.check,
+    stickers: stickers ?? this.stickers,
     askAfterMinutes: askAfterMinutes ?? this.askAfterMinutes,
   );
 
@@ -1246,6 +1254,7 @@ class SprayLog {
       avatar: avatar,
       check: !isLayered && layeredPerfumeIds.isEmpty && perfumeId == this.perfumeId ? check : null,
       askAfterMinutes: askAfterMinutes,
+      stickers: stickers,
     );
     // 시각만 고치면 답은 남습니다. 고친 시각으로는 답할 수 없던 때의 답이면 비웁니다.
     final at = log.check?.answeredAt;
@@ -1323,6 +1332,7 @@ class SprayLog {
     'avatar': ?avatar?.toJson(),
     'check': ?check?.toJson(),
     'ask_after_min': ?askAfterMinutes,
+    if (stickers.isNotEmpty) 'stickers': [for (final s in stickers) s.toJson()],
   };
 
   factory SprayLog.fromJson(Map<String, dynamic> json) {
@@ -1391,6 +1401,7 @@ class SprayLog {
       weatherPlace: weatherPlace.isEmpty ? null : weatherPlace,
       avatar: avatar,
       check: WearCheck.fromJson(json['check']),
+      stickers: json['stickers'] == null ? const [] : LogSticker.decode(json['stickers']),
       askAfterMinutes: switch (json['ask_after_min']) {
         final int value when value >= askAfterMin && value <= askAfterMax => value,
         _ => null,

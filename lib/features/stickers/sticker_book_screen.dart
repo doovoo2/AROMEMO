@@ -902,7 +902,12 @@ class _ProPlans extends ConsumerWidget {
 }
 
 /// 스티커 한 장 자세히: 받았으면 손글씨 한마디와 받은 날, 아니면 얼마나 왔는지와 도움말.
-Future<void> showStickerSheet(BuildContext context, Sticker sticker) {
+Future<void> showStickerSheet(
+  BuildContext context,
+  Sticker sticker, {
+  String? currentLogId,
+  VoidCallback? onRemove,
+}) {
   HapticFeedback.selectionClick();
   return showModalBottomSheet<void>(
     context: context,

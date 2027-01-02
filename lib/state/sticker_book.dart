@@ -4,7 +4,7 @@ part of 'providers.dart';
 final stickerProgressProvider = Provider<Map<Sticker, StickerProgress>>((ref) {
   _refreshOnResume(ref);
   return stickerProgress(
-    logs: ref.watch(logsProvider),
+    logs: ref.watch(_logsForProgressProvider),
     byId: ref.watch(catalogByIdProvider),
     collection: ref.watch(collectionProvider),
     bottles: ref.watch(bottleSettingsProvider),

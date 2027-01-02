@@ -229,7 +229,7 @@ final loginNudgeProvider = Provider<bool>(
 final characterTimelineProvider = Provider<CharacterTimeline>((ref) {
   _refreshOnResume(ref);
   return characterTimeline(
-    ref.watch(logsProvider),
+    ref.watch(_logsForProgressProvider),
     ref.watch(catalogByIdProvider),
     ref.watch(diaryClockProvider)(),
   );

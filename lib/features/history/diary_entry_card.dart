@@ -21,14 +21,25 @@ import '../../widgets/log_tile.dart';
 import '../../widgets/masking_tape.dart';
 import '../../widgets/perfume_image.dart';
 import '../catalog/perfume_detail_screen.dart';
+import '../stickers/stick_on_diary.dart';
 
 /// 다이어리 한 장: 마스킹 테이프, 시각·장소·날씨, 그날의 사진(없으면 내 아바타 장면),
 /// 손글씨 한 줄·해시태그·향수 정보. 사진 칸이 남는 높이를 채웁니다. 스크롤 안에 놓으면 주어진 최소 높이를
 /// 채우고, 글이 길어 사진이 너무 작아질 때는 사진을 줄이지 않고 카드가 길어집니다.
 class DiaryEntryCard extends ConsumerWidget {
-  const DiaryEntryCard({super.key, required this.log, this.onEditMemo});
+  const DiaryEntryCard({
+    super.key,
+    required this.log,
+    this.onEditMemo,
+    this.stickerEditor,
+    this.sceneOnly = false,
+  });
 
   final SprayLog log;
+
+  /// 붙이는 화면에서는 그림만 조작합니다. 가로로 돌려 높이가 짧을 때는 그림을 우선합니다.
+  final Widget? stickerEditor;
+  final bool sceneOnly;
 
   /// 한 줄을 누르면 부릅니다. 비어 있는 기록에는 '한 줄 적기'를 보입니다. null이면 읽기만 합니다.
   final VoidCallback? onEditMemo;
@@ -200,10 +211,13 @@ class DiaryEntryCard extends ConsumerWidget {
               )
             : DiarySceneView(log: log, avatar: avatar);
 
-        Widget sceneBox = Stack(
+        final sceneBox = Stack(
           fit: StackFit.expand,
           children: [
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: mainVisual),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: IgnorePointer(ignoring: stickerEditor != null, child: mainVisual),
+            ),
             Positioned(
               top: 6,
               right: 6,
@@ -213,8 +227,10 @@ class DiaryEntryCard extends ConsumerWidget {
                 paper: palette.paper,
               ),
             ),
+            stickerEditor ?? DiaryStickers(log: log),
           ],
         );
+        if (sceneOnly) return sceneBox;
 
         // 노트 줄은 글자 사이 빈칸에만 긋습니다. 글자 뒤로 지나가면 취소선처럼 보입니다.
         Widget inset(Widget child) =>
@@ -234,7 +250,9 @@ class DiaryEntryCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: p == null ? null : () => Navigator.of(context).push(perfumeDetailRoute(p)),
+                onTap: p == null || stickerEditor != null
+                    ? null
+                    : () => Navigator.of(context).push(perfumeDetailRoute(p)),
                 child: CustomPaint(
                   painter: _MarginLine(palette.tapes.first),
                   child: Padding(

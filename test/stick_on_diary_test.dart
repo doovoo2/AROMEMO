@@ -1,0 +1,262 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fragrance_diary/core/i18n.dart';
+import 'package:fragrance_diary/core/theme/app_theme.dart';
+import 'package:fragrance_diary/data/log_sticker.dart';
+import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/stickers.dart';
+import 'package:fragrance_diary/features/history/diary_entry_card.dart';
+import 'package:fragrance_diary/features/history/diary_open.dart';
+import 'package:fragrance_diary/features/stickers/stick_on_diary.dart';
+import 'package:fragrance_diary/state/providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_billing.dart';
+import 'support/screen_boot.dart';
+
+const rain = LogSticker(Sticker.underUmbrella, .8, .22);
+SprayLog entry(String id, int day, {List<LogSticker> items = const []}) => SprayLog(
+  id: id,
+  perfumeId: 'creed_aventus',
+  sprayedAt: DateTime(2026, 12, day, 19, 20),
+  occasion: Occasion.goingOut,
+  points: const {BodyPart.wristL: 2},
+  tags: const ['카페'],
+  memo: '목도리에 남은 향이 더 좋다',
+  stickers: items,
+);
+
+final corner = find.byKey(const ValueKey('diary-sticker-corner'));
+final target = find.byKey(const ValueKey('diary-sticker-target'));
+Finder tray(Sticker s) => find.byKey(ValueKey('tray-${s.name}'));
+Finder placed(int i) => find.byKey(ValueKey('placed-$i'));
+
+Future<ProviderContainer> pumpDiary(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+  double scale = 1,
+  AppLang lang = AppLang.ko,
+  bool dark = false,
+  bool reduce = false,
+  bool open = true,
+  List<LogSticker> items = const [],
+  List<SprayLog>? logs,
+  Sticker? first,
+  bool emptyBook = false,
+  bool fallback = false,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+  L.current = lang;
+  addTearDown(() => L.current = AppLang.ko);
+  SharedPreferences.setMockInitialValues({
+    StickerBookController.storageKey: jsonEncode({
+      for (final s in [
+        Sticker.underUmbrella,
+        Sticker.clubEntry,
+        Sticker.firstSnow,
+        ...Sticker.values.take(12),
+      ])
+        s.name: s == Sticker.underUmbrella ? 20261231 : 20261217,
+    }),
+  });
+  final prefs = await SharedPreferences.getInstance();
+  final store = PrefsDiaryStore(prefs, isFallback: fallback);
+  store.writeLogs(
+    logs ??
+        [
+          entry('a', 31, items: items),
+          entry('b', 18, items: [rain]),
+        ],
+  );
+  final c = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      diaryStoreProvider.overrideWithValue(store),
+      diaryClockProvider.overrideWithValue(() => DateTime(2026, 12, 31, 20)),
+      proOverride(free),
+      if (emptyBook) stickerBookProvider.overrideWithBuild((ref, notifier) => {}),
+    ],
+  );
+  addTearDown(c.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale), disableAnimations: reduce),
+          child: RepaintBoundary(key: const ValueKey('capture'), child: child),
+        ),
+        home: Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) {
+              final logs = ref.watch(logsProvider);
+              if (first != null || logs.isEmpty) {
+                return TextButton(
+                  onPressed: () => openStickOnDiary(context, ref, first: first),
+                  child: const Text('open'),
+                );
+              }
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: size.height * .85),
+                  child: DiaryEntryCard(log: logs.first),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  if (open) {
+    await tester.tap(first == null ? corner : find.text('open'));
+    await tester.pumpAndSettle();
+  }
+  return c;
+}
+
+void main() {
+  setUpAll(loadKoreanFont);
+  testWidgets('일기가 없으면 열지 않고, 받은 것이 없으면 접힌 귀를 숨긴다', (tester) async {
+    final c = await pumpDiary(tester, logs: [], open: false);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(c.read(diaryOpenProvider), isNull);
+    expect(target, findsNothing);
+    await closeScreen(tester);
+    await pumpDiary(tester, open: false, emptyBook: true);
+    expect(corner, findsNothing);
+  });
+
+  testWidgets('최근 받은 것부터, 눌러 붙이기·다른 날 쪽지·떼기·되돌리기·세 장 제한·같은 일기로 복귀', (tester) async {
+    final c = await pumpDiary(tester);
+    List<LogSticker> items() => c.read(logsProvider).first.stickers;
+    final button = tray(Sticker.underUmbrella);
+    expect(tester.getCenter(button).dx, lessThan(90));
+    expect(tray(Sticker.walletKeeper), findsNothing);
+    expect(tappableSemantics(tester, '붙이기'), isNotEmpty);
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(button);
+    expect(items().single.sticker, Sticker.underUmbrella);
+    expect(shownText('12월 18일에도 붙였어요'), findsOneWidget);
+    await tap(placed(0));
+    expect(items(), isEmpty);
+    await tap(find.byTooltip('되돌리기'));
+    expect(items(), hasLength(1));
+    await tap(find.byTooltip('되돌리기'));
+    expect(items(), hasLength(1));
+    await tap(button);
+    await tap(button);
+    await tap(button);
+    expect(items().toSet(), hasLength(3));
+    expect(shownText('세 개까지'), findsOneWidget);
+    await tap(find.byTooltip('더 예전 일기'));
+    expect(placed(1), findsNothing);
+    await tap(find.byType(CloseButton));
+    expect(c.read(diaryOpenProvider)?.logId, 'b');
+    expect(corner, findsOneWidget);
+    expect(tester.getSize(corner), const Size.square(44));
+    await tap(placed(0));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  testWidgets('무료에서도 이미 받은 PRO를 먼저 보여 주고, 위로 끌어 붙이고 다시 옮기며 옆으로는 줄만 넘긴다', (tester) async {
+    final c = await pumpDiary(tester, first: Sticker.clubEntry);
+    List<LogSticker> items() => c.read(logsProvider).first.stickers;
+    final button = tray(Sticker.clubEntry);
+    expect(tester.getCenter(button).dx, lessThan(90));
+    final rect = tester.getRect(target);
+    final from = tester.getCenter(button);
+    final g = await tester.startGesture(from);
+    await g.moveBy(const Offset(0, -35));
+    await tester.pump();
+    await g.moveTo(rect.center);
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(items().single, const LogSticker(Sticker.clubEntry, .5, .5));
+    await tester.drag(placed(0), Offset(rect.width * .25, -rect.height * .25));
+    await tester.pumpAndSettle();
+    expect(items().single, const LogSticker(Sticker.clubEntry, .75, .25));
+    await tester.drag(tray(Sticker.underUmbrella), const Offset(-280, 0));
+    await tester.pumpAndSettle();
+    expect(items(), hasLength(1));
+    expect(button.hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip('되돌리기'));
+    await tester.pumpAndSettle();
+    expect(items().single, const LogSticker(Sticker.clubEntry, .5, .5));
+    await closeScreen(tester);
+  });
+
+  testWidgets('같은 날은 쪽지가 없고 저장 실패는 알린 뒤 되돌린다', (tester) async {
+    await pumpDiary(
+      tester,
+      logs: [
+        entry('a', 31),
+        entry('b', 31, items: [rain]),
+      ],
+    );
+    await tester.tap(tray(Sticker.underUmbrella));
+    await tester.pumpAndSettle();
+    expect(shownText('에도 붙였어요'), findsNothing);
+    await closeScreen(tester);
+    final c = await pumpDiary(tester, fallback: true);
+    await tester.tap(tray(Sticker.underUmbrella));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(c.read(logsProvider).first.stickers, isEmpty);
+    expect(shownText('저장하지 못했어요'), findsOneWidget);
+    await closeScreen(tester);
+  });
+
+  for (final lang in AppLang.values) {
+    testWidgets('259dp·글자 두 배·어두운 화면·접기와 가로·누르기로 옮기기 ${lang.name}', (tester) async {
+      final c = await pumpDiary(
+        tester,
+        size: const Size(259, 560),
+        scale: 2,
+        lang: lang,
+        reduce: true,
+        dark: true,
+        items: [rain],
+      );
+      await tester.tap(find.byIcon(Icons.open_with_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PopupMenuItem<int>));
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getCenter(target));
+      await tester.pumpAndSettle();
+      expect(
+        c.read(logsProvider).first.stickers.single,
+        const LogSticker(Sticker.underUmbrella, .5, .5),
+      );
+      for (final size in [
+        const Size(320, 568),
+        const Size(714, 832),
+        const Size(832, 714),
+        const Size(340, 330),
+        const Size(568, 259),
+        const Size(259, 560),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(placed(0)).width, greaterThanOrEqualTo(44));
+        expect(placed(0).hitTestable(), findsOneWidget);
+      }
+      await closeScreen(tester);
+    });
+  }
+}
