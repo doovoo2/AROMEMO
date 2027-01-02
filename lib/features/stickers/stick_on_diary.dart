@@ -513,23 +513,30 @@ class _EditorState extends ConsumerState<_Editor> {
                                 sceneOnly: sceneOnly,
                               );
                               if (sceneOnly) return card;
-                              return SingleChildScrollView(
-                                key: ValueKey(_id),
-                                clipBehavior: Clip.none,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(minHeight: area.maxHeight),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(20),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Color(0x224A2D19),
-                                          blurRadius: 16,
-                                          offset: Offset(0, 6),
-                                        ),
-                                      ],
+                              // 테이프와 그림자는 위·옆으로 나가도 되지만, 넘긴 글이 아래 날짜를 덮지 않게 합니다.
+                              return ClipRect(
+                                clipper: const _BottomClip(),
+                                child: SingleChildScrollView(
+                                  key: ValueKey(_id),
+                                  clipBehavior: Clip.none,
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: math.max(0, area.maxHeight - 10),
                                     ),
-                                    child: card,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x224A2D19),
+                                            blurRadius: 16,
+                                            offset: Offset(0, 6),
+                                          ),
+                                        ],
+                                      ),
+                                      child: card,
+                                    ),
                                   ),
                                 ),
                               );
@@ -555,6 +562,15 @@ class _EditorState extends ConsumerState<_Editor> {
       ),
     );
   }
+}
+
+/// 아래쪽만 자르고 위와 옆은 조금 넘어가도 둡니다.
+class _BottomClip extends CustomClipper<Rect> {
+  const _BottomClip();
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-20, -24, size.width + 20, size.height);
+  @override
+  bool shouldReclip(_BottomClip oldClipper) => false;
 }
 
 /// 끌기 어려울 때는 이동할 스티커와 그림의 한 칸을 차례로 누릅니다.
