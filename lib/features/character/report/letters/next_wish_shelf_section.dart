@@ -212,7 +212,7 @@ class _WishSlipRow extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final stackVertically = scale >= 1.75 && width < 360;
 
-    Widget buildSlip(int i, String wish) {
+    Widget buildSlip(int i, String wish, [double textWidth = double.infinity]) {
       final isSelected = selected == wish;
       final isFlying = flyingWish == wish && flyingIndex == i;
       final angle = _angles[i % _angles.length];
@@ -235,6 +235,7 @@ class _WishSlipRow extends StatelessWidget {
         child: _WishSlipButton(
           key: Key('next_wish_$wish'),
           label: LetterText.wishLabel(wish),
+          textWidth: textWidth,
           selected: isSelected,
           angle: angle,
           onTap: () => onTap(wish, i),
@@ -254,16 +255,22 @@ class _WishSlipRow extends StatelessWidget {
       );
     }
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, w) in wishes.indexed) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: buildSlip(i, w)),
-          ],
-        ],
-      ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // 쪽지 안에서 글이 쓸 수 있는 폭(안쪽 여백과 테두리를 뺌).
+        final width = (box.maxWidth - 10 * (wishes.length - 1)) / wishes.length - 20;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, w) in wishes.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(child: buildSlip(i, w, width)),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -272,12 +279,14 @@ class _WishSlipButton extends StatelessWidget {
   const _WishSlipButton({
     super.key,
     required this.label,
+    required this.textWidth,
     required this.selected,
     required this.angle,
     required this.onTap,
   });
 
   final String label;
+  final double textWidth;
   final bool selected;
   final double angle;
   final VoidCallback onTap;
@@ -318,15 +327,21 @@ class _WishSlipButton extends StatelessWidget {
             ),
             child: ExcludeSemantics(
               child: Text(
-                label,
+                label.replaceFirst('わたし', '\u200Bわたし'),
+                phrases: true,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFamily: L.isJa ? null : 'NanumPen',
-                  fontFamilyFallback: L.isJa ? null : const ['Pretendard', 'Roboto'],
-                  fontSize: L.isJa ? 14 : 22,
-                  fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
-                  height: 1.16,
-                  color: palette.ink,
+                style: fitWords(
+                  context,
+                  label,
+                  theme.textTheme.titleMedium?.copyWith(
+                    fontFamily: L.isJa ? null : 'NanumPen',
+                    fontFamilyFallback: L.isJa ? null : const ['Pretendard', 'Roboto'],
+                    fontSize: L.isJa ? 14 : 22,
+                    fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
+                    height: 1.16,
+                    color: palette.ink,
+                  ),
+                  textWidth,
                 ),
               ),
             ),

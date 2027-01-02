@@ -192,6 +192,12 @@ String _japanesePhrases(String line) {
   return [...phrases, phrase].map((p) => p.characters.join('\u2060')).join('\u200B');
 }
 
+/// 일본어 긴 문장: 쉼표와 마침표 뒤에서도 줄을 바꿀 수 있게 U+200B를 넣습니다. [keepJapanesePhrases]와 함께 씁니다.
+/// 히라가나로 이어지는 말(いつのまにか、よくそばに…)이 한 덩어리로 길게 묶이지 않습니다.
+String markJapaneseCommas(String text) =>
+    isJapaneseText(text) ? text.replaceAll(_japaneseComma, '\u200B') : text;
+final _japaneseComma = RegExp('(?<=[、。])(?=[^、。」）”\u200B])');
+
 final _hangul = RegExp('[가-힣]');
 final _kana = RegExp('[ぁ-んァ-ヶ]');
 final _kanji = RegExp('[一-龠々]');

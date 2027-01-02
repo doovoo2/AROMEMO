@@ -64,6 +64,13 @@ void main() {
       L.current = lang;
       final lines = ReportText.story(facts, months: _report().result.months);
       expect(lines, hasLength(facts.length));
+      // 앞 문장이 없으면 '그리고'로 시작하지 않는다.
+      final alone = ReportText.story(
+        facts.where((f) => f.kind == StoryKind.impression).toList(),
+        months: '',
+      ).single;
+      expect(alone, isNot(matches(RegExp('^(그리고|And|そして)'))));
+      expect(storyParts(alone).where((p) => p.tap), hasLength(1));
       for (final (i, line) in lines.indexed) {
         final taps = storyParts(line).where((p) => p.tap).toList();
         expect(taps, hasLength(1), reason: line);

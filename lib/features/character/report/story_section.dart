@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../../core/format.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/character_report.dart';
 import '../../../data/character_report_text.dart';
@@ -100,7 +101,8 @@ class _StorySectionState extends State<StorySection> {
                                 const SizedBox(width: 9),
                                 Expanded(
                                   child: Text(
-                                    trait,
+                                    markJapaneseCommas(trait),
+                                    phrases: true,
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       height: 1.5,
                                       color: palette.ink,

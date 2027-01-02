@@ -35,6 +35,7 @@ class ReportSectionHeader extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             subtitle,
+            phrases: true,
             style: theme.textTheme.bodySmall?.copyWith(color: palette.inkSoft, height: 1.45),
           ),
         ],

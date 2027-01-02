@@ -61,6 +61,19 @@ void main() {
     }
   });
 
+  test('아직 만나지 못한 바람은 만나지 못했다고만 말하고, 적지 않은 까닭을 지어내지 않는다', () {
+    final missed = sampleWishes().where((s) => s.logs.isEmpty && s.instead == null);
+    expect(missed, isNotEmpty);
+    for (final lang in AppLang.values) {
+      L.current = lang;
+      for (final s in missed) {
+        final copy = LetterText.wish(s);
+        expect(copy.body, contains(trData(s.wish)));
+        expect(copy.taps, isEmpty);
+      }
+    }
+  });
+
   test('쪽지의 손글씨와 이름표가 세 언어로 있다', () {
     for (final lang in AppLang.values) {
       L.current = lang;
@@ -106,6 +119,12 @@ void main() {
     expect(met.hand, '그 사람, 벌써 다녀갔어요.');
     expect(_plain(met.body), startsWith('12월 2일과 23일, 일기에 ‘자신감’이라고 적어 두었어요.'));
     expect(LetterText.note(sampleWish(['자신감', '차분함'])), '당당하고 차분한 사람이 되고 싶어');
+    L.current = AppLang.en;
+    expect(
+      LetterText.note(const DayScene(parts: [], said: ['Before work', 'Before a date'])),
+      'I usually wear scent before work and before a date',
+    );
+    L.current = AppLang.ko;
     L.current = AppLang.en;
     expect(
       _plain(LetterText.wish(sampleWish(['자신감'], days: [2, 23])).body),

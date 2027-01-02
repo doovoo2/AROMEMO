@@ -130,12 +130,16 @@ abstract final class LetterText {
     final said = scene.said.take(3).toList();
     if (said.isEmpty) return null;
     final ko = said.join(', ');
+    // 브랜드와 향 이름은 그대로, 때와 옷차림은 문장 속이라 소문자로 시작합니다.
+    final words = scene is DayScene || scene is LooksScene
+        ? [for (final s in said) ReportText.low(s)]
+        : said;
     final en = said.length == 1
-        ? said.single
-        : '${said.sublist(0, said.length - 1).join(', ')} and ${said.last}';
+        ? words.single
+        : '${words.sublist(0, words.length - 1).join(', ')} and ${words.last}';
     final ja = said.join('、');
     return switch (scene) {
-      DayScene() => tr('향은 주로 $ko에 뿌려', 'I usually wear scent ${ReportText.low(en)}', '香りは主に「$ja」'),
+      DayScene() => tr('향은 주로 $ko에 뿌려', 'I usually wear scent $en', '香りは主に「$ja」'),
       LooksScene() => tr('평소엔 $ko 차림이야', 'My style: $en', 'ふだんの服装は「$ja」'),
       TwoScene() => tr('$ko 향이 좋아', 'I love $en scents', '$jaの香りが好き'),
       NightScene() => tr('$ko${ReportText.josa(ko, '을', '를')} 좋아해', 'I love $en', '$jaが好き'),
@@ -180,6 +184,7 @@ abstract final class LetterText {
 
   static LetterCopy wish(WishScene s) {
     final me = ReportText.meAs(s.wish);
+    final tag = _tag(s.wish);
     if (s.logs.isEmpty) {
       final hand = tr('천천히 와도 괜찮아요.', 'It’s okay to take your time.', 'ゆっくりで、大丈夫。');
       if (s.instead case (final mood, final logs)) {
@@ -189,7 +194,7 @@ abstract final class LetterText {
           tr(
             '이번에는 [[$other]]를 더 자주 만났어요. $me는 조금 천천히 오고 있나 봐요.',
             'This time you met [[${ReportText.low(other)}]] more often. $me may just be taking a little longer.',
-            '今回は[[$other]]に、よく会えましたね。$meは、少しゆっくり歩いてきているようです。',
+            '今回は[[$other]]に、よく会えましたね。$meは、少しゆっくり\u200B歩いてきている\u200Bようです。',
           ),
           [logs],
         );
@@ -197,14 +202,13 @@ abstract final class LetterText {
       return LetterCopy(
         hand,
         tr(
-          '마음을 적지 않은 날이 많았네요. 괜찮아요, 창 너머의 나는 어디 가지 않아요.',
-          'You left most of your moods blank, and that’s fine. The you behind the window isn’t going anywhere.',
-          '気分を書かなかった日が多めでしたね。大丈夫、窓の向こうのわたしは、どこにも行きません。',
+          '이번 일기에 ‘$tag’${ReportText.josa(tag, '은', '는')} 아직 없었어요. 괜찮아요, 창 너머의 나는 어디 가지 않아요.',
+          'You haven’t written “$tag” this time, and that’s fine. The you behind the window isn’t going anywhere.',
+          '今回の日記に「$tag」は、まだありませんでした。大丈夫、窓の向こうのわたしは、どこにも行きません。',
         ),
       );
     }
 
-    final tag = _tag(s.wish);
     final often = s.logs.length * 3 >= s.total;
     final few = {for (final l in s.logs) (l.sprayedAt.month, l.sprayedAt.day)}.length <= 3;
     final first = few
@@ -236,7 +240,7 @@ abstract final class LetterText {
         tr(
           '되고 싶은 나는 생각보다 가까이 있었네요.',
           'Who you want to be is closer than you think.',
-          'なりたいわたしは、思ったより近くにいましたね。',
+          'なりたいわたしは、思ったより\u200B近くにいましたね。',
         ),
       ]),
       [s.logs, if (s.other case (_, final logs)) logs],
@@ -421,7 +425,7 @@ abstract final class LetterText {
     DayTime.night: (
       '[[그 밤들]]도 그냥 보내지 않고 적어 두었네요.',
       'You didn’t let [[those nights]] just go, either.',
-      '[[その夜たち]]も、そのままにせず書きとめましたね。',
+      '[[その夜たち]]も、そのままにせず\u200B書きとめましたね。',
     ),
   };
 
@@ -455,7 +459,7 @@ abstract final class LetterText {
   static (String, String) photoBack(LookPhoto p) {
     final days = {for (final l in p.logs) (l.sprayedAt.month, l.sprayedAt.day)}.length;
     final when = days > 3
-        ? tr('${dates(p.logs)} 그리고 더', '${dates(p.logs)}, and more', '${dates(p.logs)}ほか')
+        ? tr('${dates(p.logs)}, 그 뒤로도', '${dates(p.logs)}, and more', '${dates(p.logs)}ほか')
         : dates(p.logs);
     return (p.line == null ? p.look.label : tr('“${p.line}”', '“${p.line}”', '「${p.line}」'), when);
   }
@@ -542,21 +546,21 @@ abstract final class LetterText {
         first,
         if (grown != null)
           tr(
-            '그리고 카드에 없던 [[${_scent(grown.$1)}]]이 새로 곁에 왔어요.',
-            'And [[${_scent(grown.$1)}]], not on your card, found their way to you.',
-            'そして、カードになかった[[${_scent(grown.$1)}]]が、新しくそばに来ました。',
+            '그리고 카드에 없던 [[${_scent(grown.$1)}]]도 어느새 자주 곁에 있었어요.',
+            'And [[${_scent(grown.$1)}]], not on your card, were often by your side.',
+            'そして、カードになかった[[${_scent(grown.$1)}]]も、いつのまにか、よくそばにいました。',
           )
         else if (s.savedForMe == true)
           tr(
             '좋아한다고 적은 향은 나를 위해 아껴 둔 셈이네요.',
             'You saved the scents you love for yourself.',
-            '好きだと書いた香りは、自分のためにとっておいたのですね。',
+            '好きだと書いた香りは、自分のために\u200Bとっておいたのですね。',
           )
         else if (s.savedForMe == false)
           tr(
             '좋아한다고 적은 향을 사람들과 나눠 온 거네요.',
             'You’ve been sharing the scents you love.',
-            '好きだと書いた香りを、みんなと分け合ってきたのですね。',
+            '好きだと書いた香りを、みんなと分け合って\u200Bきたのですね。',
           ),
         both,
       ]),
@@ -590,11 +594,10 @@ abstract final class LetterText {
   static (String, String)? wall(NightScene s) => switch (s.line) {
     final log? => (
       log.memo!.trim(),
-      tr(
-        '${formatMonthDay(log.sprayedAt)}의 일기',
-        'Your diary, ${formatMonthDay(log.sprayedAt)}',
-        '${formatMonthDay(log.sprayedAt)}の日記',
-      ),
+      // 'Dec 6'의 6만 다음 줄로 내려가지 않게 묶습니다.
+      switch (formatMonthDay(log.sprayedAt).replaceAll(' ', '\u00A0')) {
+        final date => tr('$date의 일기', 'Your diary, $date', '$dateの日記'),
+      },
     ),
     null => null,
   };
@@ -652,10 +655,10 @@ abstract final class LetterText {
             ? tr(
                 '취향은 이렇게 하루씩 자라나 봐요.',
                 'Taste grows like this, a day at a time.',
-                '好みは、こうして一日ずつ育つのかもしれません。',
+                '好みは、こうして一日ずつ\u200B育つのかも\u200Bしれません。',
               )
             : s.atNight
-            ? tr('오늘 밤도 편안히 쉬어요.', 'Rest well tonight, too.', '今夜も、ゆっくり休んでくださいね。')
+            ? tr('오늘 밤도 편안히 쉬어요.', 'Rest well tonight, too.', '今夜も、ゆっくり\u200B休んでくださいね。')
             : tr(
                 '익숙한 향은 든든한 내 편이에요.',
                 'A familiar scent is always on your side.',
@@ -696,7 +699,7 @@ abstract final class LetterText {
             : tr(
                 '[[‘$tag’${ReportText.josa(tag, '을', '를')} 적은 날]]에도 향을 곁에 두고 나를 돌봤네요.',
                 'Even on [[the day you wrote “$tag”]], you kept a scent close and looked after yourself.',
-                '[[「$tag」と書いた日]]も、香りをそばに置いて、自分をいたわりましたね。',
+                '[[「$tag」と書いた日]]も、香りをそばに置いて、自分を\u200Bいたわりましたね。',
               ),
         if (s.afterMood case final after?) ...[
           tr(
@@ -748,16 +751,16 @@ abstract final class LetterText {
       else
         [
           tr('하루하루 향을 고르던 마음이', 'All the care you put in', '毎日、香りを選んだ気持ちが'),
-          tr('일기에 그대로 남아 있어요.', 'is still here in your diary.', '日記にそのまま残っています。'),
+          tr('일기에 그대로 남아 있어요.', 'is still here in your diary.', '日記に\u200Bそのまま\u200B残っています。'),
         ],
       if (wish != null)
         [
           tr(
             '되고 싶다던 ${_w(wish.wish)} 나는',
-            'The ${_w(wish.wish)} you, the one you hoped for,',
+            'You hoped for the ${_w(wish.wish)} you,',
             'なりたかった${_w(wish.wish)}わたしは',
           ),
-          tr('벌써 다녀갔고요.', 'has already come by.', 'もう来てくれましたよ。'),
+          tr('벌써 다녀갔고요.', 'and that you came\u00A0by.', 'もう来てくれましたよ。'),
         ],
       if (tired != null)
         [
@@ -782,8 +785,8 @@ abstract final class LetterText {
           tr('지금 걸음 그대로 가요.', 'Keep walking just like this.', '今の歩幅のまま、行きましょう。'),
         ],
         2 => [
-          tr('잘한 날만 나인 건 아니에요.', 'You aren’t only your best days.', 'うまくいった日だけが、わたしじゃない。'),
-          tr('모든 날의 나를 좋아해 주세요.', 'Be fond of every one of them.', 'どの日のわたしも、好きでいてください。'),
+          tr('잘한 날만 나인 건 아니에요.', 'You aren’t only your best days.', 'いい日だけが、わたしじゃない。'),
+          tr('모든 날의 나를 좋아해 주세요.', 'Be fond of every one of them.', 'どの日のわたしも、好きでいて。'),
         ],
         _ => [
           tr('또 한 달을 살아 냈네요.', 'You made it through another month.', 'また一か月、過ごしましたね。'),

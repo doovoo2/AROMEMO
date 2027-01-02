@@ -356,7 +356,7 @@ class _TwoHalf extends StatelessWidget {
               child: Opacity(
                 opacity: tagAlpha,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: boxSize.width * 0.56),
+                  constraints: BoxConstraints(maxWidth: boxSize.width * 0.42),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: alignLeft ? Alignment.centerLeft : Alignment.centerRight,

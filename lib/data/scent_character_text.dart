@@ -176,7 +176,7 @@ const kCharacterTraits = <ScentCharacter, List<L3>>{
     (
       '기운이 빠진 날엔 이불 속 30분이면 다시 충전돼요.',
       'On a low day, thirty minutes under a blanket brings you back.',
-      '元気がない日は、ふとんで30分あれば充電できます。',
+      '元気がない日は、ふとんで30分あれば\u200B充電できます。',
     ),
   ],
   ScentCharacter.scarf: [
@@ -188,12 +188,12 @@ const kCharacterTraits = <ScentCharacter, List<L3>>{
     (
       '“이 향 맡으면 네 생각이 나”라는 말을 들어 봤을 거예요.',
       'Someone has probably told you a scent reminds them of you.',
-      '「この香りであなたを思い出す」と言われたことがあるはず。',
+      '「この香りであなたを思い出す」と言われたことが\u200Bあるはず。',
     ),
     (
       '약속 장소는 남에게 맡겨도 향만은 양보하지 않아요.',
       'You’ll let others pick the place, but never the perfume.',
-      'お店選びは任せても、香りだけはゆずりません。',
+      'お店選びは任せても、香りだけは\u200Bゆずりません。',
     ),
   ],
   ScentCharacter.nightExplorer: [
@@ -216,9 +216,9 @@ const kCharacterTraits = <ScentCharacter, List<L3>>{
       '集まりごとに少しずつ違う顔が出ます。どれも本物です。',
     ),
     (
-      '친구의 고민마다 어울리는 향을 하나씩 꺼내 줘요.',
+      '친구의 고민마다 어울리는 향을 하나씩 꺼내줘요.',
       'You have a scent ready for every friend’s problem.',
-      '友だちの悩みに合う香りを、ひとつずつ取り出してくれます。',
+      '友だちの悩みに合う香りを、ひとつずつ\u200B取り出してくれます。',
     ),
     (
       '가방이 왜 무겁냐고 물으면 대답이 길어져요.',
@@ -235,7 +235,7 @@ const kCharacterTraits = <ScentCharacter, List<L3>>{
     (
       '꾸민 티가 안 나는데 정돈돼 보여요. 제일 어려운 걸 해내는 중이에요.',
       'Effortless but put together. That’s the hard part, and you do it.',
-      'がんばって見えないのに整っている。いちばん難しいことができています。',
+      'がんばって見えないのに整っている。いちばん難しいことが\u200Bできています。',
     ),
     (
       '아침 순서가 정해져 있어요. 하나라도 빠지면 하루가 간지러워요.',
@@ -264,7 +264,7 @@ const kCharacterTraits = <ScentCharacter, List<L3>>{
     (
       '계획보다 기분을 따라가요. 그런데 이상하게 늘 좋은 데 도착해요.',
       'You follow moods, not plans, and somehow always end up somewhere nice.',
-      '計画より気分についていきます。なのに、いつもいい場所に着きます。',
+      '計画より\u200B気分についていきます。なのに、いつもいい場所に着きます。',
     ),
     (
       '작은 변화를 잘 알아채요. 바람이 바뀌면 제일 먼저 알아요.',

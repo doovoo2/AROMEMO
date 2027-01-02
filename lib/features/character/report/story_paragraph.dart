@@ -80,13 +80,17 @@ class _StoryParagraphState extends State<StoryParagraph> {
         children: [
           for (final (i, part) in parts.indexed)
             if (part.tap)
-              phrase(safeWrap(part.text))
+              phrase(L.isJa ? _japanese(part.text) : safeWrap(part.text))
             else
               // 누르는 말과 붙은 조사·마침표만 다음 줄로 떨어지지 않게 묶습니다.
               TextSpan(
                 text: [
-                  if (i > 0 && !part.text.startsWith(' ')) '\u2060',
-                  i == parts.length - 1 && (L.isJa || L.isEn)
+                  if (i > 0 && !part.text.startsWith(' '))
+                    // 일본어의 긴 옷 이름은 뒤따르는 말까지 묶으면 한 줄을 넘겨 쉼표가 줄 앞에 옵니다.
+                    L.isJa && parts[i - 1].text.length > 12 ? '\u200B' : '\u2060',
+                  L.isJa
+                      ? _japanese(part.text)
+                      : i == parts.length - 1 && L.isEn
                       ? _tail(part.text)
                       : safeWrap(part.text),
                   if (i + 1 < parts.length && !part.text.endsWith(' ') && !L.isJa) '\u2060',
@@ -100,9 +104,14 @@ class _StoryParagraphState extends State<StoryParagraph> {
   }
 }
 
-/// 문장 끝의 짧은 말("でした。", "are you.")이 한두 글자만 다음 줄에 남지 않게 묶습니다.
+/// 띄어쓰기가 없는 일본어는 말 덩어리 사이에서만 줄을 바꿉니다("わた / しです。"가 되지 않게).
+/// "仕事の日"처럼 짧은 말은 통째로 묶습니다.
+String _japanese(String text) => text.characters.length <= 8
+    ? text.characters.join('\u2060')
+    : safeWrap(keepJapanesePhrases(markJapaneseCommas(text)));
+
+/// 영어 문장 끝의 짧은 말("are you.")만 다음 줄에 남지 않게 묶습니다.
 String _tail(String text) {
-  if (L.isJa) return text.characters.length <= 5 ? text.characters.join('\u2060') : safeWrap(text);
   final last = text.trimRight().lastIndexOf(' ');
   return last > 0 && text.length - last <= 7
       ? safeWrap(text.replaceRange(last, last + 1, '\u00A0'))

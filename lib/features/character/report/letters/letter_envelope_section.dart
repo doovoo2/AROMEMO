@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
+import '../../../../core/format.dart';
 import '../../../../core/i18n.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../data/character_letters.dart';
@@ -525,7 +526,8 @@ class _LetterSheet extends StatelessWidget {
                             child: Transform.translate(
                               offset: Offset(0, 6 * (1 - t)),
                               child: Text(
-                                line,
+                                markJapaneseCommas(line),
+                                phrases: true,
                                 textAlign: isSignOff ? TextAlign.end : TextAlign.start,
                                 style: hand.copyWith(
                                   color: isSignOff ? palette.accent : palette.ink,

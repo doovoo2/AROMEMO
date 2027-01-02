@@ -22,11 +22,11 @@ abstract final class ReportText {
   /// 보고서의 사실들을 차례대로 문장으로. 문장마다 누르는 말(`[[...]]`)이 하나이고,
   /// 누르면 그 사실의 기록이 펼쳐집니다([storyParts]).
   static List<String> story(List<StoryFact> facts, {required String months}) => [
-    for (final f in facts)
+    for (final (i, f) in facts.indexed)
       switch (f.kind) {
         StoryKind.people => people(often: f.logs.length * 2 >= f.total, always: f.always),
         StoryKind.forMe => forMe,
-        StoryKind.impression => impression(warm: f.warmSide!),
+        StoryKind.impression => impression(warm: f.warmSide!, first: i == 0),
         StoryKind.unusual => unusual(trFamily(f.group!), months),
         StoryKind.moodWith => moodWith(f.mood!, f.purpose!, always: f.always),
         StoryKind.night => night,
@@ -58,19 +58,32 @@ abstract final class ReportText {
   static String get forMe => tr(
     '오롯이 [[나를 위한 시간]]들을 일기에 담았네요. 나에게 참 다정했어요.',
     'You filled your diary with [[time just for you]]. You were good to yourself.',
-    '[[自分だけのための時間]]を、日記に残しましたね。自分に、とてもやさしくできました。',
+    '[[自分だけのための時間]]を、日記に残しましたね。自分に、とても\u200Bやさしくできました。',
   );
 
-  static String impression({required bool warm}) => warm
+  /// [first]: 앞 문장이 없으면 '그리고'로 시작하지 않습니다.
+  static String impression({required bool warm, bool first = false}) => first
+      ? warm
+            ? tr(
+                '자주 [[포근한 향]]을 둘렀네요. 가까이 온 사람에게 온기부터 건네고 싶었던 걸까요?',
+                'You often chose [[cozy scents]]. Were you hoping to hand out a little warmth first?',
+                'よく[[あたたかい香り]]をまといましたね。近くに来た人に、まずぬくもりを渡したかった\u200Bのでしょうか。',
+              )
+            : tr(
+                '자주 [[산뜻한 향]]을 둘렀네요. 지나간 자리에 맑은 공기를 남기고 싶었던 걸까요?',
+                'You often chose [[fresh scents]]. Were you hoping to leave clear air behind you?',
+                'よく[[さわやかな香り]]をまといましたね。通ったあとに、澄んだ空気を残したかった\u200Bのでしょうか。',
+              )
+      : warm
       ? tr(
           '그리고 자주 [[포근한 향]]을 둘렀어요. 가까이 온 사람에게 온기부터 건네고 싶었던 걸까요?',
           'And you often chose [[cozy scents]]. Were you hoping to hand out a little warmth first?',
-          'そして、よく[[あたたかい香り]]をまといました。近くに来た人に、まずぬくもりを渡したかったのでしょうか。',
+          'そして、よく[[あたたかい香り]]をまといました。近くに来た人に、まずぬくもりを渡したかった\u200Bのでしょうか。',
         )
       : tr(
           '그리고 자주 [[산뜻한 향]]을 둘렀어요. 지나간 자리에 맑은 공기를 남기고 싶었던 걸까요?',
           'And you often chose [[fresh scents]]. Were you hoping to leave clear air behind you?',
-          'そして、よく[[さわやかな香り]]をまといました。通ったあとに、澄んだ空気を残したかったのでしょうか。',
+          'そして、よく[[さわやかな香り]]をまといました。通ったあとに、澄んだ空気を残したかった\u200Bのでしょうか。',
         );
 
   /// 평소 드물던 계열을 이번에 자주 입었을 때.
