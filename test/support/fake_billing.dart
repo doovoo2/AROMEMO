@@ -46,6 +46,7 @@ class FakeBilling implements BillingService {
   int purchases = 0;
   int restores = 0;
   int syncs = 0;
+  int asked = 0;
   bool offline = false;
   bool loginFails = false;
   bool syncFails = false;
@@ -91,6 +92,7 @@ class FakeBilling implements BillingService {
 
   @override
   Future<ProState> customerInfo() async {
+    asked++;
     if (offline) throw StateError('offline');
     return current;
   }

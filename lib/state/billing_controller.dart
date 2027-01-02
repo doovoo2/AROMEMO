@@ -48,6 +48,17 @@ class BillingController extends Notifier<BillingState> {
   late final BillingCache _cache;
   StreamSubscription<void>? _updates;
   Timer? _expiry;
+
+  // 앱으로 막 돌아와 연결이 안 됐거나 갱신이 서버에 늦게 적히면, 다음에 앱을 열 때까지 기다리지 않고 다시 묻는다.
+  static const _recheckAfter = [
+    Duration(seconds: 5),
+    Duration(seconds: 30),
+    Duration(minutes: 2),
+    Duration(minutes: 10),
+  ];
+  Timer? _recheck;
+  int _rechecks = 0;
+
   bool _configured = false;
   bool _wantsOffers = false;
   String? _uid;
@@ -73,6 +84,7 @@ class BillingController extends Notifier<BillingState> {
     unawaited(_cache.removeLegacy());
     ref.onDispose(() {
       _expiry?.cancel();
+      _recheck?.cancel();
       _updates?.cancel();
     });
     // 중간 Provider를 거치면 다음 프레임까지 로그아웃 알림이 늦어질 수 있다.
@@ -230,11 +242,24 @@ class BillingController extends Notifier<BillingState> {
     } catch (_) {
       // 오프라인에서는 마지막 유효 상태와 만료 시각을 유지한다.
     }
+    if (_current(session)) _recheckLater(session);
+  }
+
+  void _recheckLater(int session) {
+    _recheck?.cancel();
+    if (state.pro.isPro || state.pro.isConfirmedFree || _rechecks == _recheckAfter.length) return;
+    // 이 기기에서 확인된 PRO가 없었다면 기다릴 갱신도 없다.
+    if (_cache.readPro(_uid).productId == null) return;
+    _recheck = Timer(_recheckAfter[_rechecks++], () {
+      _tail = _tail.then((_) => _readCustomer(session));
+    });
   }
 
   Future<void> refresh({bool paywall = false}) {
     _wantsOffers |= paywall;
     if (!_service.enabled || !ref.read(authReadyProvider)) return Future.value();
+    _recheck?.cancel();
+    _rechecks = 0;
     final session = _session;
     if (paywall) state = state.copyWith(loading: true);
     return _tail = _tail.then((_) => _refresh(session, _wantsOffers));
