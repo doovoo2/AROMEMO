@@ -1,92 +1,123 @@
 import '../core/i18n.dart';
 import 'character_report.dart';
-import 'scent_character.dart' show ScentCharacter;
+import 'scent_character.dart' show ScentCharacter, kLowMoods;
 import 'scent_character_text.dart' show L3, trOf;
 
 /// 이달의 향기 캐릭터 화면의 문구(3개 언어). 계산은 `character_report.dart`가 합니다.
 ///
-/// 주인공은 향이 아니라 사람입니다. 일기에서 센 숫자만 쓰고, 등수나 남과 견준 말은 쓰지 않습니다.
-/// `[[...]]` 안은 눌러서 그날들을 펼쳐 보는 숫자입니다([storyParts]로 나눕니다).
+/// 주인공은 향이 아니라 사람입니다. 일기에 있는 사실만 말하고, 등수나 남과 견준 말은 쓰지 않습니다.
+/// 숫자는 앞세우지 않습니다. `[[...]]` 안은 눌러서 그날의 일기를 펼쳐 보는 말입니다([storyParts]로 나눕니다).
 abstract final class ReportText {
   // ── 이렇게 지냈어요 ─────────────────────────────────────────
 
-  static String get storyTitle => tr('이렇게 지냈어요', 'How you spent it', 'こんなふうに過ごしました');
+  /// [months]는 이 캐릭터의 달('12월').
+  static String storyTitle(String months) =>
+      tr('$months의 나는 이랬어요', 'This was you in $months', '$monthsのわたしは、こうでした');
   static String get storyHint => tr(
-    '점선 친 숫자를 누르면 그날들이 펼쳐져요.',
-    'Tap a dotted number to see those days.',
-    '点線の数字をタップすると、その日々が開きます。',
+    '밑줄 친 말을 누르면 그날의 일기가 펼쳐져요.',
+    'Tap an underlined phrase to open those pages.',
+    '下線の言葉をタップすると、その日の日記が開きます。',
   );
 
-  static String _tap(int n) => tr('[[$n번]]', n == 1 ? '[[once]]' : '[[$n times]]', '[[$n回]]');
-
-  /// 보고서의 사실들을 차례대로 문장으로. [storyParts]로 나눠 숫자만 누르게 합니다.
-  static List<String> story(List<StoryFact> facts) {
-    final met = facts.any((f) => f.kind == StoryKind.people);
-    return [
-      for (final f in facts)
-        switch (f.kind) {
-          StoryKind.people => people(f.logs.length, f.total),
-          StoryKind.forMe => forMe(f.logs.length, f.total),
-          StoryKind.impression => impression(f.logs.length, f.total, warm: f.warmSide!),
-          StoryKind.moodWith => moodWith(f.mood!, f.purpose!, f.logs.length, f.total),
-          StoryKind.night => night(f.logs.length, afterPeople: met),
-          StoryKind.look => look(f.look!.label, f.logs.length),
-          StoryKind.weather => weather(f.weather!, f.logs.length, f.total, warm: f.warmSide!),
-        },
-    ];
-  }
+  /// 보고서의 사실들을 차례대로 문장으로. 문장마다 누르는 말(`[[...]]`)이 하나이고,
+  /// 누르면 그 사실의 기록이 펼쳐집니다([storyParts]).
+  static List<String> story(List<StoryFact> facts, {required String months}) => [
+    for (final f in facts)
+      switch (f.kind) {
+        StoryKind.people => people(often: f.logs.length * 2 >= f.total, always: f.always),
+        StoryKind.forMe => forMe,
+        StoryKind.impression => impression(warm: f.warmSide!),
+        StoryKind.unusual => unusual(trFamily(f.group!), months),
+        StoryKind.moodWith => moodWith(f.mood!, f.purpose!, always: f.always),
+        StoryKind.night => night,
+        StoryKind.look => look(f.look!.label),
+        StoryKind.weather => weather(f.weather!, warm: f.warmSide!, always: f.always),
+      },
+  ];
 
   /// 사람들 앞에 서는 길(출근·외출·약속).
-  static String people(int n, int total) => n == total
+  static String people({required bool often, required bool always}) => always
       ? tr(
-          '향을 입은 ${_tap(n)} 모두 사람들 앞에 서는 길이었어요.',
-          'You wore scent ${_tap(n)}, always on your way to face people.',
-          '香りをまとった${_tap(n)}は、すべて人の前に出る時間でした。',
+          '향을 두른 날은 모두 [[사람들을 만나러 가는 길]]이었네요. 문을 나서기 전마다 나를 챙겼어요.',
+          'Every time you wore scent, you were [[on your way to see people]]. You took care of yourself before every door.',
+          '香りをまとった日は、すべて[[人に会いに行く道]]でした。ドアを開ける前に、いつも自分を整えましたね。',
+        )
+      : often
+      ? tr(
+          '[[사람들을 만나러 가는 길]]이 참 많았네요. 그때마다 나를 잘 챙겼어요.',
+          'You were so often [[on your way to see people]], and you took care of yourself each time.',
+          '[[人に会いに行く道]]が、たくさんありましたね。そのたびに、自分を大切に整えました。',
         )
       : tr(
-          '향을 입은 순간이 $total번. 그중 ${_tap(n)}은 사람들 앞에 서는 길이었어요.',
-          'You wore scent $total times, and ${_tap(n)} you were on your way to face people.',
-          '香りをまとったのは$total回。そのうち${_tap(n)}は、人の前に出る時間でした。',
+          '[[사람들을 만나러 가는 길]]에도 나를 잊지 않고 챙겼어요.',
+          'Even [[on your way to see people]], you didn’t forget yourself.',
+          '[[人に会いに行く道]]でも、自分のことを忘れませんでした。',
         );
 
   /// 사람을 만난 기록이 하나도 없을 때.
-  static String forMe(int n, int total) => tr(
-    '향을 입은 순간 $total번 가운데 ${_tap(n)}이 오롯이 나를 위한 시간이었어요.',
-    'You wore scent $total times, and ${_tap(n)} it was purely for you.',
-    '香りをまとった$total回のうち、${_tap(n)}は自分だけのための時間でした。',
+  static String get forMe => tr(
+    '오롯이 [[나를 위한 시간]]들을 일기에 담았네요. 나에게 참 다정했어요.',
+    'You filled your diary with [[time just for you]]. You were good to yourself.',
+    '[[自分だけのための時間]]を、日記に残しましたね。自分に、とてもやさしくできました。',
   );
 
-  static String impression(int n, int total, {required bool warm}) => warm
+  static String impression({required bool warm}) => warm
       ? tr(
-          '어떤 모습으로 남고 싶었을까요? $total번 가운데 ${_tap(n)}은 포근한 인상이었어요. 가까이 온 사람에게 온기로 남는 쪽이죠.',
-          'How did you want to be remembered? ${_cap(_tap(n))} out of $total you chose cozy, the kind that leaves warmth with anyone who comes close.',
-          'どんなふうに覚えていてほしかったのでしょう。$total回のうち${_tap(n)}は、あたたかい印象。近くに来た人にぬくもりが残るタイプです。',
+          '그리고 자주 [[포근한 향]]을 둘렀어요. 가까이 온 사람에게 온기부터 건네고 싶었던 걸까요?',
+          'And you often chose [[cozy scents]]. Were you hoping to hand out a little warmth first?',
+          'そして、よく[[あたたかい香り]]をまといました。近くに来た人に、まずぬくもりを渡したかったのでしょうか。',
         )
       : tr(
-          '어떤 모습으로 남고 싶었을까요? $total번 가운데 ${_tap(n)}은 산뜻한 인상이었어요. 지나간 자리에 맑은 공기가 남는 쪽이죠.',
-          'How did you want to be remembered? ${_cap(_tap(n))} out of $total you chose fresh, the kind that leaves clear air wherever you pass.',
-          'どんなふうに覚えていてほしかったのでしょう。$total回のうち${_tap(n)}は、さわやかな印象。通ったあとに澄んだ空気が残るタイプです。',
+          '그리고 자주 [[산뜻한 향]]을 둘렀어요. 지나간 자리에 맑은 공기를 남기고 싶었던 걸까요?',
+          'And you often chose [[fresh scents]]. Were you hoping to leave clear air behind you?',
+          'そして、よく[[さわやかな香り]]をまといました。通ったあとに、澄んだ空気を残したかったのでしょうか。',
         );
 
+  /// 평소 드물던 계열을 이번에 자주 입었을 때.
+  static String unusual(String group, String months) => tr(
+    '평소에는 손이 잘 안 가던 [[$group 향]]을 $months에는 자주 꺼냈어요. 새로운 나를 만났네요.',
+    'You rarely reached for [[$group scents]] before, but in $months you did. You met a new side of yourself.',
+    'ふだんはあまり手が伸びなかった[[$groupの香り]]を、$monthsはよく選びました。新しいわたしに会えましたね。',
+  );
+
   /// 기분과 그날의 일. [mood]·[purpose]는 태그(한국어 열쇠).
-  static String moodWith(String mood, String purpose, int n, int total) {
+  static String moodWith(String mood, String purpose, {required bool always}) {
     final day = trOf(_purposeDays[purpose] ?? (purpose, trData(purpose), trData(purpose)));
-    final name = trData(mood);
-    return n == total
+    final felt = trOf(_moodDays[mood]!);
+    final line = always
         ? tr(
-            '‘$name’을 적은 ${_tap(n)}은 모두 $day이었어요.',
-            '${_cap(_tap(n))} you noted “$name”, and every time it was $day.',
-            '「$name」と書いた${_tap(n)}は、すべて$dayでした。',
+            '$felt 날은 늘 [[$day]]이었어요.',
+            'Every day you felt $felt was [[$day]].',
+            '$felt日は、いつも[[$day]]でした。',
           )
         : tr(
-            '‘$name’을 적은 $total번 가운데 ${_tap(n)}은 $day이었어요.',
-            'You noted “$name” $total times, and ${_tap(n)} it was $day.',
-            '「$name」と書いた$total回のうち${_tap(n)}は、$dayでした。',
+            '$felt 날은 대부분 [[$day]]이었어요.',
+            'Most days you felt $felt, it was [[$day]].',
+            '$felt日は、たいてい[[$day]]でした。',
           );
+    return kLowMoods.contains(mood)
+        ? tr(
+            '$line 그날들도 잘 지나왔네요.',
+            '$line You made it through those, too.',
+            '$lineその日々も、ちゃんと越えてきましたね。',
+          )
+        : line;
   }
 
+  static const _moodDays = <String, L3>{
+    '설레임': ('설레던', 'excited', 'ときめいた'),
+    '행복함': ('행복했던', 'happy', '幸せだった'),
+    '차분함': ('차분했던', 'calm', '落ち着いていた'),
+    '상쾌함': ('상쾌했던', 'refreshed', 'すがすがしかった'),
+    '자신감': ('당당했던', 'confident', '堂々としていた'),
+    '힐링': ('편안했던', 'soothed', 'くつろいだ'),
+    '우울함': ('마음이 가라앉은', 'blue', '心が沈んだ'),
+    '외로움': ('외로웠던', 'lonely', '寂しかった'),
+    '피곤함': ('지쳤던', 'tired', '疲れていた'),
+  };
+
   static const _purposeDays = <String, L3>{
-    '데이트': ('데이트하는 날', 'a date', 'デートの日'),
+    '데이트': ('데이트하는 날', 'a date day', 'デートの日'),
     '친구들 모임': ('친구들을 만난 날', 'a day with friends', '友達と会った日'),
     '가족 모임': ('가족과 함께한 날', 'a day with family', '家族と過ごした日'),
     '동아리': ('동아리가 있는 날', 'a club day', 'サークルの日'),
@@ -97,38 +128,35 @@ abstract final class ReportText {
     '기념일': ('기념하는 날', 'an anniversary', '記念日'),
   };
 
-  /// 밤 9시가 넘어 나를 위해 뿌린 기록. [afterPeople]이면 앞에서 사람들 앞에 선 이야기를 했을 때.
-  static String night(int n, {required bool afterPeople}) => afterPeople
-      ? tr(
-          '그렇다고 늘 누군가를 위한 건 아니었어요. 밤 9시가 넘어 나만을 위해 입은 향도 ${_tap(n)} 있었어요.',
-          'It wasn’t always for someone else, though. ${_cap(_tap(n))}, past 9 at night, it was just for you.',
-          'いつも誰かのためだったわけではありません。夜9時を過ぎて、自分だけのためにまとったのも${_tap(n)}。',
-        )
-      : tr(
-          '밤 9시가 넘어 나만을 위해 입은 향이 ${_tap(n)} 있었어요.',
-          '${_cap(_tap(n))}, past 9 at night, it was just for you.',
-          '夜9時を過ぎて、自分だけのためにまとったのが${_tap(n)}。',
-        );
-
-  /// 일기 속 아바타가 가장 자주 입은 옷. [look]은 지금 언어의 옷 이름.
-  static String look(String look, int n) => tr(
-    '일기 속 내가 가장 자주 입은 옷은 ‘$look’. ${_tap(n)} 그 모습이었어요.',
-    'In your diary, your go-to outfit was “$look”, worn ${_tap(n)}.',
-    '日記の中でいちばんよく着ていたのは「$look」。${_tap(n)}、その姿でした。',
+  /// 밤 9시가 넘어 나를 위해 뿌린 기록.
+  static String get night => tr(
+    '아무도 보지 않는 [[늦은 밤]]에도 향을 둘렀네요. 나에게 건네는 다정한 인사였어요.',
+    'And [[late at night]], with no one watching, you still wore scent. A kind word to yourself.',
+    '誰も見ていない[[夜ふけ]]にも、香りをまといましたね。自分への、やさしいあいさつです。',
   );
 
-  static String weather(ReportWeather day, int n, int total, {required bool warm}) {
+  /// 일기 속 아바타가 가장 자주 입은 옷. [look]은 지금 언어의 옷 이름.
+  static String look(String look) => tr(
+    '일기에서 가장 자주 만난 나는 [[‘$look’]] 차림이었어요. 그 옷이 참 편했나 봐요.',
+    'The you who showed up most wore [[“$look”]]. It must have felt just right.',
+    '日記でいちばんよく会ったわたしは、[[「$look」]]の姿。きっと、心地よかったのですね。',
+  );
+
+  static String weather(ReportWeather day, {required bool warm, required bool always}) {
     final (ko, en, ja) = _weatherDays[day]!;
-    return warm
+    final scent = warm
+        ? tr('[[포근한 향]]', '[[cozy scents]]', '[[あたたかい香り]]')
+        : tr('[[산뜻한 향]]', '[[fresh scents]]', '[[さわやかな香り]]');
+    return always
         ? tr(
-            '$ko $total번 가운데 ${_tap(n)}은 포근한 인상을 골랐어요.',
-            'On $en days you went cozy ${_tap(n)} out of $total.',
-            '$jaの$total回のうち${_tap(n)}は、あたたかい印象を選びました。',
+            '$ko마다 $scent을 꺼냈어요. 그날의 하늘까지 담긴 일기네요.',
+            'On every $en day you reached for $scent. Your diary remembers the sky, too.',
+            '$jaはいつも、$scentを選びました。その日の空まで残っている日記ですね。',
           )
         : tr(
-            '$ko $total번 가운데 ${_tap(n)}은 산뜻한 인상을 골랐어요.',
-            'On $en days you went fresh ${_tap(n)} out of $total.',
-            '$jaの$total回のうち${_tap(n)}は、さわやかな印象を選びました。',
+            '$ko이면 $scent을 자주 꺼냈어요. 그날의 하늘까지 담긴 일기네요.',
+            'On $en days you often reached for $scent. Your diary remembers the sky, too.',
+            '$jaは、$scentをよく選びました。その日の空まで残っている日記ですね。',
           );
   }
 
@@ -141,40 +169,8 @@ abstract final class ReportText {
     ReportWeather.cloudy: ('흐린 날', 'cloudy', 'くもりの日'),
   };
 
-  // ── 자리마다 다른 나 ────────────────────────────────────────
-
-  static String scenesTitle({required bool byPlace}) => byPlace
-      ? tr('자리마다 다른 나', 'A different you in each place', '場所ごとに違うわたし')
-      : tr('순간마다 다른 나', 'A different you in each moment', '時間ごとに違うわたし');
-  static String get scenesHint => tr(
-    '그날 입힌 옷과 적은 마음을 그대로 모았어요. 옆으로 밀어 넘겨 보세요.',
-    'The outfits and moods you put in your diary. Swipe to see more.',
-    'その日の服と気分をそのまま集めました。横にスワイプしてみてください。',
-  );
-  static String scenePlace(String label) => tr('$label의 나', label, '$labelのわたし');
-  static String sceneCount(int n) => tr('$n번', enCount(n, 'time'), '$n回');
-  static String get factMood => tr('마음', 'Mood', '気分');
-  static String get factLook => tr('옷차림', 'Outfit', '服装');
-  static String get factScent => tr('나를 감싼 향', 'Scent', 'まとった香り');
-  static String get factLine => tr('내가 쓴 말', 'Your words', '書いた言葉');
-
-  /// '차분함 2번'.
-  static String times(String name, int n) => tr('$name $n번', '$name ×$n', '$name $n回');
-
   /// 나란히 적는 말. 일본어는 쉼표 모양이 다릅니다.
   static String list(Iterable<String> items) => items.join(L.isJa ? '、' : ', ');
-
-  /// 그 자리에서 가장 자주 적은 기분 한 줄. [top]은 가장 많은 기분들, [only]면 다른 기분은 적지 않음.
-  static String sceneMood(List<String> top, {required bool only}) {
-    final a = trOf(moodWords[top.first]!);
-    if (top.length > 1) {
-      final b = trOf(moodWords[top[1]]!);
-      return tr('$a 날도 $b 날도 있었어요.', 'Some days $a, some days $b.', '$a日も、$b日もありました。');
-    }
-    return only
-        ? tr('늘 $a 나였어요.', 'Always the $a you.', 'いつも$aわたしでした。')
-        : tr('$a 내가 가장 자주 나왔어요.', 'Mostly the $a you.', 'いちばん多かったのは、$aわたし。');
-  }
 
   /// 기분 태그를 사람을 꾸미는 말로. '[설레는] 나', 'the [excited] you', '[ときめく]わたし'.
   static const moodWords = <String, L3>{
@@ -229,26 +225,11 @@ abstract final class ReportText {
 
   static String get calendarTitle => tr('마음 달력', 'Mood calendar', '気分カレンダー');
   static String get calendarHint => tr(
-    '날짜를 누르면 그날의 나를, 마음을 누르면 그런 날만 볼 수 있어요.',
-    'Tap a date to see that day, or a mood to see only those days.',
-    '日付をタップするとその日のわたし、気分をタップするとその日だけが見られます。',
+    '색은 그날의 마음, 빈칸은 쉬어 간 날이에요. 날짜나 마음을 눌러 보세요.',
+    'Colors are how you felt; blanks are days you rested. Tap a date or a mood.',
+    '色はその日の気分、空白はひと休みした日。日付や気分をタップしてみてください。',
   );
   static String get noMood => tr('마음은 안 적었어요', 'No mood noted', '気分は書いていません');
-
-  // ── 되고 싶은 나 ────────────────────────────────────────────
-
-  static String get wishTitle =>
-      tr('되고 싶은 나, 지금의 나', 'Who you want to be, who you were', 'なりたいわたし、今のわたし');
-  static String get wishHint => tr(
-    '취향 카드에 적은 답과 실제 일기를 나란히 봐요.',
-    'Your taste card next to your actual diary.',
-    '好みカードの答えと、実際の日記を並べて見られます。',
-  );
-  static String get wishInvite => tr(
-    '되고 싶은 나를 골라 두면 실제 일기와 나란히 보여 드려요.',
-    'Pick who you want to be, and see it next to your diary.',
-    'なりたいわたしを選ぶと、実際の日記と並べて見られます。',
-  );
 
   /// '당당한 나'.
   static String meAs(String mood) {
@@ -256,32 +237,26 @@ abstract final class ReportText {
     return tr('$w 나', 'The $w you', '$wわたし');
   }
 
-  static String wishCount(int n, String? place) => place == null
-      ? tr('$n번', enCount(n, 'time'), '$n回')
-      : tr('$n번 · 주로 $place', '${enCount(n, 'time')} · mostly $place', '$n回 · 主に$place');
+  /// 문장 가운데 오는 영어 이름표는 소문자로 시작합니다('Before work' → 'before work').
+  static String low(String s) => L.isEn && s.isNotEmpty ? s[0].toLowerCase() + s.substring(1) : s;
 
-  /// [shy]는 가장 적게 만난 되고 싶은 나(2번 이하). 없으면 null.
-  static String wishLine(String? shy) => shy == null
-      ? tr('되고 싶던 모습 그대로\n지냈네요.', 'You spent it just\nthe way you hoped.', 'なりたかった姿のまま、\n過ごせましたね。')
-      : tr(
-          '${trOf(moodWords[shy]!)} 나는 아직 조금 수줍네요.\n다음에는 더 자주 만나 봐요.',
-          'The ${trOf(moodWords[shy]!)} you is still a little shy.\nLet’s meet more often.',
-          '${trOf(moodWords[shy]!)}わたしは、まだ少し照れ屋。\n次はもっと会えますように。',
-        );
-
-  /// 취향 카드의 나머지 답 가운데 하나(때·옷차림·향·브랜드)와 실제 횟수.
-  static String get answersTitle => tr('그 밖에 적은 답', 'Your other answers', 'ほかの答え');
-  static String answerCount(int n) => n == 0
-      ? tr('이번엔 없었어요', 'Not this time', '今回はありませんでした')
-      : tr('일기에서 $n번', '${enCount(n, 'time')} in your diary', '日記では$n回');
+  /// 받침이 있으면 [closed], 없으면 [open]. 한글이 아니면 소리 나는 대로 고릅니다(숫자 0·1·3·6·7·8은 받침).
+  static String josa(String word, String closed, String open) {
+    if (word.isEmpty) return open;
+    final c = word.codeUnitAt(word.length - 1);
+    final hasFinal = c >= 0xac00 && c <= 0xd7a3
+        ? (c - 0xac00) % 28 != 0
+        : '013678lmnLMN'.contains(String.fromCharCode(c));
+    return hasFinal ? closed : open;
+  }
 
   // ── 내가 쓴 말 · Top 5 ───────────────────────────────────────
 
   static String get linesTitle => tr('내가 쓴 말', 'In your own words', 'わたしが書いた言葉');
   static String get linesHint => tr(
-    '일기에서 그대로 가져왔어요. 공유 카드에는 들어가지 않아요.',
-    'Straight from your diary. It never goes on the share card.',
-    '日記からそのまま。シェアカードには載りません。',
+    '그날의 내가 남긴 말이에요. 공유 카드에는 들어가지 않아요.',
+    'What you told yourself that day. It never goes on the share card.',
+    'その日のわたしが残した言葉です。シェアカードには載りません。',
   );
   static String get topTitle => tr('나의 Top 5', 'Your Top 5', 'わたしのTop 5');
   static String get topHint => tr(
@@ -358,22 +333,18 @@ abstract final class ReportText {
   // ── 무료 화면의 잠긴 칸 ──────────────────────────────────────
 
   static List<String> get locked => [
-    tr('자리마다 달라지는 나', 'A different you in each place', '場所ごとに違うわたし'),
-    tr('마음 달력과 내가 쓴 말', 'Mood calendar and your own words', '気分カレンダーと書いた言葉'),
-    tr('되고 싶은 나와 지금의 나', 'Who you want to be, who you were', 'なりたいわたしと今のわたし'),
-    tr('나를 담은 향수병과 달마다 모이는 선반', 'You in a bottle, and a shelf that fills', 'わたしを詰めた香水瓶と棚'),
-    tr('잘 맞는 캐릭터와 상극 캐릭터', 'Your best match and total opposite', '相性ぴったりと正反対のキャラ'),
-    tr('나의 Top 5와 지난 발자국', 'Your Top 5 and past steps', 'わたしのTop 5とこれまでの足あと'),
+    tr('마음 달력과 내가 쓴 말', 'Your mood calendar and your own words', '気分カレンダーと書いた言葉'),
+    tr('지금까지의 나를 담은 병과 선반', 'You in a bottle, and a shelf that fills', 'わたしを詰めた香水瓶と棚'),
+    tr('캐릭터가 두고 간 편지', 'The letter your character left', 'キャラが置いていった手紙'),
+    tr('나와의 궁합과 달마다 옮겨 간 발자국', 'Your chemistry, and the steps you took', 'キャラの相性と、これまでの足あと'),
   ];
 
   /// 영어 줄의 첫 글자를 크게('vanilla' → 'Vanilla').
-  static String cap(String s) => _cap(s);
-
-  static String _cap(String s) =>
+  static String cap(String s) =>
       L.isEn ? s.replaceFirstMapped(RegExp(r'^(\[\[)?[a-z]'), (m) => m[0]!.toUpperCase()) : s;
 }
 
-/// `[[...]]`로 적은 눌러 보는 숫자를 나눕니다. [tap]이면 누를 수 있는 글.
+/// `[[...]]`로 적은 눌러 보는 말을 나눕니다. [tap]이면 누를 수 있는 글.
 List<({String text, bool tap})> storyParts(String line) => [
   for (final (i, part) in line.split(RegExp(r'\[\[|\]\]')).indexed)
     if (part.isNotEmpty) (text: part, tap: i.isOdd),
@@ -383,9 +354,9 @@ List<({String text, bool tap})> storyParts(String line) => [
 abstract final class TasteText {
   static String get title => tr('취향 카드', 'Taste card', '好みカード');
   static String get lead => tr(
-    '어떤 나로 보이고 싶은지 적어 두는 카드예요. 캐릭터 화면에서 실제 일기와 나란히 보여 드려요.',
-    'A card for the you you’d like to show. Your character page puts it next to your diary.',
-    'どんなわたしに見られたいかを書いておくカードです。キャラの画面で、実際の日記と並べて見られます。',
+    '지금의 나를 적어 두는 카드예요. 캐릭터를 만나는 날, 그동안의 일기가 이 카드에 답장을 보내요.',
+    'A card for who you are right now. When your character arrives, your diary writes back to it.',
+    '今のわたしを書いておくカードです。キャラに会う日、それまでの日記がこのカードに返事をくれます。',
   );
   static String get privacy => tr(
     '모두 골라도 되고, 안 골라도 돼요. 답은 이 휴대폰과 내 백업 파일에만 있어요.',
@@ -408,6 +379,8 @@ abstract final class TasteText {
   static String get looksQ => tr('평소 옷차림은 어떤가요?', 'How do you usually dress?', 'ふだんの服装は？');
   static String get notesQ => tr('좋아하는 향이 있나요?', 'Any scents you love?', '好きな香りはありますか？');
   static String get brandsQ => tr('좋아하는 브랜드가 있나요?', 'Any brands you love?', '好きなブランドはありますか？');
+  static String get groupsLabel => tr('계열', 'Scent families', '系統');
+  static String get notesLabel => tr('노트', 'Notes', 'ノート');
   static String upTo(int n) => tr('$n개까지', 'Up to $n', '$nつまで');
 
   /// 되고 싶은 나의 선택지. 열쇠는 기분 태그.

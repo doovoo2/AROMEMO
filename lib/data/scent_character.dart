@@ -100,12 +100,15 @@ bool? isForMe(SprayLog log) {
   final tags = log.tags.map(normalizeRecordTag).toSet();
   if (tags.contains('혼자 시간')) return true;
   if (tags.any(_meetingPurposes.contains)) return false;
-  return switch (log.occasion) {
-    Occasion.afterShower || Occasion.afterWorkout || Occasion.bedtime => true,
-    Occasion.beforeWork || Occasion.goingOut || Occasion.beforeDate => false,
-    Occasion.custom => DiaryPlace.tagged(log.tags) == DiaryPlace.myRoom ? true : null,
-  };
+  return occasionForMe(log.occasion) ??
+      (DiaryPlace.tagged(log.tags) == DiaryPlace.myRoom ? true : null);
 }
+
+bool? occasionForMe(Occasion occasion) => switch (occasion) {
+  Occasion.afterShower || Occasion.afterWorkout || Occasion.bedtime => true,
+  Occasion.beforeWork || Occasion.goingOut || Occasion.beforeDate => false,
+  Occasion.custom => null,
+};
 
 /// 캐릭터 하나가 나오는 데 필요한 기록 수. 이보다 적으면 유형이 너무 쉽게 바뀝니다.
 const int kCharacterMinLogs = 15;
@@ -205,14 +208,15 @@ class CharacterResult {
   /// '1월의 향기 캐릭터'. 기록이 모자라 여러 달을 합쳤으면 '1월~2월의 향기 캐릭터'.
   String get title {
     if (isFirst) return tr('첫 향기 캐릭터', 'My First Scent Character', 'はじめての香りキャラ');
+    return tr('$months의 향기 캐릭터', '$months Scent Character', '$monthsの香りキャラ');
+  }
+
+  /// '1월' 또는 '1월~2월'.
+  String get months {
     final (a, b) = (start.month, _lastDay.month);
     return a == b
-        ? tr('$a월의 향기 캐릭터', '${monthShortEn(a)} Scent Character', '$a月の香りキャラ')
-        : tr(
-            '$a월~$b월의 향기 캐릭터',
-            '${monthShortEn(a)}–${monthShortEn(b)} Scent Character',
-            '$a月〜$b月の香りキャラ',
-          );
+        ? tr('$a월', monthShortEn(a), '$a月')
+        : tr('$a월~$b월', '${monthShortEn(a)}–${monthShortEn(b)}', '$a月〜$b月');
   }
 
   /// '12월 10일 ~ 1월 8일'.

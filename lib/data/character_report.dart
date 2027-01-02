@@ -1,16 +1,12 @@
 import '../core/i18n.dart';
-import 'avatar.dart';
 import 'avatar_looks.dart';
 import 'diary_place.dart';
 import 'models.dart';
 import 'record_tags.dart';
 import 'scent_character.dart';
-import 'taste_card.dart';
+import 'scent_groups.dart';
 
 export 'scent_character.dart' show ReportWeather;
-
-/// 취향 카드의 답 가운데 '되고 싶은 나'를 뺀 나머지.
-enum TasteKind { when, looks, notes, brands }
 
 enum ReportTop { mood, place, moment, look, scent }
 
@@ -26,7 +22,7 @@ enum ReportTime {
   };
 }
 
-enum StoryKind { people, forMe, impression, moodWith, night, look, weather }
+enum StoryKind { people, forMe, impression, unusual, moodWith, night, look, weather }
 
 class StoryFact {
   const StoryFact(
@@ -36,6 +32,7 @@ class StoryFact {
     this.mood,
     this.purpose,
     this.look,
+    this.group,
     this.warmSide,
     this.weather,
   });
@@ -43,9 +40,15 @@ class StoryFact {
   final StoryKind kind;
   final List<SprayLog> logs;
   final int total;
+
+  /// 한 번도 빠짐없이 그랬는지.
+  bool get always => logs.length == total;
   final String? mood;
   final String? purpose;
   final AvatarLook? look;
+
+  /// 향의 계열(열쇠).
+  final String? group;
   final bool? warmSide;
   final ReportWeather? weather;
 }
@@ -66,33 +69,6 @@ class ReportRank {
   final List<SprayLog> logs;
   final Perfume? perfume;
   final String? mood;
-}
-
-class ReportScene {
-  const ReportScene._({
-    required this.place,
-    required this.occasion,
-    required this.logs,
-    required this.moods,
-    required this.avatar,
-    required this.look,
-    required this.phase,
-    required this.scents,
-    required this.line,
-  });
-
-  final DiaryPlace place;
-  final Occasion? occasion;
-  String get label => occasion?.label ?? characterPlaceLabel(place);
-  final List<SprayLog> logs;
-  final List<String> moods;
-  final Avatar? avatar;
-  final AvatarLook? look;
-  final DayPhase phase;
-
-  /// 향수와 그 향수를 뿌린 기록들. 횟수는 기록의 수입니다.
-  final List<(Perfume, List<SprayLog>)> scents;
-  final String? line;
 }
 
 /// 한 기간 안에서만 묶습니다. 기록은 오래된 순이고, 동률은 처음 나온 순입니다.
@@ -132,11 +108,14 @@ class _Tags {
   late final DiaryPlace? place;
 }
 
-/// 이미 캐릭터가 정해진 기간의 기록만 읽습니다. 취향 카드는 [wishes]에서만 견줍니다.
+/// 이미 캐릭터가 정해진 기간의 기록을 읽습니다. 취향 카드와 견주는 이야기는 `character_letters.dart`에 있습니다.
 class CharacterReport {
-  CharacterReport(this.result);
+  CharacterReport(this.result, {this.past = const []});
 
   final CharacterResult result;
+
+  /// 이보다 먼저 만난 캐릭터들. '평소'와 견줄 때 봅니다.
+  final List<CharacterResult> past;
   List<SprayLog> get _logs => result.logs;
   late final _tags = {for (final log in _logs) log: _Tags(log)};
   Iterable<String> _moods(SprayLog log) => _tags[log]!.moods;
@@ -192,45 +171,6 @@ class CharacterReport {
     ];
   }
 
-  late final _wishes = {
-    for (final (key, logs) in moods)
-      if (kTasteWishes.contains(key)) key: (key, logs, _groups(logs, _place).firstOrNull?.$1),
-  };
-
-  List<(String, List<SprayLog>, DiaryPlace?)> wishes(TasteCard card) => [
-    for (final key in card.wish) _wishes[key] ?? (key, const <SprayLog>[], null),
-  ];
-
-  /// 나머지 답마다, 그 답과 맞는 기록. 0번이어도 돌려줍니다.
-  List<({TasteKind kind, String label, List<SprayLog> logs})> answers(TasteCard card) {
-    List<SprayLog> worn(bool Function(Perfume p) test) => [
-      for (final log in _logs)
-        if (result.perfumesOf(log).any(test)) log,
-    ];
-    return [
-      for (final o in card.when)
-        (kind: TasteKind.when, label: o.label, logs: [..._logs.where((l) => l.occasion == o)]),
-      for (final c in card.looks)
-        (
-          kind: TasteKind.looks,
-          label: c.label,
-          logs: [..._logs.where((l) => _look(l).any((look) => look.category == c))],
-        ),
-      for (final n in card.notes)
-        (
-          kind: TasteKind.notes,
-          label: trData(n),
-          logs: worn((p) => [p.top, p.middle, p.base, p.signature].any((g) => g.contains(n))),
-        ),
-      for (final b in card.brands)
-        (
-          kind: TasteKind.brands,
-          label: kTasteBrandNames[b]?.brandLocal ?? b,
-          logs: worn((p) => p.brand == b),
-        ),
-    ];
-  }
-
   late final List<StoryFact> facts = _facts().toList();
 
   Iterable<StoryFact> _facts() sync* {
@@ -262,6 +202,10 @@ class CharacterReport {
       total,
       warmSide: side,
     );
+
+    if (_unusual() case (final group, final logs)) {
+      yield StoryFact(StoryKind.unusual, logs, total, group: group);
+    }
 
     var pairs = 0;
     for (final (mood, logs) in moods) {
@@ -300,30 +244,23 @@ class CharacterReport {
     }
   }
 
-  late final List<ReportScene> scenes = () {
-    final places = _places.where((e) => e.$2.length >= 2).take(4).toList();
-    if (places.length >= 2) {
-      return [for (final (place, logs) in places) _scene(place, null, logs)];
+  /// 평소에는 드물다가(열 번 중 한 번 이하) 이번에 자주(네 번 중 한 번 이상) 입은 계열.
+  (String, List<SprayLog>)? _unusual() {
+    Iterable<String> groups(CharacterResult r, SprayLog log) => {
+      for (final p in r.perfumesOf(log)) ?scentGroupsOf(p).firstOrNull,
+    };
+    final before = <String, int>{};
+    var all = 0;
+    for (final r in past) {
+      all += r.logs.length;
+      for (final group in r.logs.expand((l) => groups(r, l))) {
+        before.update(group, (n) => n + 1, ifAbsent: () => 1);
+      }
     }
-    final occasions = _groups(_logs, (l) => [if (l.occasion != Occasion.custom) l.occasion]);
-    return [
-      for (final (o, logs) in occasions.where((e) => e.$2.length >= 2).take(4))
-        _scene(DiaryPlace.forOccasion(o), o, logs),
-    ];
-  }();
-
-  ReportScene _scene(DiaryPlace place, Occasion? occasion, List<SprayLog> logs) {
-    final outfit = _groups(logs, _look).firstOrNull;
-    return ReportScene._(
-      place: place,
-      occasion: occasion,
-      logs: logs,
-      moods: [for (final (mood, _) in _groups(logs, _moods)) mood],
-      avatar: outfit?.$2.last.avatar,
-      look: outfit?.$1,
-      phase: _groups(logs, (l) => [DayPhase.of(l.sprayedAt)]).first.$1,
-      scents: _groups(logs, result.perfumesOf).take(2).toList(),
-      line: logs.reversed.where(_hasLine).firstOrNull?.memo?.trim(),
-    );
+    if (all == 0) return null;
+    return _groups(
+      _logs,
+      (l) => groups(result, l),
+    ).where((e) => e.$2.length * 4 >= _logs.length && (before[e.$1] ?? 0) * 10 <= all).firstOrNull;
   }
 }

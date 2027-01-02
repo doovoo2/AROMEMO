@@ -3,7 +3,6 @@ import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/character_report.dart';
-import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/taste_card.dart';
@@ -133,14 +132,6 @@ void main() {
         ],
       ],
     );
-    final wishes = r.wishes(const TasteCard(wish: ['힐링', '행복함']));
-    expect(wishes.map((w) => w.$1), ['힐링', '행복함']);
-    expect(wishes.map((w) => _ids(w.$2)), [
-      [],
-      [1, 2, 3, 5, 6],
-    ]);
-    expect(wishes.map((w) => w.$3), [null, DiaryPlace.cafe]);
-    expect(r.wishes(const TasteCard()), isEmpty);
   });
 
   test('사흘의 이야기마다 분모와 해당 기록을 확인한다', () {
@@ -170,34 +161,6 @@ void main() {
     expect((facts.last.weather, facts.last.warmSide), (ReportWeather.rain, true));
   });
 
-  test('장소별로 가장 자주 입은 옷의 마지막 모습, 시간대, 두 향수, 한 줄을 고른다', () {
-    final r = _example();
-    expect(r.scenes.map((s) => s.label), ['카페', '집']);
-    final cafe = r.scenes.first;
-    expect((cafe.place, cafe.occasion, cafe.phase), (DiaryPlace.cafe, null, DayPhase.day));
-    expect(_ids(cafe.logs), [1, 2, 3, 4, 7]);
-    expect(cafe.moods, ['행복함', '차분함', '자신감']);
-    expect(cafe.avatar, same(_latest));
-    expect(cafe.look?.id, AvatarLook.defaultId);
-    expect(cafe.scents.map((s) => s.$1.id), [warmId, freshId]);
-    expect(cafe.scents.map((s) => _ids(s.$2)), [
-      [1, 2, 4],
-      [3, 7],
-    ]);
-    expect(cafe.line, '다시');
-    final home = r.scenes.last;
-    expect((home.place, home.occasion, home.phase), (DiaryPlace.myRoom, null, DayPhase.night));
-    expect(_ids(home.logs), [5, 6]);
-    expect(home.moods, ['행복함']);
-    expect(home.avatar, isNull);
-    expect(home.look, isNull);
-    expect(home.line, '밤');
-    expect(home.scents.map((s) => _ids(s.$2)), [
-      [5],
-      [6],
-    ]);
-  });
-
   test('기분·장소·목적·때가 없는 기록 15개는 향만 보여 준다', () {
     final r = _report([
       for (var i = 1; i <= 15; i++) _entry(i, tags: ['', ' ## '], scent: freshId),
@@ -207,7 +170,6 @@ void main() {
     expect(r.days, hasLength(15));
     expect(r.days.every((d) => d.mood == null), isTrue);
     expect(r.moods, isEmpty);
-    expect(r.scenes, isEmpty);
     expect(r.lines, isEmpty);
     for (final kind in ReportTop.values) {
       expect(r.top(kind), hasLength(kind == ReportTop.scent ? 1 : 0));
@@ -252,7 +214,6 @@ void main() {
     expect(_ids(r.facts.first.logs), [1]);
     expect(r.facts.first.total, 15);
     expect(r.moodsAt(ReportTime.night), ['행복함', '힐링']);
-    expect(r.wishes(const TasteCard(wish: ['힐링'])).single.$3, isNull);
   });
 
   test('기분과 목적은 60% 미만을 건너뛰고 동률이면 먼저 나온 기분부터 둘까지', () {
@@ -271,30 +232,7 @@ void main() {
     expect(r.days.first.mood, '자신감');
   });
 
-  test('장소 두 곳이 반복되지 않으면 때로만 묶고 기타와 한 번뿐인 때는 뺀다', () {
-    final r = _report([
-      _entry(1, at: Occasion.beforeWork, tags: ['집']),
-      _entry(2, at: Occasion.beforeWork, tags: ['집']),
-      _entry(3, at: Occasion.afterShower, tags: ['공원']),
-      _entry(4, at: Occasion.afterShower),
-      _entry(5, at: Occasion.afterShower),
-      _entry(6, at: Occasion.afterWorkout),
-      for (var i = 7; i <= 15; i++) _entry(i),
-    ]);
-    expect(r.scenes.map((s) => (s.occasion, s.place, s.label)), [
-      (Occasion.afterShower, DiaryPlace.bathroom, '샤워 후'),
-      (Occasion.beforeWork, DiaryPlace.entrance, '출근 전'),
-    ]);
-    expect(r.scenes.map((s) => _ids(s.logs)), [
-      [3, 4, 5],
-      [1, 2],
-    ]);
-    expect(r.scenes.first.line, isNull);
-    expect(r.scenes.first.moods, isEmpty);
-    expect(r.top(ReportTop.moment), isEmpty);
-  });
-
-  test('장면 넷, 이름표 다섯, 장면 향수 둘까지. 3개 언어로 같은 결과를 다시 읽는다', () {
+  test('이름표는 다섯까지. 3개 언어로 같은 결과를 다시 읽는다', () {
     const places = ['집', '카페', '공원', '바다', '야구장', '전시회'];
     const purposes = ['데이트', '기념일', '친구들 모임', '소개팅', '출근·업무', '혼자 시간'];
     final scents = [...warmIds, freshId];
@@ -307,20 +245,13 @@ void main() {
           avatar: Avatar(lookId: AvatarLook.all[i % 6].id),
         ),
     ]);
-    expect(r.scenes.map((s) => s.label), ['집', '카페', '공원', '바다']);
-    expect(r.scenes.first.scents.map((e) => e.$1.id), [warmId, 'pdm_herod']);
     expect(r.moods, hasLength(6));
-    final byTime = _report(everyDay(from: DateTime(2027), count: 15));
     for (final lang in AppLang.values) {
       L.current = lang;
       for (final kind in ReportTop.values) {
         expect(r.top(kind), hasLength(5));
       }
-      final labels = [
-        for (final kind in ReportTop.values) ...r.top(kind).map((e) => e.label),
-        ...r.scenes.map((e) => e.label),
-        byTime.scenes.single.label,
-      ];
+      final labels = [for (final kind in ReportTop.values) ...r.top(kind).map((e) => e.label)];
       expect(labels.every((s) => s.isNotEmpty), isTrue);
       expect(labels.join(' ').contains(RegExp('[가-힣]')), lang == AppLang.ko);
     }
@@ -390,7 +321,6 @@ void main() {
     expect(r.days, hasLength(15));
     expect(r.facts.first.logs, hasLength(15));
     expect(r.moods.single.$2, hasLength(15));
-    expect(r.scenes.single.logs, hasLength(15));
     expect(r.top(ReportTop.scent).single.perfume?.id, warmId);
     expect(r.top(ReportTop.scent), same(r.top(ReportTop.scent)));
     expect(r.moodsAt(ReportTime.day), same(r.moodsAt(ReportTime.day)));

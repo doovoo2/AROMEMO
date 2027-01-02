@@ -159,9 +159,7 @@ void main() {
     // PRO 전용 칸과 내용은 위젯 트리에도 화면 낭독기에도 없어야 한다.
     for (final key in const [
       Key('character_personality'),
-      Key('character_scenes'),
       Key('character_calendar'),
-      Key('character_wish'),
       Key('character_lines'),
       Key('character_top'),
       Key('character_chemistry'),
@@ -218,9 +216,7 @@ void main() {
     expect(find.byKey(const Key('character_personality')), findsOneWidget);
     expect(find.byKey(const Key('character_story')), findsOneWidget);
     expect(find.byKey(const Key('character_map')), findsOneWidget);
-    expect(find.byKey(const Key('character_scenes')), findsOneWidget);
     expect(find.byKey(const Key('character_calendar')), findsOneWidget);
-    expect(find.byKey(const Key('character_wish')), findsOneWidget);
     expect(find.byKey(const Key('character_lines')), findsOneWidget);
     expect(find.byKey(const Key('character_top')), findsOneWidget);
     expect(find.byKey(const Key('character_chemistry')), findsOneWidget);
@@ -243,11 +239,11 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('이야기 숫자를 누르면 맞는 날이 펼쳐지고, 날을 누르면 기록 열기가 호출된다', (tester) async {
+  testWidgets('이야기의 밑줄 친 말을 누르면 맞는 날이 펼쳐지고, 날을 누르면 기록 열기가 호출된다', (tester) async {
     final container = await open(tester, december, state: pro, size: const Size(390, 2400));
     expect(find.byKey(const Key('story_days_0')), findsNothing);
-    await tester.ensureVisible(find.byKey(const Key('story_num_0')));
-    await tester.tap(find.byKey(const Key('story_num_0')));
+    await tester.ensureVisible(find.byKey(const Key('story_line_0')));
+    await tapPhrase(tester, const Key('story_line_0'));
     await settle(tester);
     expect(find.byKey(const Key('story_days_0')), findsOneWidget);
     expect(
@@ -260,7 +256,7 @@ void main() {
     await settle(tester, 2);
     expect(container.read(diaryOpenProvider)?.logId, december.first.id);
     // 다시 누르면 접힌다.
-    await tester.tap(find.byKey(const Key('story_num_0')));
+    await tapPhrase(tester, const Key('story_line_0'));
     await settle(tester);
     expect(find.byKey(const Key('story_days_0')), findsNothing);
     await closeScreen(tester);
@@ -272,7 +268,6 @@ void main() {
         _richLog(DateTime(2026, 12, i, 12), id: freshId, occasion: Occasion.custom),
     ];
     await open(tester, bare, state: pro, size: const Size(390, 4200));
-    expect(find.byKey(const Key('character_scenes')), findsNothing);
     expect(find.byKey(const Key('character_lines')), findsNothing);
     expect(find.byKey(const Key('character_top')), findsOneWidget);
     // 향 탭만 있으므로 탭 막대 대신 바로 향 순위가 보인다.
@@ -345,9 +340,7 @@ void main() {
     for (final key in const [
       Key('character_story'),
       Key('character_map'),
-      Key('character_scenes'),
       Key('character_calendar'),
-      Key('character_wish'),
       Key('character_lines'),
       Key('character_top'),
       Key('character_chemistry'),
@@ -437,15 +430,17 @@ void main() {
     expect(find.byKey(const Key('character_bottle')), findsOneWidget);
     // 펼치고 접어도(길이 0인 움직임) 오류가 없다.
     for (final key in const [
-      Key('story_num_0'),
+      Key('story_line_0'),
       Key('map_zone_lemon'),
       Key('top_row_0'),
       Key('globe_hill_차분함'),
       Key('globe_pump'),
-      Key('story_num_0'),
+      Key('story_line_0'),
     ]) {
       await tester.ensureVisible(find.byKey(key));
-      await tester.tap(find.byKey(key));
+      key == const Key('story_line_0')
+          ? await tapPhrase(tester, key)
+          : await tester.tap(find.byKey(key));
       await settle(tester, 2);
       expect(tester.takeException(), isNull, reason: '$key');
     }

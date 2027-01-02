@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/backup_service.dart';
-import 'package:fragrance_diary/data/character_report.dart';
 import 'package:fragrance_diary/data/models.dart';
 import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/taste_card.dart';
@@ -18,6 +17,7 @@ const _card = TasteCard(
   wish: ['차분함', '행복함'],
   when: [Occasion.beforeDate, Occasion.afterWorkout],
   looks: [LookCategory.daily, LookCategory.maleStreet],
+  groups: ['구르망', '플로럴'],
   notes: ['바닐라', '레몬'],
   brands: ['Tom Ford', 'Acqua di Parma'],
 );
@@ -39,7 +39,7 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('빈 카드와 다섯 갈래 답을 저장하고 일부만 바꾼다', () {
+  test('빈 카드와 여섯 갈래 답을 저장하고 일부만 바꾼다', () {
     expect(const TasteCard().isEmpty, isTrue);
     expect(TasteCard.fromJson({}).isEmpty, isTrue);
     expect(TasteCard.fromJson(_card.toJson()).toJson(), _card.toJson());
@@ -48,7 +48,7 @@ void main() {
     expect(copy.wish, isEmpty);
     expect(copy.looks, isEmpty);
     expect(copy.notes, _card.notes);
-    expect(copy.copyWith(when: [], notes: [], brands: []).isEmpty, isTrue);
+    expect(copy.copyWith(when: [], groups: [], notes: [], brands: []).isEmpty, isTrue);
     expect(_card.wish, ['차분함', '행복함']);
   });
 
@@ -59,6 +59,7 @@ void main() {
       'wish': [null, '외로움', '자신감', '자신감', 3, '행복함', '상쾌함'],
       'when': ['custom', 'before_work', 'before_work', '?', 'after_shower', 'bedtime', 'going_out'],
       'looks': ['?', 'daily', 'daily', 'maleCasual', 'date', 'office'],
+      'groups': ['?', '우디', '우디', '플로럴', '앰버', '머스크'],
       'notes': ['?', notes.first, ...notes],
       'brands': [false, '?', brands.first, ...brands],
       'future': ['new'],
@@ -66,6 +67,7 @@ void main() {
     expect(card.wish, ['자신감', '행복함']);
     expect(card.when, [Occasion.beforeWork, Occasion.afterShower, Occasion.bedtime]);
     expect(card.looks, [LookCategory.daily, LookCategory.maleCasual, LookCategory.date]);
+    expect(card.groups, ['우디', '플로럴', '앰버']);
     expect(card.notes, notes.take(5));
     expect(card.brands, brands.take(5));
     expect(
@@ -163,8 +165,6 @@ void main() {
       final current = c.read(characterTimelineProvider);
       await c.read(tasteCardProvider.notifier).save(answer);
       expect(c.read(characterTimelineProvider), same(current));
-      final report = CharacterReport(before);
-      expect(report.wishes(answer).map((e) => e.$1), answer.wish);
       c.invalidate(characterTimelineProvider);
       final after = c.read(characterTimelineProvider).latest!;
       expect(after.character, before.character);

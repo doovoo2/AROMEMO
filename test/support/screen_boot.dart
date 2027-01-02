@@ -156,6 +156,25 @@ List<SemanticsData> tappableSemantics(WidgetTester tester, String label) {
   return found;
 }
 
+/// [paragraph] 안에서 밑줄 친 말(누를 수 있는 글)의 [index]번째를 누릅니다.
+Future<void> tapPhrase(WidgetTester tester, Key paragraph, [int index = 0]) async {
+  final box = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.byKey(paragraph), matching: find.byType(RichText)).first,
+  );
+  final ranges = <TextSelection>[];
+  var at = 0;
+  box.text.visitChildren((span) {
+    final length = span is TextSpan ? span.text?.length ?? 0 : 1;
+    if (span is TextSpan && span.recognizer != null) {
+      ranges.add(TextSelection(baseOffset: at, extentOffset: at + length));
+    }
+    at += length;
+    return true;
+  });
+  final line = box.getBoxesForSelection(ranges[index]).first.toRect();
+  await tester.tapAt(box.localToGlobal(line.center));
+}
+
 /// 겹침·잘림은 실제 글꼴 폭·높이로 봐야 하므로 컴퓨터에 있는 한글 글꼴을 불러옵니다. `setUpAll`에서 부릅니다.
 /// 하나도 없으면 폭이 넓은 테스트 글꼴로 그려져, 앱이 멀쩡해도 넘침 테스트가 실패합니다.
 Future<void> loadKoreanFont({List<String> also = const []}) async {

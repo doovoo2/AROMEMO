@@ -43,6 +43,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
   late List<String> _wish;
   late List<Occasion> _when;
   late List<LookCategory> _looks;
+  late List<String> _groups;
   late List<String> _notes;
   late List<String> _brands;
 
@@ -63,6 +64,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
     _wish = [..._initial.wish];
     _when = [..._initial.when];
     _looks = [..._initial.looks];
+    _groups = [..._initial.groups];
     _notes = [..._initial.notes];
     _brands = [..._initial.brands];
   }
@@ -74,8 +76,14 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
     super.dispose();
   }
 
-  TasteCard get _draft =>
-      TasteCard(wish: _wish, when: _when, looks: _looks, notes: _notes, brands: _brands);
+  TasteCard get _draft => TasteCard(
+    wish: _wish,
+    when: _when,
+    looks: _looks,
+    groups: _groups,
+    notes: _notes,
+    brands: _brands,
+  );
 
   bool get _dirty {
     bool diff<T>(List<T> a, List<T> b) =>
@@ -83,6 +91,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
     return diff(_wish, _initial.wish) ||
         diff(_when, _initial.when) ||
         diff(_looks, _initial.looks) ||
+        diff(_groups, _initial.groups) ||
         diff(_notes, _initial.notes) ||
         diff(_brands, _initial.brands);
   }
@@ -173,7 +182,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
       0 => (TasteText.wishQ, 2),
       1 => (TasteText.whenQ, 3),
       2 => (TasteText.looksQ, 3),
-      3 => (TasteText.notesQ, 5),
+      3 => (TasteText.notesQ, null), // 계열과 노트를 따로 묻습니다.
       _ => (TasteText.brandsQ, 5),
     };
 
@@ -262,14 +271,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
                       height: 1.3,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    TasteText.upTo(limit),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: palette.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  if (limit != null) ...[const SizedBox(height: 4), _UpTo(limit)],
                   if (_step == 0) ...[
                     const SizedBox(height: 10),
                     SurfaceCard(
@@ -362,6 +364,22 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
       return labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
     });
 
+  /// 계열마다 칩에 붙일 노트 그림.
+  static const _groupNotes = {
+    '플로럴': '피오니',
+    '우디': '샌달우드',
+    '앰버': '앰버',
+    '시트러스': '레몬',
+    '프루티': '복숭아',
+    '구르망': '바닐라',
+    '아로마틱': '라벤더',
+    '머스크': '화이트 머스크',
+    '스파이시': '핑크 페퍼',
+    '그린': '그린티',
+    '레더': '레더',
+    '아쿠아': '바다 소금',
+  };
+
   Widget _buildNotesStep(Set<String> personal) {
     final qKey = searchKey(_noteQuery);
     final ordered = _sortPreferred(
@@ -375,6 +393,26 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _UpTo(3, label: TasteText.groupsLabel),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final MapEntry(key: group, value: note) in _groupNotes.entries)
+              _ChoiceChip(
+                chipKey: Key('taste_group_$group'),
+                leading: NoteImage(note, size: 18),
+                label: ReportText.cap(trFamily(group)),
+                selected: _groups.contains(group),
+                full: _groups.length >= 3,
+                onTap: () => _toggle(_groups, group, 3),
+              ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        _UpTo(5, label: TasteText.notesLabel),
+        const SizedBox(height: 10),
         _buildSearchField(
           fieldKey: const Key('taste_note_search'),
           controller: _noteSearch,
@@ -400,7 +438,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
                 _ChoiceChip(
                   chipKey: Key('taste_note_$note'),
                   leading: NoteImage(note, size: 18),
-                  label: trData(note),
+                  label: ReportText.cap(trData(note)),
                   selected: _notes.contains(note),
                   full: _notes.length >= 5,
                   onTap: () => _toggle(_notes, note, 5),
@@ -498,6 +536,36 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppPalette.of(context).inkSoft),
     ),
   );
+}
+
+/// '3개까지' 또는 '계열 · 3개까지'.
+class _UpTo extends StatelessWidget {
+  const _UpTo(this.limit, {this.label});
+
+  final int limit;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (label case final label?)
+          Text(
+            label,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: palette.ink, fontWeight: FontWeight.w800),
+          ),
+        Text(
+          TasteText.upTo(limit),
+          style: style?.copyWith(color: palette.accent, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
 }
 
 class _ChoiceChip extends StatelessWidget {

@@ -1,8 +1,7 @@
-// 이달의 향기 캐릭터 화면의 글: 세 언어 모두 있고, 숫자는 그 숫자를 센 기록과 같습니다.
+// 이달의 향기 캐릭터 화면의 글: 세 언어 모두 있고, 문장마다 누르는 말이 하나이며, 숫자를 앞세우지 않습니다.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/data/avatar.dart';
-import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/character_report.dart';
 import 'package:fragrance_diary/data/character_report_text.dart';
 import 'package:fragrance_diary/data/diary_place.dart';
@@ -45,14 +44,10 @@ CharacterReport _report() => CharacterReport(
   ).latest!,
 );
 
-/// `[[17번]]` 안의 수. 영어 'once'는 1.
-int _number(String tap) =>
-    tap.toLowerCase() == 'once' ? 1 : int.parse(RegExp(r'\d+').firstMatch(tap)![0]!);
-
 void main() {
   tearDown(() => L.current = AppLang.ko);
 
-  test('이야기의 누르는 숫자는 문장마다 하나이고, 펼칠 기록 수와 같다', () {
+  test('이야기는 문장마다 누르는 말이 하나이고, 횟수를 적지 않는다', () {
     final facts = _report().facts;
     expect(
       facts.map((f) => f.kind).toSet(),
@@ -67,12 +62,13 @@ void main() {
     );
     for (final lang in AppLang.values) {
       L.current = lang;
-      final lines = ReportText.story(facts);
+      final lines = ReportText.story(facts, months: _report().result.months);
       expect(lines, hasLength(facts.length));
       for (final (i, line) in lines.indexed) {
         final taps = storyParts(line).where((p) => p.tap).toList();
         expect(taps, hasLength(1), reason: line);
-        expect(_number(taps.single.text), facts[i].logs.length, reason: line);
+        expect(facts[i].logs, isNotEmpty);
+        expect(line, isNot(matches(RegExp(r'\d+ ?(번|times|回)'))), reason: line);
         expect(line.contains(RegExp('[가-힣]')), lang == AppLang.ko, reason: line);
       }
     }
@@ -84,37 +80,19 @@ void main() {
     for (final lang in [AppLang.en, AppLang.ja]) {
       L.current = lang;
       final texts = [
-        for (final w in ReportWeather.values) ReportText.weather(w, 2, 3, warm: true),
-        for (final w in ReportWeather.values) ReportText.weather(w, 2, 3, warm: false),
-        for (final m in kTasteWishes) ...[ReportText.meAs(m), ReportText.wishLine(m)],
+        for (final w in ReportWeather.values) ReportText.weather(w, warm: true, always: true),
+        for (final w in ReportWeather.values) ReportText.weather(w, warm: false, always: false),
+        for (final m in ReportText.moodWords.keys) ...[
+          ReportText.meAs(m),
+          ReportText.moodWith(m, '데이트', always: true),
+          ReportText.moodWith(m, '여행', always: false),
+        ],
         ReportText.bottleGround(['힐링', '차분함']),
         ReportText.bottleCount(1, 1),
         ...ReportText.locked,
       ];
       expect(texts.where((t) => t.contains(RegExp('[가-힣]'))), isEmpty);
     }
-  });
-
-  test('취향 카드의 때·옷차림·노트·브랜드 답을 실제 기록 수와 나란히 센다', () {
-    final r = _report();
-    final warm = catalogMap[warmId]!;
-    final card = TasteCard(
-      when: const [Occasion.beforeWork, Occasion.bedtime],
-      looks: const [LookCategory.daily, LookCategory.guest],
-      notes: [warm.signatureNotes.first],
-      brands: [warm.brand],
-    );
-    expect(r.answers(card).map((a) => (a.kind, a.label, a.logs.length)), [
-      (TasteKind.when, '출근 전', 7),
-      (TasteKind.when, '잠들기 전', 0),
-      (TasteKind.looks, LookCategory.daily.label, 5),
-      (TasteKind.looks, LookCategory.guest.label, 0),
-      (TasteKind.notes, warm.signatureNotes.first, 7),
-      (TasteKind.brands, '톰 포드', 7),
-    ]);
-    L.current = AppLang.en;
-    expect(r.answers(card).last.label, 'Tom Ford');
-    expect(r.answers(card).map((a) => a.label).join().contains(RegExp('[가-힣]')), isFalse);
   });
 
   test('장소 이름은 기록할 때 고른 태그와 같은 말이다', () {

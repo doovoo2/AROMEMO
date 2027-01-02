@@ -28,10 +28,8 @@ import 'report/lines_section.dart';
 import 'report/locked_section.dart';
 import 'report/mood_calendar.dart';
 import 'report/reveal.dart';
-import 'report/scenes_section.dart';
 import 'report/story_section.dart';
 import 'report/top_section.dart';
-import 'report/wish_section.dart';
 import 'taste_survey_screen.dart';
 
 part 'character_waiting.dart';
@@ -114,13 +112,18 @@ class _Result extends ConsumerStatefulWidget {
 }
 
 class _ResultState extends ConsumerState<_Result> {
-  late CharacterReport _report = CharacterReport(widget.result);
+  late CharacterReport _report = _read();
+
+  CharacterReport _read() => CharacterReport(
+    widget.result,
+    past: widget.timeline.results.take(widget.result.number - 1).toList(),
+  );
 
   @override
   void didUpdateWidget(_Result oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.result, widget.result)) {
-      _report = CharacterReport(widget.result);
+      _report = _read();
     }
   }
 
@@ -185,16 +188,11 @@ class _ResultState extends ConsumerState<_Result> {
           pro: pro,
         ),
         if (pro) ...[
-          // 4. 자리마다 다른 나
-          if (_report.scenes.isNotEmpty) ...[gap, ScenesSection(report: _report, avatar: avatar)],
           // 5. 마음 달력
           if (_report.days.isNotEmpty) ...[
             gap,
             MoodCalendarSection(report: _report, avatar: avatar),
           ],
-          // 6. 되고 싶은 나, 지금의 나
-          gap,
-          WishSection(report: _report),
           // 7. 내가 쓴 말
           if (_report.lines.isNotEmpty) ...[gap, LinesSection(report: _report)],
           // 8. 나의 Top 5
