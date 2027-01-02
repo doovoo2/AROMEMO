@@ -29,6 +29,12 @@ void main() {
     expect(build, contains(r"if ($Store -and $text.Contains('-closedtest'))"));
   });
 
+  test('시험 APK는 무료판과 PRO판을 파일 이름 끝으로 구분한다', () {
+    final build = File('tool/build_release.ps1').readAsStringSync();
+    expect(build, contains(r"elseif ($BillingTest) { 'test-PRO' } else { 'test-FREE' }"));
+    expect(build, contains(r'"Aromemo-$version-$commit-$kind$ext"'));
+  });
+
   test('기기 키와 nonce 생성에 시각 기반 난수를 사용하지 않는다', () {
     final codec = File('lib/core/secure_storage_codec.dart').readAsStringSync();
     expect(codec, contains('Random.secure()'));

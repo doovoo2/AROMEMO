@@ -1,7 +1,7 @@
 ﻿# 출시 빌드 명령 하나로 고정합니다.
 #
-#   tool\build_release.ps1                 폰 테스트용 APK(최근 갤럭시·픽셀 = arm64)
-#   tool\build_release.ps1 -BillingTest    Test Store 전용 디버그 APK(난독화·심벌 없음)
+#   tool\build_release.ps1                 무료판 시험 APK(최근 갤럭시·픽셀 = arm64). 파일 이름 끝이 -test-FREE
+#   tool\build_release.ps1 -BillingTest    PRO 시험 APK(Test Store 시험 결제, 디버그 빌드). 파일 이름 끝이 -test-PRO
 #   tool\build_release.ps1 -Copy D:\폴더    만든 APK를 그 폴더에 복사
 #   tool\build_release.ps1 -Store          Play 스토어에 올릴 AAB(업로드 키가 있어야 함)
 #   tool\build_release.ps1 -ClosedTest     Play 비공개 테스트용 AAB(업로드 키 서명).
@@ -73,7 +73,7 @@ try {
         if (-not $env:AROMEMO_UPLOAD_PASSWORD) { throw '비밀번호가 필요합니다.' }
     }
 
-    $kind = if ($Store) { 'store' } elseif ($ClosedTest) { 'closedtest' } elseif ($BillingTest) { 'billingtest' } else { 'test' }
+    $kind = if ($Store) { 'store' } elseif ($ClosedTest) { 'closedtest' } elseif ($BillingTest) { 'test-PRO' } else { 'test-FREE' }
     $symbols = "symbols\$version-$commit-$kind-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
     $common = @('--release', '--obfuscate', "--split-debug-info=$symbols")
     if ($Store) { $common += "--dart-define=AROMEMO_USAGE_MAJOR=$($version.Split('.')[0])" }

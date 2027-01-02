@@ -177,9 +177,14 @@ Astra 결과에서 볼 점: 분석·테스트 결과를 어느 범위로 돌렸�
 
 ## 7. 테스트 APK 배포
 
-1. 커밋한 상태에서 `tool\build_release.ps1 -Copy 'D:\Fragrance Diary\build'` (ARM64 테스트 APK, 기존 테스트 서명).
-2. 서명 인증서가 기존 설치본과 같은지 확인합니다. 사용자는 **지우지 않고 위에 덮어 설치**합니다.
-3. 빌드가 만든 `symbols\<빌드 폴더>`로 `tool\upload_crashlytics_symbols.ps1 -Symbols ...`를 실행해 심벌을 Firebase에 올립니다.
+1. 커밋한 상태에서 **무료판과 PRO판을 늘 둘 다** 만듭니다(27-01-02 사용자). ARM64, 기존 테스트 서명입니다.
+   - 무료판: `tool\build_release.ps1 -Copy 'D:\Fragrance Diary\build'` → `Aromemo-<버전>-<커밋>-test-FREE.apk`
+   - PRO판: `tool\build_release.ps1 -BillingTest -Copy 'D:\Fragrance Diary\build'` → `…-test-PRO.apk`.
+     설정의 AROMEMO PRO에서 시험 구매를 해야 PRO가 켜집니다(실제 돈은 나가지 않음, 월간 약 25분·연간 약 5시간).
+     로그인한 계정에 시험 구매가 계속 남지 않게 평생은 권하지 않습니다. 디버그 빌드라 느리니 속도는 무료판으로 봅니다.
+   - 앱 ID가 같아 폰에는 하나만 설치됩니다. 서로 덮어 설치하며 바꿉니다.
+2. 두 판 모두 서명 인증서가 기존 설치본과 같은지 확인합니다. 사용자는 **지우지 않고 위에 덮어 설치**합니다.
+3. 무료판 빌드가 만든 `symbols\<빌드 폴더>`로 `tool\upload_crashlytics_symbols.ps1 -Symbols ...`를 실행해 심벌을 Firebase에 올립니다.
    원본 `.symbols`를 Firebase CLI에 직접 넘기지 않습니다(개발 PC 경로 제거를 건너뜀).
 4. `G:\내 드라이브\Fragrance Diary APK`(Drive for desktop 동기화 폴더)에 복사하고, 같은 이름 파일을 덮어쓰지 않습니다.
    올라간 파일의 크기·SHA-256을 원본과 대조한 뒤 링크를 사용자에게 줍니다.
