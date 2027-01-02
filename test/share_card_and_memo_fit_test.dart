@@ -168,6 +168,17 @@ void main() {
     matching: shownText(text),
   );
 
+  /// 카드의 한 줄. 글꼴 폭에 따라 두 줄로 나뉘기도 해서, 줄바꿈을 걷어 내고 [phrase]와 견줍니다.
+  String shownPhrase(WidgetTester tester, String phrase) => tester
+      .widgetList<RichText>(
+        find.descendant(
+          of: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PosterPhrase'),
+          matching: find.byType(RichText),
+        ),
+      )
+      .map((w) => plain(w.text.toPlainText()).replaceAll('\n', phrase.contains(' ') ? ' ' : ''))
+      .single;
+
   // 12-24 사용자 요청: 공유한 그림만 봐도 어느 앱인지 알 수 있고, 기록 탭의 한 줄이 그대로 보여야 합니다.
   for (final lang in AppLang.values) {
     testWidgets('기록 카드에 AROMEMO와 기록 탭의 그날 한 줄이 들어간다 (${lang.name})', (tester) async {
@@ -180,16 +191,7 @@ void main() {
       expect(onPoster(card, 'AROMEMO'), findsOneWidget);
       expect(onPoster(card, 'My Fragrance Diary'), findsOneWidget);
       // 두 줄로 나뉘어도 빠지는 글자 없이 보입니다.
-      final shown = tester
-          .widgetList<RichText>(
-            find.descendant(
-              of: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PosterPhrase'),
-              matching: find.byType(RichText),
-            ),
-          )
-          .map((w) => plain(w.text.toPlainText()).replaceAll('\n', phrase.contains(' ') ? ' ' : ''))
-          .single;
-      expect(shown, phrase);
+      expect(shownPhrase(tester, phrase), phrase);
       // 장소는 해시태그 줄에 한 번만.
       expect(onPoster(card, '#${trData('카페')}'), findsOneWidget);
     });
@@ -216,7 +218,7 @@ void main() {
     expect(phrase, isNot(dayPhraseFor([small], perfumeById)!.text));
     expect(dayPhraseOn(small.sprayedAt, [other, main, small], perfumeById)!.text, phrase);
     await openShareCard(tester, small, diary: [other, main, small]);
-    expect(onPoster('_LogPoster9x16', phrase), findsOneWidget);
+    expect(shownPhrase(tester, phrase), phrase);
   });
 
   testWidgets('장소를 고르지 않은 기록: 장면을 그린 카드에만 장소를 적고, 사진 카드에는 적지 않는다', (tester) async {
