@@ -11,12 +11,14 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/day_phrase.dart';
 import '../../data/models.dart';
+import '../../data/stickers.dart' show StickerGroup, StickerTitle;
 import '../../state/providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/log_menu.dart';
 import '../../widgets/scent_share_sheet.dart';
 import '../../widgets/side_safe.dart';
 import '../../widgets/surface_card.dart';
+import '../../widgets/title_plate.dart';
 import '../character/scent_character_screen.dart';
 import '../record/record_sheet.dart';
 import '../settings/diary_file_buttons_stub.dart'
@@ -200,42 +202,86 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     final backupCard = BackupReminderCard(onCreate: () => runDiaryFileBackup(context, ref));
 
-    Widget header(double width) => Padding(
-      padding: const EdgeInsets.only(left: 2, bottom: 2),
-      child: Row(
-        children: [
-          // 좁은 폰·큰 글씨에서는 제목이 살짝 줄어듭니다.
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                tr('기록', 'Diary'),
-                maxLines: 1,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                ),
+    final activeTitle = ref.watch(stickerTitleProvider);
+
+    Widget header(double width) {
+      final headingText = tr('기록', 'Diary');
+      final headingStyle = theme.textTheme.headlineMedium?.copyWith(
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        height: 1.1,
+      );
+      return Padding(
+        padding: const EdgeInsets.only(left: 2, bottom: 2),
+        child: Row(
+          children: [
+            // 좁은 폰·큰 글씨에서는 제목이 살짝 줄어들고, 이름표는 한 줄에 못 들어가면 짧은 그림 이름표로 바뀝니다.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final heading = Text(headingText, maxLines: 1, style: headingStyle);
+                  if (activeTitle == null) {
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: heading,
+                    );
+                  }
+                  const plateFont = 10.0;
+                  final ruler = textRuler(context, headingStyle);
+                  final headingW = rulerWidth(ruler, headingText);
+                  ruler.dispose();
+                  final em = MediaQuery.textScalerOf(context).scale(plateFont);
+                  final plateRuler = textRuler(
+                    context,
+                    const TextStyle(fontSize: plateFont, fontWeight: FontWeight.w800),
+                  );
+                  final labelW = rulerWidth(plateRuler, activeTitle.label);
+                  plateRuler.dispose();
+                  final extra =
+                      activeTitle == StickerTitle.legend || activeTitle.group == StickerGroup.places
+                      ? em * 4.5
+                      : em * 3.85;
+                  final fullPlateW = labelW + extra;
+                  final fitsFull = textScale < 1.3 && headingW + 8 + fullPlateW <= box.maxWidth;
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        heading,
+                        const SizedBox(width: 8),
+                        TitlePlate(
+                          activeTitle,
+                          key: const Key('history_title_plate'),
+                          fontSize: plateFont,
+                          compact: !fitsFull,
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
-          ),
-          _HeaderPill(
-            key: const Key('open_character'),
-            icon: Icons.theater_comedy_outlined,
-            label: tr('캐릭터', 'Character', 'キャラ'),
-            iconOnly: textScale >= 1.3 || width < 300,
-            dot: ref.watch(arrivedCharacterProvider) != null,
-            onTap: () => Navigator.of(context).push(ScentCharacterScreen.route()),
-          ),
-          _HeaderPill(
-            icon: Icons.bar_chart_rounded,
-            label: tr('통계', 'Stats'),
-            onTap: () => showScentStatsSheet(context),
-          ),
-        ],
-      ),
-    );
+            _HeaderPill(
+              key: const Key('open_character'),
+              icon: Icons.theater_comedy_outlined,
+              label: tr('캐릭터', 'Character', 'キャラ'),
+              iconOnly: textScale >= 1.3 || width < 300,
+              dot: ref.watch(arrivedCharacterProvider) != null,
+              onTap: () => Navigator.of(context).push(ScentCharacterScreen.route()),
+            ),
+            _HeaderPill(
+              icon: Icons.bar_chart_rounded,
+              label: tr('통계', 'Stats'),
+              onTap: () => showScentStatsSheet(context),
+            ),
+          ],
+        ),
+      );
+    }
 
     final calendarCard = SurfaceCard(
       padding: const EdgeInsets.only(bottom: 8),

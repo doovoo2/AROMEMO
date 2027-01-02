@@ -35,7 +35,7 @@ import 'character_card.dart';
 import 'diary_scene_view.dart';
 import 'handwritten_text.dart';
 import 'perfume_image.dart';
-import 'sticker_view.dart' show TitleRibbon;
+import 'title_plate.dart';
 
 /// 특정 분사 기록 한 건을 9:16 인스타 스토리용 향기 카드로 미리 보고 PNG로 저장/공유합니다.
 Future<void> showLogShareCardSheet(BuildContext context, {required SprayLog log}) {
@@ -550,11 +550,10 @@ class _LogPoster9x16 extends StatelessWidget {
                         Positioned(
                           left: 10,
                           right: 10,
-                          bottom: -6,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
+                          bottom: -8,
+                          child: Align(
                             alignment: Alignment.centerLeft,
-                            child: TitleRibbon(title, fontSize: 10.5),
+                            child: TitlePlate(title, fontSize: 10.5),
                           ),
                         ),
                     ],

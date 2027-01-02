@@ -6,7 +6,7 @@ import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
 import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/state/providers.dart';
-import 'package:fragrance_diary/widgets/sticker_view.dart';
+import 'package:fragrance_diary/widgets/cut_sticker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/foldable.dart';
@@ -133,14 +133,9 @@ void main() {
         await settle(tester);
         nav.push(StickerBookScreen.route());
         await settle(tester);
-        // 그림을 한 장만 두어, 글 자리가 화면의 절반 가까이 됩니다.
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('sticker_group_diary')),
-            matching: find.byType(StickerView),
-          ),
-          findsOneWidget,
-        );
+        // 책갈피 탭과 오린 스티커 종이가 259dp에서도 넘침 없이 열린다.
+        expect(find.byKey(const Key('sticker_group_diary')), findsOneWidget);
+        expect(find.byType(CutSticker), findsWidgets);
         nav.pop();
         await settle(tester);
         await tester.tap(find.byIcon(Icons.water_drop_rounded).last);

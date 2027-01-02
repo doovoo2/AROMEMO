@@ -16,6 +16,7 @@ import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/sticker_text.dart';
 import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
+import 'package:fragrance_diary/widgets/title_plate.dart';
 
 import 'support/character_logs.dart';
 
@@ -174,9 +175,18 @@ void main() {
         expect(has(f), isTrue, reason: '${s.name}: $f');
       }
     }
+    // 타이틀 25개의 그림이 모두 존재하고 서로 다르다.
+    final titleAssets = <String>{};
+    for (final t in StickerTitle.values) {
+      final path = TitlePlate.assetOf(t);
+      expect(has(path), isTrue, reason: '${t.name}: $path');
+      expect(titleAssets.add(path), isTrue, reason: '타이틀 그림이 겹침: ${t.name} -> $path');
+    }
     // 쓰지 않는 그림을 넣지 않습니다.
     final used = {for (final s in Sticker.values) s.art};
     for (final f in Directory('assets/stickers').listSync().whereType<File>()) {
+      final rel = f.path.replaceAll(r'\', '/');
+      if (titleAssets.contains(rel)) continue;
       final name = f.uri.pathSegments.last.replaceAll('.webp', '');
       final art = name.startsWith('icon_')
           ? 'icon:${name.substring(5)}'

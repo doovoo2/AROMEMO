@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/core/i18n.dart';
 import 'package:fragrance_diary/core/theme/app_palette.dart';
@@ -15,12 +16,15 @@ import 'package:fragrance_diary/data/stickers.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/features/character/scent_character_screen.dart';
+import 'package:fragrance_diary/features/history/diary_open.dart';
+import 'package:fragrance_diary/features/history/history_screen.dart';
 import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
 import 'package:fragrance_diary/features/home/home_screen.dart';
 import 'package:fragrance_diary/features/shell/app_shell.dart';
 import 'package:fragrance_diary/features/stickers/sticker_book_screen.dart';
 import 'package:fragrance_diary/features/stickers/sticker_earned_sheet.dart';
 import 'package:fragrance_diary/state/providers.dart';
+import 'package:fragrance_diary/widgets/cut_sticker.dart';
 import 'package:fragrance_diary/widgets/my_photo.dart';
 import 'package:fragrance_diary/widgets/scent_share_sheet.dart';
 import 'package:fragrance_diary/widgets/sticker_view.dart';
@@ -94,6 +98,7 @@ void main() {
     double text = 1,
     FakeBilling? billing,
     DateTime? at,
+    List<Override> extraOverrides = const [],
   }) => bootScreen(
     tester,
     home,
@@ -106,11 +111,13 @@ void main() {
       logsProvider.overrideWith(() => _Logs(logs ?? month)),
       diaryClockProvider.overrideWithValue(() => at ?? now),
       weatherProvider.overrideWith(_StaticWeather.new),
+      ...extraOverrides,
     ],
   );
 
-  Finder ribbon(StickerTitle title) =>
-      find.byWidgetPredicate((w) => w is TitleRibbon && w.title == title);
+  Finder plate(StickerTitle title, {TitlePlateLock? lock}) => find.byWidgetPredicate(
+    (w) => w is TitlePlate && w.title == title && (lock == null || w.lock == lock),
+  );
 
   testWidgets('받은 스티커는 기록을 지우거나 PRO가 끝나도 남고, 받은 날은 바뀌지 않는다', (tester) async {
     final container = await open(tester, const SizedBox());
@@ -168,15 +175,23 @@ void main() {
     container.invalidate(stickerBookProvider);
     await settle(tester);
     expect(find.byKey(const Key('title_diaryRookie')), findsOneWidget);
-    final next = StickerTitle.diaryKeeper;
-    expect(find.text('${next.label} · ${next.need - 3}장 더'), findsOneWidget);
+    expect(plate(StickerTitle.diaryRookie, lock: TitlePlateLock.unlocked), findsWidgets);
+    expect(plate(StickerTitle.diaryKeeper, lock: TitlePlateLock.next), findsOneWidget);
+    await tester.tap(find.byKey(const Key('title_diaryKeeper')));
+    await settle(tester);
+    expect(shownText('${StickerTitle.diaryKeeper.need - 3}장 더 모으면 받아요'), findsOneWidget);
     expect(find.textContaining('25개 중 1개'), findsOneWidget);
     Navigator.of(tester.element(find.byType(StickerTitleScreen)))
-        .push(StickerGroupScreen.route(StickerGroup.diary));
+        .push(StickerBookScreen.route(initialGroup: StickerGroup.diary));
     await settle(tester);
     expect(find.bySemanticsLabel(RegExp('받은 타이틀')), findsOneWidget);
-    expect(find.text(stickerCount(3)), findsOneWidget);
-    expect(find.text(stickerCount(4)), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('sheet_title_diaryRookie')),
+        matching: plate(StickerTitle.diaryRookie, lock: TitlePlateLock.unlocked),
+      ),
+      findsOneWidget,
+    );
     await closeScreen(tester);
   });
 
@@ -218,26 +233,42 @@ void main() {
     await tester.tap(find.byKey(const Key('home_stickers')));
     await settle(tester);
     expect(find.byType(StickerBookScreen), findsOneWidget);
-    await tester.tap(find.byKey(const Key('sticker_group_diary')));
-    await settle(tester);
+    // 첫 탭(일기장)은 보자마자 읽음 처리되고, 아직 보지 않은 다른 묶음의 새 표시는 남는다.
     expect(
       container.read(freshStickersProvider).any((s) => s.group == StickerGroup.diary),
       isFalse,
     );
     expect(container.read(freshStickersProvider), isNotEmpty);
-    await tester.goBack();
+    await tester.tap(find.byKey(const Key('sticker_group_places')));
+    await settle(tester);
+    expect(
+      container.read(freshStickersProvider).any((s) => s.group == StickerGroup.places),
+      isFalse,
+    );
     await tester.goBack();
     expect(container.read(freshStickersProvider), isEmpty);
     expect(find.byType(FreshDot), findsNothing);
     await closeScreen(tester);
   });
 
-  testWidgets('첫 화면: 무료는 PRO 27장을 따로 묶고, 숨은 스티커 이름은 어디에도 없다', (tester) async {
-    await open(tester, const StickerBookScreen());
-    expect(shownText('스티커 27장 더'), findsOneWidget);
+  testWidgets('첫 화면: 표지 스티커·책갈피 8개·숨은 스티커 이름은 어디에도 없다', (tester) async {
+    await open(
+      tester,
+      const StickerBookScreen(),
+      extraOverrides: [
+        stickerDaysProvider.overrideWithValue({
+          Sticker.firstPage: [month.first],
+          Sticker.sevenPages: [month[1]],
+          Sticker.windowSeat: [month[2]],
+        }),
+      ],
+    );
+    expect(find.byKey(const Key('cover_sticker_firstPage')), findsOneWidget);
+    expect(find.byKey(const Key('cover_sticker_windowSeat')), findsOneWidget);
     for (final g in StickerGroup.values) {
       expect(find.byKey(Key('sticker_group_${g.name}')), findsOneWidget);
     }
+    await tester.ensureVisible(find.byKey(const Key('sticker_group_hidden')));
     await tester.tap(find.byKey(const Key('sticker_group_hidden')));
     await settle(tester);
     final handle = tester.ensureSemantics();
@@ -253,47 +284,143 @@ void main() {
     await closeScreen(tester);
   });
 
-  testWidgets('스티커를 누르면 받은 날과 손글씨, 아직이면 얼마나 왔는지 보인다', (tester) async {
-    await open(tester, const StickerGroupScreen(group: StickerGroup.diary));
+  testWidgets('스티커를 누르면 받은 날·손글씨·붙인 날 쪽지·떼기와, 아직이면 얼마나 왔는지 보인다', (tester) async {
+    final day1 = SprayLog(
+      id: month.last.id,
+      perfumeId: month.last.perfumeId,
+      sprayedAt: month.last.sprayedAt,
+      occasion: month.last.occasion,
+      points: month.last.points,
+      memo: '목도리에 남은 향이 더 좋다',
+    );
+    final day2 = SprayLog(
+      id: month[month.length - 3].id,
+      perfumeId: month[month.length - 3].perfumeId,
+      sprayedAt: month[month.length - 3].sprayedAt,
+      occasion: month[month.length - 3].occasion,
+      points: month[month.length - 3].points,
+      memo: '창가 자리에서 한참 있었다',
+    );
+    await open(
+      tester,
+      const StickerBookScreen(initialGroup: StickerGroup.diary),
+      extraOverrides: [
+        stickerDaysProvider.overrideWithValue({
+          Sticker.sevenPages: [day1, day2],
+        }),
+      ],
+    );
     await tester.tap(find.byKey(const Key('sticker_sevenPages')));
     await settle(tester);
     expect(shownText('2026년 12월 27일에 받았어요'), findsOneWidget);
     expect(find.bySemanticsLabel(Sticker.sevenPages.line.replaceAll('\n', ' ')), findsOneWidget);
+    expect(shownText('이 스티커를 붙인 날'), findsOneWidget);
+    expect(find.byKey(Key('sticker_day_${day1.id}')), findsOneWidget);
+    expect(find.byKey(const Key('sticker_stick_on_diary')), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
     await tester.tap(find.byKey(const Key('sticker_hundredth')));
     await settle(tester);
     expect(shownText('30 / 100'), findsOneWidget);
     // 글이 짧아도 창은 화면 폭을 다 쓴다(12-27 갤럭시에서 좁게 떴다).
-    final screen = tester.getSize(find.byType(StickerGroupScreen)).width;
+    final screen = tester.getSize(find.byType(StickerBookScreen)).width;
     final sheet = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material));
     expect(tester.getSize(sheet.first).width, screen);
     await closeScreen(tester);
   });
 
-  testWidgets('타이틀을 고르면 홈·공유 카드에 붙고, 안 쓰기로 하면 사라진다', (tester) async {
+  testWidgets('쪽지에서 붙인 날을 누르면 그 일기로 가고, onRemove가 있으면 떼기 단추가 나온다', (tester) async {
+    final day1 = SprayLog(
+      id: month.last.id,
+      perfumeId: month.last.perfumeId,
+      sprayedAt: month.last.sprayedAt,
+      occasion: month.last.occasion,
+      points: month.last.points,
+      memo: '비가 와서 더 좋았던 날',
+      photoBase64: _photo,
+    );
+    final day2 = SprayLog(
+      id: month[month.length - 2].id,
+      perfumeId: month[month.length - 2].perfumeId,
+      sprayedAt: month[month.length - 2].sprayedAt,
+      occasion: month[month.length - 2].occasion,
+      points: month[month.length - 2].points,
+      memo: '혼자 있고 싶었던 날',
+    );
+    var removed = false;
     final container = await open(
       tester,
-      const StickerTitleScreen(),
-      logs: [
-        ...month,
-        ...everyDay(from: DateTime(2026, 10, 1), count: 10, tags: const ['집', '회사', '공원']),
+      opener(
+        (context) => showStickerSheet(
+          context,
+          Sticker.sevenPages,
+          currentLogId: day1.id,
+          onRemove: () => removed = true,
+        ),
+      ),
+      size: const Size(390, 844),
+      extraOverrides: [
+        stickerDaysProvider.overrideWithValue({
+          Sticker.sevenPages: [day1, day2],
+        }),
       ],
     );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(shownText('지금 이 일기'), findsOneWidget);
+    expect(find.byKey(const Key('sticker_remove_from_log')), findsOneWidget);
+    expect(find.byKey(const Key('sticker_stick_on_diary')), findsNothing);
+    await tester.tap(find.byKey(Key('sticker_day_${day2.id}')));
+    await settle(tester);
+    expect(container.read(diaryOpenProvider)?.logId, day2.id);
+
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('sticker_remove_from_log')));
+    await settle(tester);
+    expect(removed, isTrue);
+    await closeScreen(tester);
+  });
+
+  testWidgets('타이틀을 고르면 거울에 대 보고 적용·숨기기가 되고, 기록·캐릭터에도 반영된다', (tester) async {
+    final richLogs = [
+      ...month,
+      ...everyDay(from: DateTime(2026, 10, 1), count: 10, tags: const ['집', '회사', '공원']),
+    ];
+    final container = await open(tester, const StickerTitleScreen(), logs: richLogs);
     final titles = StickerTitle.earnedBy(container.read(stickerBookProvider));
     expect(titles.length, greaterThan(1));
     final pick = titles.firstWhere((t) => t != container.read(stickerTitleProvider));
     await tester.tap(find.byKey(Key('title_${pick.name}')));
     await settle(tester);
+    // 눌러서 거울에 대 본 뒤 '이 타이틀 쓰기'를 누르면 적용된다.
+    expect(find.byKey(const Key('title_apply')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('title_apply')));
+    await settle(tester);
     expect(container.read(stickerTitleProvider), pick);
-    expect(ribbon(pick), findsNWidgets(2)); // 위 카드와 고르는 칸
-    // 다음 타이틀은 이름만, 그다음은 '?'.
+    expect(plate(pick), findsNWidgets(2)); // 거울 무대와 고르는 칸
+    // 다음 타이틀 뒤는 '???'로 가려진다.
     expect(shownText(StickerTitle.legend.label), findsNothing);
+    expect(plate(StickerTitle.legend, lock: TitlePlateLock.far), findsOneWidget);
     await tester.tap(find.byKey(const Key('title_none')));
     await settle(tester);
     expect(container.read(stickerTitleProvider), isNull);
     expect(find.byKey(const Key('title_none')), findsNothing);
     await closeScreen(tester);
+
+    // 기록 탭 머리줄과 향기 캐릭터 결과 화면: 타이틀이 있으면 보이고, 숨기면 사라진다.
+    for (final screen in [const HistoryScreen(), const ScentCharacterScreen()]) {
+      final key = screen is HistoryScreen
+          ? const Key('history_title_plate')
+          : const Key('character_title_plate');
+      final c = await open(tester, screen, logs: richLogs, size: const Size(390, 900));
+      expect(c.read(stickerTitleProvider), isNotNull);
+      expect(find.byKey(key), findsOneWidget);
+      await c.read(chosenStickerTitleProvider.notifier).choose(null);
+      await settle(tester);
+      expect(find.byKey(key), findsNothing);
+      await closeScreen(tester);
+    }
   });
 
   testWidgets('공유 카드의 타이틀은 스위치로 뺄 수 있다', (tester) async {
@@ -305,16 +432,20 @@ void main() {
     await tester.tap(find.text('open'));
     await settle(tester);
     final title = container.read(stickerTitleProvider)!;
-    expect(ribbon(title), findsOneWidget);
+    expect(plate(title), findsOneWidget);
     await tester.tap(find.byKey(const Key('share_title')));
     await settle(tester);
-    expect(ribbon(title), findsNothing);
+    expect(plate(title), findsNothing);
     expect(container.read(shareTitleProvider), isFalse);
     await closeScreen(tester);
   });
 
   testWidgets('무료의 PRO 클럽: 시작하면 붙는 스티커를 보여 주고 PRO 안내를 연다', (tester) async {
-    await open(tester, const StickerGroupScreen(group: StickerGroup.club), billing: FakeBilling());
+    await open(
+      tester,
+      const StickerBookScreen(initialGroup: StickerGroup.club),
+      billing: FakeBilling(),
+    );
     expect(shownText('바로 2장'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sticker_start_pro')));
     await settle(tester);
@@ -456,6 +587,7 @@ void main() {
       ]);
       await settle(tester, 3);
       expect(shownText('새 스티커 ‘${Sticker.walkingScent.label}’'), findsOneWidget);
+      expect(find.byType(CutSticker), findsOneWidget);
       expect(find.byKey(const Key('sticker_use_title')), findsNothing);
       await closeScreen(tester);
     });
@@ -501,22 +633,57 @@ void main() {
     });
 
     for (final use in [true, false]) {
-      testWidgets('새 타이틀이면 창이 한 번 뜨고, ${use ? '쓰기' : '나중에'}를 따른다', (tester) async {
+      testWidgets('새 타이틀이면 종이에 싸여 뜨고, ${use ? '벗겨 쓰기' : '안 벗기고 나중에'}를 따른다', (tester) async {
         final start = month.take(14).toList(); // 첫 장·취침 전·일곱 페이지
         final (container, logs) = await shell(tester, start, at: DateTime(2027, 1, 5, 12));
         final before = container.read(stickerTitleProvider);
         logs.put(month.take(26).toList()); // 12월의 보름째
         await settle(tester);
-        expect(find.byKey(const Key('sticker_use_title')), findsOneWidget);
+        expect(find.byKey(const Key('title_peel_strip')), findsOneWidget);
+        expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+        expect(find.byKey(const Key('sticker_title_later')), findsOneWidget);
         expect(shownText(Sticker.halfMonth.label), findsOneWidget);
         expect(container.read(stickerTitleProvider), before, reason: '고르기 전에는 그대로');
-        await tester.tap(find.byKey(Key(use ? 'sticker_use_title' : 'sticker_title_later')));
+        if (use) {
+          await tester.drag(find.byKey(const Key('title_peel_strip')), const Offset(280, 0));
+          await settle(tester);
+          expect(find.byKey(const Key('sticker_use_title')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('sticker_use_title')));
+        } else {
+          await tester.tap(find.byKey(const Key('sticker_title_later')));
+        }
         await settle(tester);
-        expect(find.byKey(const Key('sticker_use_title')), findsNothing);
+        expect(find.byKey(const Key('sticker_title_later')), findsNothing);
         expect(container.read(stickerTitleProvider), use ? StickerTitle.diaryRookie : before);
         await closeScreen(tester);
       });
     }
+
+    testWidgets('동작 줄이기나 화면 낭독기에서는 새 타이틀 창이 처음부터 열린 채 나온다', (tester) async {
+      final news = StickerNews.of(const {}, {
+        for (final s in StickerGroup.weather.stickers.take(3)) s: 20261227,
+      })!;
+      for (final mode in ['reduce', 'reader']) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+          disableAnimations: mode == 'reduce',
+          accessibleNavigation: mode == 'reader',
+        );
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        await open(
+          tester,
+          opener((context) => showStickerEarnedSheet(context, news)),
+          size: const Size(390, 844),
+        );
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        expect(find.byKey(const Key('title_peel_strip')), findsNothing, reason: mode);
+        expect(find.byKey(const Key('sticker_use_title')), findsOneWidget, reason: mode);
+        await tester.tap(find.byKey(const Key('sticker_title_later')));
+        await settle(tester);
+        await closeScreen(tester);
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      }
+    });
   });
 
   group('내 사진', () {
@@ -708,13 +875,60 @@ void main() {
     expect(DiaryBackupData.parse(jsonEncode(old)).extras, isEmpty);
   });
 
+  testWidgets('이름표 25개는 세 언어·글자 2배·259dp·밝은/어두운 화면에서 넘치지 않고 그림이 모두 다르다', (tester) async {
+    expect({for (final t in StickerTitle.values) TitlePlate.assetOf(t)}, hasLength(25));
+    for (final lang in AppLang.values) {
+      L.current = lang;
+      for (final dark in [false, true]) {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(259, 900);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? AppTheme.dark(AppPreset.woody) : AppTheme.light(AppPreset.woody),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final t in StickerTitle.values) ...[
+                      TitlePlate(t),
+                      TitlePlate(t, compact: true),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '${lang.name} dark=$dark');
+        if (lang != AppLang.ko) {
+          for (final e in find.byType(RichText).evaluate()) {
+            expect(
+              plain((e.widget as RichText).text.toPlainText()),
+              isNot(matches(RegExp('[가-힣]'))),
+              reason: '${lang.name} dark=$dark',
+            );
+          }
+        }
+      }
+    }
+    L.current = AppLang.ko;
+  });
+
   final screens = <String, Widget>{
     'main': const StickerBookScreen(),
     'titles': const StickerTitleScreen(),
-    for (final g in StickerGroup.values) g.name: StickerGroupScreen(group: g),
+    for (final g in StickerGroup.values) g.name: StickerBookScreen(initialGroup: g),
   };
   for (final lang in AppLang.values) {
     for (final (size, text) in const [
+      (Size(259, 640), 1.0),
       (Size(320, 568), 1.0),
       (Size(360, 780), 2.0),
       (Size(673, 841), 1.0),
@@ -744,6 +958,9 @@ void main() {
           text: text,
         );
         await tester.tap(find.text('open'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byKey(const Key('title_peel_strip')));
         await settle(tester);
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.byKey(const Key('sticker_title_later')));

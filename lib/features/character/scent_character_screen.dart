@@ -215,6 +215,7 @@ class _ResultState extends ConsumerState<_Result> {
           avatar: avatar,
           photo: ref.watch(myPhotoProvider),
           onChangeFace: () => showMyPhotoSheet(context),
+          title: ref.watch(stickerTitleProvider),
           interactive: true,
         ),
         const SizedBox(height: 14),

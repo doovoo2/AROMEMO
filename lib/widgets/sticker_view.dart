@@ -2,9 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart' hide Text;
 
-import '../core/theme/app_palette.dart';
 import '../data/stickers.dart';
 import 'app_text.dart';
+
+export 'title_plate.dart';
 
 /// 스티커 한 장: 흰 테두리로 오려 조금 기울여 붙인 동그란 그림. 아직이면 점선 자리에 옅게 보입니다.
 /// 그림만 그리므로 이름은 부르는 쪽이 화면 낭독기에 알려야 합니다.
@@ -233,77 +234,4 @@ class _DashedRing extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedRing old) => old.color != color;
-}
-
-/// 타이틀 리본. [strong]이면 고른 타이틀처럼 진하게.
-class TitleRibbon extends StatelessWidget {
-  const TitleRibbon(this.title, {super.key, this.fontSize = 12.5, this.strong = false});
-
-  final StickerTitle title;
-  final double fontSize;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = palette.accent;
-    // 어두운 화면의 강조색은 밝으므로, 진한 리본은 조금 가라앉혀 흰 글자가 읽히게 합니다.
-    final deep = Color.lerp(accent, const Color(0xFF3A1226), dark ? 0.45 : 0.12)!;
-    final colors = strong
-        ? [Color.lerp(deep, Colors.white, 0.08)!, deep]
-        : dark
-        ? [Color.lerp(accent, Colors.black, 0.62)!, Color.lerp(accent, Colors.black, 0.70)!]
-        : [Color.lerp(accent, Colors.white, 0.80)!, Color.lerp(accent, Colors.white, 0.64)!];
-    final ink = strong
-        ? Colors.white
-        : dark
-        ? Color.lerp(accent, Colors.white, 0.72)!
-        : Color.lerp(accent, Colors.black, 0.52)!;
-    return ClipPath(
-      clipper: const _RibbonClipper(),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: colors,
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: fontSize * 1.25, vertical: fontSize * 0.4),
-          child: Text(
-            title.label,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontSize: fontSize,
-              height: 1.25,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RibbonClipper extends CustomClipper<Path> {
-  const _RibbonClipper();
-
-  @override
-  Path getClip(Size size) {
-    final notch = size.height * 0.27;
-    return Path()
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width - notch, size.height / 2)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..lineTo(notch, size.height / 2)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(_RibbonClipper oldClipper) => false;
 }

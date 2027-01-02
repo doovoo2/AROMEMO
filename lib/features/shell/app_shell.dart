@@ -10,6 +10,7 @@ import '../../app.dart' show appRouteObserver;
 import '../../core/i18n.dart';
 import '../../core/notifications.dart';
 import '../../core/usage/usage.dart';
+import '../../data/avatar.dart';
 import '../../data/models.dart' show SprayLog;
 import '../../data/stickers.dart';
 import '../../state/notification_settings.dart';
@@ -18,6 +19,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_splash_overlay.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/cut_sticker.dart';
 import '../../widgets/side_safe.dart';
 import '../avatar/avatar_editor_screen.dart';
 import '../catalog/catalog_screen.dart';
@@ -363,7 +365,12 @@ class _AppShellState extends ConsumerState<AppShell> with RouteAware {
     if (news == null) return;
     final title = news.title;
     if (title == null || _consentShownThisRun) {
-      showAppToast(context, news.message, icon: Icons.star_rounded);
+      final male = isMaleAvatar(ref.read(avatarProvider) ?? const Avatar());
+      showAppToast(
+        context,
+        news.message,
+        leading: CutSticker(news.stickers.first, size: 34, male: male, straight: true),
+      );
       return;
     }
     // 창을 여는 동안 새 타이틀이 저절로 걸리지 않게, 쓰던 타이틀을 먼저 적어 둡니다.

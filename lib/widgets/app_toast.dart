@@ -19,12 +19,20 @@ void showAppToast(
   BuildContext context,
   String message, {
   IconData icon = Icons.check_circle_rounded,
+  Widget? leading,
   String? actionLabel,
   VoidCallback? onAction,
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  showOverlayToast(overlay, message, icon: icon, actionLabel: actionLabel, onAction: onAction);
+  showOverlayToast(
+    overlay,
+    message,
+    icon: icon,
+    leading: leading,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 }
 
 /// 저장을 기다리는 동안 시트가 사라져도 앱의 최상위 오버레이에 알립니다.
@@ -35,6 +43,7 @@ void showOverlayToast(
   OverlayState overlay,
   String message, {
   IconData icon = Icons.check_circle_rounded,
+  Widget? leading,
   String? actionLabel,
   VoidCallback? onAction,
   bool tapAnywhere = false,
@@ -54,6 +63,7 @@ void showOverlayToast(
     builder: (_) => _Toast(
       message: message,
       icon: icon,
+      leading: leading,
       actionLabel: onAction == null ? null : actionLabel,
       onAction: onAction,
       tapAnywhere: tapAnywhere,
@@ -72,6 +82,7 @@ class _Toast extends StatefulWidget {
   const _Toast({
     required this.message,
     required this.icon,
+    required this.leading,
     required this.actionLabel,
     required this.onAction,
     required this.tapAnywhere,
@@ -81,6 +92,7 @@ class _Toast extends StatefulWidget {
 
   final String message;
   final IconData icon;
+  final Widget? leading;
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool tapAnywhere;
@@ -177,7 +189,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     final line = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(widget.icon, size: 20, color: theme.colorScheme.primary),
+        widget.leading ?? Icon(widget.icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(width: 10),
         Flexible(
           child: Semantics(
@@ -199,6 +211,8 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
           ? const EdgeInsets.fromLTRB(18, 12, 10, 4)
           : _hasAction
           ? const EdgeInsets.fromLTRB(18, 2, 8, 2)
+          : widget.leading != null
+          ? const EdgeInsets.fromLTRB(10, 7, 18, 7)
           : const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: dark ? const Color(0xEE24202E) : const Color(0xF2FFFFFF),
