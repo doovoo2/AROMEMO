@@ -158,13 +158,13 @@ class _MoodCalendarSectionState extends ConsumerState<MoodCalendarSection>
                 if (moods.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Wrap(
-                    spacing: 6,
+                    alignment: WrapAlignment.center,
+                    spacing: 14,
                     runSpacing: 6,
                     children: [
-                      for (final (mood, logs) in moods)
+                      for (final (mood, _) in moods)
                         _MoodFilterChip(
                           mood: mood,
-                          count: logs.length,
                           selected: _filterMood == mood,
                           onTap: () {
                             HapticFeedback.selectionClick();
@@ -363,15 +363,9 @@ class _MonthGrid extends StatelessWidget {
 }
 
 class _MoodFilterChip extends StatelessWidget {
-  const _MoodFilterChip({
-    required this.mood,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
+  const _MoodFilterChip({required this.mood, required this.selected, required this.onTap});
 
   final String mood;
-  final int count;
   final bool selected;
   final VoidCallback onTap;
 
@@ -386,25 +380,27 @@ class _MoodFilterChip extends StatelessWidget {
         key: Key('cal_mood_$mood'),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(vertical: 5),
           decoration: BoxDecoration(
-            color: selected ? dot.withValues(alpha: 0.24) : palette.paper,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? palette.ink : palette.paperLine, width: 1.4),
+            border: Border(
+              bottom: BorderSide(color: selected ? palette.ink : Colors.transparent, width: 1.6),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 10,
-                height: 10,
+                width: 11,
+                height: 11,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
               ),
               const SizedBox(width: 6),
               Text(
-                '${trData(mood)} $count',
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(fontWeight: FontWeight.w700, color: palette.ink),
+                trData(mood),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: palette.ink,
+                ),
               ),
             ],
           ),

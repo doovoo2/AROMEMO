@@ -17,23 +17,16 @@ import '../../../widgets/scent_globe.dart';
 import '../../../widgets/scent_globe_art.dart';
 import '../../../widgets/surface_card.dart';
 import '../../history/diary_open.dart';
-import '../scent_character_screen.dart';
 import 'day_strip.dart';
 import 'reveal.dart';
 
 part 'bottle_shelf.dart';
 
-/// 10번 칸(PRO): 나를 한 병에 담으면 + 아침·낮·밤 기분 + 달마다 모이는 선반.
+/// 8번 칸(PRO): 나를 한 병에 담으면 + 아침·낮·밤 기분.
 class BottleSection extends ConsumerStatefulWidget {
-  const BottleSection({
-    super.key,
-    required this.report,
-    required this.timeline,
-    required this.avatar,
-  });
+  const BottleSection({super.key, required this.report, required this.avatar});
 
   final CharacterReport report;
-  final CharacterTimeline timeline;
   final Avatar avatar;
 
   @override
@@ -43,14 +36,7 @@ class BottleSection extends ConsumerStatefulWidget {
 class _BottleSectionState extends ConsumerState<BottleSection> {
   ReportDay? _selectedDay;
   String? _selectedMood;
-  int? _shelfNumber;
   bool _revealed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _shelfNumber = widget.report.result.number;
-  }
 
   @override
   void didUpdateWidget(BottleSection oldWidget) {
@@ -58,7 +44,6 @@ class _BottleSectionState extends ConsumerState<BottleSection> {
     if (oldWidget.report != widget.report) {
       _selectedDay = null;
       _selectedMood = null;
-      _shelfNumber = widget.report.result.number;
     }
   }
 
@@ -89,11 +74,6 @@ class _BottleSectionState extends ConsumerState<BottleSection> {
             for (final (m, logs) in report.moods)
               if (logs.length == report.moods.first.$2.length) m,
           ];
-
-    // 선반: 최근 3개(또는 지금 보는 달 포함 3개) + 모으는 중 1칸 = 4칸.
-    final all = widget.timeline.results;
-    final shelfItems = all.length <= 3 ? all : all.sublist(all.length - 3);
-    final shelfPicked = shelfItems.where((r) => r.number == _shelfNumber).firstOrNull ?? result;
 
     return RevealOnShow(
       onReveal: () {
@@ -191,30 +171,6 @@ class _BottleSectionState extends ConsumerState<BottleSection> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 18),
-          _BottleShelf(
-            items: shelfItems,
-            selected: shelfPicked,
-            currentNumber: result.number,
-            onPick: (r) {
-              HapticFeedback.selectionClick();
-              setState(() => _shelfNumber = r.number);
-            },
-            onOpen: (r) {
-              HapticFeedback.selectionClick();
-              Navigator.of(context).push(ScentCharacterScreen.route(number: r.number));
-            },
-          ),
-          const SizedBox(height: 14),
-          OutlinedButton(
-            key: const Key('character_collection'),
-            onPressed: () => Navigator.of(context).push(CharacterCollectionScreen.route()),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(tr('지난 캐릭터 모아 보기', 'See all my characters', 'これまでのキャラを見る')),
           ),
         ],
       ),

@@ -1,12 +1,15 @@
 part of 'bottle_section.dart';
 
-class _BottleShelf extends StatelessWidget {
-  const _BottleShelf({
+/// 달마다 모은 병 선반. 마지막 '모으는 중' 병에는 다음 달 쪽지([nextWishLabel])가 담깁니다.
+class BottleShelf extends StatelessWidget {
+  const BottleShelf({
+    super.key,
     required this.items,
     required this.selected,
     required this.currentNumber,
     required this.onPick,
     required this.onOpen,
+    this.nextWishLabel,
   });
 
   final List<CharacterResult> items;
@@ -14,6 +17,7 @@ class _BottleShelf extends StatelessWidget {
   final int currentNumber;
   final ValueChanged<CharacterResult> onPick;
   final ValueChanged<CharacterResult> onOpen;
+  final String? nextWishLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class _BottleShelf extends StatelessWidget {
                         selected: items[i].number == selected.number,
                         onTap: () => onPick(items[i]),
                       )
-                    : const _EmptyShelfBottle(),
+                    : _EmptyShelfBottle(wishLabel: nextWishLabel),
               ),
           ],
         ),
@@ -178,23 +182,80 @@ class _ShelfBottle extends StatelessWidget {
 }
 
 class _EmptyShelfBottle extends StatelessWidget {
-  const _EmptyShelfBottle();
+  const _EmptyShelfBottle({this.wishLabel});
+
+  final String? wishLabel;
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final still = MediaQuery.disableAnimationsOf(context);
+    final hasWish = wishLabel != null && wishLabel!.isNotEmpty;
     return Semantics(
-      label: ReportText.shelfNext,
+      key: const Key('shelf_next_bottle'),
+      label: hasWish ? '${ReportText.shelfNext}: $wishLabel' : ReportText.shelfNext,
       excludeSemantics: true,
-      child: Opacity(
-        opacity: 0.36,
+      child: AnimatedOpacity(
+        opacity: hasWish ? 0.82 : 0.36,
+        duration: still ? Duration.zero : const Duration(milliseconds: 280),
         child: AspectRatio(
           aspectRatio: 1,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final u = constraints.maxWidth / kFlaconSize;
+              final s = constraints.maxWidth;
+              final u = s / kFlaconSize;
+              final cx = kFlaconWindowCenter.dx * u;
+              final cy = kFlaconWindowCenter.dy * u;
+              final r = kFlaconWindowRadius * u * 0.90;
               return Stack(
                 fit: StackFit.expand,
                 children: [
+                  if (hasWish)
+                    Positioned(
+                      left: cx - r,
+                      top: cy - r,
+                      width: r * 2,
+                      height: r * 2,
+                      child: ClipOval(
+                        child: ColoredBox(
+                          color: palette.paper.withValues(alpha: 0.92),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: TweenAnimationBuilder<double>(
+                                key: ValueKey(wishLabel),
+                                tween: Tween(begin: still ? 1.0 : 0.3, end: 1.0),
+                                duration: still ? Duration.zero : const Duration(milliseconds: 420),
+                                curve: Curves.easeOutBack,
+                                builder: (context, scale, child) =>
+                                    Transform.scale(scale: scale, child: child),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 72),
+                                    child: Text(
+                                      wishLabel!,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 3,
+                                      style: TextStyle(
+                                        fontFamily: L.isJa ? null : 'NanumPen',
+                                        fontFamilyFallback: L.isJa
+                                            ? null
+                                            : const ['Pretendard', 'Roboto'],
+                                        fontSize: L.isJa ? 10.5 : 15,
+                                        fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
+                                        height: 1.05,
+                                        color: palette.ink,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Image.asset(
                     kFlaconAsset,
                     fit: BoxFit.contain,

@@ -200,10 +200,6 @@ abstract final class ReportText {
   static String get mapRight => tr('포근한 인상', 'Cozy', 'あたたかい');
   static String get mapHere =>
       tr('지금 내가 서 있는 곳이에요.', 'This is where you stand now.', '今のわたしがいる場所です。');
-  static String warmShare(int percent) =>
-      tr('포근한 인상 $percent%', 'Cozy $percent%', 'あたたかい印象 $percent%');
-  static String forMeShare(int percent) =>
-      tr('나를 위한 순간 $percent%', 'For yourself $percent%', '自分のための時間 $percent%');
   static String different(String axes) =>
       tr('나와 다른 점: $axes', 'Unlike you: $axes', 'わたしと違うところ：$axes');
   static String get stepsShow => tr('지난 발자국 보기', 'Show past steps', 'これまでの足あとを見る');

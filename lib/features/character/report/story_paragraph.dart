@@ -17,6 +17,7 @@ class StoryParagraph extends StatefulWidget {
     required this.style,
     required this.onTap,
     this.open,
+    this.textAlign = TextAlign.start,
   });
 
   final String line;
@@ -27,6 +28,7 @@ class StoryParagraph extends StatefulWidget {
 
   /// 누른 말의 차례(0부터).
   final ValueChanged<int> onTap;
+  final TextAlign textAlign;
 
   @override
   State<StoryParagraph> createState() => _StoryParagraphState();
@@ -91,6 +93,7 @@ class _StoryParagraphState extends State<StoryParagraph> {
         ],
       ),
       style: widget.style,
+      textAlign: widget.textAlign,
     );
   }
 }

@@ -218,9 +218,18 @@ void main() {
     expect(find.byKey(const Key('character_map')), findsOneWidget);
     expect(find.byKey(const Key('character_calendar')), findsOneWidget);
     expect(find.byKey(const Key('character_lines')), findsOneWidget);
+    expect(find.byKey(const Key('character_bottle')), findsOneWidget);
+    expect(find.byKey(const Key('character_letter')), findsOneWidget);
+    expect(find.byKey(const Key('character_next_wish')), findsOneWidget);
+    expect(find.byKey(const Key('character_more')), findsOneWidget);
+    // 궁합과 Top 5는 '조금 더 보고 싶다면' 안에 접혀 있다가 누르면 펼쳐진다.
+    expect(find.byKey(const Key('character_chemistry')), findsNothing);
+    expect(find.byKey(const Key('character_top')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('character_more_toggle')));
+    await tester.tap(find.byKey(const Key('character_more_toggle')));
+    await settle(tester);
     expect(find.byKey(const Key('character_top')), findsOneWidget);
     expect(find.byKey(const Key('character_chemistry')), findsOneWidget);
-    expect(find.byKey(const Key('character_bottle')), findsOneWidget);
     expect(find.byKey(const Key('character_change')), findsOneWidget);
     expect(find.byKey(const Key('map_trail_toggle')), findsOneWidget);
     expect(find.byKey(const Key('character_locked')), findsNothing);
@@ -269,6 +278,9 @@ void main() {
     ];
     await open(tester, bare, state: pro, size: const Size(390, 4200));
     expect(find.byKey(const Key('character_lines')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('character_more_toggle')));
+    await tester.tap(find.byKey(const Key('character_more_toggle')));
+    await settle(tester);
     expect(find.byKey(const Key('character_top')), findsOneWidget);
     // 향 탭만 있으므로 탭 막대 대신 바로 향 순위가 보인다.
     expect(find.byKey(const Key('top_tab_mood')), findsNothing);
@@ -335,16 +347,16 @@ void main() {
         .widget<Opacity>(find.ancestor(of: find.byKey(key), matching: find.byType(Opacity)).first)
         .opacity;
     // 아직 내리지 않은 아래 칸은 숨어 있지만, 낭독기에는 있다.
-    expect(opacityOf(const Key('character_top')), 0);
-    expect(find.bySemanticsLabel(RegExp(plain(ReportText.topTitle))), findsOneWidget);
+    expect(opacityOf(const Key('character_bottle')), 0);
+    expect(find.bySemanticsLabel(RegExp(plain(ReportText.linesTitle))), findsOneWidget);
     for (final key in const [
       Key('character_story'),
-      Key('character_map'),
       Key('character_calendar'),
+      Key('character_map'),
       Key('character_lines'),
-      Key('character_top'),
-      Key('character_chemistry'),
       Key('character_bottle'),
+      Key('character_letter'),
+      Key('character_next_wish'),
     ]) {
       await tester.ensureVisible(find.byKey(key));
       await tester.pump(const Duration(milliseconds: 20));
@@ -429,6 +441,9 @@ void main() {
     expect(find.byKey(const Key('character_map')), findsOneWidget);
     expect(find.byKey(const Key('character_bottle')), findsOneWidget);
     // 펼치고 접어도(길이 0인 움직임) 오류가 없다.
+    await tester.ensureVisible(find.byKey(const Key('character_more_toggle')));
+    await tester.tap(find.byKey(const Key('character_more_toggle')));
+    await settle(tester, 2);
     for (final key in const [
       Key('story_line_0'),
       Key('map_zone_lemon'),

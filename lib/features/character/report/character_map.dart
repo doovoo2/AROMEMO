@@ -391,9 +391,6 @@ class _PickedInfoCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final dark = theme.brightness == Brightness.dark;
     final mine = picked == current;
-    final m = result.measures;
-    final warmPct = (m.warmShare * 100).round();
-    final forMePct = m.forMeShare == null ? null : (m.forMeShare! * 100).round();
 
     final diffs = <String>[
       if (picked.warm != current.warm)
@@ -449,16 +446,6 @@ class _PickedInfoCard extends StatelessWidget {
                   Text(
                     ReportText.mapHere,
                     style: theme.textTheme.bodySmall?.copyWith(color: palette.ink, height: 1.45),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      CharacterChip(ReportText.warmShare(warmPct), compact: true),
-                      if (forMePct != null)
-                        CharacterChip(ReportText.forMeShare(forMePct), compact: true),
-                    ],
                   ),
                 ] else ...[
                   Text(
