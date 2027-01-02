@@ -11,6 +11,18 @@ import 'diary_store.dart';
 import 'drift_diary_store.dart';
 import 'ios_backup_exclusion.dart';
 
+/// 일기 파일을 여는 방법.
+///
+/// 앱이 아주 짧은 사이에 두 번 켜지면(예: 업데이트 직후 갤럭시가 앱을 다시 여는 순간 사용자도 아이콘을 누름)
+/// 같은 파일을 동시에 열게 됩니다. SQLite는 기본으로 기다리지 않아 늦은 쪽이 "database is locked"로 실패하고
+/// 빈 일기가 보였으므로, 먼저 쓰는 쪽이 끝날 때까지 기다리게 합니다.
+///
+/// [DriftNativeOptions.setup]은 다른 isolate로 넘어가므로 아무 변수도 잡지 않게 맨 바깥에 둡니다.
+final diaryNativeOptions = DriftNativeOptions(
+  databaseDirectory: getApplicationSupportDirectory,
+  setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+);
+
 /// 기기: SQLite 저장소를 열고, 예전 저장본이 있으면 한 번 옮깁니다.
 ///
 /// 저장소를 열지 못하면(드문 경우) 앱이 멈추지 않도록 예전 방식으로 이번 실행만 버팁니다.
@@ -24,12 +36,7 @@ Future<DiaryStore> openDiaryStore(
   try {
     await excludeIosDiaryFromBackup();
     final dir = await getApplicationSupportDirectory();
-    db = DiaryDatabase(
-      driftDatabase(
-        name: 'aromemo_diary',
-        native: DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
-      ),
-    );
+    db = DiaryDatabase(driftDatabase(name: 'aromemo_diary', native: diaryNativeOptions));
     final store = await DriftDiaryStore.open(
       db: db,
       photoDir: Directory('${dir.path}${Platform.pathSeparator}photos'),

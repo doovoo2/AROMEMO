@@ -663,7 +663,7 @@ void main() {
       r'\b(initState|didChangeDependencies|didUpdateWidget|addPostFrameCallback|Timer)\b',
     );
     final tapContext = RegExp(
-      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection|offerProAfterSample)\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(preferred == null && space\.isEmpty\) \{|if \(available\(kind\)\) return kind;|if \(seePro != true \|\| !context\.mounted\) return false;|case SampleEnd\.toFull:',
+      r'\b(onTap|onPressed|onUpgrade|onApply|onAddTap)\s*:|Future<void>\s+(_add|_save|toggleCollection|offerProAfterSample)\s*\(|void\s+openPro\s*\(|Future<bool>\s+(_ensureLayeringUnlocked|openSampleVerdict)\s*\(|if \(preferred == null && space\.isEmpty\) \{|if \(available\(kind\)\) return kind;|if \(seePro != true \|\| !context\.mounted\) return false;|case SampleEnd\.toFull:',
     );
     final found = <String, int>{};
 

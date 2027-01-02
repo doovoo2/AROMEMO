@@ -187,6 +187,7 @@ class _ResultState extends ConsumerState<_Result> {
     final letters = _lettersFor(card, lastWish, lang);
     final tiredScene = letters.scenes.whereType<TiredScene>().firstOrNull;
     const gap = SizedBox(height: 30);
+    void openPro() => showPaywallSheet(context, trigger: PaywallFeature.character);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -237,6 +238,7 @@ class _ResultState extends ConsumerState<_Result> {
           avatar: avatar,
           pro: pro,
           onOpenTasteCard: () => Navigator.of(context).push(TasteSurveyScreen.route()),
+          onUpgrade: openPro,
         ),
         // 4. 지친 날(PRO)
         if (pro && tiredScene != null) ...[
@@ -286,9 +288,7 @@ class _ResultState extends ConsumerState<_Result> {
         ] else ...[
           // 10. 잠긴 칸(무료 전용)
           gap,
-          LockedSection(
-            onUpgrade: () => showPaywallSheet(context, trigger: PaywallFeature.character),
-          ),
+          LockedSection(onUpgrade: openPro),
         ],
         // 11. 다음 캐릭터 안내
         const SizedBox(height: 24),

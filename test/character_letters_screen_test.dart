@@ -434,6 +434,26 @@ void main() {
       await closeScreen(tester);
     });
 
+    testWidgets('무료에서 잠긴 엽서를 누르면 PRO 안내가 열린다', (tester) async {
+      await openFull(
+        tester,
+        state: free,
+        size: const Size(390, 3200),
+        card: const TasteCard(wish: ['자신감', '차분함']),
+      );
+      final cards = find.byKey(const Key('letters_locked_postcards'));
+      expect(
+        tester.getSemantics(cards),
+        isSemantics(isButton: true, hasTapAction: true),
+        reason: '화면 낭독기에도 누를 수 있다고 알린다',
+      );
+      await tester.ensureVisible(cards);
+      await tester.tapAt(tester.getTopLeft(cards) + Offset(tester.getSize(cards).width / 2, 90));
+      await settle(tester, 4);
+      expect(find.byKey(const Key('paywall_benefit_character')), findsOneWidget);
+      await closeScreen(tester);
+    });
+
     testWidgets('다음 달 쪽지를 고르면 선반의 병에 들어가고 다시 열어도 그대로 있으며, 지난 캐릭터에서는 바꿀 수 없다', (tester) async {
       final both = [...december, ...january];
       final container = await openFull(

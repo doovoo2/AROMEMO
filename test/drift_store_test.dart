@@ -13,6 +13,7 @@ import 'package:fragrance_diary/data/layering_combo.dart';
 import 'package:fragrance_diary/data/store/diary_database.dart';
 import 'package:fragrance_diary/data/store/diary_store.dart';
 import 'package:fragrance_diary/data/store/drift_diary_store.dart';
+import 'package:fragrance_diary/data/store/open_diary_store_io.dart';
 
 import 'support/png.dart';
 
@@ -72,6 +73,31 @@ void main() {
   );
   List<String> photoFiles() =>
       photoDir().existsSync() ? [for (final f in photoDir().listSync()) f.path] : [];
+
+  // 업데이트 직후 갤럭시가 앱을 다시 여는 순간 아이콘도 눌리면 앱이 겹쳐 켜집니다(27-01-02 실기기에서 확인).
+  // 기다리지 않으면 늦은 쪽이 "database is locked"로 실패해 빈 일기와 안내가 보였습니다.
+  test('앱이 겹쳐 두 번 켜져도 둘 다 일기를 연다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    Future<DriftDiaryStore> openLikeApp() => DriftDiaryStore.open(
+      db: DiaryDatabase(
+        NativeDatabase.createInBackground(dbFile(), setup: diaryNativeOptions.setup),
+      ),
+      photoDir: photoDir(),
+      legacyPrefs: prefs,
+    );
+    final first = await openLikeApp();
+    first.writeLogs([_log('kept', 2)]);
+    await first.close();
+
+    for (var i = 0; i < 20; i++) {
+      final both = await Future.wait([openLikeApp(), openLikeApp()]);
+      for (final store in both) {
+        expect(store.readLogs().single.id, 'kept');
+        await store.close();
+      }
+    }
+  });
 
   test('DB 저장 실패를 디버그 출력할 때 메모와 기록 ID를 포함하지 않는다', () async {
     final db = DiaryDatabase(NativeDatabase(dbFile()));
