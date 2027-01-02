@@ -937,7 +937,7 @@ const catalogNicheB = <Perfume>[
     concentration: Concentration.edp,
     year: 1998,
     family: '플로럴 프루티 복숭아 배',
-    top: ['배', '복숭아', '그라스'],
+    top: ['배', '복숭아', '풀잎'],
     middle: ['머스크 로즈', '헤디온', '라일락'],
     base: ['바닐라', '화이트 머스크'],
     description: '아삭한 서양배와 달콤한 복숭아, 부드러운 바닐라가 사랑스러운 소녀 감성을 자아내는 불멸의 1위.',

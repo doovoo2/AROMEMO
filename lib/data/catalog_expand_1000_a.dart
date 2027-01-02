@@ -1093,7 +1093,7 @@ const catalogExpand1000A = <Perfume>[
     family: '구르망 바닐라',
     top: ['바닐라', '헤비 크림'],
     middle: ['솔티드 카라멜', '시나몬'],
-    base: ['오지트', '샌달우드'],
+    base: ['아몬드 시럽', '샌달우드'],
     description: '갓 구운 바삭한 와플 콘과 솔티드 카라멜·바닐라 아이스크림의 행복한 디저트 구르망.',
     color: Color(0xFFE6BE8A),
     signature: ['바닐라', '카라멜', '시나몬'],

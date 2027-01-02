@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/i18n.dart';
+import 'accord_table.dart';
 import 'models.dart';
 
 /// 공식 추천 성별(향수 하우스 공식 포지셔닝 기준).
@@ -16,7 +17,7 @@ enum PerfumeGender {
   final Color color;
 }
 
-/// 프래그런티카 스타일 Main Accord 한 줄 데이터.
+/// 메인 어코드 한 줄: 앞서는 향의 갈래 하나와 그 막대의 길이.
 class MainAccord {
   const MainAccord({
     required this.key,
@@ -39,7 +40,11 @@ class MainAccord {
   final Color baseColor;
 
   String get assetPath => 'assets/accords/$key.jpg';
-  String get displayLabel => L.current == AppLang.ko ? '$labelEn · $labelKo' : labelEn;
+  String get displayLabel => switch (L.current) {
+    AppLang.ko => '$labelEn · $labelKo',
+    // 담배와 연기도 이 갈래라 한국어의 '레더·스모키'처럼 함께 적습니다.
+    _ => key == 'leather' ? '$labelEn & SMOKE' : labelEn,
+  };
 
   /// [displayLabel]이 너무 길 때(글자를 크게 쓰는 경우) 쓰는 짧은 이름.
   String get shortLabel => L.current == AppLang.ko ? labelKo : labelEn;
@@ -1718,6 +1723,7 @@ const _accordTable = <_AccordMeta>[
     '바닐라',
     '통카빈',
     '통카',
+    '쿠마린',
     '마다가스카르 바닐라',
     '부르봉 바닐라',
     'vanilla',
@@ -1910,7 +1916,8 @@ const _accordTable = <_AccordMeta>[
     'violet',
     'heliotrope',
   ]),
-  _AccordMeta('leather', 'LEATHER', '레더', Color(0xFF6B4635), [
+  // 담배와 연기도 이 갈래로 봅니다.
+  _AccordMeta('leather', 'LEATHER', '레더·스모키', Color(0xFF6B4635), [
     '레더',
     '가죽',
     '스웨이드',
@@ -1928,70 +1935,79 @@ const _accordTable = <_AccordMeta>[
   _AccordMeta('oud', 'OUD', '우드·오드', Color(0xFF5A3B2E), ['오드', '아갈우드', '침향', 'oud', 'agarwood']),
 ];
 
-/// 향수의 `family`와 `top`/`middle`/`base` 노트를 가중 집계해 프래그런티카 스타일 Main Accords(5~6개)를 산출합니다.
+/// [p]에서 앞서는 향의 갈래 3~5개. 카탈로그 향수는 노트를 읽고 정해 둔 [accordTable]을 쓰고,
+/// 직접 등록한 향수는 적어 준 계열과 노트에서 셉니다. 적은 것이 없으면 비어 있습니다.
 List<MainAccord> mainAccordsFor(Perfume p) => _accordsCache[p] ??= _computeMainAccordsFor(p);
 
+final _accordByKey = {for (final m in _accordTable) m.key: m};
+
 List<MainAccord> _computeMainAccordsFor(Perfume p) {
-  final scores = <String, double>{};
-
-  void addFromText(String text, double weight) {
-    final low = text.toLowerCase();
-    for (final meta in _accordTable) {
-      for (final kw in meta.keywords) {
-        if (low.contains(kw)) {
-          scores[meta.key] = (scores[meta.key] ?? 0) + weight;
-          break;
-        }
-      }
-    }
-  }
-
-  // family는 향수 정체성 대표 가중치, 베이스/미들/탑 순으로 잔향·중심 비중 부여
-  if (p.family.isNotEmpty) addFromText(p.family, 3.2);
-  for (final n in p.base) {
-    addFromText(n, 2.0);
-  }
-  for (final n in p.middle) {
-    addFromText(n, 1.8);
-  }
-  for (final n in p.top) {
-    addFromText(n, 1.4);
-  }
-  for (final n in p.signature) {
-    addFromText(n, 1.2);
-  }
-
-  // 매칭이 너무 적으면 기본 향조 보강
-  if (scores.length < 3) {
-    scores.putIfAbsent('floral', () => 1.5);
-    scores.putIfAbsent('musky', () => 1.2);
-    scores.putIfAbsent('woody', () => 1.0);
-  }
-
-  final sorted = scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-  final picked = sorted.take(6).toList();
-  final maxScore = picked.first.value;
-  final metaByKey = {for (final m in _accordTable) m.key: m};
-
+  final read = p.isCustom ? null : accordTable[p.id];
+  final bars = read == null ? _accordsFromNotes(p) : _accordsFromTable(read);
   return [
-    for (var i = 0; i < picked.length; i++)
-      () {
-        final e = picked[i];
-        final meta = metaByKey[e.key]!;
-        final rawRatio = maxScore > 0 ? e.value / maxScore : 1.0;
-        // 프래그런티카 특유의 계단식 오른쪽 펼침 실루엣이 예쁘게 나오도록 보정
-        final stepped = (rawRatio * 0.72 + (1.0 - i * 0.11) * 0.28).clamp(
-          MainAccord.minStrength,
-          1.0,
-        );
-        final strength = i == 0 ? 1.0 : stepped;
-        return MainAccord(
+    for (final (key, strength) in bars)
+      if (_accordByKey[key] case final meta?)
+        MainAccord(
           key: meta.key,
           labelEn: meta.labelEn,
           labelKo: meta.labelKo,
           strength: strength,
           baseColor: meta.color,
-        );
-      }(),
+        ),
+  ];
+}
+
+/// '앞선 갈래들 | 은은한 갈래들'. 정한 것은 순서와 뚜렷함뿐이라 막대도 계단으로만 줄어듭니다.
+List<(String, double)> _accordsFromTable(String read) {
+  final [clear, faint] = [for (final side in read.split('|')) side.trim().split(' ')];
+  return [
+    for (final (i, key) in clear.indexed) (key, 1 - i * 0.1),
+    for (final (i, key) in faint.indexed)
+      if (key.isNotEmpty) (key, 0.56 - i * 0.06),
+  ];
+}
+
+/// 긴 낱말부터: '파인애플'이 '파인'(소나무)으로, '튜베로즈'가 '로즈'로 읽히지 않게 합니다.
+final _accordWords = [
+  for (final meta in _accordTable)
+    for (final word in meta.keywords) (word, meta.key),
+]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
+
+List<(String, double)> _accordsFromNotes(Perfume p) {
+  final scores = <String, double>{};
+
+  void add(String text, double weight) {
+    var left = text.toLowerCase();
+    final found = <String>{};
+    for (final (word, key) in _accordWords) {
+      if (!left.contains(word)) continue;
+      found.add(key);
+      left = left.replaceAll(word, '\n');
+    }
+    for (final key in found) {
+      scores[key] = (scores[key] ?? 0) + weight;
+    }
+  }
+
+  // 계열이 가장 무겁고, 오래 남는 잔향부터 첫 향 순서로 가벼워집니다.
+  add(p.family, 3.2);
+  for (final (notes, weight) in [(p.base, 2.0), (p.middle, 1.8), (p.top, 1.4)]) {
+    for (final n in notes) {
+      add(n, weight);
+    }
+  }
+
+  final sorted = scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  return [
+    for (final (i, e) in sorted.take(5).indexed)
+      (
+        e.key,
+        i == 0
+            ? 1.0
+            : (e.value / sorted.first.value * 0.72 + (1 - i * 0.11) * 0.28).clamp(
+                MainAccord.minStrength,
+                1.0,
+              ),
+      ),
   ];
 }
