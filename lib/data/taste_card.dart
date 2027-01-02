@@ -10,7 +10,12 @@ const kTasteWishes = ['자신감', '차분함', '행복함', '상쾌함', '설�
 final tasteNotes = Set<String>.unmodifiable({
   for (final p in sampleCatalog) ...[...p.top, ...p.middle, ...p.base, ...p.signature],
 });
-final tasteBrands = Set<String>.unmodifiable(sampleCatalog.map((p) => p.brand));
+
+/// 브랜드 열쇠마다 그 브랜드의 향수 하나(지금 언어의 이름은 `brandLocal`).
+final kTasteBrandNames = Map<String, Perfume>.unmodifiable({
+  for (final p in sampleCatalog) p.brand: p,
+});
+final tasteBrands = Set<String>.unmodifiable(kTasteBrandNames.keys);
 
 /// 캐릭터를 만난 뒤 기록과 견주기 위한 답입니다.
 class TasteCard {

@@ -94,7 +94,7 @@ const kTasteWishes = ['자신감', '차분함', '행복함', '상쾌함', '설�
 
 쓰는 것(이미 들어 있음)
 - 계산: `lib/data/character_report.dart`, `CharacterResult.measures`, `lib/data/taste_card.dart`, `tasteCardProvider`, `tasteCardHiddenProvider`
-- 문구: `lib/data/character_report_text.dart`의 `ReportText`, `TasteText`, `storyParts`. **화면 글은 여기 있는 것을 씁니다.** 모자란 글만 세 언어로 더 넣고 보고서에 모두 적습니다(Opus가 다듬음).
+- 문구: `lib/data/character_report_text.dart`의 `ReportText`, `TasteText`, `storyParts`. **화면 글은 여기 있는 것을 씁니다.** 이야기 문장은 `ReportText.story(report.facts)`. 모자란 글만 세 언어로 더 넣고 보고서에 모두 적습니다(Opus가 다듬음).
 - 그림: `assets/character/`와 치수 `lib/widgets/scent_globe_art.dart`. 새 그림을 만들거나 고치지 않습니다.
 
 ## B-1. 파일
@@ -154,7 +154,7 @@ const kTasteWishes = ['자신감', '차분함', '행복함', '상쾌함', '설�
 ## B-5. 취향 카드
 
 - 묻는 순서(한 화면에 하나씩, 모두 건너뛸 수 있음): 어떤 사람으로 기억되고 싶은지(2) → 언제 입는지(3) → 평소 옷차림(3) → 좋아하는 향(5) → 좋아하는 브랜드(5).
-- 옷차림 선택지는 아바타의 성별(`Avatar`)에 맞는 `LookCategory`만. 노트와 브랜드는 **컬렉션과 기록에 있는 것을 먼저** 보여 주고 검색을 붙입니다(지금 있는 노트·브랜드 검색을 다시 씀).
+- 옷차림 선택지는 아바타의 성별(`Avatar`)에 맞는 `LookCategory`만. 노트와 브랜드는 `tasteNotes`·`tasteBrands`(브랜드 이름은 `kTasteBrandNames`)에서만 고르고, **컬렉션과 기록에 있는 것을 먼저** 보여 주고 검색을 붙입니다(지금 있는 노트·브랜드 검색을 다시 씀).
 - 들어가는 곳 둘: 첫 캐릭터를 기다리는 화면의 작은 카드("나중에 할게요"로 닫으면 다시 나오지 않음), 설정의 한 줄("취향 카드"). 앱 첫 실행 때나 팝업으로는 묻지 않습니다. 무료도 씁니다.
 - 저장은 마지막이나 도중에 나갈 때(고른 것이 있으면 `discard_guard` 방식으로 물음). 설정에서 "답 모두 지우기".
 - 답은 기기와 백업 파일에만 있다는 한 줄(`TasteText.privacy`)을 첫 화면에 보입니다.

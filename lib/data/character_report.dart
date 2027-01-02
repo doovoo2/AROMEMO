@@ -9,6 +9,9 @@ import 'taste_card.dart';
 
 export 'scent_character.dart' show ReportWeather;
 
+/// 취향 카드의 답 가운데 '되고 싶은 나'를 뺀 나머지.
+enum TasteKind { when, looks, notes, brands }
+
 enum ReportTop { mood, place, moment, look, scent }
 
 enum ReportTime {
@@ -197,6 +200,36 @@ class CharacterReport {
   List<(String, List<SprayLog>, DiaryPlace?)> wishes(TasteCard card) => [
     for (final key in card.wish) _wishes[key] ?? (key, const <SprayLog>[], null),
   ];
+
+  /// 나머지 답마다, 그 답과 맞는 기록. 0번이어도 돌려줍니다.
+  List<({TasteKind kind, String label, List<SprayLog> logs})> answers(TasteCard card) {
+    List<SprayLog> worn(bool Function(Perfume p) test) => [
+      for (final log in _logs)
+        if (result.perfumesOf(log).any(test)) log,
+    ];
+    return [
+      for (final o in card.when)
+        (kind: TasteKind.when, label: o.label, logs: [..._logs.where((l) => l.occasion == o)]),
+      for (final c in card.looks)
+        (
+          kind: TasteKind.looks,
+          label: c.label,
+          logs: [..._logs.where((l) => _look(l).any((look) => look.category == c))],
+        ),
+      for (final n in card.notes)
+        (
+          kind: TasteKind.notes,
+          label: trData(n),
+          logs: worn((p) => [p.top, p.middle, p.base, p.signature].any((g) => g.contains(n))),
+        ),
+      for (final b in card.brands)
+        (
+          kind: TasteKind.brands,
+          label: kTasteBrandNames[b]?.brandLocal ?? b,
+          logs: worn((p) => p.brand == b),
+        ),
+    ];
+  }
 
   late final List<StoryFact> facts = _facts().toList();
 

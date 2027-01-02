@@ -1,4 +1,6 @@
 import '../core/i18n.dart';
+import 'character_report.dart';
+import 'scent_character.dart' show ScentCharacter;
 import 'scent_character_text.dart' show L3, trOf;
 
 /// 이달의 향기 캐릭터 화면의 문구(3개 언어). 계산은 `character_report.dart`가 합니다.
@@ -16,6 +18,23 @@ abstract final class ReportText {
   );
 
   static String _tap(int n) => tr('[[$n번]]', n == 1 ? '[[once]]' : '[[$n times]]', '[[$n回]]');
+
+  /// 보고서의 사실들을 차례대로 문장으로. [storyParts]로 나눠 숫자만 누르게 합니다.
+  static List<String> story(List<StoryFact> facts) {
+    final met = facts.any((f) => f.kind == StoryKind.people);
+    return [
+      for (final f in facts)
+        switch (f.kind) {
+          StoryKind.people => people(f.logs.length, f.total),
+          StoryKind.forMe => forMe(f.logs.length, f.total),
+          StoryKind.impression => impression(f.logs.length, f.total, warm: f.warmSide!),
+          StoryKind.moodWith => moodWith(f.mood!, f.purpose!, f.logs.length, f.total),
+          StoryKind.night => night(f.logs.length, afterPeople: met),
+          StoryKind.look => look(f.look!.label, f.logs.length),
+          StoryKind.weather => weather(f.weather!, f.logs.length, f.total, warm: f.warmSide!),
+        },
+    ];
+  }
 
   /// 사람들 앞에 서는 길(출근·외출·약속).
   static String people(int n, int total) => n == total
@@ -116,8 +135,8 @@ abstract final class ReportText {
   static const _weatherDays = <ReportWeather, L3>{
     ReportWeather.cold: ('추운 날', 'cold', '寒い日'),
     ReportWeather.hot: ('더운 날', 'hot', '暑い日'),
-    ReportWeather.rainy: ('비 오는 날', 'rainy', '雨の日'),
-    ReportWeather.snowy: ('눈 오는 날', 'snowy', '雪の日'),
+    ReportWeather.rain: ('비 오는 날', 'rainy', '雨の日'),
+    ReportWeather.snow: ('눈 오는 날', 'snowy', '雪の日'),
     ReportWeather.clear: ('맑은 날', 'clear', '晴れた日'),
     ReportWeather.cloudy: ('흐린 날', 'cloudy', 'くもりの日'),
   };
@@ -191,16 +210,16 @@ abstract final class ReportText {
   static String get stepsShow => tr('지난 발자국 보기', 'Show past steps', 'これまでの足あとを見る');
   static String get stepsHide => tr('발자국 숨기기', 'Hide steps', '足あとを隠す');
 
-  /// 지도 칸에 들어가는 짧은 이름(`ScentCharacter.name`을 열쇠로).
-  static const mapNames = <String, L3>{
-    'blanket': ('단골손님', 'Blanket', '常連さん'),
-    'scarf': ('목도리', 'Scarf', 'マフラー'),
-    'nightExplorer': ('탐험가', 'Explorer', '探検家'),
-    'coat': ('코트', 'Coat', 'コート'),
-    'whiteTee': ('흰 티셔츠', 'White Tee', '白T'),
-    'lemon': ('레몬', 'Lemon', 'レモン'),
-    'wanderer': ('산책가', 'Wanderer', 'お散歩'),
-    'playlist': ('플레이\n리스트', 'Playlist', 'プレイ\nリスト'),
+  /// 지도 칸에 들어가는 짧은 이름.
+  static const mapNames = <ScentCharacter, L3>{
+    ScentCharacter.blanket: ('단골손님', 'Blanket', '常連さん'),
+    ScentCharacter.scarf: ('목도리', 'Scarf', 'マフラー'),
+    ScentCharacter.nightExplorer: ('탐험가', 'Explorer', '探検家'),
+    ScentCharacter.coat: ('코트', 'Coat', 'コート'),
+    ScentCharacter.whiteTee: ('흰 티셔츠', 'White Tee', '白T'),
+    ScentCharacter.lemon: ('레몬', 'Lemon', 'レモン'),
+    ScentCharacter.wanderer: ('산책가', 'Wanderer', 'お散歩'),
+    ScentCharacter.playlist: ('플레이\n리스트', 'Playlist', 'プレイ\nリスト'),
   };
 
   // ── 마음 달력 ───────────────────────────────────────────────
@@ -347,9 +366,6 @@ abstract final class ReportText {
   static String _cap(String s) =>
       L.isEn ? s.replaceFirstMapped(RegExp(r'^(\[\[)?[a-z]'), (m) => m[0]!.toUpperCase()) : s;
 }
-
-/// 날씨로 본 이야기의 묶음.
-enum ReportWeather { cold, hot, rainy, snowy, clear, cloudy }
 
 /// `[[...]]`로 적은 눌러 보는 숫자를 나눕니다. [tap]이면 누를 수 있는 글.
 List<({String text, bool tap})> storyParts(String line) => [
