@@ -380,7 +380,7 @@ void main() {
           } else {
             expect(find.byType(BottomSheet), findsOneWidget);
             expect(
-              find.text(tr('가득 참 · PRO', 'Full · PRO', '上限 · PRO')),
+              find.text(tr('가득 참 · PRO', 'Limit reached · PRO', '上限 · PRO')),
               collection.isEmpty ? findsNothing : findsOneWidget,
             );
           }
