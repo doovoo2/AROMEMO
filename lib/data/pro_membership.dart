@@ -136,13 +136,23 @@ class ProState {
 
   /// PRO를 처음 산 날(스토어가 알려 준 값). 스티커북의 '석 달째 단골'에 씁니다.
   final DateTime? since;
-  // 로컬 캐시에는 갱신 여부를 저장하지 않는다.
+  // 캐시에서 읽을 때는 갱신을 확인하는 동안에만 true다. 그 밖에는 알 수 없어 null이다.
   final bool? willRenew;
   final String? managementUrl;
   final BillingStore store;
   final ProSource source;
 
-  bool get isPro => active && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
+  /// 갱신될 예정이던 구독은 스토어가 갱신을 확인할 때까지 만료 뒤 이만큼 PRO로 둡니다(27-01-02 사용자).
+  /// 갱신 기록이 늦게 도착해도 돈을 낸 사람에게 '업그레이드'가 보이지 않게 하기 위해서입니다.
+  static const renewalGrace = Duration(hours: 1);
+
+  /// PRO로 두는 마지막 시각. 평생 이용권은 null입니다.
+  DateTime? get proUntil => willRenew == true ? expiresAt?.add(renewalGrace) : expiresAt;
+
+  bool get isPro => active && (expiresAt == null || proUntil!.isAfter(DateTime.now()));
+
+  /// 만료 시각이 지나 갱신을 확인하고 있는 PRO인지.
+  bool get awaitingRenewal => isPro && expiresAt != null && !expiresAt!.isAfter(DateTime.now());
 
   /// 스토어가 무료라고 확인한 상태. 오프라인·확인 전·만료 시각만 지난 상태는 아닙니다.
   bool get isConfirmedFree => source == ProSource.store && !active;

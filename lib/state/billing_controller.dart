@@ -144,12 +144,15 @@ class BillingController extends Notifier<BillingState> {
 
   void _scheduleExpiry(ProState pro) {
     _expiry?.cancel();
-    final end = pro.expiresAt;
+    final end = pro.awaitingRenewal ? pro.proUntil : pro.expiresAt;
     if (!pro.isPro || end == null) return;
     _expiry = Timer(end.difference(DateTime.now()), () {
       if (!ref.mounted) return;
-      // 갱신됐을 수 있으므로 스토어가 확인할 때까지 '무료 확정'으로 보지 않습니다(컬렉션 정리 방지).
-      state = state.copyWith(pro: const ProState(source: ProSource.cache));
+      // 갱신 예정이던 구독은 확인하는 동안 PRO로 남습니다. 아니어도 갱신됐을 수 있으므로 스토어가 확인할 때까지
+      // '무료 확정'으로 보지 않습니다(컬렉션 정리 방지).
+      final next = state.pro.isPro ? state.pro : _cache.readPro(_uid);
+      _scheduleExpiry(next);
+      state = state.copyWith(pro: next);
       unawaited(refresh());
     });
   }
@@ -247,7 +250,9 @@ class BillingController extends Notifier<BillingState> {
 
   void _recheckLater(int session) {
     _recheck?.cancel();
-    if (state.pro.isPro || state.pro.isConfirmedFree || _rechecks == _recheckAfter.length) return;
+    final pro = state.pro;
+    if (pro.isPro && !pro.awaitingRenewal || pro.isConfirmedFree) return;
+    if (_rechecks == _recheckAfter.length) return;
     // 이 기기에서 확인된 PRO가 없었다면 기다릴 갱신도 없다.
     if (_cache.readPro(_uid).productId == null) return;
     _recheck = Timer(_recheckAfter[_rechecks++], () {

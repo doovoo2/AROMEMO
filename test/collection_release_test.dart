@@ -136,7 +136,8 @@ void main() {
       active: true,
       productId: 'aromemo_pro:monthly-autorenewing',
       expiresAt: DateTime.now().add(const Duration(milliseconds: 250)),
-      willRenew: true,
+      // 갱신 예정이면 한 시간은 PRO로 남는다(billing_renewal_test.dart).
+      willRenew: false,
       source: ProSource.store,
     );
     final c = await start();

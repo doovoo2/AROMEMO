@@ -75,9 +75,6 @@ BillingStore billingStoreOf(rc.Store store) => switch (store) {
 /// 이보다 오래된 응답은 지금 무료라는 근거로 쓰지 않는다. SDK도 이때부터 만료일을 지금 시각과 비교한다.
 const _staleAfter = Duration(days: 3);
 
-/// 갱신 예정인 구독이 막 끝났다면 갱신 결제가 서버에 아직 적히지 않은 것일 수 있다.
-const _renewalLag = Duration(hours: 1);
-
 ProState proFromCustomer(rc.CustomerInfo info) {
   final entitlement = info.entitlements.all['pro'];
   // 검증 실패는 권한이 없는 응답까지 포함해 판단을 보류한다.
@@ -89,33 +86,40 @@ ProState proFromCustomer(rc.CustomerInfo info) {
   final raw = entitlement?.expirationDate;
   final expiry = raw == null ? null : DateTime.tryParse(raw);
   if (raw != null && expiry == null) return const ProState();
+  // Play는 구독 ID와 기본 요금제 ID를 별도 필드로 줄 수 있다.
+  final product = entitlement?.productIdentifier;
+  final base = entitlement?.productPlanIdentifier;
+  ProState proFrom(ProSource source) => ProState(
+    active: true,
+    productId: base == null || base.isEmpty || product!.contains(':') ? product : '$product:$base',
+    expiresAt: expiry,
+    since: DateTime.tryParse(entitlement!.originalPurchaseDate),
+    willRenew: entitlement.willRenew,
+    managementUrl: info.managementURL,
+    store: billingStoreOf(entitlement.store),
+    source: source,
+  );
+  // 갱신 예정이던 구독이 막 끝났다면 갱신이 서버에 아직 적히지 않은 것일 수 있어, 확인할 때까지 PRO로 둔다.
+  ProState unsettled() {
+    final pro = entitlement == null ? const ProState() : proFrom(ProSource.cache);
+    return pro.awaitingRenewal ? pro : const ProState();
+  }
+
   if (entitlement == null || !entitlement.isActive) {
     // SDK는 저장해 둔 옛 응답을 먼저 준다. 받을 때 살아 있던 구독은 그사이 갱신됐을 수 있어
     // 새 응답이 올 때까지 무료로 확정하지 않는다.
     final asOf = DateTime.tryParse(info.requestDate);
-    final lag = entitlement?.willRenew == true ? _renewalLag : Duration.zero;
+    final lag = entitlement?.willRenew == true ? ProState.renewalGrace : Duration.zero;
     if (asOf != null &&
         ((expiry != null && expiry.add(lag).isAfter(asOf)) ||
             DateTime.now().difference(asOf) > _staleAfter)) {
-      return const ProState();
+      return unsettled();
     }
     return const ProState(source: ProSource.store);
   }
   // 활성 응답의 만료일만 지났다면 갱신 결과를 다시 확인할 때까지 기다린다.
-  if (expiry != null && !expiry.isAfter(DateTime.now())) return const ProState();
-  // Play는 구독 ID와 기본 요금제 ID를 별도 필드로 줄 수 있다.
-  final product = entitlement.productIdentifier;
-  final base = entitlement.productPlanIdentifier;
-  return ProState(
-    active: true,
-    productId: base == null || base.isEmpty || product.contains(':') ? product : '$product:$base',
-    expiresAt: expiry,
-    since: DateTime.tryParse(entitlement.originalPurchaseDate),
-    willRenew: entitlement.willRenew,
-    managementUrl: info.managementURL,
-    store: billingStoreOf(entitlement.store),
-    source: ProSource.store,
-  );
+  if (expiry != null && !expiry.isAfter(DateTime.now())) return unsettled();
+  return proFrom(ProSource.store);
 }
 
 class BillingOffer {

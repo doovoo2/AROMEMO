@@ -97,7 +97,7 @@ void main() {
     });
 
     test('새 답도 알 수 없으면 한 번만 묻고, 연결이 안 되면 무료로 확정하지 않는다', () async {
-      saved = server = _answer(expires: const Duration(seconds: -5));
+      saved = server = _answer(expires: const Duration(hours: -2));
       final pro = await RevenueCatBilling().customerInfo();
       expect(pro.isPro || pro.isConfirmedFree, isFalse);
       expect(calls.length, 3);
@@ -107,17 +107,22 @@ void main() {
       await expectLater(RevenueCatBilling().customerInfo(), throwsA(isA<PlatformException>()));
     });
 
-    test('막 끝난 구독은 갱신이 늦게 적히는 것일 수 있어 한 시간까지 무료로 확정하지 않는다', () async {
-      for (final (reason, ended, willRenew, free) in [
-        ('갱신 예정인데 방금 끝남', const Duration(seconds: -3), true, false),
-        ('갱신 예정인데 50분 지남', const Duration(minutes: -50), true, false),
-        ('갱신 예정인데 한 시간 넘게 지남', const Duration(minutes: -61), true, true),
-        ('해지했거나 결제에 실패한 구독', const Duration(seconds: -3), false, true),
-      ]) {
-        saved = server = _answer(expires: ended, active: false, willRenew: willRenew);
-        final pro = await RevenueCatBilling().customerInfo();
-        expect(pro.isPro, isFalse, reason: reason);
-        expect(pro.isConfirmedFree, free, reason: reason);
+    test('갱신 예정이던 구독은 갱신이 확인될 때까지 한 시간은 PRO로 두고, 해지한 구독은 바로 끝낸다', () async {
+      for (final active in [true, false]) {
+        for (final (reason, ended, willRenew, isPro) in [
+          ('갱신 예정인데 방금 끝남', const Duration(seconds: -3), true, true),
+          ('갱신 예정인데 50분 지남', const Duration(minutes: -50), true, true),
+          ('갱신 예정인데 한 시간 넘게 지남', const Duration(minutes: -61), true, false),
+          ('해지했거나 결제에 실패한 구독', const Duration(seconds: -3), false, false),
+        ]) {
+          saved = server = _answer(expires: ended, active: active, willRenew: willRenew);
+          final pro = await RevenueCatBilling().customerInfo();
+          expect(pro.isPro, isPro, reason: reason);
+          expect(pro.awaitingRenewal, isPro, reason: reason);
+          // 스토어가 끝났다고 답한 것만 무료로 확정한다.
+          expect(pro.isConfirmedFree, !isPro && !active, reason: reason);
+          expect(pro.active, isPro, reason: reason);
+        }
       }
     });
   });
@@ -128,12 +133,14 @@ void main() {
     late ProviderContainer container;
     final ids = [for (final p in sampleCatalog.take(8)) p.id];
 
-    ProState monthly(Duration expires) => ProState(
-      active: true,
-      productId: 'aromemo_pro_monthly',
-      expiresAt: DateTime.now().add(expires),
-      source: ProSource.store,
-    );
+    ProState monthly(Duration expires, {bool renews = false, ProSource source = ProSource.store}) =>
+        ProState(
+          active: true,
+          productId: 'aromemo_pro_monthly',
+          expiresAt: DateTime.now().add(expires),
+          willRenew: renews,
+          source: source,
+        );
 
     Future<void> start({ProState? last}) async {
       SharedPreferences.setMockInitialValues({
@@ -187,6 +194,87 @@ void main() {
       await tester.pump();
       expect(isPro(), isTrue);
       expect(container.read(releasedNoticeProvider), 0);
+      container.dispose();
+    });
+
+    testWidgets('앱을 켰을 때 갱신 예정이던 구독이 막 끝났으면 답이 올 때까지 PRO로 둔다', (tester) async {
+      service.offline = true;
+      await start(last: monthly(const Duration(minutes: -10), renews: true));
+      expect(isPro(), isTrue);
+      await tester.pump(const Duration(minutes: 15));
+      expect(isPro(), isTrue);
+      expect(service.asked, 5);
+
+      // 스토어가 끝났다고 하면 기다리지 않는다.
+      service
+        ..offline = false
+        ..current = free;
+      await container.read(billingProvider.notifier).refresh();
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(isPro(), isFalse);
+      expect(container.read(collectionProvider).length, lessThan(ids.length));
+      container.dispose();
+    });
+
+    testWidgets('갱신 예정이어도 한 시간이 지났거나 해지한 구독이면 PRO로 두지 않는다', (tester) async {
+      service.offline = true;
+      for (final last in [
+        monthly(const Duration(minutes: -61), renews: true),
+        monthly(const Duration(seconds: -5)),
+      ]) {
+        await start(last: last);
+        expect(isPro(), isFalse);
+        expect(container.read(proProvider).awaitingRenewal, isFalse);
+        container.dispose();
+      }
+    });
+
+    for (final offline in [false, true]) {
+      test('앱을 켜 둔 채 만료 시각을 넘겨도 PRO가 끊기지 않는다(오프라인 $offline)', () async {
+        // 만료 시각은 실제 시계로 비교하므로 실제로 기다린다.
+        service.current = monthly(const Duration(milliseconds: 400), renews: true);
+        await start();
+        final seen = <bool>[];
+        container.listen(isProProvider, (_, next) => seen.add(next));
+        await container.read(billingProvider.notifier).refresh();
+        final renewed = monthly(_month, renews: true);
+        final waiting = ProState(
+          active: true,
+          productId: service.current.productId,
+          expiresAt: service.current.expiresAt,
+          willRenew: true,
+          source: ProSource.cache,
+        );
+        service
+          ..offline = offline
+          ..current = waiting;
+        final before = service.asked;
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        expect(service.asked, greaterThan(before));
+        expect(container.read(proProvider).awaitingRenewal, isTrue);
+
+        service
+          ..offline = false
+          ..current = renewed;
+        await container.read(billingProvider.notifier).refresh();
+        expect(container.read(proProvider).awaitingRenewal, isFalse);
+        expect(isPro(), isTrue);
+        expect(seen, [true]);
+        expect(container.read(collectionProvider).toList(), ids);
+        container.dispose();
+      });
+    }
+
+    test('저장해 둔 정보로 켠 채 오프라인에서 만료 시각을 넘겨도 PRO가 끊기지 않는다', () async {
+      service.offline = true;
+      await start(last: monthly(const Duration(milliseconds: 400), renews: true));
+      expect(isPro(), isTrue);
+      // 저장된 값으로는 '다음 결제일'이라고 단정하지 않는다.
+      expect(container.read(proProvider).willRenew, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(isPro(), isTrue);
+      expect(container.read(proProvider).awaitingRenewal, isTrue);
       container.dispose();
     });
 

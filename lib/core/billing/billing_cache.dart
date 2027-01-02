@@ -81,15 +81,19 @@ class BillingCache {
     final since = data['since'];
     final raw = data['expiresAt'];
     final expiry = raw is String ? DateTime.tryParse(raw) : null;
+    final renewing =
+        data['willRenew'] == true &&
+        ProState(active: true, expiresAt: expiry, willRenew: true).awaitingRenewal;
     final active =
         data['active'] == true &&
         product is String &&
         product.isNotEmpty &&
         (raw == null
             ? ProPlan.fromProduct(product) == ProPlan.lifetime
-            : expiry != null && expiry.isAfter(DateTime.now()));
+            : renewing || expiry != null && expiry.isAfter(DateTime.now()));
     return ProState(
       active: active,
+      willRenew: renewing ? true : null,
       productId: product is String ? product : null,
       expiresAt: expiry,
       since: since is String ? DateTime.tryParse(since) : null,
@@ -104,6 +108,7 @@ class BillingCache {
     'active': pro.isPro,
     'productId': pro.productId,
     'expiresAt': pro.expiresAt?.toUtc().toIso8601String(),
+    'willRenew': pro.willRenew,
     'since': pro.since?.toUtc().toIso8601String(),
     'store': pro.store.name,
   });
