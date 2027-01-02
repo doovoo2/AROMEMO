@@ -207,6 +207,7 @@ class _TwoSceneCardState extends State<TwoSceneCard> with TickerProviderStateMix
                     child: IgnorePointer(
                       child: Stack(
                         alignment: Alignment.center,
+                        clipBehavior: Clip.none,
                         children: [
                           Container(
                             width: 3,
@@ -215,8 +216,10 @@ class _TwoSceneCardState extends State<TwoSceneCard> with TickerProviderStateMix
                               boxShadow: [BoxShadow(color: Color(0x594A3222), blurRadius: 10)],
                             ),
                           ),
+                          // 양 끝까지 밀어도 손잡이가 그림 밖으로 반쯤 잘리지 않게 안쪽에 둡니다.
                           Positioned(
                             top: h * 0.62 - 21,
+                            left: barX.clamp(26.0, w - 26.0) - barX,
                             child: Container(
                               width: 42,
                               height: 42,

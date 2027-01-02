@@ -177,30 +177,34 @@ class _WishSceneCardState extends State<WishSceneCard> with SingleTickerProvider
       );
     }
 
-    // 3. 손가락으로 적은 글씨와 물방울 자국을 한 번만 지워 넣습니다.
+    // 3. 손가락으로 적은 글씨와 물방울 자국을 한 번만 그려 넣습니다.
     var fontSize = (L.isJa ? w * 0.135 : w * 0.25).clamp(24.0, 110.0);
-    TextPainter buildWord(double fs, {double extra = 0, Color color = const Color(0xFF000000)}) =>
-        TextPainter(
-          text: TextSpan(
-            text: word,
-            style: TextStyle(
-              fontFamily: L.isJa ? baseStyle.fontFamily : 'NanumPen',
-              fontFamilyFallback: baseStyle.fontFamilyFallback,
-              fontSize: fs,
-              fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
-              foreground: Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = fs * 0.053 + extra * (w / 360)
-                ..strokeJoin = StrokeJoin.round
-                ..strokeCap = StrokeCap.round
-                ..color = color
-                ..maskFilter = extra > 0 ? const MaskFilter.blur(BlurStyle.normal, 2.2) : null,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-        )..layout();
+    TextPainter buildWord(
+      double fs, {
+      double extra = 0,
+      Color color = const Color(0xFF000000),
+      bool fill = false,
+    }) => TextPainter(
+      text: TextSpan(
+        text: word,
+        style: TextStyle(
+          fontFamily: L.isJa ? baseStyle.fontFamily : 'NanumPen',
+          fontFamilyFallback: baseStyle.fontFamilyFallback,
+          fontSize: fs,
+          fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
+          foreground: Paint()
+            ..style = fill ? PaintingStyle.fill : PaintingStyle.stroke
+            ..strokeWidth = fs * 0.03 + extra * (w / 360)
+            ..strokeJoin = StrokeJoin.round
+            ..strokeCap = StrokeCap.round
+            ..color = color
+            ..maskFilter = extra > 0 ? const MaskFilter.blur(BlurStyle.normal, 2.2) : null,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+    )..layout();
 
     final probe = buildWord(fontSize);
     if (probe.width > w * 0.86) {
@@ -216,10 +220,14 @@ class _WishSceneCardState extends State<WishSceneCard> with SingleTickerProvider
       tp.dispose();
     }
 
-    // 닦인 자리 둘레의 젖은 물기: 창 너머가 밝아도 글씨가 또렷이 읽힙니다.
-    writeWord(buildWord(fontSize, extra: 5, color: const Color(0x8C4F6F86)));
+    // 글씨는 김이 걷힌 젖은 유리 빛으로 채웁니다. 완전히 비워 두면 창 너머의 사람과 겹치는 획이 얼룩져
+    // 읽기 어려웠습니다(2027-01-02 Mac 점검).
+    writeWord(buildWord(fontSize, extra: 5, color: const Color(0x66E9F1F5)));
+    canvas.saveLayer(rect, Paint()..color = const Color(0xD1000000));
+    writeWord(buildWord(fontSize, color: const Color(0xFF4A687C)));
+    writeWord(buildWord(fontSize, color: const Color(0xFF4A687C), fill: true));
+    canvas.restore();
     canvas.saveLayer(rect, Paint()..blendMode = BlendMode.dstOut);
-    writeWord(buildWord(fontSize));
 
     // 물방울 흘러내린 줄기
     final dripStroke = Paint()

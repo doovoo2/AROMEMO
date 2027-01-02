@@ -419,7 +419,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
           hint: tr(
             '노트 찾기 (예: 바닐라, 베르가못)',
             'Search notes (e.g. vanilla, rose)',
-            'ノートを探す（例：バニラ、ローズ）',
+            'ノートを探す（例：バニラ）',
           ),
           onChanged: (v) => setState(() {
             _noteQuery = v;

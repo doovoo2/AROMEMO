@@ -228,6 +228,7 @@ class _Waiting extends ConsumerWidget {
             '1か月の記録から、8つのキャラのうちひとつが決まります。\n計算はこの端末の中だけで行います。',
           ),
           textAlign: TextAlign.center,
+          phrases: true,
           style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
         ),
         const SizedBox(height: 14),

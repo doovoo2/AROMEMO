@@ -292,6 +292,7 @@ class _GlobeInfo extends StatelessWidget {
         Text(
           topMoods.isEmpty ? ReportText.bottleNoMood : ReportText.bottleGround(topMoods),
           textAlign: TextAlign.center,
+          phrases: true,
           style: theme.textTheme.bodySmall?.copyWith(color: palette.inkSoft, height: 1.45),
         ),
       ],

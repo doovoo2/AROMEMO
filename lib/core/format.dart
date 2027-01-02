@@ -243,8 +243,9 @@ String _wrapKorean(String line) {
   ];
   final last = words.last.characters.length;
   final before = words.length > 2 ? words[words.length - 2].characters.length : 0;
-  // '향.', '5' 같은 짧은 끝말. 앞 낱말까지 길면 좁은 칸에서 넘칠 수 있어 묶지 않습니다.
-  if (last > 0 && last <= 2 && before > 0 && before <= 8) {
+  // '향.', '5'나 '편했나 봐요.'의 '봐요.' 같은 짧은 끝말. 앞 낱말까지 길면 좁은 칸에서 넘칠 수 있어 묶지 않습니다.
+  final short = last > 0 && last <= 2 || words.last == '봐요.';
+  if (short && before > 0 && before <= 8) {
     final tail = joined.removeLast();
     joined.last = '${joined.last}\u00A0$tail';
   }
