@@ -6,6 +6,7 @@ import '../../../../data/avatar.dart';
 import '../../../../data/character_letters.dart';
 import '../../../../data/character_letters_text.dart';
 import '../../../../data/diary_place.dart';
+import '../../../../data/weather_recommender.dart';
 import '../../../../widgets/app_text.dart';
 import '../../../../widgets/gentle_loop.dart';
 import '../../../../widgets/perfume_image.dart';
@@ -81,6 +82,9 @@ class _NightSceneCardState extends State<NightSceneCard> with SingleTickerProvid
     final lampAnchor = isBedroom ? const Alignment(0.42, -0.20) : const Alignment(0.0, -0.10);
     final lampCenterFrac = isBedroom ? const Offset(0.71, 0.40) : const Offset(0.50, 0.45);
     final still = MediaQuery.disableAnimationsOf(context);
+    // 벽에 비치는 그날 정말 눈이 왔을 때만 창밖에 눈을 내립니다.
+    final shownLog = widget.scene.line ?? widget.scene.logs.firstOrNull;
+    final snowing = shownLog != null && WeatherKind.ofLog(shownLog) == WeatherKind.snow;
 
     final picture = LetterSceneFrame(
       child: LayoutBuilder(
@@ -154,7 +158,7 @@ class _NightSceneCardState extends State<NightSceneCard> with SingleTickerProvid
                     ),
                   ),
                   // 침실 창문 밖 잔잔한 눈송이(GentleLoop으로 20초 안에 멈춤)
-                  if (isBedroom)
+                  if (isBedroom && snowing)
                     Positioned(
                       left: w * 0.125,
                       top: 0,

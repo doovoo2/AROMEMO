@@ -178,40 +178,48 @@ class _WishSceneCardState extends State<WishSceneCard> with SingleTickerProvider
     }
 
     // 3. 손가락으로 적은 글씨와 물방울 자국을 한 번만 지워 넣습니다.
-    canvas.saveLayer(rect, Paint()..blendMode = BlendMode.dstOut);
-    canvas.save();
-    canvas.translate(w / 2, h * 0.43);
-    canvas.rotate(-0.06);
-    var fontSize = (L.isJa ? w * 0.135 : w * 0.225).clamp(24.0, 96.0);
-    TextPainter buildWord(double fs) => TextPainter(
-      text: TextSpan(
-        text: word,
-        style: TextStyle(
-          fontFamily: L.isJa ? baseStyle.fontFamily : 'NanumPen',
-          fontFamilyFallback: baseStyle.fontFamilyFallback,
-          fontSize: fs,
-          fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
-          foreground: Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = (L.isJa ? 2.4 : 3.4) * (w / 360)
-            ..strokeJoin = StrokeJoin.round
-            ..color = const Color(0xD2000000),
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
-      maxLines: 1,
-    )..layout();
+    var fontSize = (L.isJa ? w * 0.135 : w * 0.25).clamp(24.0, 110.0);
+    TextPainter buildWord(double fs, {double extra = 0, Color color = const Color(0xFF000000)}) =>
+        TextPainter(
+          text: TextSpan(
+            text: word,
+            style: TextStyle(
+              fontFamily: L.isJa ? baseStyle.fontFamily : 'NanumPen',
+              fontFamilyFallback: baseStyle.fontFamilyFallback,
+              fontSize: fs,
+              fontWeight: L.isJa ? FontWeight.w700 : FontWeight.w400,
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = fs * 0.053 + extra * (w / 360)
+                ..strokeJoin = StrokeJoin.round
+                ..strokeCap = StrokeCap.round
+                ..color = color
+                ..maskFilter = extra > 0 ? const MaskFilter.blur(BlurStyle.normal, 2.2) : null,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+        )..layout();
 
-    var tp = buildWord(fontSize);
-    if (tp.width > w * 0.86) {
-      final shrunk = fontSize * (w * 0.86 / tp.width);
-      tp.dispose();
-      tp = buildWord(shrunk.clamp(18.0, fontSize));
+    final probe = buildWord(fontSize);
+    if (probe.width > w * 0.86) {
+      fontSize = (fontSize * (w * 0.86 / probe.width)).clamp(18.0, fontSize);
     }
-    tp.paint(canvas, Offset(-tp.width / 2, -tp.height * 0.65));
-    tp.dispose();
-    canvas.restore();
+    probe.dispose();
+    void writeWord(TextPainter tp) {
+      canvas.save();
+      canvas.translate(w / 2, h * 0.43);
+      canvas.rotate(-0.06);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height * 0.65));
+      canvas.restore();
+      tp.dispose();
+    }
+
+    // 닦인 자리 둘레의 젖은 물기: 창 너머가 밝아도 글씨가 또렷이 읽힙니다.
+    writeWord(buildWord(fontSize, extra: 5, color: const Color(0x8C4F6F86)));
+    canvas.saveLayer(rect, Paint()..blendMode = BlendMode.dstOut);
+    writeWord(buildWord(fontSize));
 
     // 물방울 흘러내린 줄기
     final dripStroke = Paint()

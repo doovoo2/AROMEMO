@@ -111,10 +111,11 @@ class _TwoSceneCardState extends State<TwoSceneCard> with TickerProviderStateMix
     _glideCtrl.forward(from: 0);
   }
 
-  void _step(double delta) {
+  /// 화면 낭독기에서 위·아래로 쓸면 한 모습이 다 보이게 옮깁니다.
+  void _step(double target) {
     HapticFeedback.selectionClick();
     setState(() => _touched = true);
-    _glideToTarget(_split + delta);
+    _glideToTarget(target);
   }
 
   @override
@@ -136,15 +137,15 @@ class _TwoSceneCardState extends State<TwoSceneCard> with TickerProviderStateMix
             key: const Key('scene_two_slider'),
             slider: true,
             label: '${LetterText.twoPeople} / ${LetterText.twoMe}',
-            value: '${(_split * 100).round()}%',
-            increasedValue: _split < 0.94
-                ? '${((_split + 0.15).clamp(0.04, 0.96) * 100).round()}%'
-                : null,
-            decreasedValue: _split > 0.06
-                ? '${((_split - 0.15).clamp(0.04, 0.96) * 100).round()}%'
-                : null,
-            onIncrease: _split < 0.94 ? () => _step(0.15) : null,
-            onDecrease: _split > 0.06 ? () => _step(-0.15) : null,
+            value: switch (_split) {
+              > 0.55 => LetterText.twoPeople,
+              < 0.45 => LetterText.twoMe,
+              _ => '${LetterText.twoPeople}, ${LetterText.twoMe}',
+            },
+            increasedValue: _split < 0.94 ? LetterText.twoPeople : null,
+            decreasedValue: _split > 0.06 ? LetterText.twoMe : null,
+            onIncrease: _split < 0.94 ? () => _step(0.96) : null,
+            onDecrease: _split > 0.06 ? () => _step(0.04) : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {

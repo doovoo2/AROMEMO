@@ -881,5 +881,9 @@ abstract final class LetterText {
     TiredScene() => tr('지친 날의 위로', 'For a tired day', '疲れた日へ'),
   };
 
+  /// 일기 쪽지가 많을 때 맨 끝의 "+n" 쪽지를 화면 낭독기가 읽는 말.
+  static String morePapers(int n) =>
+      tr('일기 쪽지 $n장 더 펼치기', 'Show $n more diary ${n == 1 ? 'note' : 'notes'}', '日記のメモをあと$n枚ひらく');
+
   static String get more => tr('조금 더 보고 싶다면', 'If you’d like to see more', 'もう少し見たいなら');
 }

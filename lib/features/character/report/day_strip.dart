@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' hide Text;
 import '../../../core/format.dart';
 import '../../../core/i18n.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../data/character_letters_text.dart';
 import '../../../data/character_report_text.dart';
 import '../../../data/models.dart';
 import '../../../data/record_tags.dart';
@@ -358,7 +359,9 @@ class _MorePapersCard extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     return Semantics(
       button: true,
-      label: '+$remaining',
+      label: LetterText.morePapers(remaining),
+      excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         key: const Key('day_strip_more'),
         onTap: onTap,

@@ -92,28 +92,35 @@ class _LetterEnvelopeSectionState extends State<LetterEnvelopeSection>
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14, color: palette.inkSoft),
           ),
-          AnimatedBuilder(
-            animation: _envCtrl,
-            builder: (context, child) {
-              final still = MediaQuery.disableAnimationsOf(context);
-              final t = still ? (_open ? 1.0 : 0.0) : _envCtrl.value;
-              final flapT = Curves.easeInOutCubic.transform(((t - 0.08) / 0.56).clamp(0.0, 1.0));
-              // 열린 덮개가 위 제목을 가리지 않도록 자연스럽게 자리를 넓힙니다.
-              return Padding(
-                padding: EdgeInsets.only(top: 22 + 96 * flapT),
-                child: child,
-              );
-            },
-            child: Semantics(
-              key: const Key('letter_envelope'),
-              button: true,
-              expanded: _open,
-              label: LetterText.letterTitle,
-              hint: LetterText.sealHint,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _toggle,
-                child: _WaxEnvelope(openCtrl: _envCtrl, open: _open),
+          LayoutBuilder(
+            builder: (context, constraints) => AnimatedBuilder(
+              animation: _envCtrl,
+              builder: (context, child) {
+                final still = MediaQuery.disableAnimationsOf(context);
+                final t = still ? (_open ? 1.0 : 0.0) : _envCtrl.value;
+                final flapT = Curves.easeInOutCubic.transform(((t - 0.08) / 0.56).clamp(0.0, 1.0));
+                // 열린 덮개가 위 안내 글을 가리지 않도록 덮개 길이만큼 자리를 넓힙니다.
+                final flap = constraints.maxWidth / _WaxEnvelope.aspect * _WaxEnvelope.flapShare;
+                return Padding(
+                  padding: EdgeInsets.only(top: 22 + (flap - 8) * flapT),
+                  child: child,
+                );
+              },
+              child: Semantics(
+                key: const Key('letter_envelope'),
+                button: true,
+                expanded: _open,
+                label: LetterText.letterTitle,
+                hint: LetterText.sealHint,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _toggle,
+                  child: _WaxEnvelope(
+                    openCtrl: _envCtrl,
+                    open: _open,
+                    greeting: paragraphs.first.first,
+                  ),
+                ),
               ),
             ),
           ),
@@ -132,10 +139,17 @@ class _LetterEnvelopeSectionState extends State<LetterEnvelopeSection>
 }
 
 class _WaxEnvelope extends StatelessWidget {
-  const _WaxEnvelope({required this.openCtrl, required this.open});
+  const _WaxEnvelope({required this.openCtrl, required this.open, required this.greeting});
+
+  /// 봉투의 가로세로 비율과, 봉투 높이에 견준 덮개 길이.
+  static const aspect = 360 / 240;
+  static const flapShare = 0.54;
 
   final AnimationController openCtrl;
   final bool open;
+
+  /// 봉투 위로 올라온 편지지에 비치는 첫 줄.
+  final String greeting;
 
   @override
   Widget build(BuildContext context) {
@@ -148,9 +162,10 @@ class _WaxEnvelope extends StatelessWidget {
     final flapTop = dark ? const Color(0xFF745B43) : const Color(0xFFF6E5CC);
     final flapBot = dark ? const Color(0xFF634C37) : const Color(0xFFEBD2AE);
     final hintColor = dark ? const Color(0xFFE9D7C0) : const Color(0xFF7A4B2B);
+    final greetingInk = AppPalette.of(context).inkSoft;
 
     return AspectRatio(
-      aspectRatio: 360 / 240,
+      aspectRatio: aspect,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final w = constraints.maxWidth;
@@ -168,7 +183,7 @@ class _WaxEnvelope extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                height: h * 0.54,
+                height: h * flapShare,
                 child: Transform(
                   alignment: Alignment.topCenter,
                   transform: Matrix4.identity()
@@ -218,6 +233,22 @@ class _WaxEnvelope extends StatelessWidget {
                         boxShadow: const [
                           BoxShadow(color: Color(0x204A3222), blurRadius: 6, offset: Offset(0, 2)),
                         ],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                      alignment: Alignment.topCenter,
+                      child: ExcludeSemantics(
+                        child: Opacity(
+                          opacity: peekT,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              greeting,
+                              textScaler: TextScaler.noScaling,
+                              maxLines: 1,
+                              style: _letterHand(context).copyWith(color: greetingInk),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -438,8 +469,11 @@ class _LetterSheet extends StatelessWidget {
     final palette = AppPalette.of(context);
     final dark = theme.brightness == Brightness.dark;
     final still = MediaQuery.disableAnimationsOf(context);
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final lineGap = (L.isJa ? 28.0 : 34.0) * scale.clamp(1.0, 1.5);
+    final hand = _letterHand(context);
+    final rule = _RuledLinePainter(
+      color: dark ? palette.paperLine : const Color(0xFFF0E4D2),
+      lineHeight: MediaQuery.textScalerOf(context).scale(hand.fontSize!) * hand.height!,
+    );
 
     final totalLines = paragraphs.fold<int>(0, (sum, p) => sum + p.length);
     var lineCursor = 0;
@@ -461,87 +495,86 @@ class _LetterSheet extends StatelessWidget {
           ),
         ],
       ),
-      child: CustomPaint(
-        painter: _RuledPaperPainter(
-          lineColor: dark ? palette.paperLine : const Color(0xFFF0E4D2),
-          step: lineGap,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-          child: AnimatedBuilder(
-            animation: linesCtrl,
-            builder: (context, _) {
-              lineCursor = 0;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (pIdx, para) in paragraphs.indexed) ...[
-                    if (pIdx > 0) SizedBox(height: L.isJa ? 18 : 22),
-                    for (final line in para)
-                      Builder(
-                        builder: (context) {
-                          final idx = lineCursor++;
-                          final isSignOff = pIdx == paragraphs.length - 1;
-                          final start = totalLines <= 1 ? 0.0 : (idx / totalLines) * 0.72;
-                          final t = still
-                              ? 1.0
-                              : Curves.easeOut.transform(
-                                  ((linesCtrl.value - start) / 0.28).clamp(0.0, 1.0),
-                                );
-                          return Opacity(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+        child: AnimatedBuilder(
+          animation: linesCtrl,
+          builder: (context, _) {
+            lineCursor = 0;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (pIdx, para) in paragraphs.indexed) ...[
+                  if (pIdx > 0) SizedBox(height: L.isJa ? 18 : 22),
+                  for (final line in para)
+                    Builder(
+                      builder: (context) {
+                        final idx = lineCursor++;
+                        final isSignOff = pIdx == paragraphs.length - 1;
+                        final start = totalLines <= 1 ? 0.0 : (idx / totalLines) * 0.72;
+                        final t = still
+                            ? 1.0
+                            : Curves.easeOut.transform(
+                                ((linesCtrl.value - start) / 0.28).clamp(0.0, 1.0),
+                              );
+                        return CustomPaint(
+                          painter: rule,
+                          child: Opacity(
                             opacity: t,
                             alwaysIncludeSemantics: true,
                             child: Transform.translate(
                               offset: Offset(0, 6 * (1 - t)),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
-                                child: Text(
-                                  line,
-                                  textAlign: isSignOff ? TextAlign.end : TextAlign.start,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontFamily: L.isJa ? null : 'NanumPen',
-                                    fontFamilyFallback: L.isJa
-                                        ? null
-                                        : const ['Pretendard', 'Roboto'],
-                                    fontSize: L.isJa ? 15.5 : 24,
-                                    fontWeight: L.isJa ? FontWeight.w500 : FontWeight.w400,
-                                    height: L.isJa ? 1.65 : 1.38,
-                                    color: isSignOff ? palette.accent : palette.ink,
-                                  ),
+                              child: Text(
+                                line,
+                                textAlign: isSignOff ? TextAlign.end : TextAlign.start,
+                                style: hand.copyWith(
+                                  color: isSignOff ? palette.accent : palette.ink,
                                 ),
                               ),
                             ),
-                          );
-                        },
-                      ),
-                  ],
+                          ),
+                        );
+                      },
+                    ),
                 ],
-              );
-            },
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _RuledPaperPainter extends CustomPainter {
-  const _RuledPaperPainter({required this.lineColor, required this.step});
+/// 편지지와 봉투 속 첫 줄의 글씨.
+TextStyle _letterHand(BuildContext context) =>
+    (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(
+      fontFamily: L.isJa ? null : 'NanumPen',
+      fontFamilyFallback: L.isJa ? null : const ['Pretendard', 'Roboto'],
+      fontSize: L.isJa ? 15.5 : 24,
+      fontWeight: L.isJa ? FontWeight.w500 : FontWeight.w400,
+      height: L.isJa ? 1.85 : 1.46,
+    );
 
-  final Color lineColor;
-  final double step;
+/// 글 한 줄마다 바로 밑에 긋는 편지지 줄. 줄이 바뀌거나 글자가 커져도 글씨와 어긋나지 않습니다.
+class _RuledLinePainter extends CustomPainter {
+  const _RuledLinePainter({required this.color, required this.lineHeight});
+
+  final Color color;
+  final double lineHeight;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = lineColor
+      ..color = color
       ..strokeWidth = 1;
-    final s = step.clamp(24.0, 64.0);
-    for (var y = s; y < size.height - 8; y += s) {
-      canvas.drawLine(Offset(14, y), Offset(size.width - 14, y), p);
+    final lines = math.max(1, (size.height / lineHeight).round());
+    for (var i = 1; i <= lines; i++) {
+      final y = size.height * i / lines - 1;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
     }
   }
 
   @override
-  bool shouldRepaint(_RuledPaperPainter old) => old.lineColor != lineColor || old.step != step;
+  bool shouldRepaint(_RuledLinePainter old) => old.color != color || old.lineHeight != lineHeight;
 }

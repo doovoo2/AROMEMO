@@ -276,6 +276,30 @@ void main() {
       await closeScreen(tester);
     });
 
+    testWidgets('5. 창밖의 눈은 벽에 비치는 그날 정말 눈이 왔을 때만 내린다', (tester) async {
+      Finder snow() => find.byWidgetPredicate(
+        (w) => w is CustomPaint && '${w.painter.runtimeType}' == '_WindowSnowPainter',
+      );
+      for (final (weather, found) in const [('snow', findsOneWidget), ('clear', findsNothing)]) {
+        final night = sampleNight();
+        await openScene(
+          tester,
+          NightSceneCard(
+            scene: NightScene(
+              perfume: night.perfume,
+              logs: night.logs,
+              stage: night.stage,
+              atNight: true,
+              line: dayLog(6, hour: 23, memo: '모닥불', weather: weather),
+            ),
+            fallbackAvatar: const Avatar(),
+          ),
+        );
+        expect(snow(), found, reason: weather);
+        await closeScreen(tester);
+      }
+    });
+
     testWidgets('5. 스탠드: 불을 켜면 벽 글귀와 이야기가 나타나고 밑줄 말로 일기를 연다', (tester) async {
       final scene = sampleNight();
       final container = await openScene(
@@ -558,13 +582,17 @@ void main() {
 
       await settle(tester, 16); // 처음 보일 때의 시늉 움직임이 끝날 때까지 기다립니다.
       final twoNode = tester.getSemantics(find.byKey(const Key('scene_two_slider')));
-      expect(twoNode.value, '50%');
+      expect(twoNode.value, '${LetterText.twoPeople}, ${LetterText.twoMe}');
+      expect(twoNode.increasedValue, LetterText.twoPeople);
       tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
         twoNode.id,
         SemanticsAction.increase,
       );
       await settle(tester, 4);
-      expect(tester.getSemantics(find.byKey(const Key('scene_two_slider'))).value, '65%');
+      expect(
+        tester.getSemantics(find.byKey(const Key('scene_two_slider'))).value,
+        LetterText.twoPeople,
+      );
       semantics.dispose();
       await closeScreen(tester);
     });
