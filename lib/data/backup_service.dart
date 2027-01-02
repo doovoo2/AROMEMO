@@ -9,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
 import '../state/providers.dart';
+import '../state/taste_card_providers.dart';
 import 'avatar.dart';
 import 'bottle_supply.dart';
 import 'layering_combo.dart';
 import 'models.dart';
 import 'sample_logs.dart';
 import 'store/diary_store.dart' show BackupPhotosUnavailable;
+import 'taste_card.dart';
 
 /// 기기 변경·재설치 시 사용자의 다이어리 데이터를 안전하게 옮기기 위한 JSON 백업 모델.
 /// Android `allowBackup="false"`로 기기 외부 자동 유출을 막는 대신, 사용자가 직접
@@ -82,11 +84,12 @@ class DiaryBackupData {
   final Avatar? avatar;
   final AppPreset? appPreset;
 
-  /// 스티커북과 내 사진의 위치([extraKeys]). 설정에 저장된 글자 그대로 옮깁니다.
+  /// 스티커북과 내 사진의 위치, 취향 카드([extraKeys]).
   /// 이 값이 없던 예전 백업은 빈 값이고, 스티커는 복원한 기록에서 다시 셉니다.
   final Map<String, String> extras;
 
   static const Set<String> extraKeys = {
+    TasteCardController.storageKey,
     StickerBookController.storageKey,
     SeenStickersController.storageKey,
     StickerTitleController.storageKey,
@@ -94,6 +97,12 @@ class DiaryBackupData {
     kShowMyPhotoKey,
   };
   static const int _maxExtraChars = 8000;
+
+  static String? _checkedExtra(String key, String? value) {
+    if (key != TasteCardController.storageKey) return value;
+    final card = TasteCard.tryDecode(value);
+    return card == null ? null : jsonEncode(card.toJson());
+  }
 
   bool get _exceedsLimits =>
       logs.length > maxLogs ||
@@ -197,7 +206,7 @@ class DiaryBackupData {
       extras: {
         for (final key in extraKeys)
           // 빈 타이틀은 '쓰지 않기'라서 그대로 옮깁니다. 사진을 켰는지는 'true'/'false'로 적습니다.
-          if (prefs.get(key) case final value?) key: '$value',
+          key: ?_checkedExtra(key, prefs.get(key)?.toString()),
       },
     );
   }
@@ -431,7 +440,7 @@ class DiaryBackupData {
       if (rawExtras is Map)
         for (final key in extraKeys)
           if (rawExtras[key] case final String value when value.length <= _maxExtraChars)
-            key: value,
+            key: ?_checkedExtra(key, value),
     };
 
     final backup = DiaryBackupData(
@@ -511,6 +520,11 @@ class DiaryBackupData {
     StickerBookController.storageKey: extras[StickerBookController.storageKey],
     SeenStickersController.storageKey: extras[SeenStickersController.storageKey],
     StickerTitleController.storageKey: extras[StickerTitleController.storageKey],
+    // 취향 카드가 없던 백업이면 지금 기기의 답을 그대로 둡니다.
+    TasteCardController.storageKey: ?_checkedExtra(
+      TasteCardController.storageKey,
+      extras[TasteCardController.storageKey],
+    ),
     // 사진을 뺀 백업은 기기에 있던 내 사진을 그대로 두므로 위치도 건드리지 않습니다.
     if (photosIncluded) ...{
       MyPhotoFrameController.storageKey: extras[MyPhotoFrameController.storageKey],
@@ -557,6 +571,7 @@ void invalidateBackupProviders(ProviderContainer container) {
   container.invalidate(seenStickersProvider);
   container.invalidate(chosenStickerTitleProvider);
   container.invalidate(stickerBookProvider);
+  container.invalidate(tasteCardProvider);
 }
 
 /// 클립보드에 복사한 백업과, 그 백업에 사진이 들어 있는지.

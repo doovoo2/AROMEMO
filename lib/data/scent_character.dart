@@ -143,6 +143,27 @@ enum CharacterReasonKind {
   String get label => tr(ko, en, ja);
 }
 
+typedef CharacterMeasures = ({double warmShare, double spread, double? forMeShare});
+
+/// 동률이면 먼저 나오는 날씨를 고릅니다.
+enum ReportWeather {
+  cold,
+  hot,
+  rain,
+  snow,
+  clear,
+  cloudy;
+
+  String get _when => switch (this) {
+    cold => tr('추운 날엔', 'On cold days', '寒い日は'),
+    hot => tr('더운 날엔', 'On hot days', '暑い日は'),
+    rain => tr('비 오는 날엔', 'On rainy days', '雨の日は'),
+    snow => tr('눈 오는 날엔', 'On snowy days', '雪の日は'),
+    clear => tr('맑은 날엔', 'On clear days', '晴れた日は'),
+    cloudy => tr('흐린 날엔', 'On cloudy days', 'くもりの日は'),
+  };
+}
+
 /// 한 번의 결과: 기간과 그 기간의 기록으로 정한 캐릭터.
 class CharacterResult {
   CharacterResult._({
@@ -152,6 +173,7 @@ class CharacterResult {
     required this.logs,
     required this.turn,
     required this.character,
+    required this.measures,
     required this._byId,
   });
 
@@ -165,6 +187,7 @@ class CharacterResult {
 
   /// 같은 캐릭터를 이전에 몇 번 만났는지. 소개 문장을 돌려 씁니다.
   final int turn;
+  final CharacterMeasures measures;
   final ScentCharacter character;
   final Map<String, Perfume> _byId;
 
@@ -191,11 +214,12 @@ class CharacterResult {
   String get periodLabel =>
       '${formatMonthDay(start)} ${tr('~', '–', '〜')} ${formatMonthDay(logs.last.sprayedAt.isAfter(_lastDay) ? logs.last.sprayedAt : _lastDay)}';
 
-  Iterable<Perfume> _perfumesOf(SprayLog log) =>
+  /// 삭제된 향수는 건너뛰고, 레이어링 순서대로 돌려줍니다.
+  Iterable<Perfume> perfumesOf(SprayLog log) =>
       log.allPerfumeIds.map((id) => _byId[id]).whereType<Perfume>();
 
   /// 기간에 꺼낸 향수 가짓수와, 가장 자주 고른 향수·횟수.
-  late final Map<String, int> _wears = _count(logs.expand((l) => _perfumesOf(l).map((p) => p.id)));
+  late final Map<String, int> _wears = _count(logs.expand((l) => perfumesOf(l).map((p) => p.id)));
   int get perfumeCount => _wears.length;
   late final (Perfume, int) topPerfume = () {
     final (id, n) = _top(_wears)!;
@@ -204,7 +228,7 @@ class CharacterResult {
 
   /// 가장 자주 만난 노트와, 그 노트가 들어 있던 기록 수.
   late final (String, int)? topNote = _top(
-    _count(logs.expand((l) => _perfumesOf(l).expand((p) => p.signatureNotes).toSet())),
+    _count(logs.expand((l) => perfumesOf(l).expand((p) => p.signatureNotes).toSet())),
   );
 
   late final Map<String, int> _moods = _count(
@@ -307,40 +331,48 @@ class CharacterResult {
     ];
   }
 
-  /// 같은 날씨에 한쪽으로 가장 쏠린 것을 고릅니다.
-  String? _weatherLine() {
-    final buckets = <(String, bool Function(SprayLog))>[
-      (tr('추운 날엔', 'On cold days', '寒い日は'), (l) => l.weatherTempC != null && l.weatherTempC! < 10),
-      (tr('더운 날엔', 'On hot days', '暑い日は'), (l) => l.weatherTempC != null && l.weatherTempC! >= 25),
-      (
-        tr('비 오는 날엔', 'On rainy days', '雨の日は'),
-        (l) => switch (WeatherKind.ofLog(l)) {
-          WeatherKind.rain || WeatherKind.storm => true,
-          _ => false,
-        },
-      ),
-      (tr('눈 오는 날엔', 'On snowy days', '雪の日は'), (l) => WeatherKind.ofLog(l) == WeatherKind.snow),
-      (tr('맑은 날엔', 'On clear days', '晴れた日は'), (l) => WeatherKind.ofLog(l) == WeatherKind.clear),
-      (tr('흐린 날엔', 'On cloudy days', 'くもりの日は'), (l) => WeatherKind.ofLog(l) == WeatherKind.cloudy),
-    ];
-    (String, List<SprayLog>, double)? best;
-    for (final (day, test) in buckets) {
-      final hits = logs.where(test).toList();
+  /// 한쪽으로 가장 쏠린 날씨. 이유 문장과 보고서가 같은 기록을 씁니다.
+  late final (ReportWeather, List<SprayLog>)? weatherGroup = () {
+    final buckets = {for (final w in ReportWeather.values) w: <SprayLog>[]};
+    for (final log in logs) {
+      final temp = log.weatherTempC;
+      if (temp != null && temp < 10) buckets[ReportWeather.cold]!.add(log);
+      if (temp != null && temp >= 25) buckets[ReportWeather.hot]!.add(log);
+      final sky = switch (WeatherKind.ofLog(log)) {
+        WeatherKind.rain || WeatherKind.storm => ReportWeather.rain,
+        WeatherKind.snow => ReportWeather.snow,
+        WeatherKind.clear => ReportWeather.clear,
+        WeatherKind.cloudy => ReportWeather.cloudy,
+        _ => null,
+      };
+      if (sky != null) buckets[sky]!.add(log);
+    }
+    (ReportWeather, List<SprayLog>)? best;
+    var bestShare = 0.0;
+    for (final MapEntry(key: day, value: hits) in buckets.entries) {
       if (hits.length < 3) continue;
       final share = _leaning(hits).$2 / hits.length;
-      if (best == null || share > best.$3) best = (day, hits, share);
+      if (share > bestShare) {
+        bestShare = share;
+        best = (day, hits);
+      }
     }
-    return best == null ? null : _mostly(best.$1, best.$2);
-  }
+    return best;
+  }();
+
+  String? _weatherLine() => switch (weatherGroup) {
+    (final weather, final hits) => _mostly(weather._when, hits),
+    null => null,
+  };
 
   /// [some] 기록에서 절반 넘게 고른 향수 이름. 없으면 포근한 향·산뜻한 향 중 많은 쪽.
   (String, int) _leaning(Iterable<SprayLog> some) {
-    final (id, n) = _top(_count(some.expand((l) => _perfumesOf(l).map((p) => p.id))))!;
+    final (id, n) = _top(_count(some.expand((l) => perfumesOf(l).map((p) => p.id))))!;
     if (n * 2 > some.length) {
       final name = _byId[id]!.nameLocal;
       return (tr('‘$name’', '‘$name’', '「$name」'), n);
     }
-    final warm = some.where((l) => isWarmScent(_perfumesOf(l).first)).length;
+    final warm = some.where((l) => isWarmScent(perfumesOf(l).first)).length;
     return warm * 2 >= some.length
         ? (tr('포근한 향', 'cozy scents', 'あたたかい香り'), warm)
         : (tr('산뜻한 향', 'fresh scents', 'さわやかな香り'), some.length - warm);
@@ -465,7 +497,8 @@ CharacterTimeline characterTimeline(List<SprayLog> logs, Map<String, Perfume> by
 
   final results = <CharacterResult>[];
   void add(DateTime start, DateTime end, List<SprayLog> part) {
-    final character = characterFor(part, byId);
+    final measures = _measure(part, byId);
+    final character = _characterOf(measures);
     results.add(
       CharacterResult._(
         number: results.length + 1,
@@ -474,6 +507,7 @@ CharacterTimeline characterTimeline(List<SprayLog> logs, Map<String, Perfume> by
         logs: part,
         turn: results.where((r) => r.character == character).length,
         character: character,
+        measures: measures,
         byId: byId,
       ),
     );
@@ -525,7 +559,16 @@ bool _isWarmLog(SprayLog log, Map<String, Perfume> byId) =>
     isWarmScent(log.allPerfumeIds.map((id) => byId[id]).whereType<Perfume>().first);
 
 /// 기록 묶음으로 캐릭터를 정합니다. [logs]는 비어 있지 않고, 향수를 찾을 수 있는 기록이어야 합니다.
-ScentCharacter characterFor(List<SprayLog> logs, Map<String, Perfume> byId) {
+ScentCharacter characterFor(List<SprayLog> logs, Map<String, Perfume> byId) =>
+    _characterOf(_measure(logs, byId));
+
+ScentCharacter _characterOf(CharacterMeasures m) => ScentCharacter.of(
+  warm: m.warmShare >= 0.5,
+  regular: m.spread < 3,
+  forMe: m.forMeShare == null || m.forMeShare! >= 0.4,
+);
+
+CharacterMeasures _measure(List<SprayLog> logs, Map<String, Perfume> byId) {
   final warm = logs.where((l) => _isWarmLog(l, byId)).length;
   // 자주 고른 향이 몇 병이나 되는지(한 병만 쓰면 1, 다섯 병을 고르게 쓰면 5). 3병보다 적으면 단골입니다.
   final wears = _count(logs.expand((l) => l.allPerfumeIds.where(byId.containsKey)));
@@ -533,8 +576,11 @@ ScentCharacter characterFor(List<SprayLog> logs, Map<String, Perfume> byId) {
   final spread = 1 / wears.values.fold<double>(0, (sum, n) => sum + (n / total) * (n / total));
   // 나가기 전에 뿌리는 사람이 많아, 나를 위한 기록이 열 번 중 네 번이면 '나를 위해'로 봅니다.
   final reasons = logs.map(isForMe).whereType<bool>().toList();
-  final forMe = reasons.isEmpty || reasons.where((me) => me).length >= reasons.length * 0.4;
-  return ScentCharacter.of(warm: warm * 2 >= logs.length, regular: spread < 3, forMe: forMe);
+  return (
+    warmShare: warm / logs.length,
+    spread: spread,
+    forMeShare: reasons.isEmpty ? null : reasons.where((me) => me).length / reasons.length,
+  );
 }
 
 Map<T, int> _count<T>(Iterable<T> items) {
