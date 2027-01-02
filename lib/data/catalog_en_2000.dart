@@ -100,7 +100,7 @@ const kDescriptionEn2000 = <String, String>{
       'Drawn in like a magnet, to a room where one thin incense stick burns.',
   'initio_parfums_prives_addictive_vibration_edp':
       'Bees hum low under the apple blossoms, and honey sticks to the fingertips.',
-  'jm_poppy_barley_edc': 'A handful of red poppies picked at the edge of the wheat field.',
+  'jm_poppy_barley_edc': 'A handful of red poppies picked at the edge of the barley field.',
   'jm_tuberose_angelica_edc': 'White tuberose leans into amber shadow in a moonlit greenhouse.',
   'jm_jasmine_sambac_marigold_edc':
       'Garlands threaded for the festival smell of honey the night before.',
@@ -343,7 +343,7 @@ const kDescriptionEn2000 = <String, String>{
   'burberry_her_intense_edp':
       'Blackberry jam simmers low while jasmine drifts through the kitchen.',
   'burberry_her_blossom_edt':
-      'Peeling a mandarin outside the peony stall, waiting for a friend in spring.',
+      'Peeling a mandarin under the plum blossoms, waiting for a friend in spring.',
   'burberry_my_burberry_black_parfum':
       'After the downpour, amber light falls on wet jasmine and peaches in the greenhouse.',
   'burberry_london_for_men_edt':

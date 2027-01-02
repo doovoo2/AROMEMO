@@ -143,7 +143,8 @@ class PerfumeDetailScreen extends ConsumerWidget {
         : tr('컬렉션에 담기', 'Add to collection', 'コレクションに追加');
 
     final title = _TitleBlock(perfume: perfume);
-    final accords = _MainAccordsCard(perfume: perfume);
+    // 직접 등록하면서 계열도 노트도 적지 않았으면 지어내지 않고 카드를 두지 않습니다.
+    final accords = mainAccordsFor(perfume).isEmpty ? null : _MainAccordsCard(perfume: perfume);
     final pyramid = _NotesPyramid(perfume: perfume);
     // 내 병(구분·산 날·산 값·남은 양 예상)은 컬렉션에 담은 향수에만 둡니다.
     // 컬렉션에서 뺐더라도 예전에 모아 둔 샘플 결과가 있으면 결과만 열어 볼 수 있게 둡니다.
@@ -212,7 +213,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                                             Expanded(
                                               child: column([
                                                 title,
-                                                accords,
+                                                ?accords,
                                                 pyramid,
                                                 ?customActions,
                                               ]),
@@ -223,7 +224,7 @@ class PerfumeDetailScreen extends ConsumerWidget {
                                         )
                                       : column([
                                           title,
-                                          accords,
+                                          ?accords,
                                           pyramid,
                                           guideCard,
                                           ?supply,
@@ -536,7 +537,8 @@ class _GenderBadge extends StatelessWidget {
   }
 }
 
-/// 프래그런티카 스타일 Main Accords 가로 막대 카드(향조별 나노바나나 수채화 텍스처 배경 + 고가독성 텍스트).
+/// 메인 어코드 카드: 앞서는 향의 갈래를 긴 막대부터 보여 줍니다(갈래마다 수채화 배경).
+/// 노트를 읽고 정한 인상이라 그렇다고 밝히고, 숫자는 쓰지 않습니다.
 class _MainAccordsCard extends StatelessWidget {
   const _MainAccordsCard({required this.perfume});
 
@@ -564,6 +566,25 @@ class _MainAccordsCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              perfume.isCustom
+                  ? tr(
+                      '적어 준 노트로 헤아려 본 향의 인상이에요.',
+                      'An impression worked out from the notes you wrote.',
+                      '書いてくれたノートから読み取った香りの印象です。',
+                    )
+                  : tr(
+                      '노트를 읽고 정리한 향의 인상이에요. 내 살결에서는 조금 다를 수 있어요.',
+                      'Our impression from reading the notes. It may feel a little different on your skin.',
+                      'ノートを読んでまとめた香りの印象です。肌の上では少し違うこともあります。',
+                    ),
+              phrases: true,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 10),
             LayoutBuilder(
