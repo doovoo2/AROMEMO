@@ -382,12 +382,12 @@ abstract final class TasteText {
   static String get clear => tr('답 모두 지우기', 'Clear all answers', '答えをすべて消す');
 
   static String get wishQ =>
-      tr('어떤 사람으로 기억되고 싶나요?', 'How do you want to be remembered?', 'どんな人として覚えていてほしいですか？');
+      tr('어떤 사람으로 기억되고 싶나요?', 'How do you want to be remembered?', 'どんな人として記憶に残りたい？');
   static String get whenQ =>
-      tr('향은 주로 언제 입나요?', 'When do you usually wear scent?', '香りをまとうのは、主にいつですか？');
+      tr('향은 주로 언제 입나요?', 'When do you usually wear scent?', '香りを\u200Bまとうのは、主に\u200Bいつですか？');
   static String get looksQ => tr('평소 옷차림은 어떤가요?', 'How do you usually dress?', 'ふだんの服装は？');
-  static String get notesQ => tr('좋아하는 향이 있나요?', 'Any scents you love?', '好きな香りはありますか？');
-  static String get brandsQ => tr('좋아하는 브랜드가 있나요?', 'Any brands you love?', '好きなブランドはありますか？');
+  static String get notesQ => tr('좋아하는 향이 있나요?', 'Any scents you love?', '好きな香りは\u200Bありますか？');
+  static String get brandsQ => tr('좋아하는 브랜드가 있나요?', 'Any brands you love?', '好きなブランドは\u200Bありますか？');
   static String get groupsLabel => tr('계열', 'Scent families', '系統');
   static String get notesLabel => tr('노트', 'Notes', 'ノート');
   static String upTo(int n) => tr('$n개까지', 'Up to $n', '$nつまで');

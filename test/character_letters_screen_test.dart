@@ -230,7 +230,7 @@ void main() {
       await closeScreen(tester);
     });
 
-    testWidgets('2. 하루의 하늘: 시간에 맞는 해·달이 뜨고, 해는 기울수록 달로 바뀐다', (tester) async {
+    testWidgets('2. 하루의 하늘: 시간에 맞는 해·달이 뜨고, 밤으로 가면 해가 지붕 뒤로 지고 달이 떠오른다', (tester) async {
       double shownOf(String name) {
         final art = find.byKey(ValueKey('assets/character/sky_$name.webp'), skipOffstage: false);
         return art.evaluate().isEmpty ? 0 : tester.widget<Image>(art).opacity!.value;
@@ -254,13 +254,30 @@ void main() {
       final step = 1 / (scene.parts.length - 1);
       final finger = await tester.startGesture(at(0));
       await finger.moveTo(at(0.5));
+      // 지붕이 가장 낮은 자리의 높이
+      final roofs = sky.top + sky.height * 84 / 104;
+      Rect orb() => tester.getRect(find.byKey(const ValueKey('assets/character/sky_moon.webp')));
+      await finger.moveTo(at(1 - step));
+      await tester.pump();
+      expect(shownOf('dusk'), 1);
+      final high = orb();
+      expect(high.bottom, lessThan(roofs));
+      await finger.moveTo(at(1 - step * 0.7));
+      await tester.pump();
+      expect([shownOf('dusk'), shownOf('moon')], [1, 0], reason: '해와 달이 겹쳐 보이지 않는다');
+      expect(orb().top, greaterThan(high.top + 15), reason: '해가 진다');
       await finger.moveTo(at(1 - step / 2));
       await tester.pump();
-      expect(shownOf('moon'), closeTo(0.5, 0.01));
+      expect(orb().top, greaterThanOrEqualTo(roofs), reason: '바뀌는 순간은 지붕 뒤에 숨는다');
+      await finger.moveTo(at(1 - step * 0.3));
+      await tester.pump();
+      expect([shownOf('dusk'), shownOf('moon')], [0, 1]);
+      expect(orb().top, inExclusiveRange(high.top + 15, roofs), reason: '달이 떠오른다');
       await finger.moveTo(at(1));
       await tester.pump();
       expect(shownOf('moon'), 1);
       expect(shownOf('sun'), 0);
+      expect(orb().bottom, lessThan(roofs + 1));
       await finger.up();
       await settle(tester, 4);
       expect(shownOf('moon'), 1);

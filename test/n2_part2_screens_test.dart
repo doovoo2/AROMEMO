@@ -837,6 +837,12 @@ void main() {
         }
         await settle(tester, 3);
         expect(tester.takeException(), isNull);
+        final nudge = find.descendant(
+          of: find.byKey(const Key('login_nudge_card')),
+          matching: shownText('PRO'),
+        );
+        final wrapped = expectPhraseBreaks(tester, nudge.first, 'login nudge ${lang.name}');
+        expect(wrapped, greaterThan(0));
         await tester.ensureVisible(find.byKey(const Key('login_nudge_close')));
         await tester.tap(find.byKey(const Key('login_nudge_close')));
         await settle(tester, 2);

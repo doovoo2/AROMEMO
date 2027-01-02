@@ -1219,8 +1219,13 @@ class _StickerDetailSheet extends ConsumerWidget {
     );
 
     final cardWidth = (168.0 * textScale.clamp(1.0, 1.25)).clamp(156.0, 204.0);
+    // 한 줄을 적은 날이 하나도 없으면 향수 이름 한 줄만 들어가므로, 카드 아래가 비지 않게 낮춥니다.
+    final memoDays = days.any((l) => l.memo?.trim().isNotEmpty ?? false);
     final slipHeight =
-        104.0 + 36.0 + 20.0 * textScale.clamp(1.0, 2.0) + 54.0 * textScale.clamp(1.0, 1.5);
+        104.0 +
+        36.0 +
+        20.0 * textScale.clamp(1.0, 2.0) +
+        (memoDays ? 54.0 * textScale.clamp(1.0, 1.5) : 20.0 * textScale.clamp(1.0, 2.0));
 
     return SafeArea(
       top: false,

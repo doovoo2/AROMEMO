@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -792,6 +793,28 @@ void main() {
         );
         for (var step = 0; step < 5; step++) {
           expect(tester.takeException(), isNull, reason: '${step + 1}단계');
+          final question = [
+            TasteText.wishQ,
+            TasteText.whenQ,
+            TasteText.looksQ,
+            TasteText.notesQ,
+            TasteText.brandsQ,
+          ][step];
+          expectPhraseBreaks(
+            tester,
+            find.byWidgetPredicate(
+              (w) => w is RichText && plain(w.text.toPlainText()) == plain(question),
+            ),
+            question,
+          );
+          final search = find.byKey(const Key('taste_note_search'));
+          if (search.evaluate().isNotEmpty) {
+            final hint = find.descendant(of: search, matching: find.byType(RichText));
+            for (final p in tester.renderObjectList<RenderParagraph>(hint)) {
+              expect(p.didExceedMaxLines, isFalse, reason: p.text.toPlainText());
+              expect(p.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(p.size.width + 1));
+            }
+          }
           if (step == 4) break;
           await tester.tap(find.byKey(const Key('taste_next')));
           await settle(tester, 2);

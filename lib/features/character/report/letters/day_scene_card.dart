@@ -311,15 +311,25 @@ class _DaySky extends StatelessWidget {
     return Offset(34 + (width - 68) * frac, 56 - 14 * lift);
   }
 
+  /// 해에서 달로 넘어갈 때 [p]만큼 지났으면 얼마나 내려가 있는지. 한가운데에서는 지붕 뒤에 다 숨습니다.
+  static double sinkAt(double p) => 78 * Curves.easeInOut.transform(1 - (2 * p - 1).abs());
+
   @override
   Widget build(BuildContext context) {
     final maxIdx = parts.length - 1;
     final low = t.floor().clamp(0, maxIdx);
     final high = t.ceil().clamp(0, maxIdx);
     final p = (t - low).clamp(0.0, 1.0);
-    final center = centerAt(t, maxIdx, width);
     final under = daySkyArt(parts[low].time);
     final over = daySkyArt(parts[high].time);
+    // 해와 달은 겹쳐 바뀌지 않습니다. 해가 지붕 뒤로 지고, 같은 길로 달이 떠오릅니다.
+    final sets = under != over && parts[high].time == DayTime.night;
+    final center = centerAt(t, maxIdx, width) + Offset(0, sets ? sinkAt(p) : 0);
+    double shown(String art) {
+      if (sets) return art == (p < 0.5 ? under : over) ? 1 : 0;
+      return art == under ? 1 : (art == over ? p : 0);
+    }
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -334,13 +344,14 @@ class _DaySky extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 앞 그림은 그대로 두고 다음 그림을 위에 서서히 올립니다. 둘 다 흐리게 하면 가운데에서 하늘이 비칩니다.
+              // 낮 해와 저녁 해는 앞 그림을 그대로 두고 다음 그림을 위에 서서히 올립니다.
+              // 둘 다 흐리게 하면 가운데에서 하늘이 비칩니다.
               // 이 달에 나올 그림은 안 보일 때도 올려 두어, 끌 때 늦게 뜨지 않습니다.
               for (final art in {for (final part in parts) daySkyArt(part.time)})
                 Image.asset(
                   art,
                   key: ValueKey(art),
-                  opacity: AlwaysStoppedAnimation(art == under ? 1 : (art == over ? p : 0)),
+                  opacity: AlwaysStoppedAnimation(shown(art)),
                   filterQuality: FilterQuality.medium,
                   gaplessPlayback: true,
                   excludeFromSemantics: true,

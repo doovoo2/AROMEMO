@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -214,6 +215,65 @@ void main() {
     await tap(find.byKey(const Key('sticker_remove_from_log')));
     expect(placed(0), findsNothing);
     await closeScreen(tester);
+  });
+
+  testWidgets('스티커가 한 장뿐이어도 떼기 단추와 일기 글이 따로 읽힌다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpDiary(tester, items: [rain]);
+    expect(find.semantics.byLabel('${rain.sticker.label} 떼기'), findsOne);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.semantics.byLabel('${rain.sticker.label} 스티커 보기'), findsOne);
+    expect(find.semantics.byLabel('스티커 붙이기'), findsOne);
+    handle.dispose();
+    await closeScreen(tester);
+  });
+
+  testWidgets('스티커북에서 붙이러 가면 석 장이 다 찬 일기는 건너뛰고, 모두 찼으면 최근 일기를 연다', (tester) async {
+    const full = [
+      rain,
+      LogSticker(Sticker.clubEntry, .2, .2),
+      LogSticker(Sticker.firstSnow, .5, .8),
+    ];
+    Future<String?> openedWith(List<SprayLog> logs) async {
+      final c = await pumpDiary(tester, first: Sticker.firstPage, logs: logs);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      final id = c.read(diaryOpenProvider)?.logId;
+      await closeScreen(tester);
+      return id;
+    }
+
+    expect(
+      await openedWith([
+        entry('a', 31, items: full),
+        entry('b', 18, items: [rain]),
+        entry('c', 9),
+      ]),
+      'b',
+    );
+    expect(await openedWith([entry('a', 31, items: full), entry('b', 18, items: full)]), 'a');
+  });
+
+  testWidgets('오른쪽 아래에 붙인 스티커는 접힌 귀에 가리지 않는다', (tester) async {
+    for (final size in [const Size(390, 844), const Size(320, 568), const Size(259, 720)]) {
+      for (final at in const [(1.0, 1.0), (.95, .9), (.83, .84)]) {
+        await pumpDiary(
+          tester,
+          size: size,
+          open: false,
+          items: [LogSticker(Sticker.firstPage, at.$1, at.$2)],
+        );
+        final sticker = tester.getRect(placed(0));
+        final fold = tester.getRect(corner);
+        // 접힌 금까지의 거리가 스티커 반지름보다 가깝지 않아야 한다.
+        final gap =
+            (fold.left + fold.top + 47 - sticker.center.dx - sticker.center.dy) / math.sqrt2;
+        expect(gap, greaterThanOrEqualTo(sticker.width / 2 - .5), reason: '$size $at');
+        expect(sticker.left, greaterThanOrEqualTo(0), reason: '$size $at');
+        await closeScreen(tester);
+      }
+    }
   });
 
   testWidgets('일기가 한 장도 없으면 쪽지에 붙이러 가기 단추가 없다', (tester) async {

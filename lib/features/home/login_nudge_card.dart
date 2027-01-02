@@ -55,6 +55,7 @@ class LoginNudgeCard extends ConsumerWidget {
                       'Sign in to keep PRO on another phone too. Your diary is still saved only on this phone.',
                       'ログインしておくと、別の端末でもPROを引き継げます。日記はこの端末だけに保存されます。',
                     ),
+                    phrases: true,
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
                   ),
                 ),

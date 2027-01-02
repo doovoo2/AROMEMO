@@ -265,6 +265,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
                   const SizedBox(height: 16),
                   Text(
                     question,
+                    phrases: true,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: palette.ink,
@@ -279,6 +280,7 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
                       child: Text(
                         TasteText.privacy,
                         key: const Key('taste_privacy'),
+                        phrases: true,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.inkSoft,
                           height: 1.45,
@@ -416,11 +418,10 @@ class _TasteSurveyScreenState extends ConsumerState<TasteSurveyScreen> {
         _buildSearchField(
           fieldKey: const Key('taste_note_search'),
           controller: _noteSearch,
-          hint: tr(
-            '노트 찾기 (예: 바닐라, 베르가못)',
-            'Search notes (e.g. vanilla, rose)',
-            'ノートを探す（例：バニラ）',
-          ),
+          // 글자를 크게 쓰면 예시가 중간에서 잘리므로 뺍니다.
+          hint: MediaQuery.textScalerOf(context).scale(1) > 1.15
+              ? tr('노트 찾기', 'Search notes', 'ノートを探す')
+              : tr('노트 찾기 (예: 바닐라)', 'Search notes (e.g. rose)', 'ノートを探す（例：バニラ）'),
           onChanged: (v) => setState(() {
             _noteQuery = v;
             _front = {..._notes};

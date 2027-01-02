@@ -314,6 +314,42 @@ void main() {
     await closeScreen(tester);
   });
 
+  testWidgets('한 줄을 적은 날이 없으면 붙인 날 카드를 낮춰 아래가 비지 않게 한다', (tester) async {
+    for (final text in [1.0, 2.0]) {
+      final heights = <double>[];
+      for (final memo in [null, '목도리에 남은 향이 더 좋다. 내일도 이 향으로 나가야지']) {
+        final log = SprayLog(
+          id: month.last.id,
+          perfumeId: month.last.perfumeId,
+          sprayedAt: month.last.sprayedAt,
+          occasion: month.last.occasion,
+          points: month.last.points,
+          memo: memo,
+        );
+        await open(
+          tester,
+          opener((context) => showStickerSheet(context, Sticker.sevenPages)),
+          text: text,
+          extraOverrides: [
+            stickerDaysProvider.overrideWithValue({
+              Sticker.sevenPages: [log],
+            }),
+          ],
+        );
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final card = find.byKey(Key('sticker_day_${log.id}'));
+        final last = find.descendant(of: card, matching: find.byType(RichText)).last;
+        final gap = tester.getRect(card).bottom - tester.getRect(last).bottom;
+        expect(gap, inInclusiveRange(4, 8 + (memo == null ? 14 : 24) * text));
+        heights.add(tester.getSize(card).height);
+        await closeScreen(tester);
+      }
+      expect(heights.first, lessThan(heights.last - 20));
+    }
+  });
+
   testWidgets('쪽지에서 붙인 날을 누르면 그 일기로 가고, onRemove가 있으면 떼기 단추가 나온다', (tester) async {
     final day1 = SprayLog(
       id: month.last.id,

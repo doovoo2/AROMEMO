@@ -23,7 +23,7 @@ import 'sticker_book_screen.dart' show showStickerSheet;
 
 /// 일기 한 장에 스티커를 붙이는 화면을 엽니다.
 ///
-/// [logId]가 없으면 가장 최근 기록을 엽니다. [first]를 주면 고르는 줄의 맨 앞에 그 스티커를 둡니다.
+/// [logId]가 없으면 아직 붙일 자리가 있는 가장 최근 기록을 엽니다. [first]를 주면 고르는 줄의 맨 앞에 그 스티커를 둡니다.
 /// 기록이 하나도 없으면 아무것도 열지 않고 false를 돌려줍니다.
 Future<bool> openStickOnDiary(
   BuildContext context,
@@ -32,7 +32,8 @@ Future<bool> openStickOnDiary(
   Sticker? first,
 }) async {
   final logs = ref.read(logsProvider);
-  final initial = logId ?? logs.firstOrNull?.id;
+  final open = logs.where((l) => l.stickers.length < LogSticker.maxPerLog).firstOrNull;
+  final initial = logId ?? (open ?? logs.firstOrNull)?.id;
   if (initial == null || !logs.any((l) => l.id == initial)) return false;
   var id = initial;
   // 쪽지를 닫고 들어오면 그쪽 ref는 이미 사라질 수 있습니다.
@@ -109,7 +110,9 @@ class DiaryStickers extends ConsumerWidget {
               child: art,
             );
           }
+          // container가 없으면 한 장만 붙었을 때 일기 글 전체가 '떼기' 단추로 읽힙니다.
           final button = Semantics(
+            container: true,
             button: true,
             label: editing
                 ? tr('$label 떼기', 'Remove $label', '$labelをはがす')
@@ -135,9 +138,15 @@ class DiaryStickers extends ConsumerWidget {
               child: art,
             ),
           );
+          double edge(double at, double max) => at.clamp(0, math.max(0, max - side)).toDouble();
+          final left = edge(item.x * box.maxWidth - half, box.maxWidth);
+          final top = edge(item.y * box.maxHeight - half, box.maxHeight);
+          // 오른쪽 아래 접힌 귀에 가리지 않게 대각선으로 조금 비켜 둡니다. 편집 화면도 같은 자리입니다.
+          final over = left + top + side - (box.maxWidth + box.maxHeight - _Fold.reach);
+          final shift = math.max(0.0, over / 2 + half * math.sqrt1_2);
           return Positioned(
-            left: (item.x * box.maxWidth - half).clamp(0.0, math.max(0.0, box.maxWidth - side)),
-            top: (item.y * box.maxHeight - half).clamp(0.0, math.max(0.0, box.maxHeight - side)),
+            left: math.max(0, left - shift),
+            top: math.max(0, top - shift),
             child: KeyedSubtree(
               key: ValueKey('placed-$index'),
               child: editing
@@ -155,6 +164,7 @@ class DiaryStickers extends ConsumerWidget {
                 bottom: 0,
                 right: 0,
                 child: Semantics(
+                  container: true,
                   button: true,
                   label: tr('스티커 붙이기', 'Add stickers', 'ステッカーを貼る'),
                   child: GestureDetector(
@@ -187,6 +197,10 @@ class DiaryStickers extends ConsumerWidget {
 
 class _Fold extends CustomPainter {
   const _Fold(this.palette);
+
+  /// 접힌 금(3,44)-(44,3)이 오른쪽 아래 모서리에서 떨어진 거리(가로와 세로를 더한 값).
+  static const reach = 41.0;
+
   final AppPalette palette;
 
   @override
