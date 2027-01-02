@@ -34,6 +34,7 @@ export '../data/store/diary_store.dart'
 
 part 'billing_controller.dart';
 part 'diary_prompts.dart';
+part 'log_stickers.dart';
 part 'sticker_book.dart';
 
 /// main()에서 실제 인스턴스로 override 합니다.

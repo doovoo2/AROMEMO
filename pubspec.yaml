@@ -91,6 +91,7 @@ flutter:
     - assets/bottles/
     - assets/scenes/
     - assets/stickers/
+    - assets/stickers/cut/
     - assets/accords/
     - assets/licenses/
     - assets/news/
