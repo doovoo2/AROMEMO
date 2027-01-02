@@ -151,15 +151,18 @@ abstract final class ReportText {
     'The outfits and moods you put in your diary. Swipe to see more.',
     'その日の服と気分をそのまま集めました。横にスワイプしてみてください。',
   );
-  static String sceneLabel(String label, int n) =>
-      tr('$label의 나 · $n번', '$label · ${enCount(n, 'time')}', '$labelのわたし · $n回');
+  static String scenePlace(String label) => tr('$label의 나', label, '$labelのわたし');
+  static String sceneCount(int n) => tr('$n번', enCount(n, 'time'), '$n回');
   static String get factMood => tr('마음', 'Mood', '気分');
   static String get factLook => tr('옷차림', 'Outfit', '服装');
   static String get factScent => tr('나를 감싼 향', 'Scent', 'まとった香り');
   static String get factLine => tr('내가 쓴 말', 'Your words', '書いた言葉');
 
   /// '차분함 2번'.
-  static String times(String name, int n) => tr('$name $n번', '$name ×$n', '$name$n回');
+  static String times(String name, int n) => tr('$name $n번', '$name ×$n', '$name $n回');
+
+  /// 나란히 적는 말. 일본어는 쉼표 모양이 다릅니다.
+  static String list(Iterable<String> items) => items.join(L.isJa ? '、' : ', ');
 
   /// 그 자리에서 가장 자주 적은 기분 한 줄. [top]은 가장 많은 기분들, [only]면 다른 기분은 적지 않음.
   static String sceneMood(List<String> top, {required bool only}) {
@@ -226,7 +229,7 @@ abstract final class ReportText {
 
   static String get calendarTitle => tr('마음 달력', 'Mood calendar', '気分カレンダー');
   static String get calendarHint => tr(
-    '날짜를 누르면 그날의 나를, 마음을 누르면 그런 날만 보여 줘요.',
+    '날짜를 누르면 그날의 나를, 마음을 누르면 그런 날만 볼 수 있어요.',
     'Tap a date to see that day, or a mood to see only those days.',
     '日付をタップするとその日のわたし、気分をタップするとその日だけが見られます。',
   );
@@ -362,6 +365,9 @@ abstract final class ReportText {
     tr('잘 맞는 캐릭터와 상극 캐릭터', 'Your best match and total opposite', '相性ぴったりと正反対のキャラ'),
     tr('나의 Top 5와 지난 발자국', 'Your Top 5 and past steps', 'わたしのTop 5とこれまでの足あと'),
   ];
+
+  /// 영어 줄의 첫 글자를 크게('vanilla' → 'Vanilla').
+  static String cap(String s) => _cap(s);
 
   static String _cap(String s) =>
       L.isEn ? s.replaceFirstMapped(RegExp(r'^(\[\[)?[a-z]'), (m) => m[0]!.toUpperCase()) : s;

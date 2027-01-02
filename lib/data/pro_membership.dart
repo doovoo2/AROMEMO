@@ -88,9 +88,9 @@ enum PaywallFeature {
       'Unlock Monthly, 3-Month & All-Time scent stats',
     ),
     PaywallFeature.character => tr(
-      '내 향기 캐릭터의 성격과 궁합까지 모두 만나 보세요',
-      'Meet the personality and matches of your Scent Character',
-      '香りキャラの性格も相性も、\nぜんぶ見られます',
+      '자리마다 다른 나와 마음 달력,\n나를 담은 향수병까지 만나 보세요',
+      'See a different you in each place,\nyour mood calendar, and you in a bottle',
+      '場所ごとのわたしも気分カレンダーも、\nぜんぶ見られます',
     ),
     PaywallFeature.stickers => tr(
       '향기 클럽에 입장하고\nPRO 스티커를 모아 보세요',

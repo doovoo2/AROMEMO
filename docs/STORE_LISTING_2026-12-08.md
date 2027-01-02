@@ -79,7 +79,7 @@ Aromemo는 그날 뿌린 향수를 사진과 기분, 한 줄 메모와 함께 �
 
 ■ 무료와 PRO
 무료: 본품 5병과 샘플 3개까지 담고 기록할 수 있습니다(언제든 바꿔 담을 수 있음). 이달의 향기 캐릭터와 공유 카드, 스티커북도 무료로 즐길 수 있습니다. 통계는 최근 1주일, "살까 말까" 결과는 처음 향수 2개까지 봅니다.
-PRO: 향수를 개수 제한 없이 담아 기록하고, 전체 기간 통계를 볼 수 있습니다. 향수를 3종까지 겹쳐 뿌린 레이어링도 기록합니다. 향기 캐릭터의 성격 소개와 잘 맞는 캐릭터, 지난 캐릭터 모아 보기, PRO 스티커, 모든 "살까 말까" 결과도 열립니다.
+PRO: 향수를 개수 제한 없이 담아 기록하고, 전체 기간 통계를 볼 수 있습니다. 향수를 3종까지 겹쳐 뿌린 레이어링도 기록합니다. 향기 캐릭터의 성격 소개와 잘 맞는 캐릭터, 마음 달력, 한 달의 나를 담은 향수병과 지난 캐릭터 모아 보기, PRO 스티커, 모든 "살까 말까" 결과도 열립니다.
 PRO는 앱 안에서 월간·연간 구독 또는 평생 소장으로 살 수 있습니다. 구독은 해지할 때까지 자동으로 갱신되며, 스토어의 구독 관리에서 언제든 해지할 수 있습니다.
 
 한국어 · English · 日本語 지원.
@@ -154,7 +154,7 @@ Logs, photos and your collection are stored on your device. No sign-in is needed
 
 ■ Free and PRO
 Free: keep and log up to 5 full bottles and 3 samples (swap them any time). Your Scent Character, its share card and the Sticker Book are free to enjoy, too. View stats for the last week and the buy-or-skip verdict for your first 2 perfumes.
-PRO: add and log perfumes without a limit, open stats for all time, and log layering of up to 3 perfumes. You also get your character’s personality and best match, a collection of past characters, PRO stickers, and every buy-or-skip verdict.
+PRO: add and log perfumes without a limit, open stats for all time, and log layering of up to 3 perfumes. You also get your character’s personality and best match, a mood calendar, your month in a perfume bottle, a collection of past characters, PRO stickers, and every buy-or-skip verdict.
 PRO is an in-app purchase: a monthly or yearly subscription, or a one-time lifetime pass. Subscriptions renew automatically until you cancel, which you can do any time in your store’s subscription settings.
 
 Available in English, Korean and Japanese.
@@ -229,7 +229,7 @@ Aromemoは、その日につけた香水を写真と気分、ひとことメモ�
 
 ■ 無料版とPRO
 無料版：フルボトル5本とサンプル3本まで追加して記録できます（いつでも入れ替え可能）。今月の香りキャラとシェアカード、ステッカーブックも無料で楽しめます。統計は直近1週間、「買う？やめる？」の結果は最初の香水2本まで見られます。
-PRO：香水を本数制限なしで追加・記録でき、全期間の統計を見られます。最大3種のレイヤリングも記録できます。香りキャラの性格紹介と相性ぴったりのキャラ、これまでのキャラのコレクション、PROステッカー、すべての「買う？やめる？」の結果も開きます。
+PRO：香水を本数制限なしで追加・記録でき、全期間の統計を見られます。最大3種のレイヤリングも記録できます。香りキャラの性格紹介と相性ぴったりのキャラ、気分カレンダー、1か月のわたしを詰めた香水瓶、これまでのキャラのコレクション、PROステッカー、すべての「買う？やめる？」の結果も開きます。
 PROはアプリ内で、月額・年額の定期購入または買い切りの永久ライセンスとして購入できます。定期購入は解約するまで自動更新され、ストアの定期購入の管理画面からいつでも解約できます。
 
 日本語・English・한국어に対応。

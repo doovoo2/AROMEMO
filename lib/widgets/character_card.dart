@@ -1,10 +1,12 @@
-import 'dart:typed_data';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Text;
 
 import '../core/i18n.dart';
 import '../core/theme/app_palette.dart';
 import '../data/avatar.dart';
+import '../data/notes.dart';
 import '../data/scent_character.dart';
 import '../data/stickers.dart' show StickerTitle;
 import '../state/providers.dart' show MyPhotoFrame;
@@ -101,6 +103,7 @@ class HandLines extends StatelessWidget {
               useAppFont: L.isJa,
               maxLines: grow > 1.1 ? maxLines + 3 : maxLines,
               tight: i < lines.length - 1,
+              balance: true,
               center: center,
               color: color ?? AppPalette.of(context).ink,
             ),
@@ -111,7 +114,7 @@ class HandLines extends StatelessWidget {
 }
 
 /// 향기 캐릭터 한 장: 캐릭터의 장소에 선 내 아바타, 상징 노트, 이름, 소개 두 줄, 세 갈래.
-class CharacterPaperCard extends StatelessWidget {
+class CharacterPaperCard extends StatefulWidget {
   const CharacterPaperCard({
     super.key,
     required this.result,
@@ -120,6 +123,7 @@ class CharacterPaperCard extends StatelessWidget {
     this.onChangeFace,
     this.title,
     this.poster = false,
+    this.interactive = false,
   });
 
   final CharacterResult result;
@@ -137,11 +141,154 @@ class CharacterPaperCard extends StatelessWidget {
   /// 9:16 공유 카드 안에 넣을 때. 크기가 정해져 있어 글자를 조금 줄입니다.
   final bool poster;
 
+  /// 그림을 누르면 향 방울이 피어오르게 할지(결과 화면에서만 켭니다).
+  final bool interactive;
+
+  @override
+  State<CharacterPaperCard> createState() => _CharacterPaperCardState();
+}
+
+class _HeroPuff {
+  const _HeroPuff({
+    required this.asset,
+    required this.startX,
+    required this.startY,
+    required this.dx,
+    required this.dy,
+    required this.spin,
+    required this.delay,
+  });
+
+  final String asset;
+  final double startX;
+  final double startY;
+  final double dx;
+  final double dy;
+  final double spin;
+  final double delay;
+}
+
+class _CharacterPaperCardState extends State<CharacterPaperCard>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _puffCtrl;
+  List<_HeroPuff> _puffs = const [];
+  int _tapCount = 0;
+
+  @override
+  void dispose() {
+    _puffCtrl?.dispose();
+    super.dispose();
+  }
+
+  void _triggerPuffs() {
+    if (!widget.interactive || MediaQuery.disableAnimationsOf(context)) return;
+    HapticFeedback.lightImpact();
+    _tapCount++;
+    final rng = math.Random(_tapCount * 31 + widget.result.character.index);
+    final notes = {
+      widget.result.character.noteArt.assetPath,
+      for (final n in widget.result.topPerfume.$1.signatureNotes) noteInfo(n).assetPath,
+    }.toList();
+    _puffs = [
+      for (var i = 0; i < 8; i++)
+        _HeroPuff(
+          asset: notes[i % notes.length],
+          startX: 0.38 + rng.nextDouble() * 0.24,
+          startY: 0.36 + rng.nextDouble() * 0.18,
+          dx: (rng.nextDouble() * 2 - 1) * 90,
+          dy: -(120 + rng.nextDouble() * 75),
+          spin: (rng.nextDouble() * 2 - 1) * 0.7,
+          delay: i * 0.055,
+        ),
+    ];
+    final ctrl = _puffCtrl ??=
+        AnimationController(vsync: this, duration: const Duration(milliseconds: 1750))
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) {
+              setState(() => _puffs = const []);
+            }
+          });
+    setState(() {});
+    ctrl.forward(from: 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    final character = result.character;
+    final character = widget.result.character;
+    final photo = widget.photo;
+    final title = widget.title;
+    final onChangeFace = widget.onChangeFace;
+    final poster = widget.poster;
+
+    Widget artwork = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (photo != null)
+          MyPhotoImage(bytes: photo.bytes, frame: photo.frame)
+        else
+          DiarySceneView.at(place: character.scene, avatar: widget.avatar),
+        if (_puffs.isNotEmpty && _puffCtrl != null)
+          IgnorePointer(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                final h = constraints.maxHeight;
+                return AnimatedBuilder(
+                  animation: _puffCtrl!,
+                  builder: (context, _) {
+                    final t = _puffCtrl!.value;
+                    return Stack(
+                      children: [
+                        for (final p in _puffs)
+                          if (t >= p.delay)
+                            _buildPuff(p, ((t - p.delay) / (1 - p.delay)).clamp(0, 1), w, h),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        if (title != null)
+          Positioned(
+            left: 8,
+            right: 70,
+            bottom: 12,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: TitleRibbon(title),
+            ),
+          ),
+        if (onChangeFace != null)
+          Positioned(
+            left: 2,
+            right: 78,
+            bottom: 2,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _FaceButton(hasPhoto: photo != null, onTap: onChangeFace),
+            ),
+          ),
+        Positioned(
+          right: 10,
+          bottom: 10,
+          child: CharacterBadge(character, size: poster ? 50 : 60, onScene: true),
+        ),
+      ],
+    );
+
+    if (widget.interactive) {
+      artwork = GestureDetector(
+        key: const Key('character_hero_art'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _triggerPuffs,
+        child: artwork,
+      );
+    }
+
     return TapedPaper(
       seed: character.index + 3,
       child: Column(
@@ -150,44 +297,7 @@ class CharacterPaperCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: poster ? 1.12 : 1.2,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (photo case final photo?)
-                    MyPhotoImage(bytes: photo.bytes, frame: photo.frame)
-                  else
-                    DiarySceneView.at(place: character.scene, avatar: avatar),
-                  if (title case final title?)
-                    Positioned(
-                      left: 8,
-                      right: 70,
-                      bottom: 12,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: TitleRibbon(title),
-                      ),
-                    ),
-                  if (onChangeFace case final onChangeFace?)
-                    Positioned(
-                      left: 2,
-                      right: 78,
-                      bottom: 2,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _FaceButton(hasPhoto: photo != null, onTap: onChangeFace),
-                      ),
-                    ),
-                  Positioned(
-                    right: 10,
-                    bottom: 10,
-                    child: CharacterBadge(character, size: poster ? 50 : 60, onScene: true),
-                  ),
-                ],
-              ),
-            ),
+            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: artwork),
           ),
           SizedBox(height: poster ? 9 : 12),
           Padding(
@@ -206,7 +316,7 @@ class CharacterPaperCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: poster ? 5 : 7),
-                HandLines(result.saying, size: poster ? 19.5 : 23, color: palette.accent),
+                HandLines(widget.result.saying, size: poster ? 19.5 : 23, color: palette.accent),
                 SizedBox(height: poster ? 6 : 8),
                 Wrap(
                   spacing: 5,
@@ -219,6 +329,37 @@ class CharacterPaperCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPuff(_HeroPuff p, double u, double w, double h) {
+    final eased = Curves.easeOutCubic.transform(u);
+    final opacity = u < 0.18 ? u / 0.18 : (1 - ((u - 0.18) / 0.82)).clamp(0.0, 1.0);
+    final scale = 0.35 + eased * 0.72;
+    const size = 34.0;
+    return Positioned(
+      left: p.startX * w + p.dx * eased - size / 2,
+      top: p.startY * h + p.dy * eased - size / 2,
+      width: size,
+      height: size,
+      child: Opacity(
+        opacity: opacity,
+        child: Transform.rotate(
+          angle: p.spin * eased,
+          child: Transform.scale(
+            scale: scale,
+            child: Image.asset(
+              p.asset,
+              width: size,
+              height: size,
+              cacheWidth: 96,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
       ),
     );
   }

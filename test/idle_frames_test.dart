@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fragrance_diary/app.dart';
 import 'package:fragrance_diary/data/bottle_supply.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/pro_membership.dart';
 import 'package:fragrance_diary/data/sample_catalog.dart';
 import 'package:fragrance_diary/data/sample_logs.dart';
 import 'package:fragrance_diary/data/weather_recommender.dart';
 import 'package:fragrance_diary/data/weather_service.dart';
 import 'package:fragrance_diary/features/avatar/avatar_editor_screen.dart';
 import 'package:fragrance_diary/features/catalog/perfume_detail_screen.dart';
+import 'package:fragrance_diary/features/character/scent_character_screen.dart';
+import 'package:fragrance_diary/features/character/taste_survey_screen.dart';
 import 'package:fragrance_diary/features/history/scent_stats_sheet.dart';
 import 'package:fragrance_diary/features/record/record_sheet.dart';
 import 'package:fragrance_diary/features/settings/settings_sheet.dart';
@@ -20,6 +23,8 @@ import 'package:fragrance_diary/state/providers.dart';
 import 'package:fragrance_diary/widgets/paywall_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_billing.dart';
 
 class _StaticWeather extends WeatherController {
   @override
@@ -212,6 +217,63 @@ void main() {
     showPaywallSheet(nav().overlay!.context);
     await expectIdle('PRO 안내(작은 종이)');
     await close();
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('향기 캐릭터 결과(병까지 스크롤)와 취향 카드도 20초 뒤 다시 그리지 않는다', (tester) async {
+    final now = DateTime(2027, 2, 5, 14, 0);
+    SharedPreferences.setMockInitialValues({AppLangController.storageKey: 'ko'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        weatherProvider.overrideWith(_StaticWeather.new),
+        diaryClockProvider.overrideWithValue(() => now),
+        authReadyProvider.overrideWithValue(true),
+        proOverride(
+          const ProState(active: true, productId: 'aromemo_pro_lifetime', source: ProSource.store),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final santal = perfumeById('lelabo_santal33')!;
+    for (var i = 0; i < 20; i++) {
+      container
+          .read(logsProvider.notifier)
+          .add(
+            SprayLog(
+              id: 'char-idle-$i',
+              perfumeId: santal.id,
+              sprayedAt: DateTime(2026, 12, 1 + i, 18),
+              occasion: Occasion.beforeWork,
+              points: const {BodyPart.wristL: 1},
+              tags: [if (i.isEven) '차분함' else '설레임', '카페'],
+              memo: i == 0 ? '조용한 오후' : null,
+            ),
+          );
+    }
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const FragranceDiaryApp()),
+    );
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(ScentCharacterScreen.route());
+    await _framesIn(tester, const Duration(seconds: 2));
+    // 병(ScentGlobe)이 보이는 자리까지 내린 뒤 20초가 지나면 완전히 멈춰야 합니다.
+    await tester.ensureVisible(find.byKey(const Key('character_bottle')));
+    await _framesIn(tester, const Duration(seconds: 20));
+    expect(await _framesIn(tester, const Duration(seconds: 3)), 0, reason: '향기 캐릭터(병)');
+    expect(tester.takeException(), isNull, reason: '향기 캐릭터(병)');
+
+    nav.push(TasteSurveyScreen.route());
+    await _framesIn(tester, const Duration(seconds: 20));
+    expect(await _framesIn(tester, const Duration(seconds: 3)), 0, reason: '취향 카드');
+    expect(tester.takeException(), isNull, reason: '취향 카드');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

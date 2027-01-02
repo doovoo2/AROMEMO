@@ -180,11 +180,11 @@ class _PaywallSheetState extends ConsumerState<_PaywallSheet> {
       ),
       (
         Icons.theater_comedy_outlined,
-        tr('이달의 향기 캐릭터, 성격과 궁합까지', 'Your Scent Character in full', '今月の香りキャラを、性格と相性まで'),
+        tr('이달의 향기 캐릭터, 한 달의 나를 모두', 'Your Scent Character in full', '今月の香りキャラで、1か月のわたしを全部'),
         tr(
-          '내 기록으로 쓴 성격 소개, 잘 맞는 캐릭터와 상극, 지난 캐릭터 모아 보기까지 열려요',
-          'A personality written from your logs, your best match and opposite, and every past character',
-          '記録から書いた性格紹介、相性ぴったり・正反対のキャラ、\u200Bこれまでのキャラまで見られます',
+          '자리마다 다른 나, 마음 달력, 잘 맞는 캐릭터, 나를 담은 향수병까지 열려요',
+          'A different you in each place, your mood calendar, your best match, and you in a bottle',
+          '場所ごとに違うわたし、気分カレンダー、\u200B相性ぴったりのキャラ、わたしを詰めた香水瓶まで見られます',
         ),
         PaywallFeature.character,
       ),

@@ -113,9 +113,14 @@ const int kCharacterMinLogs = 15;
 /// 첫 캐릭터는 첫 기록에서 이만큼 지난 뒤에 만납니다.
 const int kCharacterFirstDays = 30;
 
-/// 장소 이름. 태그로는 '집'이라고 적으므로 '내 방' 대신 그대로 보입니다.
+/// 장소마다 기록할 때 고르는 장소 태그('집', '카페' …).
+final _placeTags = {
+  for (final tag in RecordTagCategory.place.presets.reversed) ?DiaryPlace.tagged([tag]): tag,
+};
+
+/// 장소 이름. 기록에서 고른 태그와 같은 말로 적고, 태그에 없는 방(욕실·침실 …)만 그림 이름을 씁니다.
 String characterPlaceLabel(DiaryPlace place) =>
-    place == DiaryPlace.myRoom ? trData('집') : place.label;
+    _placeTags[place] == null ? place.label : trData(_placeTags[place]!);
 
 /// 기분을 올리는 태그가 아니라 가라앉은 기분. 공유할 때 따로 뺄 수 있습니다.
 const kLowMoods = {'우울함', '외로움', '피곤함'};

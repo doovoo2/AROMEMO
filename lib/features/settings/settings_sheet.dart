@@ -14,8 +14,10 @@ import '../../core/legal_links.dart';
 import '../../core/theme/app_palette.dart';
 import '../../data/avatar.dart';
 import '../../data/backup_service.dart';
+import '../../data/character_report_text.dart';
 import '../../data/pro_membership.dart';
 import '../../state/providers.dart';
+import '../../state/taste_card_providers.dart';
 import '../../widgets/app_text.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/avatar_painter.dart';
@@ -27,6 +29,7 @@ import '../../widgets/surface_card.dart';
 import '../auth/login_screen.dart';
 import '../auth/social_brand_logo.dart';
 import '../avatar/avatar_editor_screen.dart';
+import '../character/taste_survey_screen.dart';
 import 'crash_reporting_setting.dart';
 import 'diary_file_buttons_stub.dart' if (dart.library.io) 'diary_file_buttons.dart';
 import 'notification_settings_group.dart';
@@ -541,6 +544,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                   nav.push(AvatarEditorScreen.route());
                 },
               ),
+              SettingsRow(
+                key: const Key('settings_taste_card'),
+                icon: Icons.style_outlined,
+                title: TasteText.title,
+                value: ref.watch(tasteCardProvider).isEmpty
+                    ? tr('만들기', 'Create', '作成')
+                    : tr('작성함', 'Saved', '入力済み'),
+                onTap: () => _openTasteCard(context, ref),
+              ),
               const _PresetRow(),
               SettingsRow(
                 icon: Icons.translate_rounded,
@@ -676,6 +688,62 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   static const _languageTitle = '언어 · Language · 言語';
 
   static String get _textBackupTitle => tr('글자로 옮기기', 'Move as text', '文字で移す');
+
+  static Future<void> _openTasteCard(BuildContext context, WidgetRef ref) async {
+    if (ref.read(tasteCardProvider).isEmpty) {
+      final nav = Navigator.of(context);
+      nav.pop();
+      nav.push(TasteSurveyScreen.route());
+      return;
+    }
+    final clear = await showSettingsChoices<bool>(
+      context,
+      title: TasteText.title,
+      choices: [
+        SettingsChoice(value: false, icon: Icons.edit_outlined, title: TasteText.edit),
+        SettingsChoice(
+          value: true,
+          icon: Icons.delete_outline_rounded,
+          title: TasteText.clear,
+          danger: true,
+        ),
+      ],
+    );
+    if (clear == null || !context.mounted) return;
+    if (!clear) {
+      final nav = Navigator.of(context);
+      nav.pop();
+      nav.push(TasteSurveyScreen.route());
+      return;
+    }
+    final ok = await confirmDialog(
+      context,
+      title: tr('취향 카드 답을 모두 지울까요?', 'Clear all taste card answers?', '好みカードの答えをすべて消しますか？'),
+      action: tr('지우기', 'Clear', '消す'),
+      danger: true,
+      content: Text(
+        tr(
+          '취향 카드에 적어 둔 답만 지워져요. 일기 기록과 캐릭터는 그대로 남아요.',
+          'Only your taste card answers will be cleared. Your diary logs and characters stay.',
+          '好みカードの答えだけが消えます。日記の記録やキャラはそのまま残ります。',
+        ),
+      ),
+    );
+    if (!ok || !context.mounted) return;
+    final cleared = await ref.read(tasteCardProvider.notifier).clear();
+    if (!context.mounted) return;
+    showAppToast(
+      context,
+      cleared
+          ? tr('취향 카드 답을 지웠어요', 'Taste card cleared', '好みカードの答えを消しました')
+          : tr(
+              '지우지 못했어요. 다시 시도해 주세요',
+              "Couldn't clear. Please try again.",
+              '消せませんでした。もう一度お試しください。',
+            ),
+      icon: cleared ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
+    );
+  }
 
   static Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
     final current = ref.read(appLangProvider);

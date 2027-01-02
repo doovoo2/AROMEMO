@@ -5,7 +5,9 @@ import 'package:fragrance_diary/data/avatar.dart';
 import 'package:fragrance_diary/data/avatar_looks.dart';
 import 'package:fragrance_diary/data/character_report.dart';
 import 'package:fragrance_diary/data/character_report_text.dart';
+import 'package:fragrance_diary/data/diary_place.dart';
 import 'package:fragrance_diary/data/models.dart';
+import 'package:fragrance_diary/data/record_tags.dart';
 import 'package:fragrance_diary/data/scent_character.dart';
 import 'package:fragrance_diary/data/taste_card.dart';
 
@@ -113,5 +115,19 @@ void main() {
     L.current = AppLang.en;
     expect(r.answers(card).last.label, 'Tom Ford');
     expect(r.answers(card).map((a) => a.label).join().contains(RegExp('[가-힣]')), isFalse);
+  });
+
+  test('장소 이름은 기록할 때 고른 태그와 같은 말이다', () {
+    addTearDown(() => L.current = AppLang.ko);
+    for (final lang in AppLang.values) {
+      L.current = lang;
+      for (final tag in RecordTagCategory.place.presets) {
+        expect(characterPlaceLabel(DiaryPlace.tagged([tag])!), trData(tag), reason: lang.name);
+      }
+      if (lang == AppLang.ko) continue;
+      for (final place in DiaryPlace.values) {
+        expect(characterPlaceLabel(place), isNot(matches(RegExp('[가-힣]'))), reason: '$place');
+      }
+    }
   });
 }

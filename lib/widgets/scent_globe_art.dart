@@ -26,6 +26,9 @@ const Map<String, HillArt> kMoodHills = {
   '피곤함': (asset: '$_dir/hill_tired.webp', height: 99, edge: 30.4, fill: Color(0xFFD7D4D9)),
 };
 
+/// 기분 색([HillArt.fill]) 위에 얹는 글자색. 아홉 색 모두에서 또렷합니다.
+const Color kMoodInk = Color(0xFF3E291C);
+
 /// 달에 맞는 하늘. 봄 3~5월, 여름 6~8월, 가을 9~11월, 겨울 12~2월.
 String globeSky(int month) => switch (month) {
   >= 3 && <= 5 => '$_dir/sky_spring.webp',

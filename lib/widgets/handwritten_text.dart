@@ -20,6 +20,7 @@ class HandwrittenText extends StatefulWidget {
     this.useAppFont = false,
     this.tight = false,
     this.center = false,
+    this.balance = false,
   });
 
   final String text;
@@ -36,6 +37,9 @@ class HandwrittenText extends StatefulWidget {
   /// 줄마다 가운데로 맞춥니다.
   final bool center;
 
+  /// 마지막 줄에 낱말 하나만 남으면 같은 줄 수 안에서 윗줄을 줄여 길이를 고르게 맞춥니다.
+  final bool balance;
+
   @override
   State<HandwrittenText> createState() => _HandwrittenTextState();
 }
@@ -47,7 +51,7 @@ class _HandwrittenTextState extends State<HandwrittenText> {
     final roundedW = width.roundToDouble();
     final key =
         '${widget.text}|${widget.fontSize}|${ink.toARGB32()}|$roundedW|${widget.maxLines}|${base.fontFamily}'
-        '|${widget.useAppFont}';
+        '|${widget.useAppFont}|${widget.balance}';
     final existing = _cached;
     if (existing != null && existing.key == key) return existing;
     existing?.dispose();
@@ -60,6 +64,7 @@ class _HandwrittenTextState extends State<HandwrittenText> {
       key,
       base,
       useAppFont: widget.useAppFont,
+      balance: widget.balance,
     );
     _cached = next;
     return next;
@@ -173,6 +178,7 @@ class _HandLayout {
     String key,
     TextStyle base, {
     bool useAppFont = false,
+    bool balance = false,
   }) {
     final style = useAppFont || isJapaneseText(text)
         ? TextStyle(
@@ -187,7 +193,7 @@ class _HandLayout {
       if (layout == null) continue;
       if (!layout.endsLonely) {
         lonely?.dispose();
-        return layout;
+        return balance ? _balanced(layout, text, size * scale, ink, maxWidth, key, style) : layout;
       }
       // 낱말이 잘려 마지막 줄에 한두 글자만 남으면 조금 더 작은 글씨로도 해 봅니다.
       if (lonely == null) {
@@ -198,6 +204,31 @@ class _HandLayout {
     }
     // 가장 작은 글씨로도 넘치면 줄 수를 늘려서라도 모두 보여 줍니다.
     return lonely ?? _tryCompute(text, size * 0.7, ink, maxWidth, null, key, style)!;
+  }
+
+  static _HandLayout _balanced(
+    _HandLayout layout,
+    String text,
+    double size,
+    Color ink,
+    double maxWidth,
+    String key,
+    TextStyle style,
+  ) {
+    var best = layout;
+    final lines = layout.lineEnds.length;
+    for (final f in const [0.92, 0.84, 0.76, 0.68]) {
+      if (lines < 2 || best.lineEnds[lines - 1]! > maxWidth * 0.4) break;
+      final next = _tryCompute(text, size, ink, maxWidth * f, lines, key, style);
+      if (next == null) break;
+      if (next.endsLonely) {
+        next.dispose();
+        break;
+      }
+      best.dispose();
+      best = next;
+    }
+    return best;
   }
 
   /// 한 크기로 배치합니다. [maxLines]줄 안에 다 들어가지 않으면 null.

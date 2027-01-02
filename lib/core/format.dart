@@ -71,6 +71,22 @@ String weekdayShort(DateTime d) {
 /// Dec (영어 화면용 달 이름)
 String monthShortEn(int month) => _monthsEn[month - 1];
 
+/// December (영어 제목용)
+String monthLongEn(int month) => const [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+][month - 1];
+
 /// 12월 5일 / Dec 5 / 12月5日
 String formatMonthDay(DateTime d) {
   if (L.isJa) return '${d.month}月${d.day}日';
